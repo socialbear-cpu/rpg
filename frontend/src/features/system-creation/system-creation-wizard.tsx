@@ -25,6 +25,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [coverFileError, setCoverFileError] = useState('');
+  const [modeError, setModeError] = useState('');
   const [coverFocusX, setCoverFocusX] = useState(50);
   const [coverFocusY, setCoverFocusY] = useState(50);
   const [createdSystem, setCreatedSystem] = useState<GameSystem | null>(null);
@@ -47,11 +48,10 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
     event.preventDefault();
     if (!name.trim()) return;
     if (coverFileError) {
-      setError(coverFileError);
       return;
     }
     if (!playMode.length) {
-      setError('Escolha ao menos uma modalidade.');
+      setModeError('Escolha ao menos uma modalidade.');
       return;
     }
     setError(null);
@@ -128,7 +128,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
 
   return (
     <main className="system-creation-page">
-      <AppHeader activeItem="Criar sistema" backHref="/dashboard" backLabel="Voltar ao dashboard" />
+      <AppHeader activeItem="Criar sistema" backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
       {step === 'details' ? (
         <form className="system-creation-panel" onSubmit={continueToSheet}>
@@ -142,13 +142,15 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
             imagePreviewUrl={coverPreview}
             focusX={coverFocusX}
             focusY={coverFocusY}
-            onPlayModeChange={setPlayMode}
+            modeError={modeError}
+            imageError={coverFileError}
+            onPlayModeChange={(value) => { setPlayMode(value); setModeError(''); }}
             onTagsChange={setTags}
             onImageChange={(file) => {
               if (file && (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
                 setCoverFile(null);
                 setCoverFileError('Escolha uma imagem JPEG, PNG, WebP ou AVIF de até 5 MB.');
-                setError('Escolha uma imagem JPEG, PNG, WebP ou AVIF de até 5 MB.');
+                setError(null);
                 return;
               }
               setCoverFileError('');

@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { getGameSystemTagOptions, type GameSystemPlayMode, type SystemTagOption } from '../../api';
 
 const maximumTags = 5;
@@ -21,6 +21,8 @@ export function SystemPresentationFields({
   onFocusYChange,
   showModeAndTags = true,
   showCover = true,
+  modeError = '',
+  imageError = '',
 }: {
   playMode: GameSystemPlayMode;
   tags: string[];
@@ -35,7 +37,10 @@ export function SystemPresentationFields({
   onFocusYChange: (value: number) => void;
   showModeAndTags?: boolean;
   showCover?: boolean;
+  modeError?: string;
+  imageError?: string;
 }) {
+  const errorId = useId();
   const [tagOptions, setTagOptions] = useState<SystemTagOption[]>([]);
   const [tagError, setTagError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -68,9 +73,10 @@ export function SystemPresentationFields({
       <div>
         {(['text', 'voice'] as const).map((mode) => {
           const selected = playMode.includes(mode);
-          return <label key={mode}><input type="checkbox" name="game-system-play-mode" value={mode} checked={selected} onChange={() => onPlayModeChange(selected ? playMode.filter((item) => item !== mode) : [...playMode, mode])} /> {mode === 'text' ? 'Texto' : 'Voz'}</label>;
+          return <label key={mode}><input type="checkbox" name="game-system-play-mode" value={mode} checked={selected} aria-invalid={Boolean(modeError) || undefined} aria-describedby={modeError ? `${errorId}-mode` : undefined} onChange={() => onPlayModeChange(selected ? playMode.filter((item) => item !== mode) : [...playMode, mode])} /> {mode === 'text' ? 'Texto' : 'Voz'}</label>;
         })}
       </div>
+      {modeError && <p className="systems-error" id={`${errorId}-mode`} role="alert">{modeError}</p>}
     </fieldset>}
 
     {showModeAndTags && <fieldset className="system-presentation-tags">
@@ -90,8 +96,9 @@ export function SystemPresentationFields({
 
     {showCover && <div className="system-presentation-cover">
       <label className="system-creation-label">Imagem do sistema <span>(opcional, até 5 MB)</span>
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => onImageChange(event.target.files?.[0] ?? null)} />
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-invalid={Boolean(imageError) || undefined} aria-describedby={imageError ? `${errorId}-image` : undefined} onChange={(event) => onImageChange(event.target.files?.[0] ?? null)} />
       </label>
+      {imageError && <p className="systems-error" id={`${errorId}-image`} role="alert">{imageError}</p>}
       {imagePreviewUrl
         ? <div className="system-cover-preview">
           <img src={imagePreviewUrl} alt="Prévia da imagem do sistema" style={{ objectPosition: `${focusX}% ${focusY}%` }} />

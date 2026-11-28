@@ -2,6 +2,7 @@
 
 import { getGameSystemCoverUrl, type GameSystem } from '../../api';
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { UiIcon } from '../shell/ui-icon';
 
 interface SystemsSectionProps {
   systems: GameSystem[];
@@ -50,14 +51,14 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                     : <><svg className="worlds-cover-bridge" viewBox="0 0 160 90" fill="none"><path d="m60 0-50 90M70 0 45 90M80 0v90M90 0l25 90M100 0l50 90M60 0h40" stroke="currentColor" /></svg><span className="worlds-cover-name">ᛒᛁᚠᚱᛟᛊᛏ</span></>}
                 </div>
                 <div className="worlds-destination-heading">
-                  <span className="worlds-mode">{system.is_active === false ? 'Em pausa' : system.play_mode?.map((mode) => mode === 'voice' ? '◉ Voz' : '▤ Texto').join(' · ')}</span>
+                  <span className="worlds-mode">{system.is_active === false ? 'Em pausa' : system.play_mode?.map((mode, index) => <span key={mode}>{index > 0 && ' · '}<UiIcon name={mode === 'voice' ? 'microphone' : 'text'} /> {mode === 'voice' ? 'Voz' : 'Texto'}</span>)}</span>
                   {(ownerSystemIds.has(system.id) || isPlatformAdmin) && <button type="button" className="worlds-manage" aria-label={`Gerenciar ${system.name}`} title="Gerenciar sistema" onClick={() => onManage?.(system.id)}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
                   </button>}
                 </div>
                 <div className="worlds-destination-content">
                   <h2 title={system.name}>{system.name}</h2>
-                  <p>{system.is_active === false ? 'Este mundo está em pausa. Você pode reativá-lo nas configurações.' : system.description || 'Uma nova aventura espera pelo seu grupo.'}</p>
+                  <p>{system.is_active === false ? 'Este sistema está em pausa.' : system.description || 'Este sistema ainda não tem uma descrição.'}</p>
                   <div className="worlds-card-footer">
                     <div className="worlds-metadata">
                       {(system.tags ?? []).slice(0, 2).map((tag) => <span key={tag.slug}>{tag.label}</span>)}

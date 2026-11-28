@@ -5,6 +5,7 @@ import { BifrostLoading } from '../src/features/loading/bifrost-loading';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AccountCard, type AccountMode } from '../src/features/account/account-card';
+import { LegalLinks } from '../src/features/legal/legal-links';
 import { missingSupabaseConfig } from '../src/config';
 import { deleteGameSystem, deleteGameSystemCover, getGameSystems } from '../src/api';
 import {
@@ -242,7 +243,7 @@ export function RpgApp() {
             {accountCard}
           </div>
         </section>
-        <footer className="auth-footer">Uma ponte entre mestres, jogadores e histórias.</footer>
+        <footer className="auth-footer"><span>Uma ponte entre mestres, jogadores e histórias.</span><nav className="legal-links" aria-label="Informações legais"><LegalLinks /></nav></footer>
       </main>
   );
 }

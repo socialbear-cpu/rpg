@@ -215,7 +215,7 @@
 .system-presentation-mode label { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #40364f; border-radius: 9px; color: #e6deef; background: #17131f; cursor: pointer; }
 .system-presentation-mode input { accent-color: #a27adb; }
 .system-tag-options { display: flex; flex-wrap: wrap; gap: 8px; }
-.system-tag-option { padding: 7px 10px; border: 1px solid #40364f; border-radius: 999px; color: #c8bdD5; background: #17131f; font: inherit; font-size: 12px; cursor: pointer; }
+.system-tag-option { min-height: 44px; padding: 9px 12px; border: 1px solid #78688f; border-radius: var(--control-radius); color: #b8b1c9; background: #14111f; font: inherit; font-size: 14px; cursor: pointer; }
 .system-tag-option.is-selected { border-color: #9c79c7; color: #f3eaff; background: #352647; }
 .system-tag-option:disabled { opacity: .45; cursor: not-allowed; }
 .system-presentation-tags > small { display: block; margin-top: 8px; color: #a9a0b4; font-size: 11px; }
@@ -328,6 +328,8 @@
 .sheet-option-canvas-item.selected { z-index: 2; border-color: #d0b4ff; box-shadow: 0 0 0 3px #a78bfa66; }
 .sheet-option-canvas-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .sheet-option-canvas-item strong { z-index: 1; width: 100%; overflow: hidden; padding: 5px; background: #100d18cc; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.sheet-visual-canvas :is(.sheet-visual-item, .sheet-option-canvas-item) { min-height: 0; padding: 0; font: inherit; }
+.sheet-visual-canvas :is(.sheet-visual-item, .sheet-option-canvas-item):focus-visible { z-index: 3; outline: 3px solid #ceb4ff; outline-offset: 2px; }
 @media(max-width:620px) {
   .sheet-option-transform-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -466,6 +468,7 @@
   text-align: left;
 }
 .sheet-step-navigation .bifrost-tab[aria-current="step"] { border-bottom-color: #b493dc; background: transparent; }
+.sheet-step-navigation .bifrost-tab[aria-selected="true"] { border-bottom-color: #ceb4ff; color: #f3efff; background: transparent; }
 .sheet-step-navigation .sheet-add-page-button { padding: 6px 0 10px; border: 0; background: transparent; }
 .sheet-visual-editor { gap: 12px; margin-top: 18px; padding: 18px 0 0; border: 0; border-top: 1px solid #302b36; border-radius: 0; background: transparent; }
 .visual-sheet-step { margin: 18px 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
@@ -486,3 +489,17 @@
   .sheet-option-transform-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .system-presentation-mode label:has(input:checked) { border-color: #9c79c7; color: #f3eaff; background: #352647; box-shadow: 0 0 0 1px #9c79c744; }
+
+/* Match existing access and workspace controls without resizing artwork. */
+main.system-creation-page { color: #f3efff; background: #0c0a14; font: 400 15px / 1.6 'DM Sans', sans-serif; }
+.system-creation-page :is(button, a, input, select, textarea):focus-visible { outline: 2px solid #ceb4ff; outline-offset: 3px; }
+.system-creation-page button:not(.sheet-visual-item, .sheet-option-canvas-item, .character-sheet-canvas-option) { min-height: 44px; }
+.system-creation-page :is(.primary-button, .secondary-button, .sheet-add-button) { padding: 10px 16px; border-radius: var(--control-radius); font-family: inherit; font-size: 14px; }
+.system-creation-page .primary-button { border: 1px solid transparent; color: #20102f; background: #ceb4ff; }
+.system-creation-page .secondary-button { border-color: #78688f; color: #f3efff; background: #14111f; }
+.system-creation-page :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea) { min-height: 48px; border-color: #78688f; border-radius: var(--control-radius); color: #f3efff; background: #14111f; font-size: 16px; }
+.system-creation-page :is(input, textarea)::placeholder { color: #a39aaf; }
+.system-creation-page .system-creation-actions { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) {
+  .system-creation-page *, .system-creation-page *::before, .system-creation-page *::after { animation: none; transition: none; scroll-behavior: auto; }
+}

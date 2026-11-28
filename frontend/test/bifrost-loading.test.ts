@@ -31,7 +31,7 @@ describe('Bifrost screen loading', () => {
     expect(changed).toHaveBeenLastCalledWith({ phase: 'travelling', label: 'Carregando ficha' });
     second();
     expect(changed).toHaveBeenLastCalledWith({ phase: 'departing', label: 'Carregando ficha' });
-    vi.advanceTimersByTime(759);
+    vi.advanceTimersByTime(159);
     expect(changed.mock.lastCall?.[0].phase).toBe('departing');
     vi.advanceTimersByTime(1);
     expect(changed.mock.lastCall?.[0].phase).toBe('hidden');
@@ -45,10 +45,27 @@ describe('Bifrost screen loading', () => {
     const finish = controller.begin('Carregando');
     vi.advanceTimersByTime(300); finish();
     controller.begin('Abrindo perfil');
-    vi.advanceTimersByTime(760);
+    vi.advanceTimersByTime(160);
     expect(changed).toHaveBeenLastCalledWith({ phase: 'travelling', label: 'Abrindo perfil' });
     controller.dispose();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('releases the interface immediately after the last request with reduced motion', () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    let reducedMotion = false;
+    const controller = createLoadingController(changed, () => reducedMotion);
+    const first = controller.begin('Perfil');
+    const second = controller.begin('Sistemas');
+    vi.advanceTimersByTime(300);
+    reducedMotion = true;
+    first();
+    expect(changed.mock.lastCall?.[0].phase).toBe('travelling');
+    second();
+    expect(changed).toHaveBeenLastCalledWith({ phase: 'hidden', label: 'Sistemas' });
+    expect(vi.getTimerCount()).toBe(0);
+    controller.dispose();
   });
 });
 

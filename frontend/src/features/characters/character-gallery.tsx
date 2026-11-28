@@ -1,5 +1,7 @@
 'use client';
 
+import { UiIcon } from '../shell/ui-icon';
+
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CharacterSheetField, SystemCharacter } from '../../api';
 import { formatCharacterSheetValue } from '../character-sheet/format-value';
@@ -39,7 +41,7 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
       <AppHeader activeItem="Meus Sistemas" backHref="/dashboard" backLabel="Meus sistemas">{headerAction}</AppHeader>
       <header className="character-entry-heading character-gallery-heading">
         <div><span className="character-entry-eyebrow">ᚷ &nbsp; {systemName} · O destino chama &nbsp; ᚷ</span><h1>Escolha seu aventureiro</h1><p>Quem seguirá para a próxima aventura?</p></div>
-        {onConfigureLobby && <button className="character-gallery-owner-button" type="button" onClick={onConfigureLobby}><span aria-hidden="true">⚙</span> Personalizar saguão</button>}
+        {onConfigureLobby && <button className="character-gallery-owner-button" type="button" onClick={onConfigureLobby}><span aria-hidden="true"><UiIcon name="settings" /></span> Personalizar saguão</button>}
       </header>
       <section className="character-carousel" aria-label="Personagens">
         {currentPage > 0 && <button className="character-carousel-control character-carousel-previous" type="button" aria-label="Mostrar personagens anteriores" aria-controls="character-gallery-cards" onClick={() => setCurrentPage((page) => page - 1)}>‹</button>}

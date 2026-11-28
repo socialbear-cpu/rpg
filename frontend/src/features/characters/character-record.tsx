@@ -1,5 +1,7 @@
 'use client';
 
+import { UiIcon } from '../shell/ui-icon';
+
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
@@ -137,7 +139,7 @@ function CharacterInventoryView({ inventory, selectedStackId, onSelect }: {
           {stacks.map((stack) => {
             const imageUrl = safeImageUrl(stack.rules_data.image_url);
             return <button type="button" className={`character-record-item${selectedStackId === stack.stack_id ? ' is-selected' : ''}`} key={stack.stack_id} aria-pressed={selectedStackId === stack.stack_id} onClick={() => onSelect(stack.stack_id)}>
-              <span className="character-record-item-art">{imageUrl ? <img src={imageUrl} alt="" /> : <span aria-hidden="true">✧</span>}</span>
+              <span className="character-record-item-art">{imageUrl ? <img src={imageUrl} alt="" /> : <span aria-hidden="true"><UiIcon name="package" /></span>}</span>
               <span className="character-record-item-name">{stack.item_name}</span>
               <span className="character-record-item-quantity" aria-label={`Quantidade: ${stack.quantity}`}>×{stack.quantity}</span>
             </button>;

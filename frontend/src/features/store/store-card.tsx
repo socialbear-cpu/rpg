@@ -1,5 +1,7 @@
 'use client';
 
+import { UiIcon } from '../shell/ui-icon';
+
 import { useEffect, useRef, useState } from 'react';
 import { getCharacterStore, purchaseStoreOffer, type CharacterStore } from '../../api';
 import './store.css';
@@ -7,6 +9,10 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 const money = (amount: number) => amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const itemTypeLabels: Record<string, string> = { consumable: 'Consumível', equipment: 'Equipamento', misc: 'Diversos' };
+
+export function scrollToStoreOffers(element: Pick<HTMLElement, 'scrollIntoView'> | null) {
+  element?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
+}
 
 export function StoreCard({ characterId, characterName, store, busy, message, onPurchase }: {
   characterId: string | null; characterName: string; store: CharacterStore | null; busy: boolean;
@@ -19,14 +25,14 @@ export function StoreCard({ characterId, characterName, store, busy, message, on
         <h2>Mercado do sistema</h2>
         {characterId && store && <p className="store-card-balance"><span>Saldo disponível:</span><strong>{money(store.balance)} {store.currency_name}</strong></p>}
       </div>
-      <button className="store-explore-link" type="button" disabled={!store?.offers.length} onClick={() => offersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}>Explorar <span aria-hidden="true">→</span></button>
+      <button className="store-explore-link" type="button" disabled={!store?.offers.length} onClick={() => scrollToStoreOffers(offersRef.current)}>Explorar <span aria-hidden="true">→</span></button>
     </header>
     {!characterId && <p>Selecione um personagem para comprar.</p>}
     {busy && <BifrostLoading variant={store ? 'inline' : 'panel'} label={store ? 'Comprando…' : 'Carregando loja…'} />}
     {message && <p role="status" aria-live="polite">{message}</p>}
     {store?.offers.length === 0 && <p>Nenhuma oferta disponível.</p>}
     <div className="store-offers" ref={offersRef}>{store?.offers.map((offer, index) => <section className="store-offer" key={offer.store_product_id ?? index}>
-      <span className="store-offer-art" aria-hidden="true">✧</span>
+      <span className="store-offer-art" aria-hidden="true"><UiIcon name="package" /></span>
       <div className="store-offer-copy"><h3>{offer.item_name}</h3>{(offer.item_type || offer.item_description) && <p className="store-offer-description">{[offer.item_type ? itemTypeLabels[offer.item_type] ?? offer.item_type : null, offer.item_description].filter(Boolean).join(' · ')}</p>}</div>
       <div className="store-offer-actions"><span className="store-offer-price">{money(offer.price)} {store.currency_name}</span>
         <button className="button primary" type="button" disabled={busy || !characterId || !offer.is_available || !offer.store_product_id || store.character_id !== characterId} onClick={() => { if (offer.store_product_id) onPurchase(offer.store_product_id); }}>Comprar</button>

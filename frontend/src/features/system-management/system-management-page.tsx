@@ -288,7 +288,7 @@ export function SystemManagementPage() {
     <div className="system-management-content">
       {pageState === 'loading' && <BifrostLoading variant="screen" label="Verificando acesso ao sistema…" />}
       {pageState === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><p role="alert">{pageError}</p><button className="button secondary" type="button" onClick={() => setReloadKey((key) => key + 1)}>Tentar novamente</button></section>}
-      {pageState === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Somente o Owner do sistema ou um Admin global pode acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.push('/dashboard')}>Voltar aos sistemas</button></section>}
+      {pageState === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Somente o responsável pelo sistema ou um administrador da plataforma pode acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.push('/dashboard')}>Voltar aos sistemas</button></section>}
       {pageState === 'ready' && systemView && <>
         <header className="system-management-header">
           <div>
@@ -365,7 +365,7 @@ export function SystemManagementPage() {
                         {lifecycleBusy ? <BifrostLoading variant="inline" label="Enviando..." /> : 'Enviar link de confirmação'}
                       </button>
                     </form>
-                  : <p>Somente o Owner do sistema ou um Admin global pode excluir este sistema.</p>}
+                  : <p>Somente o responsável pelo sistema ou um administrador da plataforma pode excluir este sistema.</p>}
               </section>
               {lifecycleMessage && <p className={lifecycleMessageIsError ? 'system-management-lifecycle-error' : 'system-management-lifecycle-success'} role={lifecycleMessageIsError ? 'alert' : 'status'}>{lifecycleMessage}</p>}
             </section>}

@@ -1,0 +1,17 @@
+import type { Metadata } from 'next';
+import { LegalPage } from '../../src/features/legal/legal-page';
+
+export const metadata: Metadata = { title: 'Privacidade · Bifrost RPG', description: 'Dados utilizados pelo Bifrost RPG e contato para solicitações de privacidade.' };
+
+export default function PrivacyPage() {
+  return <LegalPage title="Privacidade">
+    <section><h2>Dados utilizados</h2><p>O Bifrost permite criar uma conta, organizar sistemas e personagens de RPG e conversar com outros jogadores. Os dados utilizados dependem dos recursos que você usa:</p>
+      <ul><li>E-mail e credenciais de acesso, tratados pelo serviço de autenticação Supabase.</li><li>Nome, nome de usuário e informações de perfil preenchidas por você, como avatar, banner, biografia, status, interesses e telefone opcional.</li><li>Sistemas, fichas, personagens, inventários, recompensas e operações realizadas nos recursos do jogo.</li><li>Amizades, convites, comentários, mensagens e notificações.</li><li>Presença no saguão, para calcular a quantidade de jogadores online.</li><li>Imagens enviadas para capas e endereços de imagens usados no perfil, na loja e nas fichas.</li></ul>
+    </section>
+    <section><h2>Para que esses dados são usados</h2><p>Essas informações permitem autenticar sua conta, apresentar seu perfil, aplicar as permissões de cada sistema, salvar o conteúdo de jogo e entregar os recursos sociais que você utiliza. A visibilidade do conteúdo depende do recurso, dos participantes e das permissões existentes. Informações incluídas em perfis e mensagens podem ser vistas pelos jogadores que têm acesso a esses espaços.</p></section>
+    <section><h2>Serviços externos</h2><p>O projeto utiliza Supabase para autenticação, banco de dados e armazenamento de capas, e Vercel para hospedagem. As fontes são carregadas pelo Google Fonts. Imagens indicadas por URL são solicitadas ao servidor que hospeda cada imagem. Essas conexões podem transmitir informações técnicas da requisição, como endereço IP, ao serviço de destino. As configurações de registros, retenção e localização de processamento dos provedores ainda precisam ser formalizadas pelo responsável.</p></section>
+    <section><h2>Armazenamento no navegador</h2><p>O token de acesso da aplicação é mantido em memória durante a sessão. O navegador também guarda ações pendentes em armazenamento local, chamado localStorage, para os fluxos de confirmação por e-mail. Esses registros podem incluir identificadores, o nome de um sistema e alterações de perfil ainda pendentes, inclusive telefone quando informado.</p></section>
+    <section><h2>Suas solicitações</h2><p>Use o contato abaixo para solicitar informações sobre o tratamento e exercer os direitos previstos na LGPD, como acesso, correção e, quando aplicável, exclusão de dados. A aplicação também disponibiliza ações de desativação, reativação e exclusão da conta em suas configurações. A exclusão da conta não deve ser interpretada como confirmação de remoção imediata de todos os registros técnicos e backups dos provedores.</p></section>
+    <section><h2>Pontos que ainda precisam de validação</h2><p>Estão pendentes de definição e revisão jurídica: as bases legais por finalidade, os prazos de retenção e descarte, os procedimentos completos para atendimento aos titulares, os critérios aplicáveis ao uso por crianças e adolescentes e as condições de transferência internacional de dados. Esta versão não declara conformidade integral com a LGPD.</p></section>
+  </LegalPage>;
+}

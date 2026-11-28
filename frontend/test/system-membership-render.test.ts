@@ -41,7 +41,7 @@ describe('system membership card', () => {
       messageIsError: false,
       onAssign: vi.fn(),
     }));
-    expect(html).toContain('Admin global');
+    expect(html).toContain('Administrador da plataforma');
     expect(html).not.toContain('Personagem da pessoa');
   });
 

@@ -141,8 +141,8 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     />
     {section === 'settings' && <label className="daily-field">Visibilidade do sistema
       <select value={isPublic ? 'public' : 'private'} onChange={(event) => setIsPublic(event.target.value === 'public')}>
-        <option value="public">Público — qualquer pessoa pode entrar</option>
-        <option value="private">Privado — exige senha para novos participantes</option>
+        <option value="public">Público: qualquer pessoa pode entrar</option>
+        <option value="private">Privado: exige senha para novos participantes</option>
       </select>
     </label>}
     {section === 'settings' && !isPublic && <label className="daily-field">Senha do sistema

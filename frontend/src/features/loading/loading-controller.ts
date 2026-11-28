@@ -1,7 +1,7 @@
 export type LoadingPhase = 'hidden' | 'travelling' | 'departing';
 export interface LoadingState { phase: LoadingPhase; label: string; }
 
-export function createLoadingController(onChange: (state: LoadingState) => void) {
+export function createLoadingController(onChange: (state: LoadingState) => void, prefersReducedMotion = () => false) {
   const pending = new Map<symbol, string>();
   let phase: LoadingPhase = 'hidden';
   let label = 'Carregando…';
@@ -29,8 +29,9 @@ export function createLoadingController(onChange: (state: LoadingState) => void)
         }
         clearTimeout(entrance); entrance = undefined;
         if (phase === 'hidden') return;
+        if (prefersReducedMotion()) { publish('hidden'); return; }
         publish('departing');
-        departure = setTimeout(() => publish('hidden'), 760);
+        departure = setTimeout(() => publish('hidden'), 160);
       };
     },
     dispose() {

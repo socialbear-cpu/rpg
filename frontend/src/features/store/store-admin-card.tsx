@@ -1,5 +1,7 @@
 'use client';
 
+import { UiIcon } from '../shell/ui-icon';
+
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type FormEventHandler } from 'react';
@@ -120,7 +122,7 @@ function CurrencySlot({ store, onSaveField }: {
 
   return <>
     <button className="store-admin-slot is-filled is-currency" type="button" aria-label={`Editar moeda: ${store.currency_name}`} onClick={() => dialog.current?.showModal()}>
-      {store.currency_image_url ? <img src={store.currency_image_url} alt="" loading="lazy" /> : <span className="store-admin-slot-placeholder" aria-hidden="true">✧</span>}
+      {store.currency_image_url ? <img src={store.currency_image_url} alt="" loading="lazy" /> : <span className="store-admin-slot-placeholder" aria-hidden="true"><UiIcon name="package" /></span>}
       <span className="store-admin-slot-name">{store.currency_name}</span>
     </button>
     <dialog onKeyDown={trapDialogFocus} className="store-admin-item-dialog" ref={dialog} aria-labelledby="store-admin-currency-title" onClick={(event) => closeOnBackdrop(event, currencyName.status === 'saving' || currencyImage.status === 'saving')} onCancel={(event) => { if (currencyName.status === 'saving' || currencyImage.status === 'saving') event.preventDefault(); }}>
@@ -221,7 +223,7 @@ export function StoreAdminCard({ store, message, creatingItem = false, onCreateI
           const item = store.items[index];
           const offer = item ? offerByItem.get(item.id) : undefined;
           return item ? <button className="store-admin-slot is-filled" type="button" key={item.id} title={`${item.name} · ${itemTypeLabels[item.item_type ?? 'misc'] ?? item.item_type}`} aria-label={`${item.name}${offer ? `, oferta de ${offer.price} ${store.currency_name}${offer.is_available ? '' : ', indisponível'}` : ', sem oferta'}`} onClick={() => { setOfferItemId(item.id); offerDialog.current?.showModal(); }}>
-            {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <span className="store-admin-slot-placeholder" aria-hidden="true">✧</span>}
+            {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <span className="store-admin-slot-placeholder" aria-hidden="true"><UiIcon name="package" /></span>}
             <span className="store-admin-slot-name">{item.name}</span>
             {offer && <span className={`store-admin-slot-offer${offer.is_available ? '' : ' is-unavailable'}`}>{offer.is_available ? `${offer.price} ${store.currency_name}` : `Indisponível · ${offer.price}`}</span>}
           </button> : <button className="store-admin-slot is-empty" type="button" key={`empty-${index}`} aria-label={`Criar item no espaço ${index + 1}`} onClick={() => { setItemError(null); itemDialog.current?.showModal(); }}><span aria-hidden="true">+</span></button>;

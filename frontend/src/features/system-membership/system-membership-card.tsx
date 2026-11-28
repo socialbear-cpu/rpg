@@ -74,7 +74,7 @@ export function SystemMembershipCard({ access, manageableSystems = [], busy, mes
 
   return <article className="card system-membership-card">
     <div className="section-heading"><div><p className="eyebrow">ACESSO</p><h2>Cargos por sistema</h2></div><span className="step">03</span></div>
-    {access.is_platform_admin && <p className="daily-state" role="status">Admin global — acesso a todos os sistemas.</p>}
+    {access.is_platform_admin && <p className="daily-state" role="status">Administrador da plataforma, com acesso a todos os sistemas.</p>}
     {access.memberships.length === 0 && !access.is_platform_admin && <p className="card-copy">Você ainda não tem cargos em sistemas.</p>}
     <ul className="system-membership-list">
       {access.memberships.map((membership) => <li key={membership.game_system_id}>

@@ -43,7 +43,7 @@ export function BifrostLoading({ label = 'Carregando…', variant = 'panel' }: {
 export function BifrostLoadingProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LoadingState>({ phase: 'hidden', label: 'Carregando…' });
   const controller = useRef<ReturnType<typeof createLoadingController> | null>(null);
-  if (!controller.current) controller.current = createLoadingController(setState);
+  if (!controller.current) controller.current = createLoadingController(setState, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const focusBeforeLoading = useRef<HTMLElement | null>(null);
   const visible = state.phase !== 'hidden';
   const showing = useRef(false);

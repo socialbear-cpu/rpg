@@ -1,5 +1,7 @@
 'use client';
 
+import { UiIcon } from '../shell/ui-icon';
+
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { defaultSystemLobbySettings, getGameSystemCoverUrl, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type LobbySectionId, type SystemCharacter, type SystemLobbySettings } from '../../api';
@@ -91,7 +93,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
       </div>
     </section>,
     matchmaking: <section className="lobby-matchmaking lobby-character-home-section" aria-label="Procurar partida">
-      <button className="lobby-search-button" type="button" disabled title="O matchmaking estará disponível em breve"><span className="lobby-search-icon" aria-hidden="true">✧</span>Procurar partida<small>Em breve</small></button>
+      <button className="lobby-search-button" type="button" disabled title="O matchmaking estará disponível em breve"><span className="lobby-search-icon" aria-hidden="true"><UiIcon name="search" /></span>Procurar partida<small>Em breve</small></button>
       <span className="lobby-matchmaking-caption">Encontre um grupo para a sua próxima aventura.</span>
     </section>,
     store: <section className="lobby-character-home-section" aria-label="Loja do sistema"><SystemStore key={`${character.id}-${dailyRewardVersion}`} systemId={character.game_system_id} characterId={character.id} characterName={character.character_name} /></section>,
@@ -100,8 +102,8 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
     'character-sheet': <section className="lobby-character-record-grid lobby-character-home-section" aria-label="Ficha e inventário do personagem">
       <div className="lobby-character-identity"><span className="lobby-character-avatar" aria-hidden="true">{character.character_name.trim().charAt(0).toLocaleUpperCase('pt-BR')}</span><span><strong>{character.character_name}</strong><small>{system.name}</small></span></div>
       <div className="lobby-character-record-actions">
-        <button className="lobby-character-record-action" type="button" onClick={() => openCharacterRecord('sheet')}><span aria-hidden="true">♙</span>Ficha</button>
-        <button className="lobby-character-record-action" type="button" onClick={() => openCharacterRecord('inventory')}><span aria-hidden="true">▦</span>Inventário</button>
+        <button className="lobby-character-record-action" type="button" onClick={() => openCharacterRecord('sheet')}><span aria-hidden="true"><UiIcon name="sheet" /></span>Ficha</button>
+        <button className="lobby-character-record-action" type="button" onClick={() => openCharacterRecord('inventory')}><span aria-hidden="true"><UiIcon name="inventory" /></span>Inventário</button>
       </div>
     </section>,
   };
@@ -110,7 +112,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
     <main className="character-entry-page character-home-page bifrost-workspace">
       <AppHeader activeItem="Meus Sistemas" characterSheet={{ systemName: system.name, character, fields: visibleFields, experience }} onOpenCharacterSheet={() => openCharacterRecord('sheet')} onSwitchCharacter={onSwitch}>
         <Link className="app-header-back" href={`/systems/${encodeURIComponent(system.id)}/rooms`}>Salas de RPG</Link>
-        {isCreator && <Link className="app-header-back lobby-settings-link" href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>⚙ Ajustes</Link>}
+        {isCreator && <Link className="app-header-back lobby-settings-link" href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}><UiIcon name="settings" /> Ajustes</Link>}
       </AppHeader>
 
       {showCharacterRecord ? <CharacterRecord
@@ -150,7 +152,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
         <Chats characterId={character.id} preferredChatId={preferredChatId} />
       </dialog>}
       <button className="chat-float-button" type="button" aria-label={chatPopupOpen ? 'Fechar conversa' : 'Abrir conversa'} aria-expanded={chatPopupOpen} onClick={() => setChatPopupOpen((open) => !open)}>
-        <span aria-hidden="true">{chatPopupOpen ? '×' : '✉'}</span><span className="chat-float-button-label">{chatPopupOpen ? 'Fechar conversa' : 'Conversar'}</span>
+        <span aria-hidden="true">{chatPopupOpen ? '×' : <UiIcon name="message" />}</span><span className="chat-float-button-label">{chatPopupOpen ? 'Fechar conversa' : 'Conversar'}</span>
       </button>
     </main>
   );

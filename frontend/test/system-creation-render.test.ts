@@ -139,7 +139,7 @@ describe('character sheet builder', () => {
     expect(html).not.toContain('Adicionar etapa');
     expect(html).toContain('Prévia completa para jogadores');
     expect(html).toContain('Composição visual da ficha');
-    expect(html).toContain('arraste-o para posicionar');
+    expect(html).toContain('informe as coordenadas nos controles');
     expect(html).toContain('+ Imagem');
   });
 });
@@ -156,7 +156,7 @@ describe('system dashboard and creation', () => {
       onManage: vi.fn(),
     }));
     expect(html).toContain('Fantasia');
-    expect(html).toContain('◉ Voz');
+    expect(html).toContain(' Voz');
     expect(html).toContain('Terror');
     expect(html).toContain('Jogar no sistema Fantasia');
     expect(html).toContain('Criar sistema');

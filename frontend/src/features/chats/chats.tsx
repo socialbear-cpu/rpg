@@ -1,5 +1,7 @@
 'use client';
 
+import { UiIcon } from '../shell/ui-icon';
+
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -48,7 +50,7 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
         {loadingChats ? <BifrostLoading variant="panel" label="Carregando chats…" /> : chats.length === 0
           ? <p className="chat-empty">Este personagem ainda não participa de nenhum chat.</p>
           : <div className="lobby-room-list">{chats.map((item) => <button className="lobby-room-row" key={item.id} type="button" aria-label={`Abrir sala ${item.name}`} aria-pressed={selectedChatId === item.id} onClick={() => { onSelectChat(item.id); onOpenConversation?.(item.id); }}>
-            <span className="lobby-room-symbol" aria-hidden="true">✦</span><span className="lobby-room-copy"><strong>{item.name}</strong>{item.description && <small>{item.description}</small>}</span>
+            <span className="lobby-room-symbol" aria-hidden="true"><UiIcon name="message" /></span><span className="lobby-room-copy"><strong>{item.name}</strong>{item.description && <small>{item.description}</small>}</span>
           </button>)}</div>}
         {error && <p className="chat-error" role="alert">{error}{onRetry && <button type="button" onClick={onRetry}>Tentar novamente</button>}</p>}
       </section>
@@ -58,8 +60,8 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
           ? <p className="chat-empty">Nenhuma conversa recente.</p>
           : loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" />
             : latestMessage ? <button className="chat-recent-preview" type="button" onClick={() => onOpenConversation?.(selectedChat.id)}>
-              <span className="chat-recent-icon" aria-hidden="true">✦</span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>{latestMessage.character_id === characterId ? 'Você' : 'Outro personagem'}: “{latestMessage.content}”</small></span>
-            </button> : <div className="chat-recent-preview chat-recent-preview-empty"><span className="chat-recent-icon" aria-hidden="true">✦</span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>Nenhuma mensagem ainda.</small></span></div>}
+              <span className="chat-recent-icon" aria-hidden="true"><UiIcon name="message" /></span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>{latestMessage.character_id === characterId ? 'Você' : 'Outro personagem'}: “{latestMessage.content}”</small></span>
+            </button> : <div className="chat-recent-preview chat-recent-preview-empty"><span className="chat-recent-icon" aria-hidden="true"><UiIcon name="message" /></span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>Nenhuma mensagem ainda.</small></span></div>}
       </section>
     </>;
   }

@@ -9,6 +9,7 @@ import { BifrostBrand } from './bifrost-brand';
 import { CharacterMenu, type CharacterSheetPreview } from './character-menu';
 import { NotificationCenter } from '../notifications/notification-center';
 import { MessagesPopup } from '../messages/messages-popup';
+import { LegalLinks } from '../legal/legal-links';
 import './app-header.css';
 
 interface AppHeaderProps {
@@ -129,6 +130,7 @@ export function AppHeader({ activeItem = 'Meus Sistemas', backHref, backLabel = 
             <nav className="app-header-profile-options" aria-label="Opções da conta">
               <Link href="/profile">Meu perfil <span aria-hidden="true">↗</span></Link>
               <Link href="/account-settings">Configurações <span aria-hidden="true">↗</span></Link>
+              <LegalLinks />
               <button type="button" className="app-header-logout" onClick={() => void logout()}>Sair da conta</button>
             </nav>
           </section>
