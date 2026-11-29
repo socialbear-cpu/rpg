@@ -115,7 +115,10 @@ export const characterSheetDefinitionSchema = z.strictObject({
     stepPositions.add(step.position);
 
     const componentPositions = new Set<number>();
-    const compositionKeys = new Set((step.elements ?? []).map((element) => element.composition_key ?? 'composition_1'));
+    const compositionKeys = new Set([
+      ...(step.elements ?? []).map((element) => element.composition_key ?? 'composition_1'),
+      ...step.components.flatMap((component) => component.type === 'visual_composition' ? [component.composition_key] : []),
+    ]);
     const linkedCompositionKeys = new Set(step.components.flatMap((component) => component.type === 'visual_composition' ? [component.composition_key] : []));
     const referencedCompositions = new Set<string>();
     [...step.components].sort((a, b) => a.position - b.position).forEach((component, componentIndex) => {
@@ -167,9 +170,6 @@ export const characterSheetDefinitionSchema = z.strictObject({
       elementKeys.add(element.key);
     });
 
-    if ([...step.components].some((component) => component.type === 'visual_composition') && step.elements?.length === 0) {
-      context.addIssue({ code: 'custom', message: 'Visual composition components require visual elements', path: ['steps', stepIndex, 'elements'] });
-    }
   });
 
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {

@@ -298,7 +298,10 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
     if (step.components.length > 50) return false;
 
     const componentPositions = new Set<number>();
-    const compositions = new Set((step.elements ?? []).map((element) => element.composition_key ?? 'composition_1'));
+    const compositions = new Set([
+      ...(step.elements ?? []).map((element) => element.composition_key ?? 'composition_1'),
+      ...step.components.flatMap((component) => component.type === 'visual_composition' ? [component.composition_key] : []),
+    ]);
     const linkedCompositions = new Set(step.components.flatMap((component) => component.type === 'visual_composition' ? [component.composition_key] : []));
     const referencedCompositions = new Set<string>();
     for (const component of [...step.components].sort((a, b) => a.position - b.position)) {
@@ -372,7 +375,6 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
       elementKeys.add(element.key);
       elementCount++;
     }
-    if (step.components.some((component) => component.type === 'visual_composition') && (step.elements ?? []).length === 0) return false;
 
     stepKeys.add(step.key);
     stepPositions.add(step.position);

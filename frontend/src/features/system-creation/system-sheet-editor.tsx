@@ -10,13 +10,6 @@ import { normalizeSingleVisualComposition } from '../character-sheet/composition
 
 function getImageValidationError(definition: CharacterSheetDefinition): string | null {
   for (const step of definition.steps) {
-    for (const component of step.components) {
-      if (component.type !== 'visual_composition') continue;
-      const hasVisualElement = (step.elements ?? []).some((element) => (element.composition_key ?? 'composition_1') === component.composition_key);
-      if (!hasVisualElement) {
-        return `A composição visual “${component.label}” precisa ter pelo menos um texto ou uma imagem no canvas. Use “+ Texto” ou “+ Imagem”.`;
-      }
-    }
     for (const element of step.elements ?? []) {
       if (element.type !== 'image') continue;
       try {
