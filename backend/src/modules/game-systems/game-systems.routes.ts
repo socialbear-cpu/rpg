@@ -39,6 +39,20 @@ const systemJsonSchema = {
     play_mode: playModeJsonSchema,
   },
 } as const;
+const conditionJsonSchema = {
+  type: 'object', required: ['logic', 'rules'], additionalProperties: false,
+  properties: {
+    logic: { type: 'string', enum: ['all', 'any'] },
+    rules: { type: 'array', minItems: 1, maxItems: 20, items: {
+      type: 'object', required: ['component_key', 'operator'], additionalProperties: false,
+      properties: {
+        component_key: { type: 'string' },
+        operator: { type: 'string', enum: ['equals', 'not_equals', 'contains', 'not_contains', 'is_filled', 'is_empty'] },
+        value: { type: 'string' },
+      },
+    } },
+  },
+} as const;
 const fieldJsonSchema = {
   type: 'object', required: ['key', 'label', 'type', 'required', 'position', 'show_on_card'], additionalProperties: false,
   properties: {
@@ -52,6 +66,7 @@ const optionJsonSchema = {
   type: 'object', required: ['label'], additionalProperties: false,
   properties: {
     label: { type: 'string', minLength: 1, maxLength: 80 }, value: { type: 'string', minLength: 1, maxLength: 80 },
+    condition: conditionJsonSchema,
     image_url: { type: 'string', maxLength: 2048 }, description: { type: 'string', maxLength: 500 },
     x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
     width: { type: 'number', minimum: 1, maximum: 100 }, height: { type: 'number', minimum: 1, maximum: 100 },
@@ -64,7 +79,7 @@ const componentJsonSchema = {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
     show_on_card: { type: 'boolean' }, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select'] },
-    presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+    presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, condition: conditionJsonSchema,
     options: { type: 'array', minItems: 1, maxItems: 50, items: optionJsonSchema },
   },
 } as const;

@@ -182,6 +182,19 @@ describe('versioned character-sheet definitions', () => {
     expect(attributesSchema.safeParse({}).success).toBe(true);
     expect(attributesSchema.safeParse({ origin: 'city', role: 'guard', art: 'unexpected' }).success).toBe(false);
   });
+  it('accepts conditional visual compositions and rejects dependencies on later choices', () => {
+    const conditional: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{ key: 'identity', label: 'Identidade', position: 0, components: [
+        { key: 'origin', label: 'Origem', type: 'single_select', required: true, position: 0, width: 'full', show_on_card: false, presentation: 'select', options: [{ label: 'Cidade', value: 'city' }] },
+        { key: 'portrait', label: 'Retrato', type: 'visual_composition', composition_key: 'portrait_art', required: false, position: 1, width: 'full', show_on_card: false, condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'city' }] } },
+      ], elements: [{ key: 'portrait_title', composition_key: 'portrait_art', type: 'text', text: 'Retrato', x: 5, y: 5, width: 30, height: 15, rotation: 0 }] }],
+    };
+    expect(characterSheetDefinitionSchema.safeParse(conditional).success).toBe(true);
+    const invalid = structuredClone(conditional);
+    invalid.steps[0]!.components[0] = { key: 'origin', label: 'Origem', type: 'single_select', required: true, position: 0, width: 'full', show_on_card: false, presentation: 'select', options: [{ label: 'Cidade', value: 'city', condition: { logic: 'all', rules: [{ component_key: 'portrait', operator: 'is_filled' }] } }] };
+    expect(characterSheetDefinitionSchema.safeParse(invalid).success).toBe(false);
+  });
 });
 
 describe('system and character input schemas', () => {

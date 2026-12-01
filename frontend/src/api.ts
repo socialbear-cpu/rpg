@@ -175,7 +175,7 @@ export type CharacterSheetComponent =
   | (CharacterSheetComponentBase & { type: 'long_text' })
   | (CharacterSheetComponentBase & { type: 'number' })
   | (CharacterSheetComponentBase & { type: 'single_select'; presentation: 'select' | 'cards' | 'canvas'; selection_mode?: 'single' | 'multiple'; composition_key?: string; options: CharacterSheetOption[] })
-  | (CharacterSheetComponentBase & { type: 'visual_composition'; composition_key: string });
+  | (CharacterSheetComponentBase & { type: 'visual_composition'; composition_key: string; condition?: CharacterSheetCondition });
 
 export interface CharacterSheetStep {
   key: string;

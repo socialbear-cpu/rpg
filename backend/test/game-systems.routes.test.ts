@@ -305,6 +305,25 @@ describe('game system and character API', () => {
     expect(updated.json()).toEqual({ definition: interactiveDefinition });
   });
 
+  it('creates and updates lists whose options depend on an earlier choice', async () => {
+    const conditionalDefinition = {
+      version: 1 as const,
+      steps: [{ key: 'identity', label: 'Identidade', position: 0, components: [
+        { key: 'origin', label: 'Origem', type: 'single_select' as const, required: true, position: 0, width: 'full' as const, show_on_card: false, presentation: 'select' as const, options: [{ label: 'Cidade', value: 'city' }] },
+        { key: 'role', label: 'Função', type: 'single_select' as const, required: true, position: 1, width: 'full' as const, show_on_card: false, presentation: 'select' as const, options: [
+          { label: 'Guarda', value: 'guard', condition: { logic: 'all' as const, rules: [{ component_key: 'origin', operator: 'equals' as const, value: 'city' }] } },
+        ] },
+      ] }],
+    };
+    const created = await request('POST', '/api/v1/game-systems', { name: 'Forest System', definition: conditionalDefinition, play_mode: ['text'], tags: [] });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().definition).toEqual(conditionalDefinition);
+
+    const updated = await request('PUT', `/api/v1/game-systems/${systemId}/character-sheet`, { definition: conditionalDefinition });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toEqual({ definition: conditionalDefinition });
+  });
+
   it('reads a system sheet', async () => {
     const response = await request('GET', `/api/v1/game-systems/${systemId}/character-sheet`);
     expect(response.statusCode).toBe(200);

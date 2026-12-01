@@ -50,7 +50,7 @@ export const characterSheetComponentSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...componentBaseSchema, type: z.literal('short_text') }),
   z.strictObject({ ...componentBaseSchema, type: z.literal('long_text') }),
   z.strictObject({ ...componentBaseSchema, type: z.literal('number') }),
-  z.strictObject({ ...componentBaseSchema, type: z.literal('visual_composition'), composition_key: keySchema }),
+  z.strictObject({ ...componentBaseSchema, type: z.literal('visual_composition'), composition_key: keySchema, condition: conditionSchema.optional() }),
   z.strictObject({
     ...componentBaseSchema,
     type: z.literal('single_select'),
@@ -156,6 +156,12 @@ export const characterSheetDefinitionSchema = z.strictObject({
         });
         priorSelectableComponents.set(component.key, new Set(component.options.map((option) => option.value ?? option.label)));
       } else if (component.type === 'visual_composition') {
+        component.condition?.rules.forEach((rule, ruleIndex) => {
+          const priorValues = priorSelectableComponents.get(rule.component_key);
+          if (!priorValues || (rule.value !== undefined && !priorValues.has(rule.value))) {
+            context.addIssue({ code: 'custom', message: 'Composition conditions must reference an earlier choice and one of its values', path: ['steps', stepIndex, 'components', componentIndex, 'condition', 'rules', ruleIndex] });
+          }
+        });
         if (!compositionKeys.has(component.composition_key) || referencedCompositions.has(component.composition_key)) {
           context.addIssue({ code: 'custom', message: 'Visual composition must reference a unique composition in this step', path: ['steps', stepIndex, 'components', componentIndex, 'composition_key'] });
         }
