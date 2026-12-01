@@ -319,9 +319,12 @@ describe('game system and character API', () => {
     expect(created.statusCode).toBe(201);
     expect(created.json().definition).toEqual(conditionalDefinition);
 
-    const updated = await request('PUT', `/api/v1/game-systems/${systemId}/character-sheet`, { definition: conditionalDefinition });
+    const editorDefinition = { ...conditionalDefinition, layout_mode: 'single_page' as const };
+    const updated = await request('PUT', `/api/v1/game-systems/${systemId}/character-sheet`, { definition: editorDefinition });
     expect(updated.statusCode).toBe(200);
-    expect(updated.json()).toEqual({ definition: conditionalDefinition });
+    expect(updated.json()).toEqual({ definition: editorDefinition });
+    const updateRpc = requests.find(({ url }) => url.pathname.endsWith('/update_game_system_character_sheet'))!;
+    expect(updateRpc.body).toEqual({ p_system_id: systemId, p_definition: { version: 1, steps: conditionalDefinition.steps } });
   });
 
   it('reads a system sheet', async () => {
