@@ -3,6 +3,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES
@@ -42,7 +44,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(
   public.search_social_profiles('  ArT  ') -> 'results',
   '[{"user_id":"71000000-0000-4000-8000-000000000002","username":"artemis","display_name":"Artemis","avatar_url":"https://example.test/artemis.png","bio":"Exploradora"},{"user_id":"71000000-0000-4000-8000-000000000003","username":"martian","display_name":"Martian","avatar_url":"https://example.test/martian.png","bio":"Viajante"}]'::jsonb,
@@ -78,7 +80,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 SELECT is((SELECT count(*) FROM public.friend_requests), 0::bigint, 'unrelated players cannot read a request');
 SELECT is(
   public.respond_friend_request(current_setting('test.friend_request_id')::uuid, 'accept') ->> 'status',
@@ -89,7 +91,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(
   public.create_friend_request('71000000-0000-4000-8000-000000000001') ->> 'status',
   'already_pending',
@@ -114,7 +116,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(
   public.list_my_friendships() -> 'friends' -> 0 ->> 'user_id',
   '71000000-0000-4000-8000-000000000002',
@@ -141,7 +143,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '71000000-0000-4000-8000-000000000004', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000004"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"71000000-0000-4000-8000-000000000004","aal":"aal2"}', true);
 SELECT is(
   public.respond_friend_request((SELECT id FROM public.friend_requests WHERE recipient_user_id = '71000000-0000-4000-8000-000000000004'), 'decline') ->> 'status',
   'declined',

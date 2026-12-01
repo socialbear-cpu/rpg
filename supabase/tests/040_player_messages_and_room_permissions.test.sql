@@ -2,6 +2,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('ab100000-0000-4000-8000-000000000001','room-owner@test.invalid','{}'),

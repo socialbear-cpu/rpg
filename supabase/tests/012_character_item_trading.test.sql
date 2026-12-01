@@ -3,6 +3,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES
@@ -67,7 +69,7 @@ GRANT SELECT, INSERT ON pg_temp.trade_test_results TO authenticated;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 INSERT INTO trade_test_results (scenario, result)
 SELECT 'accepted', public.create_trade_offer(
   '52000000-0000-4000-8000-000000000001',
@@ -92,7 +94,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.respond_to_trade_offer(
   (SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'accepted'),
   'accept'
@@ -131,7 +133,7 @@ SELECT is(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 INSERT INTO trade_test_results (scenario, result)
 SELECT 'partial', public.create_trade_offer(
   '52000000-0000-4000-8000-000000000001',
@@ -142,7 +144,7 @@ SELECT 'partial', public.create_trade_offer(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.respond_to_trade_offer(
   (SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'partial'),
   'accept'
@@ -154,7 +156,7 @@ SELECT is((SELECT quantity FROM character_inventory WHERE character_id = '520000
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(public.get_trade_characters('32000000-0000-4000-8000-000000000001') ->> 'status', 'ok', 'a player with an active character can discover same-system characters');
 SELECT is(jsonb_array_length(public.get_trade_inventory('32000000-0000-4000-8000-000000000001', '52000000-0000-4000-8000-000000000002') -> 'stacks'), 3, 'a player can view only the selected character inventory through the trade RPC');
 INSERT INTO trade_test_results (scenario, result)
@@ -175,7 +177,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 INSERT INTO trade_test_results (scenario, result)
 SELECT 'counteroffer', public.counter_trade_offer(
   (SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'countered'),
@@ -198,7 +200,7 @@ UPDATE character_inventory SET metadata = '{"condition":"changed"}'
 WHERE id = '62000000-0000-4000-8000-000000000003';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.respond_to_trade_offer((SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'invalidated'), 'accept') ->> 'status', 'invalidated', 'changed characteristics invalidate a pending offer');
 RESET ROLE;
 SELECT is((SELECT quantity FROM character_inventory WHERE id = '62000000-0000-4000-8000-000000000002'), 1, 'failed validation leaves the other offered stack untouched');
@@ -206,7 +208,7 @@ SELECT is((SELECT quantity FROM character_inventory WHERE id = '62000000-0000-40
 -- Competing offers do not reserve a stack, but only the first can transfer it.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 INSERT INTO trade_test_results (scenario, result)
 SELECT 'race_a', public.create_trade_offer('52000000-0000-4000-8000-000000000001', '52000000-0000-4000-8000-000000000002', '[{"stack_id":"62000000-0000-4000-8000-000000000004","quantity":1}]'::JSONB, '[]'::JSONB);
 INSERT INTO trade_test_results (scenario, result)
@@ -214,7 +216,7 @@ SELECT 'race_b', public.create_trade_offer('52000000-0000-4000-8000-000000000001
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.respond_to_trade_offer((SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'race_a'), 'accept') ->> 'status', 'accepted', 'the first offer using a stack can be accepted');
 SELECT is(public.respond_to_trade_offer((SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'race_b'), 'accept') ->> 'status', 'invalidated', 'a second pending offer cannot spend the stack twice');
 RESET ROLE;
@@ -222,7 +224,7 @@ SELECT is((SELECT count(*)::INTEGER FROM character_inventory WHERE id = '6200000
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 INSERT INTO trade_test_results (scenario, result)
 SELECT 'cancelled', public.create_trade_offer('52000000-0000-4000-8000-000000000001', '52000000-0000-4000-8000-000000000002', '[{"stack_id":"62000000-0000-4000-8000-000000000002","quantity":1}]'::JSONB, '[]'::JSONB);
 SELECT is(public.cancel_trade_offer((SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'cancelled')) ->> 'status', 'cancelled', 'the sender can cancel a pending offer');
@@ -235,7 +237,7 @@ SET created_at = pg_catalog.clock_timestamp() - INTERVAL '15 days',
 WHERE id = (SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'expired');
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"22000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.respond_to_trade_offer((SELECT (result ->> 'offer_id')::UUID FROM trade_test_results WHERE scenario = 'expired'), 'accept') ->> 'status', 'expired', 'expired offers cannot be accepted');
 RESET ROLE;
 SELECT ok((SELECT count(*) FROM notifications WHERE type IN ('trade_offer_received', 'trade_offer_updated')) >= 8, 'trade lifecycle events create in-app notifications');

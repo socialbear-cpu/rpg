@@ -2,6 +2,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES
@@ -25,7 +27,7 @@ VALUES
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"a1000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"a1000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 
 SELECT is(private.can_access_game_system('a2000000-0000-4000-8000-000000000001'), false, 'private system is unavailable before password verification');
 SELECT is(private.can_access_game_system('a2000000-0000-4000-8000-000000000002'), true, 'public system remains available');
@@ -54,7 +56,7 @@ SELECT lives_ok(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"a1000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"a1000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(
   public.update_game_system_access_settings('a2000000-0000-4000-8000-000000000003', 'Hashed Password System', NULL, true, NULL)->>'status',
   'updated',

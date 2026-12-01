@@ -5,6 +5,7 @@ import { authenticate } from '../src/plugins/authenticate.js';
 const userId = 'a72adcaf-9d23-46cc-b312-5fbe7fb6214b';
 let verification: 'accepted' | 'rejected' | 'unavailable';
 let accountStatus: unknown;
+let assurance: 'aal1' | 'aal2';
 let requests: { url: string; headers: Headers }[];
 
 beforeEach(() => {
@@ -12,6 +13,7 @@ beforeEach(() => {
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
   verification = 'accepted';
   accountStatus = true;
+  assurance = 'aal2';
   requests = [];
   // Keep the real Supabase client; replace only the external HTTP boundary.
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -19,6 +21,7 @@ beforeEach(() => {
     const headers = new Headers(init?.headers);
     requests.push({ url, headers });
     if (url.endsWith('/rest/v1/rpc/get_my_account_status')) return Response.json(accountStatus);
+    if (url.endsWith('/rest/v1/rpc/get_my_security_status')) return Response.json({ is_active: accountStatus, aal: assurance });
     if (url.endsWith('/auth/v1/user')) {
       if (verification === 'unavailable') throw new Error('Auth unavailable');
       if (verification === 'rejected') {
@@ -98,7 +101,7 @@ describe('route-level authentication', () => {
       expect(wasHandled()).toBe(true);
       expect(requests.map(({ url }) => url)).toEqual([
         'https://example.supabase.co/auth/v1/user',
-        'https://example.supabase.co/rest/v1/rpc/get_my_account_status',
+        'https://example.supabase.co/rest/v1/rpc/get_my_security_status',
         'https://example.supabase.co/rest/v1/characters?select=id',
       ]);
       for (const request of requests) {
@@ -136,5 +139,16 @@ describe('route-level authentication', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('requires MFA even when Auth accepts the password session', async () => {
+    assurance = 'aal1';
+    const { app, wasHandled } = protectedApp();
+    try {
+      const response = await app.inject({ method: 'GET', url: '/protected', headers: { authorization: 'Bearer accepted-token' } });
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toEqual({ error: 'Multi-factor authentication is required' });
+      expect(wasHandled()).toBe(false);
+    } finally { await app.close(); }
   });
 });

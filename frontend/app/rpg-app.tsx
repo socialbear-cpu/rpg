@@ -12,8 +12,10 @@ import {
   clearPendingSystemDeletion,
   consumeAuthCallback,
   getCurrentAuthUser,
+  consumeSystemDeletionConfirmation,
+  hasRecoverySession,
   hasSession,
-  readPendingSystemDeletion,
+  sessionRequiresMfa,
   requestPasswordReset,
   signIn,
   signOut,
@@ -50,9 +52,13 @@ export function RpgApp() {
     if (missing.length) setNotice({ message: `Configure as variáveis NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY para habilitar cadastro e login. (${missing.join(' e ')})`, error: true });
 
     const callback = consumeAuthCallback();
-    if (callback.recovery) setRecovery(true);
+    if (hasRecoverySession()) setRecovery(true);
     else if (callback.error) setNotice({ message: `${callback.error} Informe seu e-mail e solicite outro link.`, error: true });
-    const pendingDeletion = callback.emailSignIn ? readPendingSystemDeletion() : null;
+    if (sessionRequiresMfa()) {
+      router.replace('/security?next=%2F');
+      return;
+    }
+    const pendingDeletion = consumeSystemDeletionConfirmation();
     if (pendingDeletion) {
       setSystemDeletionChecking(true);
       void getCurrentAuthUser().then((user) => {
@@ -71,7 +77,7 @@ export function RpgApp() {
     }
     const sessionExists = hasSession();
     setAuthenticated(sessionExists);
-    if (sessionExists && !callback.recovery && !pendingDeletion) router.replace('/dashboard');
+    if (sessionExists && !hasRecoverySession() && !pendingDeletion) router.replace('/dashboard');
   }, [router]);
 
   const showNotice = (message: string, error = false) => setNotice({ message, error });
@@ -88,13 +94,13 @@ export function RpgApp() {
       if (mode === 'signup') {
         const result = await signUp({ email: email.trim(), password, displayName: displayName.trim() });
         if (result.access_token) {
-          router.push('/dashboard');
+          router.push('/security');
         } else {
           showNotice('Cadastro recebido. Confirme seu e-mail para poder entrar.');
         }
       } else {
         await signIn({ email: email.trim(), password });
-        router.push('/dashboard');
+        router.push('/security');
       }
       setAuthenticated(hasSession());
     } catch (error) {

@@ -1,0 +1,26 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path=public,extensions;
+SELECT no_plan();
+INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES('af800000-0000-4000-8000-000000000001','effects@test.invalid','{}');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','af800000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"af800000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+SELECT set_config('request.method','POST',true);
+SELECT set_config('request.path','/rpc/request_my_system_owner_transfer',true);
+SELECT public.enforce_security_request();
+RESET ROLE;
+SELECT is((SELECT request_count FROM private.request_quotas WHERE user_id='af800000-0000-4000-8000-000000000001' AND bucket='mutations'),1,'owner transfer requests cannot skip the quota');
+SELECT set_config('rpg.quota_mutations','',true);
+SET LOCAL ROLE authenticated;
+-- Same table mutation GraphQL would issue, without the PostgREST hook.
+UPDATE public.user_profiles SET username='quota_effects' WHERE user_id=auth.uid();
+RESET ROLE;
+SELECT is((SELECT request_count FROM private.request_quotas WHERE user_id='af800000-0000-4000-8000-000000000001' AND bucket='mutations'),2,'direct table mutation is metered without a gateway hook');
+SET LOCAL ROLE authenticated;
+SELECT private.consume_transaction_quota('mutations');
+SELECT private.consume_transaction_quota('mutations');
+RESET ROLE;
+SELECT is((SELECT request_count FROM private.request_quotas WHERE user_id='af800000-0000-4000-8000-000000000001' AND bucket='mutations'),2,'one operation is not double counted by wrappers and table triggers');
+SELECT * FROM finish();
+ROLLBACK;

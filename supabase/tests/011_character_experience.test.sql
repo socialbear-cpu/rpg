@@ -2,6 +2,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES
@@ -36,7 +38,7 @@ FROM generate_series(1, 7) AS day;
 
 -- Existing systems receive the default threshold and three disabled built-in sources.
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(
   (public.get_game_system_xp_settings('92000000-0000-4000-8000-000000000001')->>'xp_per_level')::integer,
   100,
@@ -51,7 +53,7 @@ SELECT is(
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(
   public.set_game_system_xp_settings(
     '92000000-0000-4000-8000-000000000001',
@@ -95,7 +97,7 @@ RESET ROLE;
 -- Two independent custom sources may use the same name in separate systems.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 SELECT is(
   public.set_game_system_xp_settings(
     '92000000-0000-4000-8000-000000000002',
@@ -113,7 +115,7 @@ RESET ROLE;
 
 -- Trusted event grants are positive, idempotent, and preserve source snapshots.
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(
   private.grant_character_xp(
     '93000000-0000-4000-8000-000000000001',
@@ -181,7 +183,7 @@ SELECT ok(
 -- The optional daily-login source is awarded with the existing item claim.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '91000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"91000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(
   public.claim_daily_login_reward('92000000-0000-4000-8000-000000000001', '93000000-0000-4000-8000-000000000001')->>'xp_awarded',
   '0',

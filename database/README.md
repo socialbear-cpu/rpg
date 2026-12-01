@@ -7,7 +7,13 @@ This folder contains the PostgreSQL schema and migration history for the RPG pla
 - `migrations/`: ordered, forward-only database migrations.
 - `schema/`: domain map and conventions for the current schema.
 
-Apply the numbered files in `migrations/` in order to a new Supabase project (PostgreSQL 13+). Each migration is transactional. Migration 003 links the app user records to `auth.users`, removes the local password field, and creates profiles for existing and new Auth users. Existing `public.users` IDs must match rows in `auth.users` before applying migration 003.
+The authoritative executable history is `supabase/migrations/`, in filename order. Do not mix or execute both histories. `database/migrations/` contains historical canonical copies, including duplicate numeric prefixes; it is not a safe independent installer. `database/migration-map.json` records exact normalized hashes and explicitly identifies historical one-sided files. Run `node database/verify-migrations.mjs` before releasing. Do not rename, rewrite, replay or mark remote migrations as applied merely to make version numbers match.
+
+Migration 003 links the app user records to `auth.users`, removes the local password field, and creates profiles for existing and new Auth users. Existing `public.users` IDs must match rows in `auth.users` before applying migration 003. Some historical files rely on the migration runner for transaction boundaries; the new security migrations include explicit transactions.
+
+Fresh local verification uses the installed Supabase PostgreSQL image and `database/tests/run-local-security.mjs`; see `docs/security-operations.md`. The local Auth/Storage bootstrap models only the provider SQL interfaces, not the complete hosted services. It must never be applied to an existing hosted project.
+
+Security migrations 043–049 restrict direct deletion/profile updates, enforce active AAL2 identity across existing business functions and table/Storage policies, add atomic operation quotas and record critical changes. Recovery gets a minimal AAL2-only response; write-effect triggers cover gateway-independent mutations; profile normalization also covers Auth signup metadata. New privileged RPCs must use `private.active_user_id()` instead of raw `auth.uid()` for business authorization. Raw Auth identity is reserved for the explicitly guarded recovery/status APIs and audit attribution.
 
 ## Domains
 
@@ -44,7 +50,7 @@ Migration 009 adds `public.notifications` with a string type and JSONB payload s
 
 Migration 012 gives each inventory stack a stable ID and permits multiple stacks of one item when their JSONB characteristics differ. Trade offers and counteroffers are asynchronous and same-system; offer acceptance revalidates stack IDs, metadata, and quantities, then debits and credits every line in one database transaction. Pending offers do not reserve inventory. Trade tables are not directly exposed through RLS; authenticated RPCs scope character discovery and inventory visibility to the selected same-system trade context. Offers expire after 14 days, retain item and metadata snapshots, and write in-app notifications for offer changes. Daily-login rewards continue to merge into the default-metadata stack.
 
-The canonical file is `database/migrations/009_notifications.sql`; the generated Supabase CLI migration contains the same SQL. The local daily-login popup migration 008 is also mirrored under `supabase/migrations/`. Apply either the canonical numbered migration sequence or the Supabase CLI migration sequence to a database, not both.
+The historical canonical file is `database/migrations/009_notifications.sql`; its Supabase CLI mirror contains the same SQL. The daily-login popup migration 008 is also mirrored. For a new installation use only the authoritative Supabase sequence described above; the historical canonical directory is not an independent complete installer.
 
 ## Conventions
 

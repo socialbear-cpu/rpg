@@ -3,13 +3,15 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES ('28000000-0000-4000-8000-000000000001', 'visual-sheet-owner@example.test', '{}');
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '28000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"28000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"28000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 
 SELECT ok(
   private.is_valid_character_sheet_definition(

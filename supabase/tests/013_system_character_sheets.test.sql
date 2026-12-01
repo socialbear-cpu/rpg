@@ -3,6 +3,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 SELECT has_table('public', 'game_system_character_sheets', 'stores one character sheet definition per system');
 SELECT has_function('public', 'create_game_system_with_metadata', ARRAY['text', 'text', 'jsonb', 'text', 'text[]'], 'creates a system and its sheet with required discovery metadata');
@@ -21,7 +23,7 @@ VALUES ('27000000-0000-4000-8000-000000000001', 'sheet-owner@example.test', '{}'
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '27000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"27000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"27000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 
 SELECT is(
   public.create_game_system_with_metadata(

@@ -3,6 +3,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES
@@ -60,7 +62,7 @@ VALUES
 SELECT set_config('request.jwt.claim.sub','',true);
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.create_rpg_invitation(
   '72000000-0000-4000-8000-000000000003', '82000000-0000-4000-8000-000000000001', NULL
 )->>'status', 'pending_owner_approval', 'a system member requests a friend invitation and waits for owner approval');
@@ -87,7 +89,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(public.list_my_social_invitations()->'owner_approvals'->0->>'id', current_setting('test.system_invitation_id'), 'the destination owner sees pending approval');
 SELECT is(public.respond_rpg_invitation(current_setting('test.system_invitation_id')::uuid, 'approve', NULL)->>'status', 'pending_recipient', 'the owner approval sends the invitation to the recipient');
 SELECT is(public.respond_rpg_invitation(current_setting('test.cancelled_invitation_id')::uuid, 'approve', NULL)->>'status', 'conflict', 'a friendship removal cancels its pending invitation');
@@ -97,14 +99,14 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000004', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000004"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000004","aal":"aal2"}', true);
 SELECT is(public.respond_rpg_invitation(current_setting('test.system_invitation_id')::uuid, 'approve', NULL)->>'status', 'forbidden', 'a non-owner cannot approve a member request');
 SELECT is(public.respond_rpg_invitation(current_setting('test.cancelled_invitation_id')::uuid, 'accept', NULL)->>'status', 'conflict', 'a cancelled invitation cannot be accepted');
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 SELECT is((SELECT count(*) FROM public.game_system_memberships
   WHERE user_id = '72000000-0000-4000-8000-000000000003' AND game_system_id = '82000000-0000-4000-8000-000000000001'), 0::bigint,
   'owner approval alone grants no system membership');
@@ -117,7 +119,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT is(public.create_rpg_invitation(
   '72000000-0000-4000-8000-000000000003', NULL, 'a2000000-0000-4000-8000-000000000001'
 )->>'status', 'pending_owner_approval', 'a chat member requests a friend invitation to that chat');
@@ -129,7 +131,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(public.respond_rpg_invitation(current_setting('test.chat_invitation_id')::uuid, 'approve', NULL)->>'status', 'pending_recipient', 'chat owner approves the member request');
 SELECT is(public.create_rpg_invitation(
   '72000000-0000-4000-8000-000000000004', NULL, 'a2000000-0000-4000-8000-000000000001'
@@ -145,7 +147,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '72000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"72000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 SELECT is(public.respond_rpg_invitation(current_setting('test.chat_invitation_id')::uuid, 'accept', NULL)->>'status', 'accepted', 'recipient can accept a chat invitation before creating a character');
 SELECT is((SELECT count(*) FROM public.chat_members WHERE chat_id = 'a2000000-0000-4000-8000-000000000001'
   AND character_id IN (SELECT id FROM public.characters WHERE user_id = '72000000-0000-4000-8000-000000000003')), 0::bigint,

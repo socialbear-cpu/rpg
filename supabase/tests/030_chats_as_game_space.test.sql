@@ -2,6 +2,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 SELECT has_table('public', 'chats', 'chat is the game space table');
 SELECT has_table('public', 'chat_members', 'chat membership is attached directly to chats');

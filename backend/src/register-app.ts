@@ -20,10 +20,29 @@ import { publicProfileRoutes } from './modules/social/public-profile.routes.js';
 import { directMessagesRoutes } from './modules/direct-messages/direct-messages.routes.js';
 import { socialGroupsRoutes } from './modules/social-groups/social-groups.routes.js';
 import type { Config } from './config.js';
+import { registerRequestLimits } from './plugins/request-limits.js';
+import { databaseQuotaRetryAfter } from './clients/supabase.js';
 
 export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
+  registerRequestLimits(app);
+  app.addHook('onSend', async (_request, reply) => { reply.header('Cache-Control', 'private, no-store'); });
   app.decorateRequest('userId', null);
   app.decorateRequest('supabase', null);
+  app.addHook('onSend', async (request, reply, payload) => {
+    reply.header('Cache-Control', 'private, no-store');
+    const retry = request.supabase ? databaseQuotaRetryAfter(request.supabase) : undefined;
+    if (retry) {
+      reply.code(429).header('Retry-After', retry).type('application/json');
+      return JSON.stringify({ error: 'Too many operations. Try again shortly.' });
+    }
+    return payload;
+  });
+  app.addHook('onResponse', async (request, reply) => {
+    if (request.userId && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+      request.log.info({ event: 'security.api_mutation', userId: request.userId,
+        route: request.routeOptions.url, status: reply.statusCode }, 'Application mutation completed');
+    }
+  });
 
   app.register(swagger, {
     openapi: {

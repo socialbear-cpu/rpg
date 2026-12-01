@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type R
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getMyProfile, type Profile } from '../../api';
-import { signOut } from '../../supabase-auth';
+import { hasSession, sessionRequiresMfa, signOut } from '../../supabase-auth';
 import { BifrostBrand } from './bifrost-brand';
 import { CharacterMenu, type CharacterSheetPreview } from './character-menu';
 import { NotificationCenter } from '../notifications/notification-center';
@@ -49,6 +49,10 @@ export function AppHeader({ activeItem = 'Meus Sistemas', backHref, backLabel = 
 
   useEffect(() => {
     let cancelled = false;
+    if (hasSession() && sessionRequiresMfa()) {
+      router.replace(`/security?next=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
     getMyProfile().then(result => {
       if (cancelled) return;
       setProfile(result);

@@ -22,7 +22,10 @@ describe('profile patch validation', () => {
     for (const body of [
       { bio: null, avatar_url: null }, { bio: '' }, { bio: 'b'.repeat(500) },
       { avatar_url: 'https://example.com/' + 'x'.repeat(2028) },
-      { avatar_url: 'http://example.com/avatar.png' },
     ]) expect(profilePatchSchema.parse(body)).toEqual(body);
+  });
+  it('rejects insecure profile image URLs', () => {
+    expect(profilePatchSchema.safeParse({ avatar_url: 'http://example.com/avatar.png' }).success).toBe(false);
+    expect(profilePatchSchema.safeParse({ banner_url: 'http://example.com/banner.png' }).success).toBe(false);
   });
 });

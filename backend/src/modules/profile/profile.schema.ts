@@ -3,8 +3,8 @@ import { z } from 'zod';
 export const profilePatchSchema = z.strictObject({
   display_name: z.string().trim().min(1).max(80).optional(),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,20}$/).optional(),
-  avatar_url: z.url({ protocol: /^https?$/ }).max(2048).nullable().optional(),
-  banner_url: z.url({ protocol: /^https?$/ }).max(2048).nullable().optional(),
+  avatar_url: z.url({ protocol: /^https$/ }).max(2048).nullable().optional(),
+  banner_url: z.url({ protocol: /^https$/ }).max(2048).nullable().optional(),
   bio: z.string().max(500).nullable().optional(),
   status: z.string().trim().max(120).nullable().optional(),
   interests: z.array(z.string().trim().min(1).max(40)).max(12).optional(),

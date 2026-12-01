@@ -1,0 +1,15 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path=public,extensions;
+SELECT no_plan();
+INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES('af100000-0000-4000-8000-000000000001','audit@test.invalid','{}');
+UPDATE public.users SET is_active=false WHERE id='af100000-0000-4000-8000-000000000001';
+SELECT is((SELECT count(*)::integer FROM private.security_audit_events WHERE resource_id='af100000-0000-4000-8000-000000000001' AND event='account.deactivated'),1,'account state changes leave a minimal audit record');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok('SELECT * FROM private.security_audit_events','42501',NULL,'clients cannot read security audit history');
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT is(public.get_service_readiness(),true,'readiness proves a database round-trip without returning application data');
+RESET ROLE;
+SELECT * FROM finish();
+ROLLBACK;

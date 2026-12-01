@@ -3,6 +3,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 SELECT has_table('public', 'game_system_memberships', 'system roles are stored per user and system');
 SELECT has_table('private', 'platform_admins', 'global Admin assignments are kept in the private schema');
@@ -33,7 +35,7 @@ VALUES ('26000000-0000-4000-8000-000000000002',
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 INSERT INTO public.characters (id, user_id, game_system_id, character_name)
 VALUES ('56000000-0000-4000-8000-000000000001',
         '26000000-0000-4000-8000-000000000003',
@@ -42,7 +44,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 INSERT INTO public.game_systems (id, slug, name, owner_user_id)
 VALUES ('36000000-0000-4000-8000-000000000002', 'hierarchy-created', 'Created System',
         '26000000-0000-4000-8000-000000000004');
@@ -76,7 +78,7 @@ SELECT is(
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000001', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000001"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT ok(
   private.has_system_role('36000000-0000-4000-8000-000000000001', ARRAY['owner']),
   'Owner role is scoped to the authenticated user and selected system'
@@ -123,7 +125,7 @@ SELECT throws_ok(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000002', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000002"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000002","aal":"aal2"}', true);
 SELECT ok(
   private.has_system_role('36000000-0000-4000-8000-000000000001', ARRAY['mod']),
   'the selected system recognizes the assigned Mod'
@@ -150,7 +152,7 @@ SELECT is(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000003', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 SELECT is(
   public.set_system_moderator(
     '36000000-0000-4000-8000-000000000001',
@@ -181,7 +183,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000004', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000004"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000004","aal":"aal2"}', true);
 SELECT is(
   (SELECT count(*) FROM public.users),
   4::bigint,
@@ -204,7 +206,7 @@ SELECT is(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000004', true);
-SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000004"}', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000004","aal":"aal2"}', true);
 SELECT ok(private.is_platform_admin(), 'a trusted platform Admin is recognized globally');
 SELECT ok(
   private.has_system_role('36000000-0000-4000-8000-000000000001', ARRAY['owner']),

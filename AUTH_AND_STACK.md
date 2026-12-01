@@ -2,7 +2,7 @@
 
 ## Decisão recomendada
 
-Adotar **TypeScript** para a aplicação. O repositório hoje contém apenas o esquema PostgreSQL e migrações, sem uma aplicação existente que imponha outra linguagem. TypeScript é uma boa escolha para uma aplicação web de RPG porque permite compartilhar tipos e validações entre interface e servidor, tem ampla oferta de bibliotecas e se integra diretamente ao Supabase.
+O projeto adota **TypeScript** no frontend Next.js e no backend Fastify, com PostgreSQL/Supabase. A proposta inicial abaixo é mantida como contexto; o estado atual e as limitações de operação são descritos separadamente.
 
 Ponto de partida sugerido:
 
@@ -16,10 +16,13 @@ Esta decisão pressupõe que o primeiro cliente será web. Se o produto for excl
 
 ## Estado implementado neste repositório
 
-- `frontend/` é Next.js; `backend/` é um serviço Fastify separado no projeto Vercel Services.
-- Cadastro, login, logout e recuperação chamam Supabase Auth diretamente pelo navegador. O Fastify não implementa rotas de conta.
-- O Fastify expõe health e leitura/atualização do perfil autenticado. O frontend encaminha `/healthz` e `/api/...` pelo binding privado.
-- O cliente atual guarda o access token apenas em memória e não renova a sessão. Isso é uma implementação mínima de validação, não a sessão persistente recomendada abaixo.
+- Um único serviço Next.js em `frontend/` invoca a aplicação Fastify de `backend/` no mesmo processo por `app.inject`, sem binding de um segundo serviço.
+- Cadastro, login, logout, recuperação de senha e TOTP chamam Supabase Auth diretamente pelo navegador. O Fastify implementa operações autenticadas de conta/perfil e os recursos de RPG.
+- `/healthz` verifica o processo; `/readyz` consulta Auth e banco com timeout. `/api/...` chega ao Fastify pelo handler Next.js.
+- O cliente guarda o token apenas em memória, verifica sua expiração e não implementa renovação. Recarregar o documento exige novo login; navegação autenticada deve usar o roteador Next.js.
+- As correções preparadas exigem AAL2 e conta ativa na API e no banco, com caminhos mínimos para configurar MFA e recuperar uma conta desativada. Callbacks de cadastro são separados das confirmações de ações sensíveis.
+
+Essas alterações foram verificadas localmente. Não foram aplicadas ao ambiente hospedado; condições de implantação e rollback estão em `docs/security-operations.md`, e resultados/pendências em `docs/security-validation.md`.
 
 As recomendações deste documento descrevem o alvo arquitetural e ainda não estão todas implementadas.
 
@@ -31,7 +34,7 @@ As recomendações deste documento descrevem o alvo arquitetural e ainda não es
 - **Aplicação** conduz os formulários e apresenta erros amigáveis; autorização e validação também devem ser aplicadas no servidor e no banco.
 - **Row Level Security (RLS)** limita cada usuário às próprias informações. Antes de expor tabelas pela Data API, criar e revisar políticas para cada tabela.
 
-A migração `003_supabase_auth.sql` já implementa a ligação entre `auth.users`, `public.users` e `user_profiles`, além de remover `password_hash`. A migração inicial ainda define o campo de senha, então novas instalações devem aplicar as migrações numeradas em ordem e a aplicação deve seguir o modelo da migração 003.
+A migração `003_supabase_auth.sql` implementa a ligação entre `auth.users`, `public.users` e `user_profiles`, além de remover `password_hash`. A migração inicial ainda define o campo de senha. Para novas instalações, executar somente a sequência autoritativa `supabase/migrations/`, conforme `database/README.md`; não misturar os dois históricos.
 
 ## Fluxo de cadastro
 

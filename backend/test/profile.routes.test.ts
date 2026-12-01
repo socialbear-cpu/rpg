@@ -35,7 +35,7 @@ beforeEach(() => {
         created_at: '2026-01-01T00:00:00Z',
       });
     }
-    if (url.pathname === '/rest/v1/rpc/get_my_account_status') return Response.json(true);
+    if (url.pathname === '/rest/v1/rpc/get_my_security_status') return Response.json({ is_active: true, aal: 'aal2' });
     if (url.pathname === '/rest/v1/rpc/update_my_account_profile') {
       if (databaseFails) return Response.json({ code: '42501', message: 'private database detail' }, { status: 403 });
       const owner = rows.find((row) => row.user_id === ownerId);

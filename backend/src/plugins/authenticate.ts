@@ -18,16 +18,23 @@ async function authenticateRequest(request: FastifyRequest, reply: FastifyReply,
 
   const context = await authenticateAccessToken(accessToken);
   if (!context) {
+    request.log.warn({ event: 'security.authentication_denied', reason: 'invalid_token' }, 'Authentication denied');
     reply.code(401).send({ error: 'Unauthorized' });
     return;
   }
-  const { data: accountIsActive, error } = await context.supabase.rpc('get_my_account_status');
-  if (error || typeof accountIsActive !== 'boolean') {
+  const { data: security, error } = await context.supabase.rpc('get_my_security_status');
+  if (error || typeof security?.is_active !== 'boolean' || !['aal1', 'aal2'].includes(security?.aal)) {
     reply.code(500).send({ error: 'Unable to verify account status' });
     return;
   }
-  if (!accountIsActive && !allowInactive) {
+  if (!security.is_active && !allowInactive) {
+    request.log.warn({ event: 'security.authentication_denied', reason: 'inactive_account', userId: context.userId }, 'Authentication denied');
     reply.code(403).send({ error: 'Account is deactivated' });
+    return;
+  }
+  if (security.aal !== 'aal2') {
+    request.log.warn({ event: 'security.authentication_denied', reason: 'mfa_required', userId: context.userId }, 'Authentication denied');
+    reply.code(403).send({ error: 'Multi-factor authentication is required' });
     return;
   }
   request.userId = context.userId;

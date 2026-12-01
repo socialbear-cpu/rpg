@@ -22,7 +22,7 @@ beforeEach(() => {
     const body: unknown = init?.body ? JSON.parse(String(init.body)) : null;
     requests.push({ url, method, body });
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated', role: 'authenticated', email: 'settings@example.test', app_metadata: {}, user_metadata: {}, created_at: savedAt });
-    if (url.pathname === '/rest/v1/rpc/get_my_account_status') return Response.json(true);
+    if (url.pathname === '/rest/v1/rpc/get_my_security_status') return Response.json({ is_active: true, aal: 'aal2' });
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') return Response.json({ is_platform_admin: isAdmin, memberships: [{ game_system_id: systemId, game_system_name: 'Sistema', role }] });
     if (url.pathname === '/rest/v1/rpc/join_game_system_with_password') return Response.json({ status: 'ok' });
     if (url.pathname === '/rest/v1/game_system_lobby_settings') {

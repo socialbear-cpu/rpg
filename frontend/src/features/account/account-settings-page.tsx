@@ -4,13 +4,13 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   acceptSystemOwnerTransfer,
   cancelSystemOwnerTransfer,
   deactivateMyAccount,
   deleteMyAccount,
   getMyAccountSettings,
-  getMyProfile,
   reactivateMyAccount,
   requestSystemOwnerTransfer,
   updateMyProfile,
@@ -21,7 +21,9 @@ import {
   clearPendingAccountAction,
   consumeAuthCallback,
   getCurrentAuthUser,
+  consumeAccountConfirmation,
   hasSession,
+  sessionRequiresMfa,
   readPendingAccountAction,
   sendAccountConfirmationEmail,
   signOut,
@@ -31,6 +33,7 @@ import {
 import { AppHeader } from '../shell/app-header';
 import { SettingsNav, WorkspaceHeading } from '../shell/workspace-heading';
 import { UsernameSettingsField } from './username-settings-field';
+import { loadAccountSettings } from './account-settings-loader';
 import './account-settings-page.css';
 
 type ProfileDraft = { displayName: string; phone: string };
@@ -72,30 +75,31 @@ export function AccountSettingsPage() {
       router.replace('/');
       return () => { active = false; };
     }
+    if (sessionRequiresMfa()) {
+      router.replace('/security?next=%2Faccount-settings');
+      return () => { active = false; };
+    }
     setAuthenticated(true);
     async function load() {
       try {
-        if (callback.emailSignIn) {
-          const action = readPendingAccountAction();
-          if (action) {
-            const user = await getCurrentAuthUser();
-            if (user.id !== action.userId) {
-              clearPendingAccountAction();
-              if (active) {
-                setMessage('Este link foi aberto em uma conta diferente da que solicitou a alteração.');
-                setMessageIsError(true);
-              }
-            } else if (active) {
-              setPendingAction(action);
-            }
+        if (readPendingAccountAction()) {
+          const user = await getCurrentAuthUser();
+          if (!active) return;
+          const action = consumeAccountConfirmation();
+          if (action && user.id !== action.userId) {
+            clearPendingAccountAction();
+            setMessage('Este link foi aberto em uma conta diferente da que solicitou a alteração.');
+            setMessageIsError(true);
+          } else if (action) {
+            setPendingAction(action);
           }
         }
-        const [value, profile] = await Promise.all([getMyAccountSettings(), getMyProfile()]);
+        const { account: value, profile } = await loadAccountSettings();
         if (active) {
           setAccount(value);
           setDraft(draftFrom(value));
-          setUsernameDraft(profile.username ?? '');
-          setUsernameChangeUsed(profile.username_change_used);
+          setUsernameDraft(profile?.username ?? '');
+          setUsernameChangeUsed(profile?.username_change_used ?? null);
         }
       } catch (error) {
         if (active) {
@@ -172,8 +176,8 @@ export function AccountSettingsPage() {
     if (!pendingAction || busy) return;
     if (pendingAction.kind === 'delete' && deleteConfirmation !== 'EXCLUIR') return;
     if (pendingAction.kind === 'password-change') {
-      if (newPassword.length < 6 || newPassword !== repeatPassword) {
-        showMessage('Informe a nova senha com pelo menos 6 caracteres e confirme-a corretamente.', true);
+      if (newPassword.length < 8 || newPassword !== repeatPassword) {
+        showMessage('Informe a nova senha com pelo menos 8 caracteres e confirme-a corretamente.', true);
         return;
       }
     }
@@ -206,7 +210,13 @@ export function AccountSettingsPage() {
           await reactivateMyAccount();
           clearPendingAccountAction();
           setPendingAction(null);
-          setAccount(await getMyAccountSettings());
+          {
+            const restored = await loadAccountSettings();
+            setAccount(restored.account);
+            setDraft(draftFrom(restored.account));
+            setUsernameDraft(restored.profile?.username ?? '');
+            setUsernameChangeUsed(restored.profile?.username_change_used ?? null);
+          }
           showMessage('Conta reativada.');
           break;
         case 'delete':
@@ -251,14 +261,14 @@ export function AccountSettingsPage() {
     <AppHeader activeItem="" backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <WorkspaceHeading eyebrow="SUA CONTA" title="Configurações da conta" description="Seus dados, sua segurança e o controle das suas histórias." />
     {message && <p className={`notice${messageIsError ? ' error' : ''}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
+    {!loading && account && !account.is_active && <div className="account-settings-inactive" role="status">
+      <strong>Conta desativada</strong>
+      <p>Seus dados estão preservados. Confirme pelo e-mail para reativar o acesso.</p>
+      <button type="button" disabled={busy} onClick={() => void sendAction({ kind: 'reactivate' })}>Enviar link para reativar</button>
+    </div>}
     {loading ? <BifrostLoading variant="screen" label="Carregando configurações da conta…" /> : account && draft && <div className="settings-layout">
       <SettingsNav items={[{ href: '#account-info', label: 'Dados pessoais' }, { href: '#account-security', label: 'Senha e segurança' }, { href: '#account-transfers', label: 'Titularidade' }, { href: '#account-lifecycle', label: 'Ações da conta' }]} />
       <div className="settings-content">
-      {!account.is_active && <div className="account-settings-inactive" role="status">
-        <strong>Conta desativada</strong>
-        <p>Seus dados estão preservados. Confirme pelo e-mail para reativar o acesso.</p>
-        <button type="button" disabled={busy} onClick={() => void sendAction({ kind: 'reactivate' })}>Enviar link para reativar</button>
-      </div>}
 
       <section id="account-info" className="account-settings-card" aria-labelledby="account-info-heading">
         <div className="account-settings-heading"><div><p className="eyebrow">DADOS PESSOAIS</p><h2 id="account-info-heading">Informações da conta</h2></div></div>
@@ -286,6 +296,7 @@ export function AccountSettingsPage() {
           <div><strong>Senha</strong><p>Enviaremos um link para confirmar sua identidade antes de definir uma nova senha.</p></div>
           <button type="button" disabled={!account.is_active || busy} onClick={() => void sendAction({ kind: 'password-change' })}>Alterar senha</button>
         </div>
+        <Link href="/security?manage=1&next=%2Faccount-settings">Gerenciar autenticadores e configurar uma reserva</Link>
       </section>
 
       {pendingAction && <section className="account-settings-confirm" aria-labelledby="account-confirm-heading">
@@ -293,8 +304,8 @@ export function AccountSettingsPage() {
         <h2 id="account-confirm-heading">{confirmationTitle(pendingAction)}</h2>
         <p>{confirmationDescription(pendingAction)}</p>
         {pendingAction.kind === 'password-change' && <div className="account-settings-form">
-          <label>Nova senha<input type="password" autoComplete="new-password" minLength={6} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
-          <label>Confirme a nova senha<input type="password" autoComplete="new-password" minLength={6} value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} required /></label>
+          <label>Nova senha<input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
+          <label>Confirme a nova senha<input type="password" autoComplete="new-password" minLength={8} value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} required /></label>
         </div>}
         {pendingAction.kind === 'delete' && <label className="account-settings-delete-check">Digite EXCLUIR para confirmar<input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" /></label>}
         <button className={pendingAction.kind === 'delete' || pendingAction.kind === 'deactivate' ? 'account-settings-danger' : ''} type="button" disabled={busy || (pendingAction.kind === 'delete' && deleteConfirmation !== 'EXCLUIR')} onClick={() => void confirmAction()}>

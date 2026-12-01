@@ -2,6 +2,8 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 SELECT no_plan();
+-- Authorized RPG fixtures exercise AAL2; dedicated security tests cover AAL1.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
  ('73000000-0000-4000-8000-000000000001','profile-a@example.test','{"display_name":"Player A"}'),
@@ -15,7 +17,7 @@ WHERE user_id BETWEEN '73000000-0000-4000-8000-000000000001'::uuid AND '73000000
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','73000000-0000-4000-8000-000000000001',true);
-SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"73000000-0000-4000-8000-000000000001"}',true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"73000000-0000-4000-8000-000000000001","aal":"aal2"}', true);
 SELECT is(public.get_social_profile('player_b')->>'status','ok','connected users can read a public player profile');
 SELECT ok(NOT ((public.get_social_profile('player_b')->'profile') ? 'phone'),'profile response omits phone');
 SELECT ok(NOT ((public.get_social_profile('player_b')->'profile') ? 'email'),'profile response omits email');
@@ -31,7 +33,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','73000000-0000-4000-8000-000000000003',true);
-SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"73000000-0000-4000-8000-000000000003"}',true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"73000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
 SELECT is(jsonb_array_length(public.get_direct_messages('73000000-0000-4000-8000-000000000002')->'messages'),0,'a nonparticipant cannot read another conversation');
 RESET ROLE;
 SELECT * FROM finish();

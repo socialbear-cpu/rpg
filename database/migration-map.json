@@ -1,0 +1,299 @@
+{
+  "authoritative_sequence": "supabase/migrations in filename order",
+  "entries": [
+    {
+      "canonical": "001_initial_schema.sql",
+      "supabase": "001_initial_schema.sql",
+      "sha256": "a5f4d48c19de796caa0475d382f01fb8a0fd436cf3ea116de920b0a90a8f8c3e"
+    },
+    {
+      "canonical": "002_character_fields.sql",
+      "supabase": "002_character_fields.sql",
+      "sha256": "3c17ce2db9b03271a3c2e1e386cda1401b15c321611a633aa128a7c628a86478"
+    },
+    {
+      "canonical": "003_supabase_auth.sql",
+      "supabase": "003_supabase_auth.sql",
+      "sha256": "79659be4f7116e1cb464ec7acd9e0a27bb79e6be1fdce6a60bbd67bc389f5bb2"
+    },
+    {
+      "canonical": "004_profile_rls.sql",
+      "supabase": "004_profile_rls.sql",
+      "sha256": "ccea072e9fb31889e1413a256d1ab9ce3edd437f7d21eaa935a816209d4431bf"
+    },
+    {
+      "canonical": "005_daily_login_rewards.sql",
+      "supabase": "005_daily_login_rewards.sql",
+      "sha256": "16e8533905b909a0be30f161a5c09e5ede6dc29fb1899a051e83f07c5bb4be0d"
+    },
+    {
+      "canonical": "006_user_hierarchy.sql",
+      "supabase": "006_user_hierarchy.sql",
+      "sha256": "dff8e587f031eb22c4f23ec67eced9c835d5633e621943c70da235031fbe4381"
+    },
+    {
+      "canonical": "007_system_hierarchy_rls.sql",
+      "supabase": "007_system_hierarchy_rls.sql",
+      "sha256": "9577254e6553c0d092402130569121e4d4548153efba39814e91fd0a62851120"
+    },
+    {
+      "canonical": "008_daily_login_popup.sql",
+      "supabase": "008_daily_login_popup.sql",
+      "sha256": "e3a4bc677fa3c0665e96287afe1c78b2c305b4039ae35fcca8704c7107610dd1"
+    },
+    {
+      "canonical": "009_notifications.sql",
+      "supabase": "20261111014645_notifications.sql",
+      "sha256": "89a98ea5796215855b6244959b55e3f3ec829340a408e0df56179cdc4bdd0fb0"
+    },
+    {
+      "canonical": "010_daily_login_popup_per_system.sql",
+      "supabase": "20261111021246_daily_login_popup_per_system.sql",
+      "sha256": "7b23339b9834f3e5dea8a56905a8208b39fd22298cf6f6349924670300de474c"
+    },
+    {
+      "canonical": "011_character_experience.sql",
+      "supabase": "20261111181232_character_experience.sql",
+      "sha256": "a7678f3c7c7b38f05451862cdc6d3b9becbbcf3bee4fcf7cc03cc03ee160d254"
+    },
+    {
+      "canonical": "012_character_item_trading.sql",
+      "supabase": "20261111190000_character_item_trading.sql",
+      "sha256": "d32e8e0e52b4d0731a1da808061988ac16ef2583d9d44366c62354ee407d4bb8"
+    },
+    {
+      "canonical": "013_system_character_sheets.sql",
+      "supabase": "20261111200000_system_character_sheets.sql",
+      "sha256": "f3e3ed97eadd68984cfb30f8397e5f9991173fdd4daab8e2423cc2780ab3b663"
+    },
+    {
+      "canonical": "014_profile_usernames.sql",
+      "supabase": "20261112183000_profile_usernames.sql",
+      "sha256": "23bc73fab6953133c1ebaf511543157a9d855511deb45064e45bc8f57b72d75c"
+    },
+    {
+      "canonical": "015_visual_character_sheet.sql",
+      "supabase": "20261112193504_visual_character_sheet.sql",
+      "sha256": "35f989020cb03675beda54881bd90cb235caa9024e6ac4886fe4be5e0dfeefd6"
+    },
+    {
+      "canonical": "018_system_store_economy.sql",
+      "supabase": "20261112210000_system_store_economy.sql",
+      "sha256": "431c80154f7f1272e5a1681a3e274be104cdfa512e76e0e2acb6b27c69f52ecf"
+    },
+    {
+      "canonical": "016_character_sheet_visual_elements.sql",
+      "supabase": "20261112223000_character_sheet_visual_elements.sql",
+      "sha256": "4ca81717e17e6a2ff9a73bbbb9479bc1d04af476ba813701d34c38b06c17bf61"
+    },
+    {
+      "canonical": "017_character_sheet_choices_and_conditions.sql",
+      "supabase": "20261112224500_character_sheet_choices_and_conditions.sql",
+      "sha256": "eca1baf525c24e4add8c4e6b240b66c15120f8d3283928cd36a21d6577ffe6f5"
+    },
+    {
+      "canonical": "020_game_system_visibility_password.sql",
+      "supabase": "20261113220000_game_system_visibility_password.sql",
+      "sha256": "43bc74210263098f6217101d79f6d046ac4c5e1b28e472ab1c948db0b5d6e2fc"
+    },
+    {
+      "canonical": "021_system_password_access_enforcement.sql",
+      "supabase": "20261113221000_system_password_access_enforcement.sql",
+      "sha256": "761d51342dbe4c5c56cf1cf041618c641661047efa221bb2830012109b862d57"
+    },
+    {
+      "canonical": "022_system_discovery_metadata.sql",
+      "supabase": "20261114001000_system_discovery_metadata.sql",
+      "sha256": "a21a6207c61bbf652397c9d31c94b07f22606aa52815770e80cc14eb12d04bf1"
+    },
+    {
+      "canonical": "023_system_lifecycle.sql",
+      "supabase": "20261114144818_system_lifecycle.sql",
+      "sha256": "b6334d9236e9add10d0dc2cca790cdec1bbbe2e37529ef500f3d66785ea79198"
+    },
+    {
+      "canonical": "024_fix_system_tag_labels.sql",
+      "supabase": "20261114145224_fix_system_tag_labels.sql",
+      "sha256": "2758a252d0c89d2240061fb5246c5328afe8dd6c0d8c37a296eb789f0ad07a2b"
+    },
+    {
+      "canonical": "025_require_email_confirmation_for_system_deletion.sql",
+      "supabase": "20261114151644_require_email_confirmation_for_system_deletion.sql",
+      "sha256": "b6138b630570da6b2584d77a417094b74d57f55ff84aa3dd2bcc167516a1e466"
+    },
+    {
+      "canonical": "019_system_member_character_search.sql",
+      "supabase": "20261114210354_system_member_character_search.sql",
+      "sha256": "8398f59b3830cd1b3ca3c942423bdcc8c423ab5a40b92d9b9cb0921348f902aa"
+    },
+    {
+      "canonical": "026_atomic_system_store_update.sql",
+      "supabase": "20261114215315_atomic_system_store_update.sql",
+      "sha256": "60a42beefb1561c59fadccea72b814d3ba0f8fe4dae8ba59e44f94d86d76a840"
+    },
+    {
+      "canonical": "027_system_events.sql",
+      "supabase": "20261114223717_system_events.sql",
+      "sha256": "88e79c42db358a5bcfc8cc4ccd6b6ab7cbd36a8995b1c0fdc6666b9cad6a25ba"
+    },
+    {
+      "canonical": "028_campaign_chat_room_authorization.sql",
+      "supabase": "20261114232728_campaign_chat_room_authorization.sql",
+      "sha256": "31e7e4ec361a6fda9fe91f21eb84936e1cf1e15f55a5ace41075a848e20c33fe"
+    },
+    {
+      "canonical": "029_lobby_creator_tools.sql",
+      "supabase": "20261115013118_lobby_creator_tools.sql",
+      "sha256": "d2da192283dc94fe91c6ba90a2cde983269f7d062d334049b364f2828666c118"
+    },
+    {
+      "canonical": "030_store_item_images.sql",
+      "supabase": "20261115120000_store_item_images.sql",
+      "sha256": "ef1b4f11de8d617338ea8817a5af5a0fcea92a39c82d83209c2b29c27d4ca1e6"
+    },
+    {
+      "canonical": "031_store_currency_and_offer_autosave.sql",
+      "supabase": "20261115125424_store_currency_and_offer_autosave.sql",
+      "sha256": "7d9f4e2bc7f1cebc353c955c9709cf54df91c331c58001490d32d27d8a8d4789"
+    },
+    {
+      "canonical": "032_chats_as_game_space.sql",
+      "supabase": "20261115140000_chats_as_game_space.sql",
+      "sha256": "530bc8516cf4ba6fa80e878f61173a698129f79092c8a133592752017d45cf48"
+    },
+    {
+      "canonical": "033_store_currency_image_permissions.sql",
+      "supabase": "20261115155939_store_currency_image_permissions.sql",
+      "sha256": "001ad4fe92da2f847bffb3457b35b957900039eb304ff28b725b35465eb17936"
+    },
+    {
+      "canonical": "034_daily_login_per_character.sql",
+      "supabase": "20261115162952_daily_login_per_character.sql",
+      "sha256": "a3b72c303689b047f1890a1868219459cc609e51d24ce0e94515d9d467ec4971"
+    },
+    {
+      "canonical": null,
+      "supabase": "20261115170000_remove_character_sheet_conditions.sql",
+      "sha256": "fb6ade298c91cfe5b07c301318caee45333b26bc48e54f1db4080bfea12001da",
+      "note": "Historical Supabase-only migration. Execute in the authoritative Supabase sequence."
+    },
+    {
+      "canonical": "035_account_settings.sql",
+      "supabase": "20261115180000_account_settings.sql",
+      "sha256": "f2b75436cb877380f6512a9eba361f2077274a116f2686e2df93cae95d6fed47"
+    },
+    {
+      "canonical": "036_profile_customization.sql",
+      "supabase": "20261115210000_profile_customization.sql",
+      "sha256": "9fdd56e624d19125e3dd66cc6630505cbbd92e9035c442f93f6f372251a54036"
+    },
+    {
+      "canonical": "035_friendships.sql",
+      "supabase": "20261116180000_friendships.sql",
+      "sha256": "660c9aaa89a6ba20a801579eb7bf8678d7af07c6689a6107a8f9a1c4b8efc7c8"
+    },
+    {
+      "canonical": "036_rpg_invitations.sql",
+      "supabase": "20261116190000_rpg_invitations.sql",
+      "sha256": "afa6e3d5431e03121b5d90b52b78cac0416ec8d1dec33303d70c83a62bbea630"
+    },
+    {
+      "canonical": "037_public_player_profiles.sql",
+      "supabase": "20261116191152_public_player_profiles.sql",
+      "sha256": "9af3b8bd527998b0b6c799587acf62b776a8089048f194bf71bc7f30dc61dd15"
+    },
+    {
+      "canonical": "037_allow_profile_timestamp_updates.sql",
+      "supabase": "20261116195000_allow_profile_timestamp_updates.sql",
+      "sha256": "15f4c168643e84160ef4240395fae0468dee7a63b20575ca30fceca1a612210a"
+    },
+    {
+      "canonical": "038_username_change_once.sql",
+      "supabase": "20261116200000_username_change_once.sql",
+      "sha256": "b0879d3f57689b751b6dc2da0a5fe5763d0ebc29a042d09a7dd33538280adb3c"
+    },
+    {
+      "canonical": null,
+      "supabase": "20261117013820_system_lobby_presence.sql",
+      "sha256": "a8f35947fb7aa6f8ec7d7a7b9c55c82c1a7a08bcd2e21da844447edae720dcf3",
+      "note": "Historical Supabase-only migration. Execute in the authoritative Supabase sequence."
+    },
+    {
+      "canonical": null,
+      "supabase": "20261117014550_lobby_welcome_copy_defaults.sql",
+      "sha256": "5fe181733afa435a10a777b32661543e43cc6d75cc882e663a166802b6fa82c1",
+      "note": "Historical Supabase-only migration. Execute in the authoritative Supabase sequence."
+    },
+    {
+      "canonical": "035_hybrid_play_mode_long_description.sql",
+      "supabase": "20261118120000_hybrid_play_mode_long_description.sql",
+      "sha256": "c1e2dcf77908ef3ba25a2004068fc3027d28813292a43326480ce866dc18b917"
+    },
+    {
+      "canonical": "039_character_sheet_compositions.sql",
+      "supabase": "20261121120000_character_sheet_compositions.sql",
+      "sha256": "1d9de537bff4406a6d10b4753ed6e9c743ca6c35c825b687943dff6a8113e8cb"
+    },
+    {
+      "canonical": "040_character_sheet_visual_composition_components.sql",
+      "supabase": "20261121130000_character_sheet_visual_composition_components.sql",
+      "sha256": "83c3bcb7fd60933d9d365e37a9a9de50bb89f023ad5b7003b6ce3f3b56e16810"
+    },
+    {
+      "canonical": "041_player_messages_and_room_permissions.sql",
+      "supabase": "20261121215620_player_messages_and_room_permissions.sql",
+      "sha256": "675cf9bc3def965aaa467c626f814611aa90801d207573ee2f284d1d09bdbbf7"
+    },
+    {
+      "canonical": "041_game_system_play_modes.sql",
+      "supabase": "20261122100000_game_system_play_modes.sql",
+      "sha256": "63dcd28deffd411b3de34cdb9f31756784831bcce53af274f76133b194e3a095"
+    },
+    {
+      "canonical": "042_character_sheet_canvas_composition_validation.sql",
+      "supabase": "20261122110000_character_sheet_canvas_composition_validation.sql",
+      "sha256": "f5eca6fd9539084fd1a8a0ca0c97e420a9a7180ffc80714bc781d15ad38d966d"
+    },
+    {
+      "canonical": "043_security_access_boundaries.sql",
+      "supabase": "20261128221318_security_access_boundaries.sql",
+      "sha256": "98d5b502298c5bddfc39ebc7701005ea5f4504b896fe9538d71e7cb1bb65546a"
+    },
+    {
+      "canonical": "044_security_mandatory_mfa.sql",
+      "supabase": "20261128221702_security_mandatory_mfa.sql",
+      "sha256": "08236d16ec3174e6ae30b8fb6a4bed01f0b44edfe91902e1c618c241259caab5"
+    },
+    {
+      "canonical": "045_security_write_quotas.sql",
+      "supabase": "20261128222235_security_write_quotas.sql",
+      "sha256": "d27e3353b5c9ebdb62ab0e46c07a2d2202038b89aa77867156eee5f0bd7072db"
+    },
+    {
+      "canonical": "046_security_observability.sql",
+      "supabase": "20261128222555_security_observability.sql",
+      "sha256": "ce09faccd9bda831073ff36b77ef6c631bfa63a0e5dc4656b1e8900042234cd1"
+    },
+    {
+      "canonical": "021_fix_daily_login_inventory_upsert.sql",
+      "supabase": null,
+      "sha256": "9b61dfe0d88073dc67115df4c1c5869f3fc1586c3cc90f05c7e7246fb83f9ee0",
+      "note": "Historical canonical-only reward fix; superseded by later reward implementations. Do not replay it at the end of the Supabase sequence."
+    },
+    {
+      "canonical": "047_security_account_recovery.sql",
+      "supabase": "20261129015317_security_account_recovery.sql",
+      "sha256": "2dbb1aa5ce884ab95fdfb05885345d66f9bc16a2cff32a91c8cd558f4f22aed8"
+    },
+    {
+      "canonical": "048_security_quota_effects.sql",
+      "supabase": "20261129015758_security_quota_effects.sql",
+      "sha256": "ece72d22c593107ecf07ef9fd03db380210321e7e9b40f2f0455a40bc893a4e0"
+    },
+    {
+      "canonical": "049_security_profile_normalization.sql",
+      "supabase": "20261129015759_security_profile_normalization.sql",
+      "sha256": "d289b7ea9a1e6807915363305e89282823a08d3b6080ca1de3c4eb79a07d4391"
+    }
+  ]
+}

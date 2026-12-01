@@ -19,7 +19,7 @@ beforeEach(() => {
     const body: unknown = init?.body ? JSON.parse(String(init.body)) : null;
     requests.push({ url, method, body });
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated', role: 'authenticated', email: 'presence@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
-    if (url.pathname === '/rest/v1/rpc/get_my_account_status') return Response.json(true);
+    if (url.pathname === '/rest/v1/rpc/get_my_security_status') return Response.json({ is_active: true, aal: 'aal2' });
     if (url.pathname === '/rest/v1/rpc/heartbeat_game_system_lobby_presence') {
       if (rpcError) return Response.json({ code: rpcError.code, message: rpcError.message }, { status: 403 });
       return Response.json(onlineCount);
