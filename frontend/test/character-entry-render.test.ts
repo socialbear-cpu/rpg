@@ -171,6 +171,27 @@ describe('character entry', () => {
     expect(html).toContain('aria-label="Retrato: Cidade" style="left:36%;top:5%;width:28%;height:35%;transform:rotate(0deg)"');
   });
 
+  it('shows the visual composition linked to the selected previous option', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'identity', label: 'Identidade', position: 0,
+      components: [
+        { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: true, position: 0, width: 'full', show_on_card: false, options: [{ label: 'Cidade', value: 'city' }, { label: 'Campo', value: 'field' }] },
+        { key: 'city_art', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art', required: false, position: 1, width: 'full', show_on_card: false, condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'city' }] } },
+        { key: 'field_art', label: 'Arte rural', type: 'visual_composition', composition_key: 'field_art', required: false, position: 2, width: 'full', show_on_card: false, condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'field' }] } },
+      ],
+      elements: [
+        { key: 'city_title', composition_key: 'city_art', type: 'text', text: 'Visual da cidade', x: 5, y: 5, width: 40, height: 15, rotation: 0 },
+        { key: 'field_title', composition_key: 'field_art', type: 'text', text: 'Visual do campo', x: 5, y: 5, width: 40, height: 15, rotation: 0 },
+      ],
+    };
+    const city = renderToStaticMarkup(createElement(CharacterSheetStepRenderer, { step, values: { origin: 'city' }, onValueChange: vi.fn(), mode: 'entry' }));
+    const field = renderToStaticMarkup(createElement(CharacterSheetStepRenderer, { step, values: { origin: 'field' }, onValueChange: vi.fn(), mode: 'entry' }));
+    expect(city).toContain('Visual da cidade');
+    expect(city).not.toContain('Visual do campo');
+    expect(field).toContain('Visual do campo');
+    expect(field).not.toContain('Visual da cidade');
+  });
+
   it('uses the configured composition names in the visual editor tabs', () => {
     const namedDefinition: CharacterSheetDefinition = {
       version: 1,

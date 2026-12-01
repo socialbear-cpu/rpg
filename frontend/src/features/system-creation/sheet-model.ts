@@ -298,7 +298,10 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
     if (step.components.length > 50) return false;
 
     const componentPositions = new Set<number>();
-    const compositions = new Set((step.elements ?? []).map((element) => element.composition_key ?? 'composition_1'));
+    const compositions = new Set([
+      ...(step.elements ?? []).map((element) => element.composition_key ?? 'composition_1'),
+      ...step.components.flatMap((component) => component.type === 'visual_composition' ? [component.composition_key] : []),
+    ]);
     const linkedCompositions = new Set(step.components.flatMap((component) => component.type === 'visual_composition' ? [component.composition_key] : []));
     const referencedCompositions = new Set<string>();
     for (const component of [...step.components].sort((a, b) => a.position - b.position)) {
@@ -342,6 +345,14 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
         }
         priorChoices.set(component.key, values);
       } else if (component.type === 'visual_composition') {
+        if (component.condition) {
+          if (!['all', 'any'].includes(component.condition.logic) || component.condition.rules.length < 1 || component.condition.rules.length > 20) return false;
+          for (const rule of component.condition.rules) {
+            const available = priorChoices.get(rule.component_key);
+            const needsValue = ['equals', 'not_equals', 'contains', 'not_contains'].includes(rule.operator);
+            if (!available || needsValue !== (rule.value !== undefined) || (rule.value !== undefined && !available.has(rule.value))) return false;
+          }
+        }
         if (!/^[a-z][a-z0-9_]{0,39}$/.test(component.composition_key) || !compositions.has(component.composition_key) || referencedCompositions.has(component.composition_key)) return false;
         referencedCompositions.add(component.composition_key);
       }
@@ -372,7 +383,6 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
       elementKeys.add(element.key);
       elementCount++;
     }
-    if (step.components.some((component) => component.type === 'visual_composition') && (step.elements ?? []).length === 0) return false;
 
     stepKeys.add(step.key);
     stepPositions.add(step.position);

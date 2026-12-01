@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { CharacterSheetComponent, CharacterSheetStep, CharacterSheetVisualElement } from '../../api';
-import { availableOptions, nextSelectionValue } from './conditions';
+import { availableOptions, conditionMatches, nextSelectionValue } from './conditions';
 import { canvasChoiceCompositionKey } from './composition';
 import { getCharacterSheetOptionLayout } from './visual-layout';
 
@@ -120,7 +120,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode }
         </div>{visualStage}
       </section>
       : visualStage)}
-    <div className="character-sheet-step-grid">{regularComponents.map((component) => component.type === 'visual_composition'
+    <div className="character-sheet-step-grid">{regularComponents.filter((component) => component.type !== 'visual_composition' || conditionMatches(component.condition, values)).map((component) => component.type === 'visual_composition'
       ? <section className={`character-sheet-visual-component width-${component.width}`} key={component.key} aria-label={component.label}>
         <div className={`character-sheet-visual-experience${expandedComposition === component.key ? ' is-expanded' : ''}`}>
           <div className="character-sheet-visual-toolbar">

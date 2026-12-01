@@ -39,6 +39,20 @@ const systemJsonSchema = {
     play_mode: playModeJsonSchema,
   },
 } as const;
+const conditionJsonSchema = {
+  type: 'object', required: ['logic', 'rules'], additionalProperties: false,
+  properties: {
+    logic: { type: 'string', enum: ['all', 'any'] },
+    rules: { type: 'array', minItems: 1, maxItems: 20, items: {
+      type: 'object', required: ['component_key', 'operator'], additionalProperties: false,
+      properties: {
+        component_key: { type: 'string' },
+        operator: { type: 'string', enum: ['equals', 'not_equals', 'contains', 'not_contains', 'is_filled', 'is_empty'] },
+        value: { type: 'string' },
+      },
+    } },
+  },
+} as const;
 const fieldJsonSchema = {
   type: 'object', required: ['key', 'label', 'type', 'required', 'position', 'show_on_card'], additionalProperties: false,
   properties: {
@@ -52,6 +66,7 @@ const optionJsonSchema = {
   type: 'object', required: ['label'], additionalProperties: false,
   properties: {
     label: { type: 'string', minLength: 1, maxLength: 80 }, value: { type: 'string', minLength: 1, maxLength: 80 },
+    condition: conditionJsonSchema,
     image_url: { type: 'string', maxLength: 2048 }, description: { type: 'string', maxLength: 500 },
     x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
     width: { type: 'number', minimum: 1, maximum: 100 }, height: { type: 'number', minimum: 1, maximum: 100 },
@@ -63,8 +78,8 @@ const componentJsonSchema = {
   properties: {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
-    show_on_card: { type: 'boolean' }, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select'] },
-    presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+    show_on_card: { type: 'boolean' }, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select', 'visual_composition'] },
+    presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, condition: conditionJsonSchema,
     options: { type: 'array', minItems: 1, maxItems: 50, items: optionJsonSchema },
   },
 } as const;
@@ -82,7 +97,7 @@ const visualElementJsonSchema = {
 } as const;
 const definitionJsonSchema = {
   type: 'object', required: ['version', 'steps'], additionalProperties: false,
-  properties: { version: { const: 1 }, steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } } },
+  properties: { version: { const: 1 }, layout_mode: { type: 'string', enum: ['single_page', 'step_by_step'] }, steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } } },
 } as const;
 const characterJsonSchema = {
   type: 'object', required: ['id', 'game_system_id', 'character_name', 'attributes', 'status'], additionalProperties: false,
@@ -352,7 +367,8 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
     const body = z.strictObject({ definition: characterSheetDefinitionSchema }).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Invalid character sheet definition' });
     try {
-      const { data, error } = await request.supabase!.rpc('update_game_system_character_sheet', { p_system_id: systemId, p_definition: body.data.definition });
+      const databaseDefinition = { version: body.data.definition.version, steps: body.data.definition.steps };
+      const { data, error } = await request.supabase!.rpc('update_game_system_character_sheet', { p_system_id: systemId, p_definition: databaseDefinition });
       if (error) {
         if (error.code === '42501') return reply.code(403).send({ error: 'Only the system owner can update its character sheet' });
         if (error.code === 'P0002') return reply.code(404).send({ error: 'Game system character sheet not found' });
@@ -361,7 +377,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       }
       const result = z.strictObject({ game_system_id: z.uuid(), definition: characterSheetDefinitionSchema }).safeParse(data);
       if (!result.success) return databaseError(reply);
-      return reply.send({ definition: result.data.definition });
+      return reply.send({ definition: body.data.definition });
     } catch { return databaseError(reply); }
   });
 
