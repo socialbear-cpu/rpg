@@ -23,7 +23,7 @@ async function authenticateRequest(request: FastifyRequest, reply: FastifyReply,
     return;
   }
   const { data: security, error } = await context.supabase.rpc('get_my_security_status');
-  if (error || typeof security?.is_active !== 'boolean' || !['aal1', 'aal2'].includes(security?.aal)) {
+  if (error || typeof security?.is_active !== 'boolean' || typeof security?.mfa_required !== 'boolean' || !['aal1', 'aal2'].includes(security?.aal)) {
     reply.code(500).send({ error: 'Unable to verify account status' });
     return;
   }
@@ -32,7 +32,7 @@ async function authenticateRequest(request: FastifyRequest, reply: FastifyReply,
     reply.code(403).send({ error: 'Account is deactivated' });
     return;
   }
-  if (security.aal !== 'aal2') {
+  if (security.mfa_required && security.aal !== 'aal2') {
     request.log.warn({ event: 'security.authentication_denied', reason: 'mfa_required', userId: context.userId }, 'Authentication denied');
     reply.code(403).send({ error: 'Multi-factor authentication is required' });
     return;

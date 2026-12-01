@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { safeAuthReturnPath } from '../../auth-navigation';
-import { enrollTotp, hasSession, listAuthFactors, removeUnverifiedFactor, sessionRequiresMfa, signOut, verifyTotp, type AuthFactor, type TotpEnrollment } from '../../supabase-auth';
+import { disableTotpFactor, enrollTotp, hasSession, listAuthFactors, removeUnverifiedFactor, sessionRequiresMfa, signOut, verifyTotp, type AuthFactor, type TotpEnrollment } from '../../supabase-auth';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import { LegalLinks } from '../legal/legal-links';
 import './security-page.css';
@@ -34,6 +34,7 @@ export function SecurityPage() {
   const [next, setNext] = useState('/dashboard');
   const [manage, setManage] = useState(false);
   const [verified, setVerified] = useState(false);
+  const [removalId, setRemovalId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hasSession()) { router.replace('/'); return; }
@@ -41,12 +42,14 @@ export function SecurityPage() {
     const target = parameters.get('next');
     const returnPath = safeAuthReturnPath(target, window.location.origin);
     const managing = parameters.get('manage') === '1';
-    setNext(returnPath); setManage(managing); setVerified(!sessionRequiresMfa());
+    setNext(returnPath); setManage(managing);
     if (!sessionRequiresMfa() && !managing) { router.replace(returnPath); return; }
     let active = true;
     void listAuthFactors().then((value) => {
       if (!active) return;
       setFactors(value);
+      setVerified(!sessionRequiresMfa() && value.some((factor) => factor.status === 'verified'));
+      if (!sessionRequiresMfa() && !managing) { router.replace(returnPath); return; }
       setFactorId(value.find((factor) => factor.factor_type === 'totp' && factor.status === 'verified')?.id ?? '');
     }).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os autenticadores.'); })
       .finally(() => { if (active) setLoading(false); });
@@ -72,17 +75,32 @@ export function SecurityPage() {
   }
   async function discard(id: string) {
     setBusy(true); setError(null);
-    try { await removeUnverifiedFactor(id); setFactors(await listAuthFactors()); }
+    try {
+      await removeUnverifiedFactor(id); setFactors(await listAuthFactors());
+      if (enrollment?.id === id) { setEnrollment(null); setCode(''); setFactorId(''); }
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível remover a configuração pendente.'); }
+    finally { setBusy(false); }
+  }
+  async function removeFactor() {
+    if (!removalId) return;
+    setBusy(true); setError(null);
+    try {
+      await disableTotpFactor(removalId);
+      const remaining = await listAuthFactors();
+      setFactors(remaining); setRemovalId(null); setFactorId('');
+      setVerified(remaining.some((factor) => factor.status === 'verified'));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível remover o autenticador.'); }
     finally { setBusy(false); }
   }
   const totpFactors = factors.filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified');
   const qr = enrollment?.totp.qr_code;
   return <main className="shell security-page"><article className="card security-card">
     <p className="eyebrow">SEGURANÇA DA CONTA</p><h1>Verificação em duas etapas</h1>
-    <p>Todos os jogadores precisam de um aplicativo autenticador para acessar o Bifrost.</p>
+    <p>A verificação em duas etapas é opcional. Ative nas configurações para exigir um código do seu aplicativo autenticador ao entrar.</p>
     {loading ? <BifrostLoading variant="inline" label="Carregando segurança…" /> : <>
       {verified && !enrollment && <p role="status">Segundo fator verificado nesta sessão.</p>}
+      {manage && !enrollment && <p role="status">Proteção {totpFactors.length ? 'ativada' : 'desativada'}.</p>}
       {totpFactors.length > 1 && !enrollment && !verified && <label>Autenticador<select value={factorId} onChange={(event) => setFactorId(event.target.value)}>
         {totpFactors.map((factor, index) => <option key={factor.id} value={factor.id}>{factor.friendly_name || `Autenticador ${index + 1}`}</option>)}
       </select></label>}
@@ -90,13 +108,21 @@ export function SecurityPage() {
         <p>Leia o QR code com seu autenticador ou digite a chave abaixo. Guarde sua cópia em um local seguro.</p>
         {qr && <img className="security-qr" src={`data:image/svg+xml;utf-8,${encodeURIComponent(qr)}`} width={220} height={220} alt="QR code para configurar seu autenticador" />}
         <p>Chave de configuração: <code className="security-secret">{enrollment.totp.secret}</code></p>
+        <button className="text-button" type="button" disabled={busy} onClick={() => void discard(enrollment.id)}>Cancelar configuração</button>
       </section>}
       {(enrollment || (factorId && !verified)) && <TotpForm code={code} busy={busy} error={error} onCodeChange={setCode} onSubmit={(event) => void submit(event)} />}
       {!enrollment && (!totpFactors.length || verified) && <button className="button primary" type="button" disabled={busy} onClick={() => void beginEnrollment()}>{totpFactors.length ? 'Adicionar autenticador de reserva' : 'Configurar autenticador'}</button>}
       {!enrollment && factors.filter((factor) => factor.status === 'unverified').map((factor) => <p key={factor.id}>Há uma configuração não concluída. <button className="text-button" type="button" disabled={busy} onClick={() => void discard(factor.id)}>Remover configuração pendente</button></p>)}
+      {manage && verified && !enrollment && totpFactors.map((factor, index) => <p key={factor.id}>
+        {factor.friendly_name || `Autenticador ${index + 1}`} <button className="button secondary" type="button" disabled={busy} onClick={() => setRemovalId(factor.id)}>{totpFactors.length === 1 ? 'Desativar verificação em duas etapas' : 'Remover autenticador'}</button>
+      </p>)}
+      {removalId && <section aria-label="Confirmar remoção do autenticador"><p>{totpFactors.length === 1 ? 'Ao confirmar, seus próximos acessos não exigirão o segundo fator.' : 'Este autenticador será removido. Os demais continuarão protegendo sua conta.'}</p>
+        <button className="button secondary" type="button" disabled={busy} onClick={() => void removeFactor()}>Confirmar remoção</button>
+        <button className="text-button" type="button" disabled={busy} onClick={() => setRemovalId(null)}>Cancelar</button>
+      </section>}
       {error && !enrollment && !(factorId && !verified) && <p role="alert" className="notice error">{error}</p>}
       <details><summary>Perdi acesso ao autenticador</summary><p>Use seu autenticador de reserva. Se não tiver um, consulte o contato de suporte nas condições de uso para verificar sua identidade. Um link de redefinição de senha não remove o segundo fator. Nunca envie senhas, códigos ou a chave do autenticador por mensagem.</p></details>
-      {verified && !enrollment && <button className="button secondary" type="button" onClick={() => router.replace(next)}>Continuar</button>}
+      {!sessionRequiresMfa() && !enrollment && <button className="button secondary" type="button" onClick={() => router.replace(next)}>{manage ? 'Voltar às configurações' : 'Continuar'}</button>}
     </>}
     <button className="text-button" type="button" disabled={busy} onClick={() => void signOut().catch(() => undefined).finally(() => router.replace('/'))}>Sair desta sessão</button>
     <nav className="legal-links" aria-label="Informações legais"><LegalLinks /></nav>

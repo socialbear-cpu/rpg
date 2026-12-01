@@ -58,12 +58,13 @@ if (process.argv[2] === 'setup') {
   }
   try {
     assert.equal((await app.inject('/readyz')).statusCode, 200);
-    const signup = await call('/auth/v1/signup', 'POST', { email: `security-${randomUUID()}@example.invalid`, password: 'Local-verification-password-42', data: { display_name: 'Local verification' } });
+    const email = `security-${randomUUID()}@example.invalid`;
+    const signup = await call('/auth/v1/signup', 'POST', { email, password: 'Local-verification-password-42', data: { display_name: 'Local verification' } });
     assert.equal(signup.status, 200, `Local signup failed (${signup.status}): ${signup.data.msg ?? signup.data.message ?? signup.data.error}`);
     const first = signup.data.access_token; const user = signup.data.user.id;
     assert.match(user, /^[a-f0-9-]{36}$/); users.push(user);
-    assert.equal((await app.inject({ url: '/api/v1/me/profile', headers: { authorization: `Bearer ${first}` } })).statusCode, 403);
-    assert.deepEqual((await call('/rest/v1/user_profiles?select=user_id', 'GET', undefined, first)).data, []);
+    assert.equal((await app.inject({ url: '/api/v1/me/profile', headers: { authorization: `Bearer ${first}` } })).statusCode, 200);
+    assert.equal((await call('/rest/v1/user_profiles?select=user_id', 'GET', undefined, first)).data.length, 1);
     const factor = await call('/auth/v1/factors', 'POST', { factor_type: 'totp', friendly_name: 'Local verification' }, first);
     assert.equal(factor.status, 200, `TOTP enrollment failed (${factor.status}): ${factor.data.msg ?? factor.data.message}`);
     const challenge = await call(`/auth/v1/factors/${factor.data.id}/challenge`, 'POST', {}, first);
@@ -74,6 +75,8 @@ if (process.argv[2] === 'setup') {
     assert.equal(verified.status, 200, `TOTP verification failed (${verified.status}): ${verified.data.msg ?? verified.data.message}`);
     const token = verified.data.access_token;
     assert.equal(JSON.parse(Buffer.from(token.split('.')[1], 'base64url')).aal, 'aal2');
+    assert.equal((await app.inject({ url: '/api/v1/me/profile', headers: { authorization: `Bearer ${first}` } })).statusCode, 403);
+    assert.deepEqual((await call('/rest/v1/user_profiles?select=user_id', 'GET', undefined, first)).data, []);
     assert.equal((await app.inject({ url: '/api/v1/me/profile', headers: { authorization: `Bearer ${token}` } })).statusCode, 200);
     const profile = await call('/rest/v1/rpc/update_my_account_profile', 'POST', { p_patch: { display_name: '\t Updated name \n' } }, token);
     assert.equal(profile.status, 200); assert.equal(profile.data.profile.display_name, 'Updated name');
@@ -89,11 +92,15 @@ if (process.argv[2] === 'setup') {
     for (let i = 0; i < 30; i++) assert.equal((await call('/rest/v1/rpc/send_direct_message', 'POST', { p_recipient_user_id: recipient, p_content: 'Local quota verification' }, token)).status, 200);
     assert.equal((await call('/rest/v1/rpc/send_direct_message', 'POST', { p_recipient_user_id: recipient, p_content: 'Must be blocked' }, token)).status, 429);
     assert.equal((await app.inject({ method: 'POST', url: `/api/v1/direct-messages/${recipient}`, headers: { authorization: `Bearer ${token}` }, payload: { content: 'Must be blocked' } })).statusCode, 429);
+    assert.equal((await call(`/auth/v1/factors/${factor.data.id}`, 'DELETE', undefined, token)).status, 200);
+    const passwordLogin = await call('/auth/v1/token?grant_type=password', 'POST', { email, password: 'Local-verification-password-42' });
+    assert.equal(passwordLogin.status, 200);
+    assert.equal((await app.inject({ url: '/api/v1/me/profile', headers: { authorization: `Bearer ${passwordLogin.data.access_token}` } })).statusCode, 200);
     sql(`UPDATE public.users SET is_active=false WHERE id='${user}';`);
     assert.equal((await app.inject({ url: '/api/v1/me/profile', headers: { authorization: `Bearer ${token}` } })).statusCode, 403);
     const recovery = await app.inject({ url: '/api/v1/me/account', headers: { authorization: `Bearer ${token}` } });
     assert.equal(recovery.statusCode, 200); assert.equal(recovery.json().is_active, false); assert.deepEqual(recovery.json().owned_systems, []);
-    console.log(JSON.stringify({ realAuth: true, realPostgREST: true, readiness: true, apiAal1Denied: true, totpVerified: true, apiAal2Accepted: true, directDeletionDenied: true, phoneConfirmationPreserved: true, directRpcQuota: '30 allowed / 31st rejected', apiQuotaStatus: 429, inactiveRecovery: true }));
+    console.log(JSON.stringify({ realAuth: true, realPostgREST: true, readiness: true, passwordLoginWithoutMfa: true, enrolledAal1Denied: true, totpVerified: true, apiAal2Accepted: true, mfaDisabledAndPasswordLoginRestored: true, directDeletionDenied: true, phoneConfirmationPreserved: true, directRpcQuota: '30 allowed / 31st rejected', apiQuotaStatus: 429, inactiveRecovery: true }));
   } finally {
     if (systems.length) sql(`DELETE FROM public.game_systems WHERE id IN (${systems.map((id) => `'${id}'`).join(',')});`);
     if (users.length) sql(`DELETE FROM auth.users WHERE id IN (${users.map((id) => `'${id}'`).join(',')});`);

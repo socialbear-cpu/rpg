@@ -15,7 +15,7 @@ The local TOML config enables TOTP and a minimum of eight characters for new pas
 
 ## MFA, sessions and recovery
 
-- All application users must have an AAL2 session. Setup and challenge use Supabase Auth directly; business identity is unavailable until AAL2. Auth/Storage APIs still need their own provider controls.
+- Policy updated on 1 December 2026: MFA is optional, enabled in account settings by verifying the first authenticator. Accounts without verified factors can use AAL1; accounts with any verified factor must use AAL2 for application data, API, direct RPC/REST, authenticated Storage management and recovery settings. Editable user metadata cannot disable this requirement. Removing the last verified authenticator through Supabase Auth requires AAL2 and disables MFA for future logins. Setup and challenge use Supabase Auth directly; provider Auth/Storage controls remain necessary.
 - Enrollment secrets are displayed only in the setup screen and kept in memory; no TOTP seed or refresh token is persisted. Users can enroll a separate reserve authenticator from `/security?manage=1`. Confirm the reserve factor before relying on it.
 - Access tokens expire locally according to the provider response/JWT; there is no automatic refresh or persistent login. Browser refresh requires a new login. Logout requests provider revocation and clears in-memory state and pending browser actions; expiry also clears local pending actions.
 - A password-reset email does not remove a verified factor. Keep recovery callback state through the challenge so the user can complete the password change. Account/action email confirmation may require a fresh TOTP challenge before proceeding.

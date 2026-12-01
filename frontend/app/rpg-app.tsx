@@ -94,13 +94,13 @@ export function RpgApp() {
       if (mode === 'signup') {
         const result = await signUp({ email: email.trim(), password, displayName: displayName.trim() });
         if (result.access_token) {
-          router.push('/security');
+          router.push(sessionRequiresMfa() ? '/security' : '/dashboard');
         } else {
           showNotice('Cadastro recebido. Confirme seu e-mail para poder entrar.');
         }
       } else {
         await signIn({ email: email.trim(), password });
-        router.push('/security');
+        router.push(sessionRequiresMfa() ? '/security' : '/dashboard');
       }
       setAuthenticated(hasSession());
     } catch (error) {

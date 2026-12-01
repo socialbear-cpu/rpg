@@ -296,7 +296,10 @@ export function AccountSettingsPage() {
           <div><strong>Senha</strong><p>Enviaremos um link para confirmar sua identidade antes de definir uma nova senha.</p></div>
           <button type="button" disabled={!account.is_active || busy} onClick={() => void sendAction({ kind: 'password-change' })}>Alterar senha</button>
         </div>
-        <Link href="/security?manage=1&next=%2Faccount-settings">Gerenciar autenticadores e configurar uma reserva</Link>
+        <div className="account-settings-action">
+          <div><strong>Verificação em duas etapas (opcional)</strong><p>Ative um aplicativo autenticador para proteger seus próximos acessos. Você pode desativar a proteção depois de confirmar seu código.</p></div>
+          <Link href="/security?manage=1&next=%2Faccount-settings">Configurar verificação em duas etapas</Link>
+        </div>
       </section>
 
       {pendingAction && <section className="account-settings-confirm" aria-labelledby="account-confirm-heading">

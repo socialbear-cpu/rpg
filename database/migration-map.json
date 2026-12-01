@@ -294,6 +294,23 @@
       "canonical": "049_security_profile_normalization.sql",
       "supabase": "20261129015759_security_profile_normalization.sql",
       "sha256": "d289b7ea9a1e6807915363305e89282823a08d3b6080ca1de3c4eb79a07d4391"
+    },
+    {
+      "canonical": "050_security_optional_mfa.sql",
+      "supabase": "20261201171539_security_optional_mfa.sql",
+      "sha256": "330b54b9f26fde427a63f5dce72ff6362d6343a9017c3af0ac050d9d6a04187d"
+    },
+    {
+      "canonical": "043_character_sheet_empty_visual_compositions.sql",
+      "supabase": "20261129120000_character_sheet_empty_visual_compositions.sql",
+      "sha256": "9ab10f035ab0cb2c62a5b43b7c52b31da56df9f26f476189eca064a25f61c7de",
+      "note": "Existing migrations from HEAD, reconciled after main merge; no SQL changed."
+    },
+    {
+      "canonical": "044_conditional_visual_compositions.sql",
+      "supabase": "20261201120000_conditional_visual_compositions.sql",
+      "sha256": "e90981dcfcee7027a5622387284907628c9bf16599a9f15785b4eca9cd60aa87",
+      "note": "Existing migrations from HEAD, reconciled after main merge; no SQL changed."
     }
   ]
 }

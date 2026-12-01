@@ -5,6 +5,7 @@ import { config } from './config';
 
 type RpgSessionRuntime = typeof globalThis & {
   __rpgAccessToken?: string | null; __rpgExpiresAt?: number; __rpgRecovery?: boolean;
+  __rpgMfaEnrolled?: boolean;
   __rpgAccountConfirmation?: string; __rpgDeletionConfirmation?: string;
 };
 const sessionRuntime = globalThis as RpgSessionRuntime;
@@ -174,6 +175,7 @@ export async function getCurrentAuthUser() {
   if (!accessToken) throw new Error('Sua sessão expirou. Entre novamente antes de excluir o sistema.');
   const result = responseUser(await authRequest('/user', undefined, accessToken, 'GET'));
   if (!result?.id) throw new Error('Não foi possível verificar sua conta.');
+  sessionRuntime.__rpgMfaEnrolled = (result.factors ?? []).some((factor) => factor.status === 'verified');
   return result;
 }
 
@@ -253,7 +255,7 @@ function sessionClaims(): Record<string, unknown> {
 }
 
 // These client checks only choose the screen; database/API authorization is authoritative.
-export function sessionRequiresMfa() { return hasSession() && sessionClaims().aal !== 'aal2'; }
+export function sessionRequiresMfa() { return hasSession() && sessionClaims().aal !== 'aal2' && sessionRuntime.__rpgMfaEnrolled !== false; }
 function clearConfirmationMarkers() {
   delete sessionRuntime.__rpgAccountConfirmation;
   delete sessionRuntime.__rpgDeletionConfirmation;
@@ -278,9 +280,16 @@ export function consumeSystemDeletionConfirmation(): PendingSystemDeletion | nul
 export async function listAuthFactors(): Promise<AuthFactor[]> {
   const token = currentAccessToken();
   if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
-  const user = responseUser(await authRequest('/user', undefined, token, 'GET'));
-  if (!user) throw new Error('Não foi possível verificar sua conta.');
+  const user = await getCurrentAuthUser();
   return user.factors ?? [];
+}
+
+export async function disableTotpFactor(factorId: string) {
+  if (!hasSession() || sessionClaims().aal !== 'aal2') throw new Error('Verifique seu autenticador antes de desativar a proteção.');
+  const factors = await listAuthFactors();
+  if (!factors.some((factor) => factor.id === factorId && factor.factor_type === 'totp' && factor.status === 'verified')) throw new Error('Autenticador não encontrado.');
+  await authRequest(`/factors/${encodeURIComponent(factorId)}`, undefined, currentAccessToken(), 'DELETE');
+  await getCurrentAuthUser();
 }
 
 export async function enrollTotp(): Promise<TotpEnrollment> {
@@ -309,8 +318,10 @@ export async function removeUnverifiedFactor(factorId: string) {
   await authRequest(`/factors/${encodeURIComponent(factorId)}`, undefined, currentAccessToken(), 'DELETE');
 }
 
-function setSession(data: { access_token?: string; expires_in?: number; expires_at?: number }) {
+function setSession(data: { access_token?: string; expires_in?: number; expires_at?: number; user?: AuthUser }) {
   sessionRuntime.__rpgAccessToken = data.access_token ?? null;
+  delete sessionRuntime.__rpgMfaEnrolled;
+  if (data.user?.id) sessionRuntime.__rpgMfaEnrolled = (data.user.factors ?? []).some((factor) => factor.status === 'verified');
   delete sessionRuntime.__rpgExpiresAt;
   let expiresAt = data.expires_at;
   if (!expiresAt && typeof sessionClaims().exp === 'number') expiresAt = sessionClaims().exp as number;
@@ -319,6 +330,7 @@ function setSession(data: { access_token?: string; expires_in?: number; expires_
 
 function clearSession() {
   sessionRuntime.__rpgAccessToken = null;
+  delete sessionRuntime.__rpgMfaEnrolled;
   delete sessionRuntime.__rpgExpiresAt;
   delete sessionRuntime.__rpgRecovery;
   clearConfirmationMarkers();

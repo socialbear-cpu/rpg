@@ -6,6 +6,7 @@ const userId = 'a72adcaf-9d23-46cc-b312-5fbe7fb6214b';
 let verification: 'accepted' | 'rejected' | 'unavailable';
 let accountStatus: unknown;
 let assurance: 'aal1' | 'aal2';
+let mfaRequired: unknown;
 let requests: { url: string; headers: Headers }[];
 
 beforeEach(() => {
@@ -14,6 +15,7 @@ beforeEach(() => {
   verification = 'accepted';
   accountStatus = true;
   assurance = 'aal2';
+  mfaRequired = true;
   requests = [];
   // Keep the real Supabase client; replace only the external HTTP boundary.
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -21,7 +23,7 @@ beforeEach(() => {
     const headers = new Headers(init?.headers);
     requests.push({ url, headers });
     if (url.endsWith('/rest/v1/rpc/get_my_account_status')) return Response.json(accountStatus);
-    if (url.endsWith('/rest/v1/rpc/get_my_security_status')) return Response.json({ is_active: accountStatus, aal: assurance });
+    if (url.endsWith('/rest/v1/rpc/get_my_security_status')) return Response.json({ is_active: accountStatus, aal: assurance, mfa_required: mfaRequired });
     if (url.endsWith('/auth/v1/user')) {
       if (verification === 'unavailable') throw new Error('Auth unavailable');
       if (verification === 'rejected') {
@@ -141,7 +143,25 @@ describe('route-level authentication', () => {
     }
   });
 
-  it('requires MFA even when Auth accepts the password session', async () => {
+  it('allows a password session when the account has not enabled MFA', async () => {
+    assurance = 'aal1'; mfaRequired = false;
+    const { app, wasHandled } = protectedApp();
+    try {
+      const response = await app.inject({ method: 'GET', url: '/protected', headers: { authorization: 'Bearer accepted-token' } });
+      expect(response.statusCode).toBe(200); expect(wasHandled()).toBe(true);
+    } finally { await app.close(); }
+  });
+
+  it('fails closed when the MFA policy cannot be verified', async () => {
+    mfaRequired = null;
+    const { app, wasHandled } = protectedApp();
+    try {
+      const response = await app.inject({ method: 'GET', url: '/protected', headers: { authorization: 'Bearer accepted-token' } });
+      expect(response.statusCode).toBe(500); expect(wasHandled()).toBe(false);
+    } finally { await app.close(); }
+  });
+
+  it('requires MFA when the account has enabled it', async () => {
     assurance = 'aal1';
     const { app, wasHandled } = protectedApp();
     try {

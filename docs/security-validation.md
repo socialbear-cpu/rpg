@@ -1,5 +1,7 @@
 # Security hardening validation — 28 November 2026
 
+Policy update, 1 December 2026: MFA is now optional and enabled in account settings. The tests below document the earlier audit candidate; current behavior and new verification evidence are in `optional-mfa.md`. Verified-factor accounts still require AAL2.
+
 Scope: the approved audit remediation and mandatory MFA for every application user. This document records the local implementation verification. The subsequent authorized hosted rollout is recorded in `security-release-status.md`; it includes isolated free staging and a hosted Auth password policy change. Production database migrations and application release remain pending the backup/restoration gate. Source changes remain an uncommitted working diff on the existing branch.
 
 ## Verified results

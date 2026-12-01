@@ -8,7 +8,7 @@ it('propagates a database quota as 429 instead of a generic repository error', a
   vi.stubGlobal('fetch',async (input: RequestInfo | URL) => {
     const path=new URL(String(input)).pathname;
     if(path.endsWith('/auth/v1/user')) return Response.json({ id:'af100000-0000-4000-8000-000000000001' });
-    if(path.endsWith('/get_my_security_status')) return Response.json({ is_active:true, aal:'aal2' });
+    if(path.endsWith('/get_my_security_status')) return Response.json({ is_active:true, aal:'aal2', mfa_required:true });
     return Response.json({ code:'PT429', message:'Too many operations' },{status:429,headers:{'Retry-After':'60'}});
   });
   const app=buildApp({nodeEnv:'test'});

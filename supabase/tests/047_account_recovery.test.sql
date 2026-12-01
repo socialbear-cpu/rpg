@@ -4,6 +4,8 @@ SET LOCAL search_path=public,extensions;
 SELECT no_plan();
 INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('af700000-0000-4000-8000-000000000001','recovery@test.invalid','{}');
+INSERT INTO auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) VALUES
+ ('af710000-0000-4000-8000-000000000001','af700000-0000-4000-8000-000000000001','totp','verified',now(),now());
 UPDATE public.users SET is_active=false WHERE id='af700000-0000-4000-8000-000000000001';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','af700000-0000-4000-8000-000000000001',true);

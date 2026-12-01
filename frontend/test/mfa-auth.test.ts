@@ -1,6 +1,50 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import * as auth from '../src/supabase-auth.js';
 
+it.each([
+  { factors: [], required: false },
+  { factors: [{ id: 'factor', factor_type: 'totp', status: 'unverified' }], required: false },
+  { factors: [{ id: 'factor', factor_type: 'totp', status: 'verified' }], required: true },
+])('requires a second factor only after enrollment is verified: $required', async ({ factors, required }) => {
+  const token = `header.${btoa(JSON.stringify({ aal: 'aal1' }))}.signature`;
+  vi.stubGlobal('fetch', async () => Response.json({ access_token: token, user: { id: 'user', factors } }));
+  await auth.signIn({ email: 'test@example.invalid', password: 'password' });
+  expect(auth.sessionRequiresMfa()).toBe(required);
+});
+
+it('does not remove a verified factor from a password-only session', async () => {
+  const token = `header.${btoa(JSON.stringify({ aal: 'aal1' }))}.signature`;
+  const fetch = vi.fn(async () => Response.json({ access_token: token, user: { id: 'user', factors: [{ id: 'factor', factor_type: 'totp', status: 'verified' }] } }));
+  vi.stubGlobal('fetch', fetch);
+  await auth.signIn({ email: 'test@example.invalid', password: 'password' });
+  await expect(auth.disableTotpFactor('factor')).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('disables the last verified factor only after AAL2 verification and refreshes enrollment status', async () => {
+  const token = `header.${btoa(JSON.stringify({ aal: 'aal2' }))}.signature`;
+  let factors = [{ id: 'factor', factor_type: 'totp', status: 'verified' }];
+  const methods: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/factors/factor')) { methods.push(init?.method ?? 'GET'); factors = []; return Response.json({ id: 'factor' }); }
+    return Response.json({ access_token: token, user: { id: 'user', factors }, id: 'user', factors });
+  });
+  await auth.signIn({ email: 'test@example.invalid', password: 'password' });
+  await auth.disableTotpFactor('factor');
+  expect(methods).toEqual(['DELETE']);
+  expect(await auth.listAuthFactors()).toEqual([]);
+});
+
+it('resolves an email callback without verified factors without requiring enrollment', async () => {
+  const token = `header.${btoa(JSON.stringify({ aal: 'aal1' }))}.signature`;
+  vi.stubGlobal('fetch', async () => Response.json({ access_token: token }));
+  await auth.signIn({ email: 'test@example.invalid', password: 'password' });
+  expect(auth.sessionRequiresMfa()).toBe(true);
+  vi.stubGlobal('fetch', async () => Response.json({ id: 'user', factors: [] }));
+  await auth.listAuthFactors();
+  expect(auth.sessionRequiresMfa()).toBe(false);
+});
+
 afterEach(async () => { await auth.signOut().catch(() => {}); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 it('enrolls TOTP, verifies a fresh challenge and installs the AAL2 session', async () => {

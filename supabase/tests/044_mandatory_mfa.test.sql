@@ -7,6 +7,8 @@ INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
  ('ad100000-0000-4000-8000-000000000002','mfa-player@test.invalid','{}');
 INSERT INTO public.game_systems(id,slug,name,owner_user_id) VALUES
  ('ad200000-0000-4000-8000-000000000001','mfa-regression','MFA regression','ad100000-0000-4000-8000-000000000001');
+INSERT INTO auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) VALUES
+ ('ad400000-0000-4000-8000-000000000001','ad100000-0000-4000-8000-000000000001','totp','verified',now(),now());
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','ad100000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"ad100000-0000-4000-8000-000000000001","aal":"aal1"}',true);

@@ -20,9 +20,9 @@ Esta decisão pressupõe que o primeiro cliente será web. Se o produto for excl
 - Cadastro, login, logout, recuperação de senha e TOTP chamam Supabase Auth diretamente pelo navegador. O Fastify implementa operações autenticadas de conta/perfil e os recursos de RPG.
 - `/healthz` verifica o processo; `/readyz` consulta Auth e banco com timeout. `/api/...` chega ao Fastify pelo handler Next.js.
 - O cliente guarda o token apenas em memória, verifica sua expiração e não implementa renovação. Recarregar o documento exige novo login; navegação autenticada deve usar o roteador Next.js.
-- As correções preparadas exigem AAL2 e conta ativa na API e no banco, com caminhos mínimos para configurar MFA e recuperar uma conta desativada. Callbacks de cadastro são separados das confirmações de ações sensíveis.
+- O 2FA é opcional e pode ser ativado em Configurações da conta → Senha e segurança. API e banco exigem AAL2 apenas para contas com um fator verificado no Supabase Auth; contas sem fator verificado usam login por senha. Desativar o último autenticador exige uma sessão AAL2. Contas desativadas continuam isoladas. Callbacks de cadastro são separados das confirmações de ações sensíveis.
 
-Essas alterações foram verificadas localmente. Não foram aplicadas ao ambiente hospedado; condições de implantação e rollback estão em `docs/security-operations.md`, e resultados/pendências em `docs/security-validation.md`.
+Essas alterações foram verificadas localmente e no staging gratuito. A publicação de banco e aplicação em produção continua pendente das etapas registradas em `docs/security-release-status.md`. O comportamento atual do 2FA opcional está em `docs/optional-mfa.md`.
 
 As recomendações deste documento descrevem o alvo arquitetural e ainda não estão todas implementadas.
 

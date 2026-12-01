@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS auth.users (
  raw_app_meta_data jsonb DEFAULT '{}', email_confirmed_at timestamptz,
  created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS auth.mfa_factors (
+ id uuid PRIMARY KEY, user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
+ factor_type text, status text, created_at timestamptz, updated_at timestamptz
+);
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),
  nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid

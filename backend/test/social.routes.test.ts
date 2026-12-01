@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
   requests = [];
   rpcResponses = {
-    get_my_security_status: { is_active: true, aal: 'aal2' },
+    get_my_security_status: { is_active: true, aal: 'aal2', mfa_required: true },
     search_social_profiles: { status: 'ok', results: [publicProfile] },
     list_my_friendships: { status: 'ok', friends: [], incoming_requests: [], outgoing_requests: [] },
     create_friend_request: { status: 'created', request_id: requestId },

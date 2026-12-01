@@ -1,5 +1,7 @@
 # Security hardening implementation plan
 
+Policy update, 1 December 2026: the user explicitly replaced universal MFA with optional MFA managed in account settings. Migration 050 and `docs/optional-mfa.md` supersede the mandatory-MFA portions of this historical plan.
+
 Approved scope: security audit in this chat, 28 November 2026. MFA is mandatory for every application user (explicit follow-up decision).
 
 Goal: close the demonstrated authorization bypasses without changing RPG rules or replacing infrastructure. Keep production unchanged until local verification and review provide a concrete release candidate.

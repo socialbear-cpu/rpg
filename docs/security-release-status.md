@@ -2,6 +2,8 @@
 
 The user authorized the five release/operations steps and explicitly prohibited additional costs. The release remains in progress. No paid resource, upgrade, trial, log drain or backup add-on was enabled.
 
+Update, 1 December 2026: the user replaced mandatory MFA with optional MFA controlled in account settings. Migration 050 is applied to free staging, with passing regression tests; the updated preview is https://rpg-c5qi2rk96-thebearsprogram.vercel.app . See `optional-mfa.md`. Production preflight still lacks the security-status RPC and the additive security migrations, so the coordinated production release remains pending; its eventual scope must include 050 and must not reintroduce universal MFA.
+
 ## Applied and verified
 
 - Created `rpg-security-staging` (`fdtdmvuetaebhwsulzop`) in organization `rpg`, us-east-1, only after the provider quoted a zero monthly project cost. It is Free, PostgreSQL 17.12; production is PostgreSQL 17.11. The earlier branch request was declined; no paid branch was created.
