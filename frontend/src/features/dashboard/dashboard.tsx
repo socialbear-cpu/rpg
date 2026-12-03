@@ -8,15 +8,17 @@ import { SystemsSection } from './systems-section';
 import { RunicCarousel } from './runic-carousel';
 import { LoginBridge } from './login-identity';
 import { AppHeader } from '../shell/app-header';
+import { BifrostLoading } from '../loading/bifrost-loading';
 import './dashboard.css';
 import './worlds-dashboard.css';
 
 interface DashboardProps {
   playerName?: string;
   onLogout: () => void;
+  loadingProfile?: boolean;
 }
 
-export function Dashboard({ playerName, onLogout }: DashboardProps) {
+export function Dashboard({ playerName, onLogout, loadingProfile = false }: DashboardProps) {
   const router = useRouter();
   const [systems, setSystems] = useState<GameSystem[]>([]);
   const [systemsLoading, setSystemsLoading] = useState(true);
@@ -25,6 +27,7 @@ export function Dashboard({ playerName, onLogout }: DashboardProps) {
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
 
   useEffect(() => {
+    if (loadingProfile) return;
     getGameSystems({ includeArchived: true })
       .then(({ systems: loadedSystems }) => setSystems(loadedSystems))
       .catch(() => setSystemsError('Não foi possível carregar seus sistemas.'))
@@ -33,20 +36,20 @@ export function Dashboard({ playerName, onLogout }: DashboardProps) {
       setOwnerSystemIds(new Set(memberships.filter((membership) => membership.role === 'owner').map((membership) => membership.game_system_id)));
       setIsPlatformAdmin(is_platform_admin);
     }).catch(() => { setOwnerSystemIds(new Set()); setIsPlatformAdmin(false); });
-  }, []);
+  }, [loadingProfile]);
 
   const safePlayerName = (playerName ?? '').trim();
   const firstName = safePlayerName ? safePlayerName.split(' ')[0] : 'Jogador';
 
   return (
-    <div className="platform worlds-dashboard">
+    <div className="platform worlds-dashboard" inert={loadingProfile || undefined} aria-busy={loadingProfile || undefined}>
       <LoginBridge />
       <main className="main-area">
         <AppHeader activeItem="Meus Sistemas" onLogout={onLogout} />
 
         <div className="worlds-content">
           <div className="worlds-welcome">
-            <p className="worlds-greeting">Olá, {firstName}!</p>
+            <p className="worlds-greeting">{loadingProfile ? <BifrostLoading variant="inline" label="Carregando perfil…" /> : `Olá, ${firstName}!`}</p>
             <span className="worlds-welcome-note">RPG de mesa, do seu jeito.</span>
           </div>
 

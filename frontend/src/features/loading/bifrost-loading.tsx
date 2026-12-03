@@ -5,9 +5,11 @@ import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { mountBifrostScene } from './bifrost-scene';
 import { createLoadingController, type LoadingState } from './loading-controller';
+import { ContentSkeleton, type SkeletonLayout } from './content-skeleton';
 
 type Variant = 'screen' | 'panel' | 'inline';
-const LoadingContext = createContext<((label: string) => () => void) | null>(null);
+type LoadingTransition = 'login' | 'character';
+const LoadingContext = createContext<((label: string, transition: LoadingTransition) => () => void) | null>(null);
 const LoadingVisibilityContext = createContext(false);
 
 export function useBifrostScreenLoading() { return useContext(LoadingVisibilityContext); }
@@ -32,12 +34,15 @@ function LoadingVisual({ label, variant, departing = false }: { label: string; v
   </span>;
 }
 
-export function BifrostLoading({ label = 'Carregando…', variant = 'panel' }: { label?: string; variant?: Variant }) {
+export function BifrostLoading({ label = 'Carregando…', variant = 'panel', transition, skeleton = 'content' }: { label?: string; variant?: Variant; transition?: LoadingTransition; skeleton?: SkeletonLayout }) {
   const begin = useContext(LoadingContext);
   useEffect(() => {
-    if (variant === 'screen' && begin) return begin(label);
-  }, [begin, label, variant]);
-  if (variant !== 'screen' || begin) return <span className={`loading-status loading-status--${variant}`} role="status" aria-live="polite" aria-atomic="true">{label}</span>;
+    if (variant === 'screen' && transition && begin) return begin(label, transition);
+  }, [begin, label, variant, transition]);
+  if (variant !== 'screen' || !transition || begin) return <span className={`loading-status loading-status--${variant}`} role="status" aria-live="polite" aria-atomic="true">
+    <span className={variant === 'inline' ? undefined : 'loading-status-label'}>{label}</span>
+    {variant !== 'inline' && <ContentSkeleton layout={skeleton} />}
+  </span>;
   return <LoadingVisual label={label} variant={variant} />;
 }
 
@@ -51,9 +56,9 @@ export function BifrostLoadingProvider({ children }: { children: ReactNode }) {
   const visible = state.phase !== 'hidden';
   const showing = useRef(false);
   showing.current = visible;
-  const begin = useCallback((label: string) => {
+  const begin = useCallback((label: string, transition: LoadingTransition) => {
     if (!showing.current && document.activeElement instanceof HTMLElement) focusBeforeLoading.current = document.activeElement;
-    return controller.current!.begin(label, navigationKey);
+    return controller.current!.begin(label, transition === 'character' ? navigationKey : undefined);
   }, [navigationKey]);
 
   useEffect(() => () => controller.current?.dispose(), []);

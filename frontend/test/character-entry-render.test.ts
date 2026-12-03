@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSystemLobbySettings, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter } from '../src/api.js';
 import { CharacterGallery } from '../src/features/characters/character-gallery.js';
+import { CharacterEntry } from '../src/features/characters/character-entry.js';
+import { CharacterHomePage } from '../src/features/characters/character-home-page.js';
 import { CharacterForm } from '../src/features/characters/character-form.js';
 import { CharacterHome } from '../src/features/characters/character-home.js';
 import { CharacterRecord } from '../src/features/characters/character-record.js';
@@ -29,6 +31,15 @@ const system: GameSystem = {
 };
 
 describe('character entry', () => {
+  it('uses the Bifrost only when opening the selected character, not the system gallery', () => {
+    const gallery = renderToStaticMarkup(createElement(CharacterEntry, { systemId: system.id, push: vi.fn() }));
+    const selected = renderToStaticMarkup(createElement(CharacterHomePage, { systemId: system.id, characterId: character.id, push: vi.fn() }));
+    expect(gallery).toContain('Carregando sistema...');
+    expect(gallery).not.toContain('<canvas');
+    expect(selected).toContain('Carregando personagem...');
+    expect(selected).toContain('bifrost-loading--screen');
+    expect(selected).toContain('<canvas');
+  });
   it('shows the system gallery, card fields, and character actions', () => {
     const html = renderToStaticMarkup(createElement(CharacterGallery, {
       systemName: 'Crônicas',

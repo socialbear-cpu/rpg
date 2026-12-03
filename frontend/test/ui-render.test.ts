@@ -54,6 +54,16 @@ describe('account card', () => {
     expect(html).toContain('id="tab-signup" type="button" role="tab" aria-selected="true"');
   });
 
+  it.each([
+    { mode: 'login' as const, authBusy: true, recovery: false, expectedCanvas: true },
+    { mode: 'login' as const, authBusy: false, recovery: false, expectedCanvas: false },
+    { mode: 'signup' as const, authBusy: true, recovery: false, expectedCanvas: false },
+    { mode: 'login' as const, authBusy: true, recovery: true, expectedCanvas: false },
+  ])('only shows the Bifrost for an active login ($mode, busy: $authBusy, recovery: $recovery)', ({ expectedCanvas, ...state }) => {
+    const html = renderToStaticMarkup(createElement(AccountCard, { ...accountCardProps, ...state }));
+    expect(html.includes('<canvas')).toBe(expectedCanvas);
+  });
+
   it.each(['login', 'signup'] as const)('links the %s tab to its panel and keeps the other tab out of the tab order', (mode) => {
     const html = renderToStaticMarkup(createElement(AccountCard, { ...accountCardProps, mode }));
     const selected = html.match(new RegExp(`<button[^>]*id="tab-${mode}"[^>]*>`))?.[0];

@@ -98,7 +98,7 @@ export function SecurityPage() {
   return <main className="shell security-page"><article className="card security-card">
     <p className="eyebrow">SEGURANÇA DA CONTA</p><h1>Verificação em duas etapas</h1>
     <p>A verificação em duas etapas é opcional. Ative nas configurações para exigir um código do seu aplicativo autenticador ao entrar.</p>
-    {loading ? <BifrostLoading variant="inline" label="Carregando segurança…" /> : <>
+    {loading ? <BifrostLoading variant="panel" skeleton="form" label="Carregando segurança…" /> : <>
       {verified && !enrollment && <p role="status">Segundo fator verificado nesta sessão.</p>}
       {manage && !enrollment && <p role="status">Proteção {totpFactors.length ? 'ativada' : 'desativada'}.</p>}
       {totpFactors.length > 1 && !enrollment && !verified && <label>Autenticador<select value={factorId} onChange={(event) => setFactorId(event.target.value)}>

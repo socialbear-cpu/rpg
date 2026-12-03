@@ -84,7 +84,7 @@ export function ProfilePage() {
     <AppHeader activeItem="" backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <WorkspaceHeading eyebrow="SUA IDENTIDADE" title="Meu perfil" description="Conte quem está por trás das suas histórias." />
     {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status">{message}</p>}
-    {loading ? <BifrostLoading variant="screen" label="Carregando perfil…" /> : profile ? <ProfileCard
+    {loading ? <BifrostLoading variant="screen" skeleton="profile" label="Carregando perfil…" /> : profile ? <ProfileCard
       profile={profile} authenticated profileBusy={saving}
       previewing={previewing} onTogglePreview={() => setPreviewing((value) => !value)}
       onProfileChange={(field, value) => setProfile((current) => current ? { ...current, [field]: value } : current)}

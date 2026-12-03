@@ -104,7 +104,7 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
 
   return <main className="public-profile bifrost-workspace"><AppHeader activeItem={ownsProfile ? '' : 'Amigos'} /><div className="public-profile-content">
     {error && <p role="alert" className="public-alert">{error}</p>}{notice && <p role="status" className="public-notice">{notice}</p>}
-    {!profile ? profileLoading ? <BifrostLoading variant="screen" label="Carregando perfil…" /> : <section className="profile-load-error"><p role="status">Não foi possível exibir este perfil.</p><button onClick={() => void loadProfile()}>Tentar novamente</button></section> : <>
+    {!profile ? profileLoading ? <BifrostLoading variant="screen" skeleton="profile" label="Carregando perfil…" /> : <section className="profile-load-error"><p role="status">Não foi possível exibir este perfil.</p><button onClick={() => void loadProfile()}>Tentar novamente</button></section> : <>
       <div className={`player-banner${profile.banner_url ? ' has-image' : ''}`} aria-hidden="true">{profile.banner_url ? <img src={profile.banner_url} alt="" /> : <LoginBridge />}<span>UMA PONTE PARA SUAS HISTÓRIAS</span></div>
       <section className="player-hero" aria-label="Resumo do perfil">
         <div className="player-identity"><span className="player-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : profile.username[0].toUpperCase()}</span><div><span className="player-kicker">JOGADOR(A)</span><h1>{profile.display_name}</h1><p>@{profile.username}</p><p className="player-status-copy">{profile.status || 'Entre aventuras'}</p></div></div>

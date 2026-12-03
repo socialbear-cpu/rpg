@@ -112,8 +112,8 @@ describe('Bifrost screen loading', () => {
 });
 
 describe('Bifrost loading accessibility', () => {
-  it('keeps the page transition label accessible and the runes decorative', () => {
-    const html = renderToStaticMarkup(createElement(BifrostLoading, { variant: 'screen', label: 'Carregando personagem' }));
+  it.each(['login', 'character'] as const)('keeps the selected %s transition accessible and the runes decorative', (transition) => {
+    const html = renderToStaticMarkup(createElement(BifrostLoading, { variant: 'screen', transition, label: 'Carregando personagem' }));
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-atomic="true"');
     expect(html).not.toContain('aria-busy="true"');
@@ -124,7 +124,7 @@ describe('Bifrost loading accessibility', () => {
     expect(html).not.toContain('Atravessando a Bifrost');
   });
 
-  it.each(['panel', 'inline'] as const)('uses simple feedback without a canvas or runes in %s loading', (variant) => {
+  it.each(['screen', 'panel', 'inline'] as const)('uses simple feedback without a canvas or runes in unmarked %s loading', (variant) => {
     const html = renderToStaticMarkup(createElement(BifrostLoading, { variant, label: 'Salvando…' }));
     expect(html).toContain('role="status"');
     expect(html).toContain('Salvando…');

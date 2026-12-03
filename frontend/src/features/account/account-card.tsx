@@ -51,6 +51,7 @@ export function AccountCard({
 
   return (
     <article className="card auth-card">
+      {authBusy && mode === 'login' && !recovery && <BifrostLoading variant="screen" transition="login" label="Entrando…" />}
       <div className="section-heading account-card-heading"><div><p className="eyebrow">{recovery ? 'RECUPERAÇÃO DE ACESSO' : mode === 'signup' ? 'COMECE SUA JORNADA' : 'BEM-VINDO DE VOLTA'}</p><h2>{recovery ? 'Nova senha' : mode === 'signup' ? 'Comece sua aventura' : 'A mesa está pronta.'}</h2><p className="account-card-description">{recovery ? 'Escolha uma nova senha para sua conta.' : mode === 'signup' ? 'Crie personagens, reúna seu grupo e dê vida às suas histórias.' : 'Suas fichas, seus personagens e seus sistemas de RPG em um só lugar.'}</p></div>{authenticated && <span className="step">01</span>}</div>
       {!recovery && <div className="tabs bifrost-tab-list--segment" role="tablist" aria-label="Acesso à conta" onKeyDown={handleTabListKeyDown}>
         <button className="tab bifrost-tab" id="tab-login" type="button" role="tab" aria-selected={mode === 'login'} aria-controls="panel-auth" tabIndex={mode === 'login' ? 0 : -1} onClick={() => onModeChange('login')}>Entrar</button>

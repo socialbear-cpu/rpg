@@ -266,7 +266,7 @@ export function AccountSettingsPage() {
       <p>Seus dados estão preservados. Confirme pelo e-mail para reativar o acesso.</p>
       <button type="button" disabled={busy} onClick={() => void sendAction({ kind: 'reactivate' })}>Enviar link para reativar</button>
     </div>}
-    {loading ? <BifrostLoading variant="screen" label="Carregando configurações da conta…" /> : account && draft && <div className="settings-layout">
+    {loading ? <BifrostLoading variant="screen" skeleton="form" label="Carregando configurações da conta…" /> : account && draft && <div className="settings-layout">
       <SettingsNav items={[{ href: '#account-info', label: 'Dados pessoais' }, { href: '#account-security', label: 'Senha e segurança' }, { href: '#account-transfers', label: 'Titularidade' }, { href: '#account-lifecycle', label: 'Ações da conta' }]} />
       <div className="settings-content">
 

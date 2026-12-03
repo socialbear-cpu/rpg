@@ -28,7 +28,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
         )}
       </div>
       {loading && (
-        <BifrostLoading variant="screen" label="Preparando seus mundos..." />
+        <BifrostLoading variant="panel" skeleton="systems" label="Preparando seus mundos..." />
       )}
       {error && <p className="worlds-error" role="alert">{error}</p>}
       {!loading && !error && systems.length === 0 && (
