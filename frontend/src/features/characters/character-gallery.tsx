@@ -47,14 +47,14 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
       </header>
       <section className="character-carousel" aria-label="Personagens">
         {currentPage > 0 && <button className="character-carousel-control character-carousel-previous" type="button" aria-label="Mostrar personagens anteriores" aria-controls="character-gallery-cards" onClick={() => setCurrentPage((page) => page - 1)}>‹</button>}
-        <div className="character-grid" id="character-gallery-cards" aria-live="polite">
-          {pageCharacters.map((character) => {
+        <div className="character-grid" id="character-gallery-cards" role="group" aria-live="polite" tabIndex={characters.length > 0 ? 0 : undefined} aria-label="Seleção de personagens">
+          {characters.map((character, index) => {
             const cardField = cardFields.find((field) => {
               const value = formatCharacterSheetValue(field, character.attributes[field.key]);
               return value !== '—' && value.trim() !== '';
             });
             return (
-              <article className={`character-card ${selectedCharacterId === character.id ? 'character-card-selected' : ''}`} key={character.id}>
+              <article className={`character-card ${selectedCharacterId === character.id ? 'character-card-selected' : ''}`} data-page-hidden={index < currentPage * pageSize || index >= (currentPage + 1) * pageSize || undefined} key={character.id}>
                 <span className="character-card-rune" aria-hidden="true">{characterRune(character.id)}</span>
                 {cardField && <p className="character-card-detail"><span className="character-card-detail-label">{cardField.label}</span><span className="character-card-detail-value">{formatCharacterSheetValue(cardField, character.attributes[cardField.key])}</span></p>}
                 <h2>{character.character_name}</h2>
@@ -71,6 +71,7 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
         </div>
         {currentPage < pageCount - 1 && <button className="character-carousel-control character-carousel-next" type="button" aria-label="Mostrar próximos personagens" aria-controls="character-gallery-cards" onClick={() => setCurrentPage((page) => page + 1)}>›</button>}
       </section>
+      {characters.length > 1 && <p className="character-carousel-hint">Deslize para o lado para ver seus {characters.length} personagens.</p>}
       <footer className="character-gallery-footer">
         <div className="character-gallery-footer-content">
           <button className="character-gallery-create" type="button" onClick={onCreate}><span aria-hidden="true">＋</span> Criar novo personagem</button>

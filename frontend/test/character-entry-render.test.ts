@@ -31,6 +31,16 @@ const system: GameSystem = {
 };
 
 describe('character entry', () => {
+  it('includes characters beyond the desktop page so mobile swiping can reach every character', () => {
+    const characters = Array.from({ length: 7 }, (_, index) => ({ ...character, id: `character-${index}`, character_name: `Aventureiro ${index + 1}` }));
+    const html = renderToStaticMarkup(createElement(CharacterGallery, {
+      systemName: 'Crônicas', fields, characters, onCreate: vi.fn(), onEnter: vi.fn(),
+    }));
+    expect(html).toContain('Entrar com Aventureiro 7');
+    expect(html).toContain('Deslize');
+    expect(html).toContain('Mostrar próximos personagens');
+  });
+
   it('keeps system navigation and invitations in the page instead of extending the global header', () => {
     const html = renderToStaticMarkup(createElement(CharacterGallery, {
       systemName: 'Crônicas', fields, characters: [character], onCreate: vi.fn(), onEnter: vi.fn(),
