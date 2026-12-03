@@ -22,6 +22,7 @@ coverage/
 *.log
 logs/
 .next/
+/work/sites/saguao-voz/
 
 /docs/superpowers/
 

@@ -78,7 +78,6 @@
 .auth-landing .notice { margin: 0 0 24px; padding: 14px; border-color: #9781b0; color: #efe3ff; background: #292035; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .auth-landing .notice.error { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
 .auth-landing .card-copy { color: var(--auth-muted); }
-.auth-footer { max-width: 100%; color: var(--auth-muted); font-size: 12px; line-height: 1.6; letter-spacing: .02em; text-align: center; }
 
 /* Preserve the separate email confirmation surface. */
 .auth-landing:not(.auth-bifrost-landing) .auth-form-panel { width: min(100%, 500px); }
@@ -108,7 +107,6 @@
 .auth-bifrost-landing .tabs { margin-bottom: calc(16px + var(--auth-height-space)); }
 .auth-bifrost-landing .form { gap: calc(12px + .75 * var(--auth-height-space)); }
 .auth-bifrost-landing .text-button { margin-top: calc(4px + var(--auth-height-space)); }
-.auth-bifrost-landing .auth-footer { padding-block: calc(3 * var(--auth-height-space)) calc(4 * var(--auth-height-space)); gap: calc(4px + .5 * var(--auth-height-space)); }
 
 @media (max-height: 700px) {
   .auth-bifrost-landing { padding-block: 12px; gap: 12px; }

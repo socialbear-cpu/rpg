@@ -1,0 +1,352 @@
+<div id="voice-lobby-proposal" lang="pt-BR" aria-label="Mockup do saguão de RPG por voz">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Runic&family=Outfit:wght@400;500;600&display=swap');
+#voice-lobby-proposal{--vl-bg:#110e18;--vl-surface:#1c1726;--vl-border:#393244;--vl-text:#f4f1fa;--vl-muted:#b1a8bf;--vl-accent:#b89ae9;background:var(--vl-bg);color:var(--vl-text);font:14px/1.5 'Outfit',system-ui,sans-serif;border-radius:12px;overflow:hidden;color-scheme:dark}
+#voice-lobby-proposal *{box-sizing:border-box}#voice-lobby-proposal h1,#voice-lobby-proposal h2,#voice-lobby-proposal h3,#voice-lobby-proposal p{margin:0}#voice-lobby-proposal button,#voice-lobby-proposal input,#voice-lobby-proposal select{font:inherit}#voice-lobby-proposal button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid var(--vl-border);border-radius:8px;background:#292132;color:var(--vl-text)}#voice-lobby-proposal button:hover{background:#382b47}#voice-lobby-proposal button:focus-visible,#voice-lobby-proposal input:focus-visible,#voice-lobby-proposal select:focus-visible{outline:2px solid var(--vl-accent);outline-offset:3px}#voice-lobby-proposal .vl-primary{background:#b89ae9;color:#21162f;border-color:#b89ae9;font-weight:650}#voice-lobby-proposal .vl-primary:hover{background:#d0b8f6}#voice-lobby-proposal i{width:17px;height:17px}#voice-lobby-proposal .vl-header{padding:18px 26px;display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--vl-border);flex-wrap:wrap}#voice-lobby-proposal .vl-brand{font-size:20px;letter-spacing:3px;font-weight:800;color:#d9c3f9}#voice-lobby-proposal .vl-nav{color:var(--vl-muted);display:flex;gap:22px;font-size:12px}#voice-lobby-proposal .vl-nav strong{color:#e9dafd}#voice-lobby-proposal .vl-content{padding:24px 28px 30px}#voice-lobby-proposal .vl-muted{color:var(--vl-muted)}#voice-lobby-proposal .vl-eyebrow{font-size:10px;letter-spacing:1.7px;font-weight:700;color:var(--vl-accent)}#voice-lobby-proposal .vl-breadcrumb{font-size:11px;color:var(--vl-muted);margin-bottom:22px}#voice-lobby-proposal .vl-welcome{display:flex;justify-content:space-between;align-items:center;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--vl-border)}#voice-lobby-proposal h1{font-size:28px;letter-spacing:-.7px;margin:4px 0}#voice-lobby-proposal .vl-identity{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#voice-lobby-proposal .vl-avatar{width:38px;height:38px;border:1px solid #6a517f;border-radius:50%;display:grid;place-items:center;background:#30223f;color:#decbf6;font-weight:700}#voice-lobby-proposal .vl-identity strong{display:block;font-size:13px}#voice-lobby-proposal .vl-identity small{display:block;color:var(--vl-muted);font-size:11px}#voice-lobby-proposal .vl-world{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin:20px 0 25px}#voice-lobby-proposal .vl-panel{background:var(--vl-surface);border:1px solid var(--vl-border);border-radius:11px;padding:18px;min-width:0}#voice-lobby-proposal .vl-world-title{display:flex;align-items:center;gap:12px;margin-bottom:8px}#voice-lobby-proposal h2{font-size:18px;font-weight:650}#voice-lobby-proposal .vl-badge{display:inline-flex;align-items:center;gap:5px;color:#c8b2e4;border:1px solid #503d64;border-radius:99px;padding:3px 8px;font-size:10px;white-space:nowrap}#voice-lobby-proposal .vl-description{color:var(--vl-muted);font-size:12px;max-width:56ch}#voice-lobby-proposal .vl-session{display:flex;flex-direction:column;gap:7px}#voice-lobby-proposal .vl-session strong{font-size:15px}#voice-lobby-proposal .vl-party{display:flex;gap:5px;margin-top:3px}#voice-lobby-proposal .vl-party span{background:#33283f;border:1px solid #564267;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10px}#voice-lobby-proposal .vl-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}#voice-lobby-proposal .vl-main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(245px,1fr);gap:16px;align-items:start}#voice-lobby-proposal .vl-chat{padding:0;overflow:hidden}#voice-lobby-proposal .vl-chat-head{padding:16px 18px;border-bottom:1px solid var(--vl-border);display:flex;align-items:center;justify-content:space-between;gap:10px}#voice-lobby-proposal h3{font-size:14px;display:flex;align-items:center;gap:8px}#voice-lobby-proposal .vl-messages{padding:18px;display:flex;flex-direction:column;gap:16px;min-height:258px}#voice-lobby-proposal .vl-message{display:flex;gap:10px;align-items:start}#voice-lobby-proposal .vl-message .vl-avatar{width:30px;height:30px;flex-shrink:0;font-size:11px}#voice-lobby-proposal .vl-message strong{font-size:12px}#voice-lobby-proposal time{font-size:10px;color:var(--vl-muted);margin-left:6px}#voice-lobby-proposal .vl-message p{font-size:12px;color:#d1c9de;margin-top:3px;overflow-wrap:anywhere}#voice-lobby-proposal .vl-roll-message{border-left:2px solid var(--vl-accent);padding-left:12px;margin-left:40px;font-size:12px;color:var(--vl-muted)}#voice-lobby-proposal .vl-roll-message b{color:#d8c2f4;font-size:18px;margin-left:8px}#voice-lobby-proposal .vl-compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--vl-border)}#voice-lobby-proposal input,#voice-lobby-proposal select{width:100%;min-width:0;min-height:40px;border:1px solid var(--vl-border);border-radius:7px;padding:9px 10px;background:#15101e;color:var(--vl-text)}#voice-lobby-proposal input::placeholder{color:#a69bb6}#voice-lobby-proposal .vl-side{display:grid;gap:16px}#voice-lobby-proposal .vl-dice-types{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0}#voice-lobby-proposal .vl-dice-types button{padding:7px 9px;min-height:36px;font-size:12px}#voice-lobby-proposal .vl-dice-types button[aria-pressed=true]{border-color:var(--vl-accent);color:#e4d1ff;background:#392a4e}#voice-lobby-proposal .vl-roll-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}#voice-lobby-proposal label{display:block;font-size:11px;color:var(--vl-muted)}#voice-lobby-proposal label input{margin-top:5px}#voice-lobby-proposal .vl-roll-button{width:100%}#voice-lobby-proposal .vl-dice-note{font-size:10px;color:var(--vl-muted);margin-top:10px}#voice-lobby-proposal .vl-event{font-size:12px;color:var(--vl-muted);margin-top:12px}#voice-lobby-proposal .vl-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--vl-border);flex-wrap:wrap}#voice-lobby-proposal .vl-bottom span{display:flex;align-items:center;gap:8px;font-size:12px}#voice-lobby-proposal .vl-feedback{font-size:12px;color:#d5b8f6;margin-top:10px;min-height:18px}
+@media(max-width:700px){#voice-lobby-proposal .vl-header{padding:16px;gap:16px}#voice-lobby-proposal .vl-content{padding:20px 16px}#voice-lobby-proposal .vl-main,#voice-lobby-proposal .vl-world{grid-template-columns:1fr}#voice-lobby-proposal .vl-welcome{align-items:flex-start;flex-direction:column}#voice-lobby-proposal h1{font-size:25px}#voice-lobby-proposal .vl-nav{gap:14px}#voice-lobby-proposal .vl-chat-head{align-items:flex-start;flex-wrap:wrap}}
+#voice-lobby-proposal{--vl-bg:#0c0a14;--vl-surface:#14111f;--vl-border:#554368;--vl-muted:#b8b1c9;--vl-accent:#ceb4ff;border-radius:0;font-family:'DM Sans',system-ui,sans-serif;background:radial-gradient(ellipse at 50% 100%,#2e203f55,transparent 55%),#0c0a14}
+#voice-lobby-proposal .vl-header{justify-content:center;padding:22px 100px 22px 24px;border-bottom-color:#55436866;position:relative}
+#voice-lobby-proposal .vl-brand{font-family:'Noto Sans Runic','Segoe UI Historic',serif;letter-spacing:.12em;font-weight:400;font-size:26px}
+#voice-lobby-proposal .vl-nav{font-size:13px}
+#voice-lobby-proposal .vl-content{padding:24px 30px 32px;max-width:1080px;margin:auto}
+#voice-lobby-proposal .vl-breadcrumb{margin-bottom:24px}
+#voice-lobby-proposal .vl-world{display:block;text-align:center;margin:0 auto 26px;max-width:620px}
+#voice-lobby-proposal .vl-world>.vl-panel{border:0;background:transparent;padding:0}
+#voice-lobby-proposal .vl-world-title{justify-content:center;flex-wrap:wrap;gap:10px}
+#voice-lobby-proposal .vl-world-title h2{font-family:Outfit,system-ui,sans-serif;font-size:30px;font-weight:500;letter-spacing:-.025em}
+#voice-lobby-proposal .vl-description{max-width:none;font-size:14px;line-height:1.6}
+#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:28px}
+#voice-lobby-proposal .vl-side{grid-column:1;grid-row:1;gap:22px}
+#voice-lobby-proposal .vl-chat{grid-column:2;grid-row:1;align-self:stretch;display:flex;flex-direction:column;border-radius:5px;background:#14111f}
+#voice-lobby-proposal .vl-messages{flex:1;min-height:340px;gap:22px}
+#voice-lobby-proposal .vl-panel{border-radius:5px}
+#voice-lobby-proposal .vl-side>.vl-panel{border:0;border-bottom:1px solid var(--vl-border);background:transparent;padding:0 0 22px}
+#voice-lobby-proposal .vl-welcome{border:0;padding:0}
+#voice-lobby-proposal .vl-welcome>div:first-child{display:none}
+#voice-lobby-proposal .vl-identity{width:100%;padding-bottom:18px;border-bottom:1px solid var(--vl-border);gap:9px}
+#voice-lobby-proposal .vl-identity button{margin-left:auto}
+#voice-lobby-proposal .vl-heading{display:none}
+#voice-lobby-proposal button,#voice-lobby-proposal input{border-radius:5px}
+#voice-lobby-proposal h3{font-family:Outfit,system-ui,sans-serif;font-size:16px;font-weight:500}
+#voice-lobby-proposal .vl-message p{font-size:14px}
+#voice-lobby-proposal .vl-message strong{font-size:13px}
+#voice-lobby-proposal .vl-dice-note{font-size:12px}
+#voice-lobby-proposal .vl-event{font-size:14px}
+#voice-lobby-proposal .vl-bottom{justify-content:center;gap:26px;margin-top:26px}
+#voice-lobby-proposal .vl-session{margin-top:4px}
+#voice-lobby-proposal .vl-session .vl-party{justify-content:flex-start}
+@media(max-width:700px){#voice-lobby-proposal .vl-header{padding:20px 16px;flex-direction:column;gap:10px}#voice-lobby-proposal .vl-content{padding:20px 16px}#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr);gap:24px}#voice-lobby-proposal .vl-chat{grid-column:1;grid-row:1}#voice-lobby-proposal .vl-side{grid-column:1;grid-row:2}#voice-lobby-proposal .vl-messages{min-height:260px}#voice-lobby-proposal .vl-identity{justify-content:center}#voice-lobby-proposal .vl-identity button{margin-left:0}}
+#voice-lobby-proposal{position:relative;isolation:isolate;background:#0c0a14;--vl-text:#f3efff;--vl-border:#554368}
+#voice-lobby-proposal .vl-header{justify-content:space-between;gap:24px;padding:0 100px 0 28px;min-height:84px;background:#0c0a14}
+#voice-lobby-proposal .vl-brand{display:flex;align-items:center;gap:8px;color:#f3efff;letter-spacing:.12em;white-space:nowrap}
+#voice-lobby-proposal .vl-brand img{width:30px;height:32px}
+#voice-lobby-proposal .vl-brand em{font:500 12px Outfit,system-ui,sans-serif;letter-spacing:.12em;color:#ceb4ff;font-style:normal}
+#voice-lobby-proposal .vl-nav{gap:24px;min-height:84px;align-items:center;font:500 12px 'DM Sans',sans-serif}
+#voice-lobby-proposal .vl-nav strong{font-weight:500;display:flex;align-items:center;min-height:44px;border-bottom:2px solid #ceb4ff;color:#f3efff}
+#voice-lobby-proposal .vl-content{position:relative;z-index:1}
+#voice-lobby-proposal .vl-world{margin:8px auto 32px}
+#voice-lobby-proposal .vl-tabletop-mark{display:flex;justify-content:center;align-items:center;gap:20px;margin:0 0 18px;color:#ceb4ff}
+#voice-lobby-proposal .vl-tabletop-mark:before,#voice-lobby-proposal .vl-tabletop-mark:after{content:'';width:48px;height:1px;background:linear-gradient(90deg,transparent,#78688f)}
+#voice-lobby-proposal .vl-tabletop-mark:after{transform:rotate(180deg)}
+#voice-lobby-proposal .vl-tabletop-mark img{width:40px;height:42px}
+#voice-lobby-proposal .vl-world-title{flex-direction:column;gap:10px;margin-bottom:10px}
+#voice-lobby-proposal .vl-world-title h2{font-size:30px;font-weight:500;color:#f3efff}
+#voice-lobby-proposal .vl-badge{border:0;border-radius:0;padding:0;color:#ceb4ff;font-size:12px;background:transparent}
+#voice-lobby-proposal .vl-chat{border:1px solid #78688f;background:#14111f}
+#voice-lobby-proposal .vl-chat-head{padding:18px 20px;background:#14111f}
+#voice-lobby-proposal .vl-chat-head .vl-description{font-size:13px;margin-top:5px;display:block}
+#voice-lobby-proposal .vl-compose{padding:16px;background:#14111f}
+#voice-lobby-proposal input{border-color:#78688f;background:#14111f;min-height:44px;font-size:16px;color:#f3efff}
+#voice-lobby-proposal .vl-primary{background:#ceb4ff;border-color:transparent;color:#20102f;border-radius:5px;font-weight:600;min-height:44px}
+#voice-lobby-proposal .vl-primary:hover{background:#e1cfff}
+#voice-lobby-proposal .vl-side{gap:24px}
+#voice-lobby-proposal .vl-side h3{color:#f3efff;font-size:18px}
+#voice-lobby-proposal .vl-identity button{border-color:#78688f;background:transparent;color:#ceb4ff}
+#voice-lobby-proposal .vl-avatar{border-color:#78688f;background:#14111f;color:#ceb4ff;font-family:Outfit,system-ui,sans-serif;font-weight:500}
+#voice-lobby-proposal .vl-dice-types{gap:3px;border-bottom:1px solid #554368;padding-bottom:0}
+#voice-lobby-proposal .vl-dice-types button{flex:1;padding:8px 3px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#b8b1c9}
+#voice-lobby-proposal .vl-dice-types button[aria-pressed=true]{border-bottom-color:#ceb4ff;border-radius:0;background:transparent;color:#f3efff}
+#voice-lobby-proposal .vl-dice-types button:hover{background:#b78af50a;color:#f3efff}
+#voice-lobby-proposal .vl-roll-fields label{font-size:13px;color:#e1d8ee}
+#voice-lobby-proposal .vl-bottom{border-top:0;padding-bottom:10px}
+#voice-lobby-proposal .vl-signature{text-align:center;color:#b8b1c9;font-size:12px;letter-spacing:.02em;margin-top:14px}
+#voice-lobby-proposal .vl-bridge-art{position:absolute;z-index:0;bottom:0;left:0;width:100%;height:260px;opacity:.3;pointer-events:none;object-fit:fill}
+#voice-lobby-proposal .vl-feedback{margin-top:8px}
+@media(max-width:700px){#voice-lobby-proposal .vl-header{padding:16px;gap:10px;min-height:0}#voice-lobby-proposal .vl-nav{min-height:44px;gap:20px}#voice-lobby-proposal .vl-world{margin-top:0}#voice-lobby-proposal .vl-bridge-art{height:190px}}
+#voice-lobby-proposal .vl-dice-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border:0;padding:0;margin:18px 0}
+#voice-lobby-proposal .vl-dice-types button{display:flex;flex-direction:column;gap:7px;border:1px solid transparent;border-radius:5px;padding:9px 2px;color:#b8b1c9;font-size:11px;background:transparent;min-height:76px}
+#voice-lobby-proposal .vl-dice-types button[aria-pressed=true]{border:1px solid #9c7dc0;border-radius:5px;background:#ceb4ff0c;color:#f3efff}
+#voice-lobby-proposal .vl-die-shape{--die-shape:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%);position:relative;display:grid;place-items:center;width:39px;height:42px;flex-shrink:0;background:#9d80c4;clip-path:var(--die-shape);font:500 13px Outfit,system-ui,sans-serif;isolation:isolate}
+#voice-lobby-proposal .vl-die-shape:before{content:'';position:absolute;inset:1px;clip-path:var(--die-shape);background:conic-gradient(from 30deg at 50% 48%,#30243f 0deg 60deg,#56416c 60deg 120deg,#281c39 120deg 180deg,#413052 180deg 240deg,#231930 240deg 300deg,#65507d 300deg);z-index:-1}
+#voice-lobby-proposal .vl-die-shape[data-faces='4']{--die-shape:polygon(50% 0,100% 91%,0 91%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='4'] span{transform:translateY(5px)}
+#voice-lobby-proposal .vl-die-shape[data-faces='6']{--die-shape:polygon(10% 8%,90% 8%,90% 92%,10% 92%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='8']{--die-shape:polygon(50% 0,98% 50%,50% 100%,2% 50%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='10'],#voice-lobby-proposal .vl-die-shape[data-faces='100']{--die-shape:polygon(50% 0,96% 38%,78% 82%,50% 100%,22% 82%,4% 38%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='12']{--die-shape:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+#voice-lobby-proposal .vl-dice-stage{display:grid;justify-items:center;gap:10px;padding:18px 0 20px;margin-bottom:16px;border-bottom:1px solid #554368;background:radial-gradient(ellipse at 50% 50%,#ceb4ff10,transparent 70%)}
+#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:104px;height:112px;font-size:32px;background:#ceb4ff;filter:drop-shadow(0 8px 15px #0005)}
+#voice-lobby-proposal .vl-dice-stage .vl-die-shape:before{inset:1.5px}
+#voice-lobby-proposal .vl-dice-status{font-size:12px;color:#b8b1c9;text-align:center;overflow-wrap:anywhere;max-width:100%}
+#voice-lobby-proposal .vl-dice-total{font:500 26px Outfit,system-ui,sans-serif;color:#f3efff}
+#voice-lobby-proposal .vl-dice-detail{font-size:12px;color:#ceb4ff;text-align:center;overflow-wrap:anywhere;max-width:100%}
+#voice-lobby-proposal .vl-chat{align-self:start}
+#voice-lobby-proposal .vl-main{gap:36px;align-items:start}
+#voice-lobby-proposal .vl-side{gap:26px}
+#voice-lobby-proposal .vl-side>.vl-panel{border:0;padding:0;background:transparent;border-radius:0}
+#voice-lobby-proposal .vl-identity{border:0;padding:0 0 22px;position:relative}
+#voice-lobby-proposal .vl-identity:after{content:'';position:absolute;bottom:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,#78688f88,transparent)}
+#voice-lobby-proposal .vl-chat{border:0;border-radius:0;background:transparent;box-shadow:none}
+#voice-lobby-proposal .vl-chat-head{background:transparent;border-bottom:1px solid #55436888;padding:0 0 18px}
+#voice-lobby-proposal .vl-chat-head h3{font-size:20px;font-weight:500}
+#voice-lobby-proposal .vl-messages{padding:24px 0;min-height:340px;gap:26px}
+#voice-lobby-proposal .vl-compose{padding:0;border:0;background:transparent;gap:10px;margin-top:8px}
+#voice-lobby-proposal .vl-compose input{background:#14111f;border-color:#78688f;min-height:46px}
+#voice-lobby-proposal .vl-compose button{width:46px;flex:0 0 46px;min-height:46px}
+#voice-lobby-proposal .vl-dice-stage{border:0;padding-bottom:8px}
+#voice-lobby-proposal .vl-roll-message{border-left-color:#78688f;padding:3px 0 3px 16px}
+#voice-lobby-proposal .vl-side h3{font-size:16px}
+#voice-lobby-proposal .vl-event{font-size:13px}
+#voice-lobby-proposal .vl-session{padding-top:18px!important;border-top:1px solid #55436888!important}
+#voice-lobby-proposal .vl-bottom{margin-top:28px;padding-top:20px;justify-content:space-between;border-top:1px solid #55436866}
+#voice-lobby-proposal .vl-quick-actions{display:flex;align-items:center;gap:10px}
+#voice-lobby-proposal .vl-icon-button{width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:1px solid #78688f;border-radius:5px;color:#ceb4ff}
+#voice-lobby-proposal .vl-icon-button i{width:20px;height:20px}
+#voice-lobby-proposal .vl-icon-button:hover{background:#ceb4ff12;border-color:#ceb4ff}
+@media(max-width:700px){#voice-lobby-proposal .vl-main{gap:32px}#voice-lobby-proposal .vl-messages{min-height:260px}#voice-lobby-proposal .vl-bottom{gap:14px}}
+#voice-lobby-proposal .vl-content{max-width:1080px;padding:22px 28px 28px}
+#voice-lobby-proposal .vl-world{margin:0 auto 24px;max-width:660px}
+#voice-lobby-proposal .vl-tabletop-mark{margin-bottom:12px}
+#voice-lobby-proposal .vl-tabletop-mark img{width:32px;height:34px}
+#voice-lobby-proposal .vl-main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(250px,1fr);grid-template-areas:'identity identity' 'chat dice' 'mural session';gap:28px 32px;align-items:start}
+#voice-lobby-proposal .vl-side{display:contents}
+#voice-lobby-proposal .vl-welcome{grid-area:identity;display:block;padding:16px 0;border-top:1px solid #55436888;border-bottom:1px solid #55436888}
+#voice-lobby-proposal .vl-identity{width:100%;display:flex;justify-content:flex-start;align-items:center;padding:0;gap:12px}
+#voice-lobby-proposal .vl-identity:after{display:none}
+#voice-lobby-proposal .vl-identity button[data-action='sheet']{margin-left:auto}
+#voice-lobby-proposal .vl-identity .vl-quick-actions{display:flex;gap:8px}
+#voice-lobby-proposal .vl-identity .vl-icon-button{margin:0;width:40px;height:40px;min-height:40px}
+#voice-lobby-proposal .vl-chat{grid-area:chat;align-self:stretch;display:flex;flex-direction:column;min-width:0}
+#voice-lobby-proposal .vl-messages{flex:1;min-height:360px;padding:24px 0}
+#voice-lobby-proposal .vl-chat-head{padding-bottom:16px}
+#voice-lobby-proposal [aria-label='Rolador de dados']{grid-area:dice;padding:0;border:0}
+#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 8px}
+#voice-lobby-proposal .vl-dice-stage{padding:10px 0;margin-bottom:12px}
+#voice-lobby-proposal .vl-mural{grid-area:mural;min-width:0;padding-top:20px!important;border-top:1px solid #55436888!important}
+#voice-lobby-proposal .vl-session{grid-area:session;min-width:0;margin:0;padding-top:20px!important;border-top:1px solid #55436888!important;display:flex;gap:8px}
+#voice-lobby-proposal .vl-bottom{justify-content:center;margin-top:18px;border-top:0;padding-top:10px}
+#voice-lobby-proposal .vl-bottom>.vl-muted{font-size:11px}
+@media(max-width:700px){#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:'identity' 'dice' 'chat' 'session' 'mural';gap:24px}#voice-lobby-proposal .vl-content{padding:20px 16px}#voice-lobby-proposal .vl-identity{gap:8px}#voice-lobby-proposal .vl-identity strong{font-size:12px}#voice-lobby-proposal .vl-identity button[data-action='sheet']{margin-left:auto}#voice-lobby-proposal .vl-avatar{width:32px;height:32px}#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}#voice-lobby-proposal .vl-die-shape{width:30px;height:34px;font-size:11px}#voice-lobby-proposal .vl-dice-types button{min-height:62px}#voice-lobby-proposal .vl-messages{min-height:260px}}
+@media(max-width:380px){#voice-lobby-proposal .vl-identity{flex-wrap:wrap}#voice-lobby-proposal .vl-identity .vl-quick-actions{margin-left:auto}#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#voice-lobby-proposal .vl-header{min-height:72px}
+#voice-lobby-proposal .vl-nav{min-height:72px}
+#voice-lobby-proposal .vl-content{max-width:1200px;padding:20px 28px 24px}
+#voice-lobby-proposal .vl-world,#voice-lobby-proposal .vl-mural,#voice-lobby-proposal .vl-session,#voice-lobby-proposal .vl-signature,#voice-lobby-proposal .vl-bottom{display:none!important}
+#voice-lobby-proposal .vl-breadcrumb{font-family:Outfit,system-ui,sans-serif;font-size:20px;color:#f3efff;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#voice-lobby-proposal .vl-external-voice{font:400 12px 'DM Sans',sans-serif;color:#b8b1c9;display:inline-flex;align-items:center;gap:7px}
+#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1.65fr) minmax(265px,1fr);grid-template-areas:'identity identity' 'dice chat';gap:24px 28px}
+#voice-lobby-proposal .vl-welcome{padding:12px 0}
+#voice-lobby-proposal .vl-identity strong{font-size:13px}
+#voice-lobby-proposal .vl-identity small{font-size:12px}
+#voice-lobby-proposal [aria-label='Rolador de dados']{position:relative;padding:20px 22px!important;background:#14111f;border:1px solid #55436888;border-radius:5px}
+#voice-lobby-proposal [aria-label='Rolador de dados'] h3{font-size:18px}
+#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:20px 0 4px}
+#voice-lobby-proposal .vl-dice-types button{min-height:74px}
+#voice-lobby-proposal .vl-dice-stage{position:relative;min-height:300px;align-content:center;gap:12px;margin:0 0 20px;padding:24px 10px;background:radial-gradient(ellipse at 50% 50%,#ceb4ff0e,transparent 66%)}
+#voice-lobby-proposal .vl-dice-stage:before,#voice-lobby-proposal .vl-dice-stage:after{content:'';position:absolute;pointer-events:none;left:50%;top:50%;border:1px solid #78688f22;transform:translate(-50%,-50%) rotate(30deg);width:210px;height:210px;border-radius:18px}
+#voice-lobby-proposal .vl-dice-stage:after{width:245px;height:245px;transform:translate(-50%,-50%) rotate(-30deg);border-color:#78688f14}
+#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:146px;height:158px;font-size:44px;z-index:1}
+#voice-lobby-proposal .vl-dice-status,#voice-lobby-proposal .vl-dice-total,#voice-lobby-proposal .vl-dice-detail{z-index:1}
+#voice-lobby-proposal .vl-roll-fields{grid-template-columns:1fr 1fr;margin-bottom:12px}
+#voice-lobby-proposal .vl-roll-button{min-height:48px}
+#voice-lobby-proposal .vl-dice-note{text-align:center;font-size:11px}
+#voice-lobby-proposal .vl-chat{align-self:stretch;min-height:540px;padding-left:24px;border-left:1px solid #55436866}
+#voice-lobby-proposal .vl-chat-head h3{font-size:18px}
+#voice-lobby-proposal .vl-chat-head .vl-description{font-size:12px}
+#voice-lobby-proposal .vl-messages{min-height:320px;gap:22px;padding:22px 0}
+#voice-lobby-proposal .vl-message p{font-size:13px}
+#voice-lobby-proposal .vl-roll-message{margin-left:0;font-size:12px}
+#voice-lobby-proposal .vl-compose{margin-top:auto}
+#voice-lobby-proposal .vl-compose input{font-size:14px}
+#voice-lobby-proposal .vl-feedback{font-size:12px}
+@media(max-width:700px){#voice-lobby-proposal .vl-content{padding:18px 16px}#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:'identity' 'dice' 'chat';gap:22px}#voice-lobby-proposal .vl-chat{min-height:380px;padding-left:0;border-left:0}#voice-lobby-proposal .vl-dice-stage{min-height:260px}#voice-lobby-proposal [aria-label='Rolador de dados']{padding:16px!important}#voice-lobby-proposal .vl-dice-types{gap:2px}#voice-lobby-proposal .vl-dice-types button{min-height:64px}#voice-lobby-proposal .vl-messages{min-height:240px}}
+@media(max-width:380px){#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,2fr) minmax(260px,1fr);grid-template-areas:'identity identity' 'map chat' 'dice chat';gap:18px 24px}
+#voice-lobby-proposal .vl-map-section{grid-area:map;min-width:0}
+#voice-lobby-proposal .vl-map-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#voice-lobby-proposal .vl-map-toolbar h3{font-size:18px}
+#voice-lobby-proposal .vl-map-toolbar label{display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap}
+#voice-lobby-proposal .vl-map-toolbar select{width:auto;min-height:38px;font-size:12px;background:#14111f;border-color:#78688f}
+#voice-lobby-proposal .vl-map{position:relative;aspect-ratio:1.25;min-height:300px;isolation:isolate;overflow:hidden;border:1px solid #78688f;border-radius:5px;background-color:#222329;background-image:linear-gradient(#d7c9ab12 1px,transparent 1px),linear-gradient(90deg,#d7c9ab12 1px,transparent 1px),radial-gradient(ellipse at 35% 34%,#756a4c44,transparent 55%);background-size:40px 40px,40px 40px,100% 100%;touch-action:none}
+#voice-lobby-proposal .vl-map[data-scene='forest']{background-color:#172b24;background-image:linear-gradient(#b6d7b412 1px,transparent 1px),linear-gradient(90deg,#b6d7b412 1px,transparent 1px),radial-gradient(ellipse at 70% 65%,#76916b44,transparent 45%)}
+#voice-lobby-proposal .vl-terrain{position:absolute;pointer-events:none;inset:0;z-index:-1}
+#voice-lobby-proposal .vl-wall{position:absolute;background:repeating-linear-gradient(0deg,#55504a 0 12px,#373633 12px 14px);border:1px solid #8a7d6166;box-shadow:3px 5px 10px #0007;border-radius:2px}
+#voice-lobby-proposal .vl-wall.a{left:12%;top:16%;width:46%;height:5%}
+#voice-lobby-proposal .vl-wall.b{left:12%;top:16%;height:55%;width:4%}
+#voice-lobby-proposal .vl-wall.c{left:12%;top:70%;width:32%;height:5%}
+#voice-lobby-proposal .vl-wall.d{left:67%;top:37%;height:42%;width:4%}
+#voice-lobby-proposal .vl-wall.e{left:48%;top:37%;width:23%;height:5%}
+#voice-lobby-proposal .vl-obstacle{position:absolute;width:10%;height:12%;background:linear-gradient(135deg,#656253,#3c3b36);border:1px solid #88806b77;box-shadow:3px 5px 10px #0005;border-radius:3px}
+#voice-lobby-proposal .vl-obstacle.a{left:32%;top:39%;transform:rotate(-8deg)}
+#voice-lobby-proposal .vl-obstacle.b{left:77%;top:18%;transform:rotate(13deg)}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-wall{border-radius:50%;border-color:#54735a55;background:radial-gradient(ellipse at 40% 30%,#43654a,#203d2c 70%);width:22%;height:25%;box-shadow:5px 8px 10px #0006}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-wall.a{left:5%;top:5%}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-wall.b{left:3%;top:58%}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-wall.c{left:72%;top:69%}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-wall.d{left:72%;top:8%}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-wall.e{left:45%;top:15%;width:15%;height:18%}
+#voice-lobby-proposal .vl-map[data-scene='forest'] .vl-obstacle{border-radius:45%;background:linear-gradient(120deg,#6c7471,#3d4844)}
+#voice-lobby-proposal .vl-token{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;border:2px solid #ceb4ff;border-radius:50%;background:radial-gradient(circle at 35% 25%,#6d5088,#24152f);color:#f3efff;font:500 16px Outfit,system-ui,sans-serif;box-shadow:0 3px 10px #0009;touch-action:none;z-index:2}
+#voice-lobby-proposal .vl-token[data-token='kael']{border-color:#9ecbfa;background:radial-gradient(circle at 35% 25%,#4b7187,#172b3b)}
+#voice-lobby-proposal .vl-token[data-token='luna']{border-color:#d7bc8f;background:radial-gradient(circle at 35% 25%,#8a7652,#392d1d)}
+#voice-lobby-proposal .vl-token[aria-pressed='true']{outline:2px solid #f3efff;outline-offset:4px;z-index:3}
+#voice-lobby-proposal .vl-map-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;color:#b8b1c9;font-size:12px}
+#voice-lobby-proposal .vl-map-bottom strong{color:#ceb4ff;font-weight:500}
+#voice-lobby-proposal .vl-token-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#b8b1c9;margin-top:10px}
+#voice-lobby-proposal [aria-label='Rolador de dados']{padding:14px 16px!important;display:grid;grid-template-columns:minmax(0,1fr) 110px;column-gap:16px}
+#voice-lobby-proposal [aria-label='Rolador de dados']>h3{grid-column:1/-1;font-size:15px}
+#voice-lobby-proposal .vl-dice-types{grid-column:1;grid-row:2;margin:12px 0;gap:2px}
+#voice-lobby-proposal .vl-dice-types button{min-height:60px;font-size:10px}
+#voice-lobby-proposal .vl-die-shape{width:30px;height:34px;font-size:11px}
+#voice-lobby-proposal .vl-dice-stage{grid-column:2;grid-row:2/5;min-height:0;padding:10px 0;margin:0;align-content:center;gap:6px}
+#voice-lobby-proposal .vl-dice-stage:before,#voice-lobby-proposal .vl-dice-stage:after{display:none}
+#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:72px;height:78px;font-size:25px}
+#voice-lobby-proposal .vl-dice-total{font-size:20px}
+#voice-lobby-proposal .vl-dice-status,#voice-lobby-proposal .vl-dice-detail{font-size:10px}
+#voice-lobby-proposal .vl-roll-fields{grid-column:1;grid-row:3;margin-bottom:8px}
+#voice-lobby-proposal .vl-roll-fields label{font-size:11px}
+#voice-lobby-proposal .vl-roll-fields input{min-height:36px;padding:6px 8px;font-size:14px}
+#voice-lobby-proposal .vl-roll-button{grid-column:1;grid-row:4;min-height:38px;font-size:12px}
+#voice-lobby-proposal .vl-dice-note{grid-column:1/-1;font-size:10px}
+#voice-lobby-proposal .vl-chat{min-height:0}
+#voice-lobby-proposal .vl-messages{min-height:420px}
+@media(max-width:700px){#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:'identity' 'map' 'dice' 'chat'}#voice-lobby-proposal .vl-map{min-height:280px}#voice-lobby-proposal .vl-chat{min-height:360px}#voice-lobby-proposal .vl-messages{min-height:240px}}
+@media(max-width:400px){#voice-lobby-proposal [aria-label='Rolador de dados']{grid-template-columns:minmax(0,1fr) 80px;column-gap:10px}#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(4,minmax(0,1fr))}#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:60px;height:65px}}
+#voice-lobby-proposal .vl-content{max-width:1440px;padding:20px 22px 24px}
+#voice-lobby-proposal .vl-main{grid-template-columns:minmax(165px,.75fr) minmax(0,2.3fr) minmax(220px,1fr);grid-template-areas:'identity identity identity' 'dice map chat';gap:20px 18px;align-items:start}
+#voice-lobby-proposal [aria-label='Rolador de dados']{display:flex;flex-direction:column;gap:0;padding:16px 12px!important;background:transparent;border:0;border-right:1px solid #55436866;border-radius:0}
+#voice-lobby-proposal [aria-label='Rolador de dados'] h3{font-size:16px}
+#voice-lobby-proposal .vl-dice-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:16px 0 8px}
+#voice-lobby-proposal .vl-dice-types button{min-height:66px;font-size:11px}
+#voice-lobby-proposal .vl-dice-stage{min-height:180px;padding:18px 0;margin:0 0 16px;gap:8px}
+#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:86px;height:94px;font-size:28px}
+#voice-lobby-proposal .vl-dice-status,#voice-lobby-proposal .vl-dice-detail{font-size:11px}
+#voice-lobby-proposal .vl-roll-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#voice-lobby-proposal .vl-roll-fields input{width:100%;min-height:40px}
+#voice-lobby-proposal .vl-roll-button{width:100%;min-height:42px}
+#voice-lobby-proposal .vl-dice-note{font-size:11px}
+#voice-lobby-proposal .vl-map-toolbar{min-height:54px;align-items:flex-start;margin-bottom:12px}
+#voice-lobby-proposal .vl-map-toolbar h3{font-size:17px}
+#voice-lobby-proposal .vl-map-toolbar label{gap:5px}
+#voice-lobby-proposal .vl-map-toolbar select{max-width:190px;font-size:12px}
+#voice-lobby-proposal .vl-map{aspect-ratio:1;min-height:320px}
+#voice-lobby-proposal .vl-chat{padding-left:16px;min-height:570px}
+#voice-lobby-proposal .vl-chat-head{flex-wrap:wrap;gap:6px;padding-bottom:12px;min-height:66px}
+#voice-lobby-proposal .vl-chat-head h3{font-size:16px}
+#voice-lobby-proposal .vl-messages{padding:18px 0;min-height:350px;gap:18px}
+#voice-lobby-proposal .vl-message{gap:7px}
+#voice-lobby-proposal .vl-message p{font-size:12px}
+#voice-lobby-proposal .vl-message .vl-avatar{width:25px;height:25px;font-size:10px}
+#voice-lobby-proposal .vl-message strong{font-size:12px}
+#voice-lobby-proposal .vl-compose{gap:6px}
+#voice-lobby-proposal .vl-compose input{padding:8px;font-size:13px}
+#voice-lobby-proposal .vl-compose button{width:38px;flex-basis:38px}
+@media(min-width:701px) and (max-width:850px){#voice-lobby-proposal .vl-main{grid-template-columns:minmax(140px,.7fr) minmax(0,1.8fr) minmax(185px,.9fr);gap:18px 12px}#voice-lobby-proposal .vl-content{padding-inline:14px}#voice-lobby-proposal .vl-map{min-height:280px}#voice-lobby-proposal .vl-token{width:36px;height:36px;min-height:36px;font-size:14px}#voice-lobby-proposal .vl-map-toolbar{min-height:90px}#voice-lobby-proposal .vl-chat{padding-left:12px}}
+@media(max-width:700px){#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:'identity' 'map' 'dice' 'chat';gap:24px}#voice-lobby-proposal .vl-content{padding-inline:16px}#voice-lobby-proposal .vl-map{min-height:280px;aspect-ratio:1.2}#voice-lobby-proposal [aria-label='Rolador de dados']{border-right:0;padding:0!important}#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}#voice-lobby-proposal .vl-dice-stage{min-height:150px}#voice-lobby-proposal .vl-chat{padding-left:0;min-height:380px;border-left:0}#voice-lobby-proposal .vl-messages{min-height:240px}}
+@media(max-width:380px){#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#voice-lobby-proposal .vl-nav,#voice-lobby-proposal .vl-external-voice,#voice-lobby-proposal .vl-identity small,#voice-lobby-proposal .vl-chat-head .vl-description,#voice-lobby-proposal .vl-chat-head>.vl-badge,#voice-lobby-proposal .vl-map-bottom,#voice-lobby-proposal .vl-token-legend,#voice-lobby-proposal .vl-dice-note{display:none!important}
+#voice-lobby-proposal .vl-header{justify-content:center;min-height:64px;padding:12px 100px 12px 24px;border-bottom-color:#55436855}
+#voice-lobby-proposal .vl-content{padding-top:18px}
+#voice-lobby-proposal .vl-breadcrumb{font-size:18px;margin-bottom:12px}
+#voice-lobby-proposal .vl-breadcrumb .vl-muted{display:none}
+#voice-lobby-proposal .vl-welcome{padding:10px 0;border-top:0}
+#voice-lobby-proposal .vl-main{gap:22px 18px}
+#voice-lobby-proposal .vl-identity{gap:10px}
+#voice-lobby-proposal .vl-identity strong{font-size:13px;font-weight:500}
+#voice-lobby-proposal .vl-identity .vl-avatar{width:30px;height:30px;font-size:13px}
+#voice-lobby-proposal [aria-label='Rolador de dados']{padding-top:0!important}
+#voice-lobby-proposal [aria-label='Rolador de dados']>h3{font-size:14px;font-weight:500;color:#b8b1c9}
+#voice-lobby-proposal .vl-dice-types{margin-top:12px;gap:3px}
+#voice-lobby-proposal .vl-dice-types button{min-height:52px;padding:7px 2px}
+#voice-lobby-proposal .vl-dice-types button>span:last-child:not(.vl-die-shape){display:none}
+#voice-lobby-proposal .vl-dice-stage{min-height:210px;margin-bottom:6px}
+#voice-lobby-proposal .vl-dice-status{display:none}
+#voice-lobby-proposal .vl-roll-options{margin:8px 0 12px;color:#b8b1c9;font-size:12px}
+#voice-lobby-proposal .vl-roll-options summary{min-height:36px;display:list-item;align-content:center;list-style:disclosure-closed;padding:8px 0}
+#voice-lobby-proposal .vl-roll-options[open] summary{list-style:disclosure-open}
+#voice-lobby-proposal .vl-roll-options .vl-roll-fields{margin-top:8px}
+#voice-lobby-proposal .vl-map-toolbar{min-height:38px;align-items:center;margin-bottom:12px}
+#voice-lobby-proposal .vl-map-toolbar>h3{display:none}
+#voice-lobby-proposal .vl-map-toolbar label{font-size:0;display:block;width:100%}
+#voice-lobby-proposal .vl-map-toolbar select{width:100%;max-width:100%;border:0;background:transparent;padding:4px 22px 4px 0;font-size:15px;color:#f3efff;min-height:36px}
+#voice-lobby-proposal .vl-map-toolbar select:focus-visible{outline:2px solid #ceb4ff}
+#voice-lobby-proposal .vl-map{border-color:#78688f88}
+#voice-lobby-proposal .vl-chat-head{min-height:50px;padding:0 0 12px;border-bottom-color:#55436855}
+#voice-lobby-proposal .vl-chat-head h3{font-size:14px;font-weight:500;color:#b8b1c9}
+#voice-lobby-proposal .vl-chat-head h3 i{display:none}
+#voice-lobby-proposal .vl-message time{display:none}
+#voice-lobby-proposal .vl-messages{gap:24px}
+#voice-lobby-proposal .vl-chat{min-height:520px;border-left-color:#55436844}
+#voice-lobby-proposal .vl-compose input{border-color:#554368;background:#14111f}
+#voice-lobby-proposal .vl-feedback:empty{display:none}
+@media(max-width:700px){#voice-lobby-proposal .vl-header{padding:12px 20px}#voice-lobby-proposal .vl-dice-stage{min-height:160px}#voice-lobby-proposal .vl-chat{min-height:340px}}
+</style>
+<img class="vl-bridge-art" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciICB2aWV3Qm94PSIwIDAgMTQ0MCA0MDAiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiIGZpbGw9Im5vbmUiIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgICAgICAgIDxkZWZzPgogICAgICAgICAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJpZnJvc3Qtc3BlY3RydW0iPjxzdG9wIHN0b3AtY29sb3I9IiM3MmNiZDQiIC8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiM5YWFiZWQiIC8+PHN0b3Agb2Zmc2V0PSIuNiIgc3RvcC1jb2xvcj0iI2MzYTRkYyIgLz48c3RvcCBvZmZzZXQ9Ii44IiBzdG9wLWNvbG9yPSIjZGM5ZWFlIiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2Q3YmM4ZiIgLz48L2xpbmVhckdyYWRpZW50PgogICAgICAgICAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJpZnJvc3QtZmFkZSIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSJ3aGl0ZSIgc3RvcC1vcGFjaXR5PSIwIiAvPjxzdG9wIG9mZnNldD0iLjM1IiBzdG9wLWNvbG9yPSJ3aGl0ZSIgc3RvcC1vcGFjaXR5PSIuNCIgLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IndoaXRlIiAvPjwvbGluZWFyR3JhZGllbnQ+CiAgICAgICAgICAgIDxtYXNrIGlkPSJiaWZyb3N0LWJyaWRnZS1tYXNrIj48cGF0aCBmaWxsPSJ1cmwoI2JpZnJvc3QtZmFkZSkiIGQ9Ik0wIDBoMTQ0MHY0MDBIMHoiIC8+PC9tYXNrPgogICAgICAgICAgPC9kZWZzPgogICAgICAgICAgPGcgc3Ryb2tlPSJ1cmwoI2JpZnJvc3Qtc3BlY3RydW0pIiBtYXNrPSJ1cmwoI2JpZnJvc3QtYnJpZGdlLW1hc2spIj4KICAgICAgICAgICAgPHBhdGggZD0iTTY3MCAwIDI3MCA0MDBNNjk1IDAgNDk1IDQwME03MjAgMHY0MDBNNzQ1IDBsMjAwIDQwME03NzAgMGw0MDAgNDAwIiAvPgogICAgICAgICAgICA8cGF0aCBkPSJNNjcwIDBoMTAwbDQwMCA0MDBIMjcwWiIgZmlsbD0idXJsKCNiaWZyb3N0LXNwZWN0cnVtKSIgZmlsbC1vcGFjaXR5PSIuMDI1IiAvPgogICAgICAgICAgPC9nPgogICAgICAgIDwvc3ZnPg==" alt="" aria-hidden="true">
+<header class="vl-header"><span class="vl-brand" aria-label="Bifrost RPG"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciICB2aWV3Qm94PSIwIDAgNDAgNDAiIGZpbGw9Im5vbmUiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBkPSJtNSAyNCAxNS0xNSAxNSAxNU01IDMybDE1LTE1IDE1IDE1IiBzdHJva2U9IiNjZWI0ZmYiIHN0cm9rZS13aWR0aD0iMS41IiAvPjwvc3ZnPg==" alt=""><span>ᛒᛁᚠᚱᛟᛊᛏ</span><em>RPG</em></span><nav class="vl-nav" aria-label="Navegação ilustrativa"><strong>Meus sistemas</strong><span>Explorar</span><span>Social</span></nav></header>
+<main class="vl-content">
+<div class="vl-breadcrumb"><span>Ecos de Valdoria</span></div>
+<section class="vl-welcome"><div><span class="vl-eyebrow">ECOS DE VALDORIA · SAGUÃO</span><p class="vl-description">Reúna o grupo, prepare os dados e continue a história.</p></div><div class="vl-identity"><span class="vl-avatar">A</span><div><strong>Ayla Ventobravo</strong><small>Seu personagem · Nv. 5</small></div><button type="button" class="cursor-interaction" data-action="sheet"><i data-lucide="scroll-text" aria-hidden="true"></i>Ficha</button></div></section>
+<section class="vl-world"><div class="vl-tabletop-mark" aria-hidden="true"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA1MCIgZmlsbD0ibm9uZSI+CiAgICAgICAgICAgICAgPHBhdGggZD0ibTI0IDMgMjAgMTF2MjJMMjQgNDcgNCAzNlYxNFoiIHN0cm9rZT0iI2NlYjRmZiIgLz4KICAgICAgICAgICAgICA8cGF0aCBkPSJtMjQgMTIgMTQgMjNIMTBabTAtOXY5TTQgMTRsMjAtMiAyMCAyTTQgMzZsNi0xIDE0IDEyIDE0LTEyIDYgMSIgc3Ryb2tlPSIjY2ViNGZmIiBvcGFjaXR5PSIuNjUiIC8+CiAgICAgICAgICAgICAgPHRleHQgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIHg9IjI0IiB5PSIzMCIgZmlsbD0iI2NlYjRmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+MjA8L3RleHQ+CiAgICAgICAgICAgIDwvc3ZnPg==" alt=""></div><div class="vl-panel"><div class="vl-world-title"><h2>Ecos de Valdoria</h2><span class="vl-badge"><i data-lucide="mic" aria-hidden="true"></i> RPG por voz</span></div><p class="vl-description">Um continente de ruínas antigas, pactos esquecidos e histórias que esperam pela sua voz.</p><p class="vl-description" style="margin-top:12px">Mestre: Rafael · Sistema: D&D 5e</p></div><div class="vl-panel vl-session"><span class="vl-eyebrow">PRÓXIMA SESSÃO</span><strong>As portas da cidade esquecida</strong><span class="vl-description">Sábado · 20h · 4 jogadores</span><div class="vl-party" aria-label="Participantes ilustrativos: Ayla, Kael, Luna e Rafael"><span>A</span><span>K</span><span>L</span><span>R</span></div></div></section>
+<div class="vl-heading"><div><span class="vl-eyebrow">SUA MESA</span><h2>Continue a aventura</h2></div><span class="vl-badge">4 jogadores no saguão</span></div>
+<section class="vl-main" aria-label="Chat e ferramentas da mesa">
+<section class="vl-map-section" aria-label="Cenário da partida"><div class="vl-map-toolbar"><h3><i data-lucide="map" aria-hidden="true"></i>Cenário da mesa</h3><label>Cenário<select class="vl-scene-select" aria-label="Trocar cenário como dono"><option value="ruins">Ruínas de Valdoria</option><option value="forest">Clareira da floresta</option></select></label></div><div class="vl-map" data-scene="ruins" role="group" aria-label="Mapa interativo. Selecione um token e clique no destino, arraste ou use as setas do teclado."><div class="vl-terrain" aria-hidden="true"><span class="vl-wall a"></span><span class="vl-wall b"></span><span class="vl-wall c"></span><span class="vl-wall d"></span><span class="vl-wall e"></span><span class="vl-obstacle a"></span><span class="vl-obstacle b"></span></div><button type="button" class="vl-token cursor-interaction" data-token="ayla" data-name="Ayla" style="left:48%;top:65%" aria-label="Mover Ayla. Use as setas do teclado ou selecione o destino no mapa." aria-pressed="true">A</button><button type="button" class="vl-token cursor-interaction" data-token="kael" data-name="Kael" style="left:37%;top:57%" aria-label="Mover Kael. Use as setas do teclado ou selecione o destino no mapa." aria-pressed="false">K</button><button type="button" class="vl-token cursor-interaction" data-token="luna" data-name="Luna" style="left:53%;top:48%" aria-label="Mover Luna. Use as setas do teclado ou selecione o destino no mapa." aria-pressed="false">L</button></div><div class="vl-map-bottom"><span>Visão do dono · demonstração</span><strong class="vl-map-status" role="status" aria-live="polite">Ayla selecionada</strong></div><div class="vl-token-legend"><span>A · Ayla</span><span>K · Kael</span><span>L · Luna</span><span>Arraste ou selecione um token e clique no destino.</span></div></section>
+<section class="vl-panel vl-chat"><header class="vl-chat-head"><div><h3><i data-lucide="messages-square" aria-hidden="true"></i>Chat dos jogadores</h3><span class="vl-description">Um espaço para todo o grupo</span></div><span class="vl-badge">Geral</span></header><div class="vl-messages" role="log" aria-label="Mensagens de demonstração" aria-live="polite"><div class="vl-message"><span class="vl-avatar">R</span><div><strong>Rafael <span class="vl-badge">Mestre</span></strong><time>19:42</time><p>Vamos começar na entrada das ruínas. Deixem as fichas prontas!</p></div></div><div class="vl-message"><span class="vl-avatar">K</span><div><strong>Kael</strong><time>19:44</time><p>Preparado! Trouxe as poções da última sessão.</p></div></div><div class="vl-roll-message">Luna · Percepção<br>1d20 + 3 → 14 + 3 <b>17</b></div><div class="vl-message"><span class="vl-avatar">A</span><div><strong>Ayla <span class="vl-muted">· Você</span></strong><time>19:45</time><p>Já estou por aqui. Podemos combinar tudo neste chat.</p></div></div></div><form class="vl-compose"><input name="message" aria-label="Mensagem para os jogadores" placeholder="Conversar com o grupo…" maxlength="500" required><button class="vl-primary cursor-interaction" type="submit" aria-label="Enviar mensagem"><i data-lucide="send" aria-hidden="true"></i></button></form></section>
+<aside class="vl-side"><section class="vl-panel" aria-label="Rolador de dados"><h3><i data-lucide="dices" aria-hidden="true"></i>Seus dados</h3><div class="vl-dice-types" role="group" aria-label="Tipo de dado"><button class="cursor-interaction" type="button" data-die="4" aria-pressed="false">d4</button><button class="cursor-interaction" type="button" data-die="6" aria-pressed="false">d6</button><button class="cursor-interaction" type="button" data-die="8" aria-pressed="false">d8</button><button class="cursor-interaction" type="button" data-die="10" aria-pressed="false">d10</button><button class="cursor-interaction" type="button" data-die="12" aria-pressed="false">d12</button><button class="cursor-interaction" type="button" data-die="20" aria-pressed="true">d20</button><button class="cursor-interaction" type="button" data-die="100" aria-pressed="false">d100</button></div><div class="vl-roll-fields"><label>Quantidade<input class="vl-quantity" type="number" min="1" max="10" value="1"></label><label>Modificador<input class="vl-modifier" type="number" min="-99" max="99" value="3"></label></div><button class="vl-primary vl-roll-button cursor-interaction" type="button" data-action="roll"><i data-lucide="dices" aria-hidden="true"></i><span class="vl-roll-label">Rolar 1d20 + 3</span></button><p class="vl-dice-note">Demonstração · resultado compartilhado no chat</p></section><section class="vl-panel"><h3><i data-lucide="calendar-days" aria-hidden="true"></i>Mural do sistema</h3><p class="vl-event">Rafael publicou um resumo da última aventura.</p><p class="vl-event">Próxima sessão: sábado, às 20h.</p></section></aside>
+</section>
+<footer class="vl-bottom"><div class="vl-quick-actions" role="group" aria-label="Atalhos do personagem"><button class="vl-icon-button cursor-interaction" type="button" data-action="store" aria-label="Abrir loja do sistema" data-tooltip="Loja do sistema"><i data-lucide="store" aria-hidden="true"></i></button><button class="vl-icon-button cursor-interaction" type="button" data-action="inventory" aria-label="Abrir inventário" data-tooltip="Inventário"><i data-lucide="backpack" aria-hidden="true"></i></button></div><span class="vl-muted">Proposta visual · conteúdo ilustrativo</span></footer>
+<p class="vl-signature">Uma ponte entre mestres, jogadores e histórias.</p>
+<p class="vl-feedback" role="status" aria-live="polite"></p>
+</main>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('voice-lobby-proposal');
+const map=root.querySelector('.vl-map');const mapStatus=root.querySelector('.vl-map-status');const tokens=[...map.querySelectorAll('.vl-token')];let selected=tokens[0];let drag=null;let suppressClick=false;
+function selectToken(token){selected=token;tokens.forEach(t=>t.setAttribute('aria-pressed',String(t===token)));mapStatus.textContent=token.dataset.name+' selecionado';}
+function positionToken(token,x,y){const rect=map.getBoundingClientRect();const half=22;const left=Math.max(half,Math.min(rect.width-half,x));const top=Math.max(half,Math.min(rect.height-half,y));token.style.left=left/rect.width*100+'%';token.style.top=top/rect.height*100+'%';}
+tokens.forEach(token=>{token.addEventListener('click',e=>{e.stopPropagation();selectToken(token);});token.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();selectToken(token);const r=token.getBoundingClientRect();drag={token,id:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-(r.left+r.width/2),dy:e.clientY-(r.top+r.height/2),moved:false};token.setPointerCapture(e.pointerId);});token.addEventListener('pointermove',e=>{if(!drag||drag.token!==token||drag.id!==e.pointerId)return;const r=map.getBoundingClientRect();if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(drag.moved)positionToken(token,e.clientX-r.left-drag.dx,e.clientY-r.top-drag.dy);});function release(e){if(!drag||drag.id!==e.pointerId)return;suppressClick=drag.moved;if(drag.moved)mapStatus.textContent=token.dataset.name+' movido';drag=null;if(token.hasPointerCapture(e.pointerId))token.releasePointerCapture(e.pointerId);setTimeout(()=>suppressClick=false,0);}token.addEventListener('pointerup',release);token.addEventListener('pointercancel',release);token.addEventListener('keydown',e=>{const delta={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(!delta)return;e.preventDefault();selectToken(token);const r=map.getBoundingClientRect();positionToken(token,parseFloat(token.style.left)/100*r.width+delta[0],parseFloat(token.style.top)/100*r.height+delta[1]);mapStatus.textContent=token.dataset.name+' movido';});});
+map.addEventListener('click',e=>{if(suppressClick||e.target.closest('.vl-token'))return;const r=map.getBoundingClientRect();positionToken(selected,e.clientX-r.left,e.clientY-r.top);mapStatus.textContent=selected.dataset.name+' movido';});
+root.querySelector('.vl-scene-select').addEventListener('change',e=>{map.dataset.scene=e.target.value;mapStatus.textContent='Cenário alterado para '+e.target.selectedOptions[0].textContent;});
+const side=root.querySelector('.vl-side');
+side.prepend(root.querySelector('.vl-welcome'));
+side.append(root.querySelector('.vl-session'));
+root.querySelector('.vl-side>.vl-panel:not([aria-label]):not(.vl-session)').classList.add('vl-mural');
+root.querySelector('.vl-identity').append(root.querySelector('.vl-quick-actions'));
+const log=root.querySelector('.vl-messages');const quantity=root.querySelector('.vl-quantity');const modifier=root.querySelector('.vl-modifier');let die=20;
+const dicePanel=root.querySelector('[aria-label="Rolador de dados"]');
+dicePanel.querySelector('h3').lastChild.textContent='Mesa de dados';
+root.querySelector('.vl-chat-head .vl-description').textContent='Mensagens e registro das rolagens';
+root.querySelector('.vl-chat-head h3').textContent='Conversa';
+const options=document.createElement('details');options.className='vl-roll-options';const optionsTitle=document.createElement('summary');optionsTitle.className='cursor-interaction';optionsTitle.textContent='Ajustar rolagem';options.append(optionsTitle,root.querySelector('.vl-roll-fields'));dicePanel.insertBefore(options,root.querySelector('.vl-roll-button'));
+root.querySelectorAll('[data-die]').forEach(button=>button.setAttribute('data-tooltip','Dado de '+button.dataset.die+' faces'));
+const earlyMessages=root.querySelectorAll('.vl-messages>.vl-message');if(earlyMessages.length>2)earlyMessages[1].remove();
+root.querySelectorAll('[data-die]').forEach(button=>{const shape=document.createElement('span');shape.className='vl-die-shape';shape.dataset.faces=button.dataset.die;shape.setAttribute('aria-hidden','true');const face=document.createElement('span');face.textContent=button.dataset.die==='100'?'00':button.dataset.die;shape.append(face);const label=document.createElement('span');label.textContent=button.textContent;button.replaceChildren(shape,label);button.setAttribute('aria-label','Selecionar dado de '+button.dataset.die+' faces');});
+const stage=document.createElement('div');stage.className='vl-dice-stage';stage.setAttribute('role','status');stage.setAttribute('aria-live','polite');
+const hero=document.createElement('span');hero.className='vl-die-shape';hero.dataset.faces='20';hero.setAttribute('aria-hidden','true');const heroValue=document.createElement('span');heroValue.textContent='20';hero.append(heroValue);
+const stageStatus=document.createElement('span');stageStatus.className='vl-dice-status';stageStatus.textContent='d20 selecionado · pronto para rolar';
+const stageTotal=document.createElement('span');stageTotal.className='vl-dice-total';stageTotal.hidden=true;
+const stageDetail=document.createElement('span');stageDetail.className='vl-dice-detail';stageDetail.hidden=true;
+stage.append(hero,stageStatus,stageTotal,stageDetail);dicePanel.insertBefore(stage,options);
+root.querySelectorAll('[data-die]').forEach(button=>button.addEventListener('click',()=>{hero.dataset.faces=button.dataset.die;heroValue.textContent=button.dataset.die==='100'?'00':button.dataset.die;stageStatus.textContent='d'+button.dataset.die+' selecionado · pronto para rolar';stageTotal.hidden=true;stageDetail.hidden=true;}));
+function values(){const q=Math.min(10,Math.max(1,Math.trunc(Number(quantity.value)||1)));const m=Math.min(99,Math.max(-99,Math.trunc(Number(modifier.value)||0)));return {q,m};}
+function expression(){const {q,m}=values();return q+'d'+die+(m===0?'':(m>0?' + ':' − ')+Math.abs(m));}
+function update(){root.querySelector('.vl-roll-label').textContent='Rolar '+expression();}
+root.querySelectorAll('[data-die]').forEach(button=>button.addEventListener('click',()=>{die=Number(button.dataset.die);root.querySelectorAll('[data-die]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));update();}));
+quantity.addEventListener('input',update);modifier.addEventListener('input',update);
+root.querySelector('[data-action="roll"]').addEventListener('click',()=>{const {q,m}=values();quantity.value=q;modifier.value=m;update();const rolls=Array.from({length:q},()=>Math.floor(Math.random()*die)+1);const total=rolls.reduce((a,b)=>a+b,0)+m;hero.dataset.faces=String(die);heroValue.textContent=String(rolls[0]);stageStatus.textContent=q===1?'Resultado do dado':'Primeiro dado · '+q+' dados rolados';stageTotal.textContent='Total '+total;stageTotal.hidden=false;stageDetail.textContent=rolls.join(' + ')+(m===0?'':(m>0?' + ':' − ')+Math.abs(m))+' = '+total;stageDetail.hidden=false;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){hero.getAnimations().forEach(a=>a.cancel());hero.animate([{transform:'rotate(-25deg) scale(.8)'},{transform:'rotate(18deg) scale(1.08)'},{transform:'rotate(0deg) scale(1)'}],{duration:420,easing:'ease-out'});}const line=document.createElement('div');line.className='vl-roll-message';line.textContent='Ayla · '+expression()+' → '+rolls.join(' + ')+(m===0?'':(m>0?' + ':' − ')+Math.abs(m))+' = '+total;log.append(line);root.querySelector('.vl-feedback').textContent='Rolagem de demonstração compartilhada no chat.';});
+root.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const input=root.querySelector('[name="message"]');const text=input.value.trim();if(!text)return;const line=document.createElement('div');line.className='vl-message';const content=document.createElement('div');const name=document.createElement('strong');name.textContent='Ayla · Você';const p=document.createElement('p');p.textContent=text;content.append(name,p);line.append(content);log.append(line);input.value='';});
+root.querySelector('[data-action="sheet"]').addEventListener('click',()=>{root.querySelector('.vl-feedback').textContent='A ficha mantém o acesso pelo personagem, como no saguão atual.';});
+root.querySelectorAll('[data-action="store"],[data-action="inventory"]').forEach(button=>button.addEventListener('click',()=>{root.querySelector('.vl-feedback').textContent=button.dataset.action==='store'?'Loja do sistema · acesso ilustrativo neste mockup.':'Inventário de Ayla · acesso ilustrativo neste mockup.';}));
+const design={showDice:true};function render(){root.querySelector('[aria-label="Rolador de dados"]').hidden=!design.showDice;}if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:render});tweak.addToggle(design,'showDice',{label:'Dados visíveis no saguão'});}
+})();
+</script>

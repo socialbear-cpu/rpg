@@ -1,0 +1,46 @@
+.app-frame {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  background: #0c0a14;
+}
+
+.app-page-content { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.app-page-content > main { flex: 1; }
+.app-page-content > main:is(.auth-landing, .bifrost-workspace, .legal-page) { min-height: 0; }
+
+.app-footer {
+  display: block;
+  flex-shrink: 0;
+  padding: 20px max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  border-top: 1px solid #352c43;
+  color: #b8b1c9;
+  background: #0c0a14;
+  font: 400 12px / 1.6 'DM Sans', sans-serif;
+}
+
+.app-footer-inner {
+  display: flex;
+  max-width: 1184px;
+  margin-inline: auto;
+  padding-right: 72px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+}
+
+.app-footer-copy { min-width: 0; }
+.app-footer-brand { color: #f3efff; font: 500 14px / 1.6 'Outfit', sans-serif; }
+.app-footer-brand > span { margin-left: 8px; color: #b8b1c9; font: 400 12px / 1.6 'DM Sans', sans-serif; }
+.app-footer-copy p { margin: 4px 0 0; text-wrap: balance; }
+.app-footer .legal-links { justify-content: flex-start; }
+.app-footer a:hover { color: #f3efff; }
+.app-footer a:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 4px; border-radius: 2px; }
+
+@media (max-width: 600px) {
+  .app-footer { padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right)); }
+  .app-footer-inner { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .app-footer .legal-links { gap: 0 20px; }
+}

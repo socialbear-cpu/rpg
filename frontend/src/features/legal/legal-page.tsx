@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BifrostBrand } from '../shell/bifrost-brand';
-import { LegalLinks } from './legal-links';
 import '../shell/app-header.css';
 import './legal.css';
 
@@ -13,6 +12,6 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       {children}
       <section><h2>Responsável e contato</h2><p>Abel Borges Alexandre. Para suporte e solicitações sobre dados pessoais, escreva para <a href="mailto:opscentral18@gmail.com">opscentral18@gmail.com</a>. Descreva a solicitação sem enviar sua senha ou tokens de acesso.</p></section>
     </article>
-    <footer><nav className="legal-links" aria-label="Informações legais"><LegalLinks /></nav><Link href="/">Voltar ao acesso</Link></footer>
+    <div className="legal-return"><Link href="/">Voltar ao acesso</Link></div>
   </main>;
 }

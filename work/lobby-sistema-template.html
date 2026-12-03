@@ -1,0 +1,76 @@
+<div id="bifrost-system-flow" lang="pt-BR">
+<style>
+__HEADER_STYLES__
+#bifrost-system-flow{background:#0c0a14;color:#f3efff;font:400 14px/1.5 'DM Sans',sans-serif;color-scheme:dark}
+#bifrost-system-flow [hidden]{display:none!important}
+#bifrost-system-flow .sl-body{position:relative;isolation:isolate;max-width:1200px;margin:auto;padding:26px 28px 30px}
+#bifrost-system-flow .sl-body>.sl-bridge{position:absolute;bottom:0;left:0;width:100%;height:260px;object-fit:fill;opacity:.25;z-index:-1;pointer-events:none}
+#bifrost-system-flow .sl-path{font-size:12px;color:#b8b1c9;margin-bottom:24px}
+#bifrost-system-flow .sl-overview{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;padding-bottom:24px;border-bottom:1px solid #554368}
+#bifrost-system-flow .sl-eyebrow{font-size:10px;letter-spacing:.13em;color:#ceb4ff}
+#bifrost-system-flow h1{font:500 32px/1.2 Outfit,sans-serif;letter-spacing:-.025em;margin:6px 0 10px}
+#bifrost-system-flow .sl-description{max-width:54ch;font-size:14px;line-height:1.65;color:#b8b1c9;margin:0}
+#bifrost-system-flow .sl-character{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0;padding-top:8px}
+#bifrost-system-flow .sl-character strong{display:block;font-size:12px;font-weight:500}
+#bifrost-system-flow .sl-character small{display:block;color:#b8b1c9;font-size:11px;margin-top:3px}
+#bifrost-system-flow .sl-quick{display:flex;gap:6px}
+#bifrost-system-flow .sl-quick button{width:36px;height:36px;min-height:36px;padding:0}
+#bifrost-system-flow .sl-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,1fr);gap:32px;padding-top:24px}
+#bifrost-system-flow h2{font:500 20px Outfit,sans-serif;letter-spacing:-.02em;margin:0}
+#bifrost-system-flow .sl-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+#bifrost-system-flow .sl-heading small{display:block;font-size:12px;color:#b8b1c9;margin-top:5px}
+#bifrost-system-flow .sl-create{font-size:12px;min-height:36px}
+#bifrost-system-flow .sl-tables{display:grid;gap:14px}
+#bifrost-system-flow .sl-table{padding:18px;border:1px solid #554368;border-radius:5px;background:#14111f}
+#bifrost-system-flow .sl-table-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#bifrost-system-flow .sl-state{font-size:11px;color:#ceb4ff;display:flex;align-items:center;gap:6px}
+#bifrost-system-flow .sl-state.sl-waiting{color:#b8b1c9}
+#bifrost-system-flow .sl-table h3{font:500 18px Outfit,sans-serif;margin:0 0 6px}
+#bifrost-system-flow .sl-table p{color:#b8b1c9;font-size:12px;margin:0}
+#bifrost-system-flow .sl-table-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+#bifrost-system-flow .sl-players{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#bifrost-system-flow .sl-players .bf-avatar{width:26px;height:26px;font-size:11px}
+#bifrost-system-flow .sl-player-count{color:#b8b1c9;font-size:11px;margin-left:5px}
+#bifrost-system-flow .sl-enter{min-height:36px;font-size:12px;padding:7px 12px}
+#bifrost-system-flow .sl-table button:disabled{opacity:.45}
+#bifrost-system-flow .sl-chat{padding-left:24px;border-left:1px solid #554368;display:flex;flex-direction:column;min-width:0}
+#bifrost-system-flow .sl-chat h2{font-size:18px}
+#bifrost-system-flow .sl-chat-caption{font-size:12px;color:#b8b1c9;margin:5px 0 0}
+#bifrost-system-flow .sl-messages{display:flex;flex-direction:column;gap:22px;padding:24px 0;flex:1;min-height:260px}
+#bifrost-system-flow .sl-message{display:flex;gap:10px;align-items:flex-start}
+#bifrost-system-flow .sl-message .bf-avatar{width:28px;height:28px;flex-shrink:0;font-size:12px}
+#bifrost-system-flow .sl-message strong{font-size:12px;font-weight:500}
+#bifrost-system-flow .sl-message p{color:#b8b1c9;font-size:13px;line-height:1.65;margin:5px 0 0;overflow-wrap:anywhere}
+#bifrost-system-flow .sl-compose{display:flex;gap:8px;margin-top:auto}
+#bifrost-system-flow .sl-compose input{min-width:0;flex:1;font-size:14px}
+#bifrost-system-flow .sl-compose button{flex:0 0 44px;width:44px;padding:0}
+#bifrost-system-flow .sl-note{font-size:11px;color:#b8b1c9;margin:20px 0 0}
+#bifrost-system-flow .sl-feedback{font-size:12px;color:#ceb4ff;min-height:18px;margin:12px 0 0}
+#bifrost-system-flow .sl-back{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#14111f;border-bottom:1px solid #554368;font-size:12px;color:#b8b1c9}
+#bifrost-system-flow .sl-back button{font-size:12px;min-height:36px}
+@media(max-width:700px){#bifrost-system-flow .sl-body{padding:22px 16px}#bifrost-system-flow .sl-overview{flex-direction:column;gap:16px}#bifrost-system-flow .sl-character{padding-top:0;flex-shrink:1}#bifrost-system-flow .sl-grid{grid-template-columns:minmax(0,1fr);gap:28px}#bifrost-system-flow .sl-chat{padding:24px 0 0;border-left:0;border-top:1px solid #554368}#bifrost-system-flow h1{font-size:28px}#bifrost-system-flow .sl-back{padding:12px 16px;flex-wrap:wrap}}
+</style>
+<section id="system-lobby-view" aria-label="Lobby do sistema">
+__STANDARD_HEADER__
+<main class="sl-body">
+<img class="sl-bridge" src="__BRIDGE__" alt="" aria-hidden="true">
+<div class="sl-path">Meus sistemas / Saguão</div>
+<header class="sl-overview"><div><span class="sl-eyebrow">SISTEMA · RPG POR VOZ</span><h1>Ecos de Valdoria</h1><p class="sl-description">Um continente de ruínas antigas, pactos esquecidos e histórias que esperam pelo seu grupo.</p></div><div class="sl-character"><span class="bf-avatar">A</span><div><strong>Ayla Ventobravo</strong><small>Seu personagem</small></div><div class="sl-quick" role="group" aria-label="Atalhos do personagem"><button type="button" class="cursor-interaction" data-shortcut="Ficha" aria-label="Abrir ficha" data-tooltip="Ficha"><i data-lucide="scroll-text" aria-hidden="true"></i></button><button type="button" class="cursor-interaction" data-shortcut="Loja" aria-label="Abrir loja" data-tooltip="Loja"><i data-lucide="store" aria-hidden="true"></i></button><button type="button" class="cursor-interaction" data-shortcut="Inventário" aria-label="Abrir inventário" data-tooltip="Inventário"><i data-lucide="backpack" aria-hidden="true"></i></button></div></div></header>
+<div class="sl-grid"><section aria-label="Mesas do sistema"><div class="sl-heading"><div><h2>Mesas do sistema</h2><small>Escolha uma mesa para jogar.</small></div><button type="button" class="sl-create cursor-interaction" data-create><i data-lucide="plus" aria-hidden="true"></i>Criar mesa</button></div><div class="sl-tables">
+<article class="sl-table"><div class="sl-table-top"><span class="sl-state"><i data-lucide="swords" aria-hidden="true"></i>Em sessão</span><span class="sl-player-count">3 / 5 jogadores</span></div><h3>Ruínas de Valdoria</h3><p>Mestre Rafael · A campanha das cinzas</p><div class="sl-table-bottom"><div class="sl-players" aria-label="Ayla, Kael e Luna"><span class="bf-avatar">A</span><span class="bf-avatar">K</span><span class="bf-avatar">L</span><span class="sl-player-count">Você está nesta mesa</span></div><button type="button" class="vl-primary sl-enter cursor-interaction" data-enter="Ruínas de Valdoria">Voltar à mesa</button></div></article>
+<article class="sl-table"><div class="sl-table-top"><span class="sl-state sl-waiting"><i data-lucide="users" aria-hidden="true"></i>Reunindo o grupo</span><span class="sl-player-count">2 / 4 jogadores</span></div><h3>Além da floresta</h3><p>Mestre Helena · Uma nova jornada</p><div class="sl-table-bottom"><div class="sl-players" aria-label="Nina e Theo"><span class="bf-avatar">N</span><span class="bf-avatar">T</span></div><button type="button" class="sl-enter cursor-interaction" data-enter="Além da floresta">Entrar na mesa</button></div></article>
+<article class="sl-table"><div class="sl-table-top"><span class="sl-state"><i data-lucide="swords" aria-hidden="true"></i>Em sessão</span><span class="sl-player-count">4 / 4 jogadores</span></div><h3>O último farol</h3><p>Mestre Diego · Costa das brumas</p><div class="sl-table-bottom"><div class="sl-players" aria-label="Iris, Otto, Bia e Leo"><span class="bf-avatar">I</span><span class="bf-avatar">O</span><span class="bf-avatar">B</span><span class="bf-avatar">L</span></div><button type="button" class="sl-enter" disabled>Mesa completa</button></div></article>
+</div></section><aside class="sl-chat" aria-label="Chat geral do sistema"><h2>Chat do sistema</h2><p class="sl-chat-caption">Um espaço para todos os jogadores.</p><div class="sl-messages" role="log" aria-live="polite" aria-label="Mensagens do sistema"><div class="sl-message"><span class="bf-avatar">H</span><div><strong>Helena · Mestre</strong><p>A mesa Além da floresta está reunindo o grupo. Temos duas vagas!</p></div></div><div class="sl-message"><span class="bf-avatar">R</span><div><strong>Rafael · Mestre</strong><p>Nosso grupo já está nas ruínas. Ayla, pode voltar para a mesa.</p></div></div><div class="sl-message"><span class="bf-avatar">T</span><div><strong>Theo</strong><p>Ficha pronta, esperando o resto do grupo.</p></div></div></div><form class="sl-compose"><input name="system-message" aria-label="Mensagem para o sistema" placeholder="Conversar com o sistema…" maxlength="500" required><button type="submit" class="vl-primary cursor-interaction" aria-label="Enviar mensagem"><i data-lucide="send" aria-hidden="true"></i></button></form></aside></div>
+<p class="sl-note">Demonstração · visão do dono do sistema</p><p class="sl-feedback" role="status" aria-live="polite"></p>
+</main></section>
+<section id="system-table-view" aria-label="Mesa de jogo" hidden><div class="sl-back"><button type="button" class="cursor-interaction" data-return>Voltar ao lobby do sistema</button><span class="sl-current-table"></span></div>__GAME_TABLE__</section>
+<script>
+(()=>{const root=document.getElementById('bifrost-system-flow');const lobby=root.querySelector('#system-lobby-view');const table=root.querySelector('#system-table-view');const feedback=root.querySelector('.sl-feedback');let opener=null;
+function enter(button){opener=button;lobby.hidden=true;table.hidden=false;root.querySelector('.sl-current-table').textContent=button.dataset.enter;const select=table.querySelector('.vl-scene-select');select.value=button.dataset.enter==='Além da floresta'?'forest':'ruins';select.dispatchEvent(new Event('change'));root.querySelector('[data-return]').focus();}
+root.querySelectorAll('[data-enter]').forEach(button=>button.addEventListener('click',()=>enter(button)));root.querySelector('[data-return]').addEventListener('click',()=>{table.hidden=true;lobby.hidden=false;opener?.focus();});
+root.querySelectorAll('#system-lobby-view [data-preview-page],#system-lobby-view [data-shortcut]').forEach(b=>b.addEventListener('click',()=>{feedback.textContent=(b.dataset.shortcut||b.dataset.previewPage)+' · acesso ilustrativo no mockup.';lobby.querySelectorAll('details[open]').forEach(d=>d.open=false);}));
+root.querySelector('[data-create]').addEventListener('click',()=>{feedback.textContent='Proposta: o dono do sistema cria e organiza as mesas. Vamos definir juntos quem mais terá essa permissão.';});
+root.querySelector('.sl-compose').addEventListener('submit',event=>{event.preventDefault();const input=root.querySelector('[name="system-message"]');const text=input.value.trim();if(!text)return;const message=document.createElement('div');message.className='sl-message';const avatar=document.createElement('span');avatar.className='bf-avatar';avatar.textContent='A';const content=document.createElement('div');const author=document.createElement('strong');author.textContent='Ayla · Você';const p=document.createElement('p');p.textContent=text;content.append(author,p);message.append(avatar,content);root.querySelector('.sl-messages').append(message);input.value='';});
+})();
+</script>
+</div>
