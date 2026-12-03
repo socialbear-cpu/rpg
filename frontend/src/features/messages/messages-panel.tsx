@@ -24,8 +24,8 @@ export function MessagesConversation({ title, messages, members, userId, draft, 
 }) {
   return <section className="messages-conversation" aria-label={`Conversa ${title}`}>
     <ol className="messages-timeline" aria-live="polite">{messages.map(message => <li key={message.id} data-own={message.sender_user_id === userId}>
-      <strong>{members.find(member => member.user_id === message.sender_user_id)?.display_name ?? (message.sender_user_id === userId ? 'Você' : 'Jogador')}</strong>
-      <time dateTime={message.created_at}>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.created_at))}</time>
+      <div className="messages-message-meta"><strong>{members.find(member => member.user_id === message.sender_user_id)?.display_name ?? (message.sender_user_id === userId ? 'Você' : 'Jogador')}</strong>
+      <time dateTime={message.created_at} title={new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.created_at))} aria-label={new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(message.created_at))}>{new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' }).format(new Date(message.created_at))}</time></div>
       <p>{message.content}</p>
     </li>)}</ol>
     {messages.length === 0 && <p>Nenhuma mensagem ainda.</p>}

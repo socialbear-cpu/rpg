@@ -17,5 +17,7 @@ describe('account messages', () => {
    members:[{user_id:'u',display_name:'Ana',username:'ana'}],userId:'u',draft:'',busy:false,onDraft:vi.fn(),onSend:vi.fn(),
   }));
   expect(html).toContain('Ana');expect(html).toContain('Vamos jogar?');expect(html).not.toContain('Personagem');
+  expect(html).toMatch(/class="messages-message-meta"><strong>Ana<\/strong><time/);
+  expect(html).toMatch(/<time[^>]*dateTime="2026-11-21T12:00:00Z"[^>]*>\d{2}:\d{2}<\/time>/);
  });
 });
