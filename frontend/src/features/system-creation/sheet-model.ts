@@ -113,6 +113,47 @@ function reindexComponents(components: CharacterSheetComponent[]) {
   return components.map((component, position) => ({ ...component, position }));
 }
 
+function conditionReferencesPriorChoices(
+  condition: NonNullable<Extract<CharacterSheetComponent, { type: 'visual_composition' }>['condition']>,
+  priorChoices: Map<string, Set<string>>,
+): boolean {
+  if (!['all', 'any'].includes(condition.logic) || condition.rules.length < 1 || condition.rules.length > 20) return false;
+  return condition.rules.every((rule) => {
+    const available = priorChoices.get(rule.component_key);
+    const needsValue = ['equals', 'not_equals', 'contains', 'not_contains'].includes(rule.operator);
+    return ['equals', 'not_equals', 'contains', 'not_contains', 'is_filled', 'is_empty'].includes(rule.operator)
+      && available !== undefined
+      && needsValue === (rule.value !== undefined)
+      && (rule.value === undefined || (rule.value.trim().length > 0 && available.has(rule.value)));
+  });
+}
+
+export function clearInvalidCharacterSheetConditions(definition: CharacterSheetDefinition): { definition: CharacterSheetDefinition; changed: boolean } {
+  const priorChoices = new Map<string, Set<string>>();
+  let changed = false;
+  const steps = [...definition.steps].sort((a, b) => a.position - b.position).map((step) => {
+    const components = [...step.components].sort((a, b) => a.position - b.position).map((component) => {
+      if (component.type === 'single_select') {
+        const options = component.options.map((option) => {
+          if (!option.condition || conditionReferencesPriorChoices(option.condition, priorChoices)) return option;
+          changed = true;
+          return { ...option, condition: undefined };
+        });
+        priorChoices.set(component.key, new Set(component.options.map((option) => option.value ?? option.label)));
+        return options.some((option, index) => option !== component.options[index]) ? { ...component, options } : component;
+      }
+      if (component.type === 'visual_composition' && component.condition
+        && !conditionReferencesPriorChoices(component.condition, priorChoices)) {
+        changed = true;
+        return { ...component, condition: undefined };
+      }
+      return component;
+    });
+    return { ...step, components };
+  });
+  return { definition: changed ? { ...definition, steps } : definition, changed };
+}
+
 export function addSheetStep(definition: CharacterSheetDefinition): CharacterSheetDefinition {
   const steps = reindexSteps(orderedSteps(definition));
   const next = {

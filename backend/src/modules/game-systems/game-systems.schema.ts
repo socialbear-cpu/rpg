@@ -190,6 +190,17 @@ export const characterSheetDefinitionSchema = z.strictObject({
 export type CharacterSheetStep = z.infer<typeof characterSheetStepSchema>;
 export type CharacterSheetDefinition = z.infer<typeof characterSheetDefinitionSchema>;
 
+function compositionForCanvasChoice(
+  step: CharacterSheetStep,
+  component: Extract<CharacterSheetComponent, { type: 'single_select' }>,
+) {
+  const compositions = step.components
+    .filter((candidate): candidate is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => candidate.type === 'visual_composition')
+    .sort((a, b) => a.position - b.position);
+  const compositionKey = component.composition_key ?? compositions[0]?.composition_key;
+  return compositions.find((composition) => composition.composition_key === compositionKey);
+}
+
 const legacyFieldBaseSchema = {
   key: keySchema,
   label: labelSchema,
@@ -334,9 +345,9 @@ function hasValue(value: unknown): boolean {
   return value !== undefined && value !== null;
 }
 
-function characterSheetOptionIsAvailable(option: z.infer<typeof optionSchema>, values: Record<string, unknown>): boolean {
-  if (!option.condition) return true;
-  const matches = option.condition.rules.map((rule) => {
+function characterSheetConditionMatches(condition: z.infer<typeof conditionSchema> | undefined, values: Record<string, unknown>): boolean {
+  if (!condition) return true;
+  const matches = condition.rules.map((rule) => {
     const current = values[rule.component_key];
     const filled = hasValue(current);
     if (rule.operator === 'is_filled') return filled;
@@ -348,7 +359,11 @@ function characterSheetOptionIsAvailable(option: z.infer<typeof optionSchema>, v
     if (rule.operator === 'contains') return contains;
     return !contains;
   });
-  return option.condition.logic === 'all' ? matches.every(Boolean) : matches.some(Boolean);
+  return condition.logic === 'all' ? matches.every(Boolean) : matches.some(Boolean);
+}
+
+function characterSheetOptionIsAvailable(option: z.infer<typeof optionSchema>, values: Record<string, unknown>): boolean {
+  return characterSheetConditionMatches(option.condition, values);
 }
 
 export function characterAttributesSchemaFor(definition: CharacterSheetDefinition) {
@@ -366,6 +381,13 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
         if (component.type === 'visual_composition') {
           if (Object.hasOwn(attributes, component.key)) context.addIssue({ code: 'custom', message: 'Visual composition cannot store a character attribute', path: [component.key] });
           continue;
+        }
+        if (component.type === 'single_select' && component.presentation === 'canvas') {
+          const composition = compositionForCanvasChoice(step, component);
+          if (composition && !characterSheetConditionMatches(composition.condition, attributes)) {
+            if (Object.hasOwn(attributes, component.key)) context.addIssue({ code: 'custom', message: 'Hidden canvas choice cannot store a character attribute', path: [component.key] });
+            continue;
+          }
         }
         const visibleOptions = component.type === 'single_select' ? component.options.filter((option) => characterSheetOptionIsAvailable(option, attributes)) : null;
         if (!Object.hasOwn(attributes, component.key)) {
@@ -405,6 +427,10 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
     for (const step of orderedSteps) {
       for (const component of [...step.components].sort((a, b) => a.position - b.position)) {
         if (component.type === 'visual_composition') continue;
+        if (component.type === 'single_select' && component.presentation === 'canvas') {
+          const composition = compositionForCanvasChoice(step, component);
+          if (composition && !characterSheetConditionMatches(composition.condition, attributes)) continue;
+        }
         const value = attributes[component.key];
         if (value === undefined || value === null) continue;
         if (typeof value === 'string') {

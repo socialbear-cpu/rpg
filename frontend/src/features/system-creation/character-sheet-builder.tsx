@@ -4,7 +4,7 @@ import { useId, useRef, useState, type CSSProperties, type PointerEvent } from '
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey } from '../character-sheet/composition';
-import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, moveSheetComponent, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
+import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
 import './system-creation.css';
@@ -33,39 +33,13 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
   const selectedOption = selectedOptionComponent?.type === 'single_select' ? selectedOptionComponent.options[selectedOptionKey!.optionIndex] : undefined;
   const selectedOptionLayout = selectedOption && selectedOptionComponent?.type === 'single_select' ? getCharacterSheetOptionLayout(selectedOption, selectedOptionKey!.optionIndex, selectedOptionComponent.options.length) : null;
 
-  function clearInvalidChoiceConditions(source: CharacterSheetDefinition) {
-    const priorChoices = new Map<string, Set<string>>();
-    let changed = false;
-    const byStep = new Map<string, CharacterSheetDefinition['steps'][number]['components']>();
-    for (const step of source.steps.slice().sort((a, b) => a.position - b.position)) {
-      const components = step.components.slice().sort((a, b) => a.position - b.position).map((component) => {
-        if (component.type !== 'single_select') return component;
-        const options = component.options.map((option) => {
-          if (!option.condition || option.condition.rules.every((rule) => {
-            const values = priorChoices.get(rule.component_key);
-            return values !== undefined && (rule.value === undefined || values.has(rule.value));
-          })) return option;
-          changed = true;
-          return { ...option, condition: undefined };
-        });
-        priorChoices.set(component.key, new Set(component.options.map((option) => option.value ?? option.label)));
-        return options.some((option, index) => option !== component.options[index]) ? { ...component, options } : component;
-      });
-      byStep.set(step.key, components);
-    }
-    return {
-      definition: { ...source, steps: source.steps.map((step) => ({ ...step, components: byStep.get(step.key) ?? step.components })) },
-      changed,
-    };
-  }
-
   function applyMove(updated: CharacterSheetDefinition) {
     if (updated === definition) {
       setBuilderNotice('Não foi possível mover: verifique o limite de campos.');
       return;
     }
 
-    const cleaned = clearInvalidChoiceConditions(updated);
+    const cleaned = clearInvalidCharacterSheetConditions(updated);
     setBuilderNotice(cleaned.changed ? 'A dependência foi removida porque a escolha de origem ficou depois desta lista.' : '');
     onChange(cleaned.definition);
   }
@@ -98,7 +72,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           : field),
       })),
     };
-    const cleaned = clearInvalidChoiceConditions(updatedDefinition);
+    const cleaned = clearInvalidCharacterSheetConditions(updatedDefinition);
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem não está mais disponível.');
     onChange(cleaned.definition);
   }
@@ -122,7 +96,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
     setSelectedOptionKey({ componentKey, optionIndex: index });
   }
 
-  function addChoiceGroup(stepKey: string, compositionKey = activeCompositionByStep[stepKey] ?? 'composition_1') {
+  function addChoiceGroup(stepKey: string, compositionKey: string) {
     const key = `field_${globalThis.crypto.randomUUID().replaceAll('-', '')}`;
     const component: Extract<CharacterSheetComponent, { type: 'single_select' }> = {
       key,
@@ -156,7 +130,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           : field),
       } : item),
     };
-    const cleaned = clearInvalidChoiceConditions(updated);
+    const cleaned = clearInvalidCharacterSheetConditions(updated);
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem foi excluída.');
     onChange(cleaned.definition);
   }
@@ -165,12 +139,12 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
     const base = { key: component.key, label: component.label, required: component.required, position: component.position, width: component.width, show_on_card: component.show_on_card };
     const replacement: CharacterSheetComponent = { ...base, type };
     const updated: CharacterSheetDefinition = { ...definition, steps: definition.steps.map((item) => ({ ...item, components: item.components.map((field) => field.key === component.key ? replacement : field) })) };
-    const cleaned = clearInvalidChoiceConditions(updated);
+    const cleaned = clearInvalidCharacterSheetConditions(updated);
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque o campo deixou de ser uma lista de opções.');
     onChange(cleaned.definition);
   }
 
-  function addVisual(stepKey: string, type: CharacterSheetVisualElement['type'], compositionKey = activeCompositionByStep[stepKey] ?? 'composition_1') {
+  function addVisual(stepKey: string, type: CharacterSheetVisualElement['type'], compositionKey: string) {
     const updated = addSheetVisualElement(definition, stepKey, type, compositionKey);
     onChange(updated);
     const key = updated.steps.find((item) => item.key === stepKey)?.elements?.at(-1)?.key;
@@ -214,7 +188,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
     const updated = component.type === 'visual_composition'
       ? removeSheetComposition(definition, stepKey, component.key)
       : removeSheetComponent(definition, stepKey, component.key);
-    const cleaned = clearInvalidChoiceConditions(updated);
+    const cleaned = clearInvalidCharacterSheetConditions(updated);
     if (cleaned.changed) setBuilderNotice('A dependência de uma lista foi removida porque o campo de origem foi excluído.');
     onChange(cleaned.definition);
   }
@@ -374,6 +348,10 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           <button type="button" className="sheet-remove-button" disabled={selectedOptionComponent.options.length <= 1} onClick={() => { removeOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex); setSelectedOptionKey(null); }}>Remover opção</button>
         </div> : selectedElementData && selectedElement?.stepKey === step.key && <div className="sheet-visual-controls">
           <strong>{selectedElementData.type === 'text' ? 'Editar texto' : 'Editar imagem'}</strong>
+          {sheetCompositionKeys(step).length > 1 && <label>Composição visual<select value={sheetVisualElementCompositionKey(step, selectedElementData)} onChange={(event) => patchElement(selectedElementData.key, { composition_key: event.target.value })}>{sheetCompositionKeys(step).map((key, index) => {
+            const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key);
+            return <option key={key} value={key}>{composition?.label.trim() || `Composição ${index + 1}`}</option>;
+          })}</select></label>}
           {selectedElementData.type === 'text' ? <label>Texto<textarea maxLength={500} value={selectedElementData.text} onChange={(event) => patchElement(selectedElementData.key, { text: event.target.value })} /></label> : <>
             <label>URL da imagem (HTTPS)<input maxLength={2048} value={selectedElementData.image_url} onChange={(event) => patchElement(selectedElementData.key, { image_url: event.target.value })} /></label>
             <label>Descrição ao passar o mouse<input maxLength={500} value={selectedElementData.description ?? ''} onChange={(event) => patchElement(selectedElementData.key, { description: event.target.value || undefined })} /></label>
@@ -395,6 +373,10 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
         {step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'single_select' }> => component.type === 'single_select' && component.presentation === 'canvas' && canvasChoiceCompositionKey(step, component) === activeCompositionForStep(step)).map((component) => <fieldset className="sheet-canvas-choice-group-editor" key={component.key}>
           <legend>Grupo de escolha</legend>
           <label>Nome da escolha<input maxLength={80} value={component.label} onChange={(event) => patchComponent(component.key, { label: event.target.value })} /></label>
+          {sheetCompositionKeys(step).length > 1 && <label>Composição visual<select value={canvasChoiceCompositionKey(step, component)} onChange={(event) => patchComponent(component.key, { composition_key: event.target.value })}>{sheetCompositionKeys(step).map((key, index) => {
+            const composition = step.components.find((item) => item.type === 'visual_composition' && item.composition_key === key);
+            return <option key={key} value={key}>{composition?.label.trim() || `Composição ${index + 1}`}</option>;
+          })}</select></label>}
           <label>Seleção<select value={component.selection_mode ?? 'single'} onChange={(event) => patchComponent(component.key, { selection_mode: event.target.value as 'single' | 'multiple' })}><option value="single">Uma opção</option><option value="multiple">Várias opções</option></select></label>
           <label className="sheet-checkbox"><input type="checkbox" checked={component.required} onChange={(event) => patchComponent(component.key, { required: event.target.checked })} /><span>Obrigatório</span></label>
           <label className="sheet-checkbox"><input type="checkbox" checked={component.show_on_card} onChange={(event) => patchComponent(component.key, { show_on_card: event.target.checked })} /><span>Exibir na galeria</span></label>

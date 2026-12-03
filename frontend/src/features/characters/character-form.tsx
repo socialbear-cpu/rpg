@@ -5,7 +5,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { useState, type FormEvent } from 'react';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetStep } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
-import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
+import { availableOptions, characterSheetComponentIsVisible, pruneCharacterSheetValues } from '../character-sheet/conditions';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -74,7 +74,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
   function attributesForSubmit(): Record<string, unknown> {
     const attributes: Record<string, unknown> = {};
-    for (const { component } of visibleComponents) {
+    for (const { step, component } of visibleComponents) {
+      if (!characterSheetComponentIsVisible(step, component, values)) continue;
       const value = values[component.key];
       if (!isFilled(value)) continue;
       if (component.type === 'number') {
@@ -99,7 +100,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         setPageError('Informe o nome do personagem.');
         return;
       }
-      const missing = visibleComponents.find(({ component }) => !validComponentValue(component, values[component.key], values));
+      const missing = visibleComponents.find(({ step, component }) => characterSheetComponentIsVisible(step, component, values)
+        && !validComponentValue(component, values[component.key], values));
       if (missing) {
         setPageError(`Preencha a informação obrigatória: ${missing.component.label}.`);
         return;
@@ -122,7 +124,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       return;
     }
 
-    const missing = visibleComponents.find(({ component }) => !validComponentValue(component, values[component.key], values));
+    const missing = visibleComponents.find(({ step, component }) => characterSheetComponentIsVisible(step, component, values)
+      && !validComponentValue(component, values[component.key], values));
     if (missing) {
       const missingKey = `component:${missing.component.key}`;
       setActivePageKey(missingKey);
@@ -175,7 +178,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       <h2 id="character-summary-title">Confira as informações antes de criar</h2>
       <dl>
         <div><dt>Nome do personagem</dt><dd>{name || '—'}</dd></div>
-        {visibleComponents.map(({ component }) => <div key={component.key}><dt>{component.label}</dt><dd>{summaryValue(component, values[component.key])}</dd></div>)}
+        {visibleComponents.filter(({ step, component }) => characterSheetComponentIsVisible(step, component, values)).map(({ component }) => <div key={component.key}><dt>{component.label}</dt><dd>{summaryValue(component, values[component.key])}</dd></div>)}
       </dl>
     </section>}
 

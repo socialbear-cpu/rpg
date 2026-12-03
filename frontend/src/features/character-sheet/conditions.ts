@@ -1,4 +1,5 @@
 import type { CharacterSheetComponent, CharacterSheetCondition, CharacterSheetDefinition } from '../../api';
+import { canvasChoiceCompositionKey } from './composition';
 
 function ruleMatches(condition: CharacterSheetCondition['rules'][number], values: Record<string, unknown>): boolean {
   const current = values[condition.component_key];
@@ -24,6 +25,18 @@ export function availableOptions(component: Extract<CharacterSheetComponent, { t
   return component.options.filter((option) => conditionMatches(option.condition, values));
 }
 
+export function characterSheetComponentIsVisible(
+  step: CharacterSheetDefinition['steps'][number],
+  component: CharacterSheetComponent,
+  values: Record<string, unknown>,
+): boolean {
+  if (component.type === 'visual_composition') return conditionMatches(component.condition, values);
+  if (component.type !== 'single_select' || component.presentation !== 'canvas') return true;
+  const compositionKey = canvasChoiceCompositionKey(step, component);
+  const composition = step.components.find((item): item is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => item.type === 'visual_composition' && item.composition_key === compositionKey);
+  return conditionMatches(composition?.condition, values);
+}
+
 export function nextSelectionValue(current: unknown, optionValue: string, multiple: boolean): string | string[] {
   if (!multiple) return optionValue;
   const selected = Array.isArray(current) ? current.filter((item): item is string => typeof item === 'string') : [];
@@ -34,18 +47,22 @@ export function nextSelectionValue(current: unknown, optionValue: string, multip
 
 export function pruneCharacterSheetValues(definition: CharacterSheetDefinition, values: Record<string, unknown>): Record<string, unknown> {
   const next = { ...values };
-  const components = definition.steps.slice().sort((a, b) => a.position - b.position)
-    .flatMap((step) => step.components.slice().sort((a, b) => a.position - b.position));
-  for (const component of components) {
-    if (component.type !== 'single_select' || next[component.key] === undefined) continue;
-    const allowed = new Set(availableOptions(component, next).map((option) => option.value ?? option.label));
-    const value = next[component.key];
-    if (Array.isArray(value)) {
-      const filtered = value.filter((item): item is string => typeof item === 'string' && allowed.has(item));
-      if (filtered.length) next[component.key] = filtered;
-      else delete next[component.key];
-    } else if (typeof value !== 'string' || !allowed.has(value)) {
-      delete next[component.key];
+  for (const step of definition.steps.slice().sort((a, b) => a.position - b.position)) {
+    for (const component of step.components.slice().sort((a, b) => a.position - b.position)) {
+      if (component.type !== 'single_select' || next[component.key] === undefined) continue;
+      if (!characterSheetComponentIsVisible(step, component, next)) {
+        delete next[component.key];
+        continue;
+      }
+      const allowed = new Set(availableOptions(component, next).map((option) => option.value ?? option.label));
+      const value = next[component.key];
+      if (Array.isArray(value)) {
+        const filtered = value.filter((item): item is string => typeof item === 'string' && allowed.has(item));
+        if (filtered.length) next[component.key] = filtered;
+        else delete next[component.key];
+      } else if (typeof value !== 'string' || !allowed.has(value)) {
+        delete next[component.key];
+      }
     }
   }
   return next;

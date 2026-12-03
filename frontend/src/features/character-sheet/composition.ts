@@ -5,11 +5,7 @@ function visualCompositionKeys(step: CharacterSheetStep): string[] {
 }
 
 export function sheetVisualElementCompositionKey(step: CharacterSheetStep, element: CharacterSheetVisualElement): string {
-  const compositionKeys = visualCompositionKeys(step);
-  const key = element.composition_key ?? 'composition_1';
-  if (compositionKeys.includes(key)) return key;
-  if (compositionKeys.length > 0 && key === 'composition_1') return compositionKeys[0]!;
-  return key;
+  return element.composition_key ?? 'composition_1';
 }
 
 export function sheetCompositionKeys(step: CharacterSheetStep): string[] {
@@ -17,6 +13,9 @@ export function sheetCompositionKeys(step: CharacterSheetStep): string[] {
   const keys = new Set([
     ...visualKeys,
     ...(step.elements ?? []).map((element) => sheetVisualElementCompositionKey(step, element)),
+    ...step.components.flatMap((component) => component.type === 'single_select' && component.presentation === 'canvas'
+      ? [component.composition_key ?? visualKeys[0] ?? 'composition_1']
+      : []),
   ]);
   return keys.size > 0 ? [...keys] : ['composition_1'];
 }
@@ -28,24 +27,20 @@ export function activeSheetCompositionKey(step: CharacterSheetStep, requestedKey
 
 export function normalizeSingleVisualComposition(step: CharacterSheetStep): CharacterSheetStep {
   const compositions = visualCompositionKeys(step);
-  if (compositions.length === 0) return step;
+  if (compositions.length !== 1) return step;
   const compositionKey = compositions[0]!;
-  const elements = step.elements?.map((element) => ({
-    ...element,
-    composition_key: sheetVisualElementCompositionKey(step, element),
-  }));
-  const components = step.components.map((component) => component.type === 'single_select' && component.presentation === 'canvas'
-    && (!component.composition_key || (component.composition_key === 'composition_1' && !compositions.includes('composition_1')))
+  const elements = step.elements?.map((element) => !element.composition_key || element.composition_key === 'composition_1'
+    ? { ...element, composition_key: compositionKey }
+    : element);
+  const components = step.components.map((component) => component.type === 'single_select'
+    && component.presentation === 'canvas'
+    && (!component.composition_key || component.composition_key === 'composition_1')
     ? { ...component, composition_key: compositionKey }
     : component);
   return { ...step, components, ...(elements ? { elements } : {}) };
 }
 
 export function canvasChoiceCompositionKey(step: CharacterSheetStep, component: Extract<CharacterSheetComponent, { type: 'single_select' }>): string {
-  const compositions = visualCompositionKeys(step);
-  if (component.composition_key && (compositions.includes(component.composition_key)
-    || (component.composition_key !== 'composition_1' || compositions.includes('composition_1')))) {
-    return component.composition_key;
-  }
-  return compositions[0] ?? component.composition_key ?? 'composition_1';
+  if (component.composition_key) return component.composition_key;
+  return visualCompositionKeys(step)[0] ?? 'composition_1';
 }
