@@ -118,7 +118,8 @@ describe('Bifrost loading accessibility', () => {
     expect(html).toContain('aria-atomic="true"');
     expect(html).not.toContain('aria-busy="true"');
     expect(html).toContain('Carregando personagem');
-    expect(html).toContain('bifrost-loading-sr');
+    expect(html).toContain('aria-label="Carregando personagem"');
+    expect(html.replace(/<[^>]*>/g, '')).not.toContain('Carregando personagem');
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('ᛒᛁᚠᚱᛟᛊᛏ');
     expect(html).not.toContain('Atravessando a Bifrost');

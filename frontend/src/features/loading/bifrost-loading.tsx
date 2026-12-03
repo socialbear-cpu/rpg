@@ -26,11 +26,10 @@ function LoadingVisual({ label, variant, departing = false }: { label: string; v
   }, [variant]);
   useEffect(() => { scene.current?.setLeaving(departing); }, [departing]);
 
-  return <span className={`bifrost-loading bifrost-loading--${variant}${departing ? ' bifrost-loading--departing' : ''}${entered ? ' bifrost-loading--settled' : ''}`} role="status" aria-live="polite" aria-atomic="true"
+  return <span className={`bifrost-loading bifrost-loading--${variant}${departing ? ' bifrost-loading--departing' : ''}${entered ? ' bifrost-loading--settled' : ''}`} role="status" aria-label={label} aria-live="polite" aria-atomic="true"
     onAnimationEnd={(event) => { if (event.target === event.currentTarget && event.animationName === 'bifrost-portal-open') setEntered(true); }}>
     <canvas className="bifrost-loading-canvas" ref={canvas} aria-hidden="true" />
     <span className="bifrost-loading-runes" aria-hidden="true">ᛒᛁᚠᚱᛟᛊᛏ</span>
-    <span className="bifrost-loading-sr">{label}</span>
   </span>;
 }
 
@@ -39,9 +38,8 @@ export function BifrostLoading({ label = 'Carregando…', variant = 'panel', tra
   useEffect(() => {
     if (variant === 'screen' && transition && begin) return begin(label, transition);
   }, [begin, label, variant, transition]);
-  if (variant !== 'screen' || !transition || begin) return <span className={`loading-status loading-status--${variant}`} role="status" aria-live="polite" aria-atomic="true">
-    <span className={variant === 'inline' ? undefined : 'loading-status-label'}>{label}</span>
-    {variant !== 'inline' && <ContentSkeleton layout={skeleton} />}
+  if (variant !== 'screen' || !transition || begin) return <span className={`loading-status loading-status--${variant}`} role="status" aria-label={label} aria-live="polite" aria-atomic="true">
+    {variant === 'inline' ? <span className="loading-inline-placeholder loading-skeleton-block" aria-hidden="true" /> : <ContentSkeleton layout={skeleton} />}
   </span>;
   return <LoadingVisual label={label} variant={variant} />;
 }

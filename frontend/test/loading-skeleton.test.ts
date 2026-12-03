@@ -10,6 +10,11 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('loading skeletons', () => {
+  it.each(['screen', 'panel', 'inline'] as const)('keeps the %s loading description accessible without rendering text that can flash', variant => {
+    const html = renderToStaticMarkup(createElement(BifrostLoading, { variant, label: 'Carregando conteúdo' }));
+    expect(html).toContain('aria-label="Carregando conteúdo"');
+    expect(html.replace(/<[^>]*>/g, '')).not.toContain('Carregando conteúdo');
+  });
   it.each(['screen', 'panel'] as const)('reserves content with decorative placeholders for %s loads', variant => {
     const html = renderToStaticMarkup(createElement(BifrostLoading, { variant, label: 'Carregando conteúdo' }));
     expect(html).toContain('loading-skeleton');
@@ -23,7 +28,8 @@ describe('loading skeletons', () => {
   it('keeps inline feedback compact', () => {
     const html = renderToStaticMarkup(createElement(BifrostLoading, { variant: 'inline', label: 'Salvando' }));
     expect(html).toContain('Salvando');
-    expect(html).not.toContain('loading-skeleton');
+    expect(html).toContain('loading-inline-placeholder');
+    expect(html).not.toContain('loading-skeleton-card');
   });
 
   it('shows system card placeholders instead of the empty state while fetching', () => {

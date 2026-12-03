@@ -1,6 +1,7 @@
 .bifrost-loading-content { display: contents; }
 .loading-status--panel, .loading-status--screen { display: block; padding-block: 8px; }
-.loading-status-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.loading-status--inline { display: inline-flex; align-items: center; vertical-align: middle; }
+.loading-inline-placeholder { display: inline-block; width: 3em; height: .75em; }
 .loading-skeleton { display: grid; align-content: start; gap: 20px; width: 100%; min-width: 0; }
 .loading-status--screen > .loading-skeleton:not(.loading-skeleton--systems) { min-height: min(640px, 75svh); }
 .loading-skeleton-card { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 20px; border: 1px solid #78688f44; border-radius: 6px; }
@@ -48,11 +49,6 @@
   background: linear-gradient(90deg,transparent,#967bbf);
 }
 .bifrost-loading-runes::after { transform: rotate(180deg); }
-.bifrost-loading-sr {
-  position: absolute !important; width: 1px !important; height: 1px !important;
-  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
-  clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important;
-}
 .bifrost-loading--screen {
   position: fixed; inset: 0; z-index: 10000; width: 100%; height: 100%;
   animation: bifrost-portal-open 160ms ease-out;

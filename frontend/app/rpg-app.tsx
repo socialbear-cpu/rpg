@@ -212,7 +212,7 @@ export function RpgApp() {
     </section>
   </main>;
 
-  if (authenticated && !recovery) return <main className="shell"><p role="status">Abrindo seus sistemas…</p></main>;
+  if (authenticated && !recovery) return <main className="shell"><BifrostLoading variant="screen" skeleton="systems" label="Carregando sistemas…" /></main>;
 
   return (
       <main className={`auth-landing auth-bifrost-landing ${mode === 'signup' ? 'auth-landing-signup' : ''}`}>
