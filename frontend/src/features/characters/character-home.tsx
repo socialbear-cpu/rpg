@@ -17,7 +17,7 @@ import { LobbyStats } from './lobby-stats';
 import { useSystemLobbyPresence } from './lobby-presence';
 import './characters.css';
 
-interface CharacterHomeProps {
+export interface CharacterHomeProps {
   system: GameSystem;
   character: SystemCharacter | null;
   sheetDefinition: CharacterSheetDefinition | null;
@@ -34,9 +34,10 @@ interface CharacterHomeProps {
   isCreator?: boolean;
   lobbySettings?: SystemLobbySettings;
   preferredChatId?: string | null;
+  onOpenVoiceLobby?: () => void;
 }
 
-export function CharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, lobbySettings = defaultSystemLobbySettings, preferredChatId: initialPreferredChatId = null }: CharacterHomeProps) {
+export function CharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, lobbySettings = defaultSystemLobbySettings, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
   const [showCharacterRecord, setShowCharacterRecord] = useState(false);
   const [activeRecordTab, setActiveRecordTab] = useState<'sheet' | 'inventory'>('sheet');
   const [preferredChatId, setPreferredChatId] = useState<string | null>(initialPreferredChatId);
@@ -114,6 +115,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
       <AppHeader activeItem="Meus Sistemas" />
       <PageNavigation characterSheet={{ systemName: system.name, character, fields: visibleFields, experience }} onOpenCharacterSheet={() => openCharacterRecord('sheet')} onSwitchCharacter={onSwitch}>
         <Link className="app-header-back" href={`/systems/${encodeURIComponent(system.id)}/rooms`}>Salas de RPG</Link>
+        {onOpenVoiceLobby && <button className="app-header-back" type="button" onClick={onOpenVoiceLobby}>Saguão de voz</button>}
         {isCreator && <Link className="app-header-back lobby-settings-link" href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}><UiIcon name="settings" /> Ajustes</Link>}
       </PageNavigation>
 

@@ -19,5 +19,5 @@ function SystemCharacterHomeContent() {
   const [authenticated, setAuthenticated] = useState(false);
   useEffect(() => { if (hasSession()) setAuthenticated(true); else router.replace('/'); }, [router]);
   if (!authenticated) return <BifrostLoading variant="screen" label="Verificando sessão…" />;
-  return <CharacterHomePage systemId={params.systemId} characterId={params.characterId} preferredChatId={searchParams.get('chatId')} push={(path) => router.push(path)} />;
+  return <CharacterHomePage key={`${params.systemId}:${params.characterId}`} systemId={params.systemId} characterId={params.characterId} preferredChatId={searchParams.get('chatId')} voiceMode={searchParams.get('mode') === 'voice'} tableId={searchParams.get('tableId')} push={(path) => router.push(path)} />;
 }
