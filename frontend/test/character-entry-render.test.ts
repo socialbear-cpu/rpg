@@ -38,6 +38,8 @@ describe('character entry', () => {
       children: createElement(CharacterForm, { definition, initialName: 'Ayla', initialAttributes: { class: 'Mago' }, onSubmit: vi.fn(), onCancel: vi.fn() }),
     }));
     expect(html).not.toContain('character-creation-brand-header');
+    expect(html).toContain('<header class="app-header">');
+    expect(html).toContain('aria-label="Navegação principal"');
     expect(html).not.toContain('RPG de mesa, do seu jeito.');
     expect(html).toContain('character-creation-bridge');
     expect(html).not.toContain('character-creation-tabletop');

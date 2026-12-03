@@ -8,7 +8,7 @@
   isolation: isolate;
   overflow: clip;
   gap: 0;
-  padding: 20px 32px 0;
+  padding: 0 32px;
   color: var(--creation-text);
   background: #0c0a14;
   font: 400 14px / 1.6 'DM Sans', sans-serif;
@@ -16,6 +16,7 @@
 }
 
 .character-creation-page::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse 45% 300px at 50% 10%, #ceb4ff06, transparent); content: ''; pointer-events: none; }
+.character-entry-page.character-creation-page > .app-header { width: calc(100% + 64px); max-width: none; margin: 0 -32px 32px; }
 .character-entry-page.character-creation-page > .character-creation-bridge { position: absolute; z-index: -1; bottom: 0; left: 0; width: 100%; max-width: none; height: 390px; margin: 0; opacity: .45; pointer-events: none; }
 .character-creation-page .character-creation-heading { max-width: 600px; margin: 0 auto 30px; text-align: center; overflow-wrap: anywhere; }
 .character-creation-heading .character-creation-system { margin: 0; color: var(--creation-accent); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
@@ -76,7 +77,8 @@
 .character-creation-page :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--creation-accent); outline-offset: 4px; }
 
 @media (max-width: 620px) {
-  .character-entry-page.character-creation-page { padding: 12px 24px 0; }
+  .character-entry-page.character-creation-page { padding: 0 24px; }
+  .character-entry-page.character-creation-page > .app-header { width: calc(100% + 48px); margin: 0 -24px 28px; }
   .character-creation-heading h1 { font-size: 28px; }
   .character-creation-page :is(.character-sheet-component, .character-sheet-visual-component).width-half,
   .character-creation-page :is(.character-sheet-component, .character-sheet-visual-component).width-third { grid-column: 1 / -1; }

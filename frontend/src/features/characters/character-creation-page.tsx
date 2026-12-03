@@ -1,10 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { AppHeader } from '../shell/app-header';
 import './character-creation.css';
 
 export function CharacterCreationPage({ systemName, children }: { systemName: string; children: ReactNode }) {
   return <main className="character-entry-page character-creation-page" aria-labelledby="character-creation-title">
+    <AppHeader activeItem="Meus Sistemas" />
     <svg className="character-creation-bridge" viewBox="0 0 1440 400" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="character-creation-spectrum"><stop stopColor="#72cbd4" /><stop offset=".35" stopColor="#9aabed" /><stop offset=".6" stopColor="#c3a4dc" /><stop offset=".8" stopColor="#dc9eae" /><stop offset="1" stopColor="#d7bc8f" /></linearGradient>
