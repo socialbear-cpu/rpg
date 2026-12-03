@@ -9,6 +9,7 @@ import { CharacterGallery } from './character-gallery';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
 import './characters.css';
+import { CharacterCreationPage } from './character-creation-page';
 import { definitionToLegacyFields } from '../system-creation/sheet-model';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import Link from 'next/link';
@@ -149,6 +150,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       </form>
     </section>
   </main>;
-  if (creating) return <main className="character-entry-page character-creation-page"><AppHeader activeItem="Meus Sistemas" /><PageNavigation><button className="app-header-back" type="button" onClick={() => setCreating(false)}>← Voltar aos personagens</button></PageNavigation><header className="character-entry-heading"><span className="character-entry-eyebrow">{system.name}</span><h1>Crie seu personagem</h1></header><CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} /></main>;
+  if (creating) return <CharacterCreationPage systemName={system.name} onCancel={() => setCreating(false)}>
+    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} />
+  </CharacterCreationPage>;
   return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} onConfigureLobby={canConfigureLobby ? () => push(`/systems/${encodeURIComponent(systemId)}/lobby-settings`) : undefined} headerAction={<><Link href={`/systems/${encodeURIComponent(systemId)}/rooms`}>Salas de RPG</Link><InviteFriendControl systemId={systemId} /></>} />;
 }

@@ -1,0 +1,146 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Noto+Sans+Runic&display=swap">
+<div id="bifrost-character-study" aria-label="Mockup da criação de personagem Bifrost">
+  <div class="bf-product">
+    <header class="bf-header">
+      <div class="bf-logo" aria-label="Bifrost RPG"><i data-lucide="chevrons-up" aria-hidden="true"></i><span class="bf-runes" aria-hidden="true">ᛒᛁᚠᚱᛟᛊᛏ</span><span class="bf-rpg">RPG</span></div>
+      <nav aria-label="Navegação principal"><span class="bf-current">Jogar</span><span>Social <i data-lucide="chevron-down" aria-hidden="true"></i></span><span>Explorar</span></nav>
+      <span class="bf-user" aria-label="Jogadora Ayla">A</span>
+    </header>
+    <main class="bf-main">
+      <div class="bf-back-row"><button type="button" class="bf-back cursor-interaction"><i data-lucide="arrow-left" aria-hidden="true"></i> Voltar aos personagens</button><span class="bf-study-label">Prévia visual</span></div>
+      <header class="bf-page-title"><span class="bf-eyebrow">CRÔNICAS DE MIDGARD</span><div class="bf-title-mark" aria-hidden="true"><span></span><i data-lucide="dices"></i><span></span></div><h1>Crie seu personagem</h1><p>Toda grande história começa com alguém.<br>Quem será você?</p></header>
+      <form class="bf-form">
+        <div class="bf-form-intro"><span>Ficha do personagem</span><small><span class="bf-required">*</span> Campos obrigatórios</small></div>
+        <section class="bf-section" aria-labelledby="bf-identity-title">
+          <div class="bf-section-heading"><div><h2 id="bf-identity-title">Identidade</h2><p>O primeiro traço da sua jornada.</p></div></div>
+          <div class="bf-fields">
+            <label class="bf-field bf-full"><span>Nome do personagem <span class="bf-required">*</span></span><input class="cursor-interaction" name="character_name" placeholder="Como seu personagem se chama?" maxlength="80" required autocomplete="off"><small>É assim que os outros jogadores vão conhecer você.</small></label>
+            <label class="bf-field"><span>Origem <span class="bf-required">*</span></span><select class="cursor-interaction" name="origin" required><option value="">Selecione uma origem</option><option>Terras do Norte</option><option>Floresta Antiga</option><option>Cidades Livres</option></select></label>
+            <label class="bf-field"><span>Idade</span><input class="cursor-interaction" name="age" type="number" min="1" placeholder="Ex.: 24"></label>
+          </div>
+        </section>
+        <section class="bf-section" aria-labelledby="bf-class-title">
+          <div class="bf-section-heading"><div><h2 id="bf-class-title">Seu caminho</h2><p>Escolha como você vai deixar sua marca neste mundo.</p></div></div>
+          <fieldset class="bf-choice-field"><legend>Classe <span class="bf-required">*</span></legend><div class="bf-choices">
+            <label class="bf-choice cursor-interaction"><input type="radio" name="character_class" value="Guerreiro" required><span class="bf-choice-content"><span class="bf-choice-top"><span class="bf-class-icon"><i data-lucide="swords" aria-hidden="true"></i></span><span class="bf-check"><i data-lucide="check" aria-hidden="true"></i></span></span><strong>Guerreiro</strong><span>Coragem e aço para proteger o que importa.</span></span></label>
+            <label class="bf-choice cursor-interaction"><input type="radio" name="character_class" value="Mago" checked><span class="bf-choice-content"><span class="bf-choice-top"><span class="bf-class-icon"><i data-lucide="sparkles" aria-hidden="true"></i></span><span class="bf-check"><i data-lucide="check" aria-hidden="true"></i></span></span><strong>Mago</strong><span>Conhecimento antigo, possibilidades sem limites.</span></span></label>
+            <label class="bf-choice cursor-interaction"><input type="radio" name="character_class" value="Guardião"><span class="bf-choice-content"><span class="bf-choice-top"><span class="bf-class-icon"><i data-lucide="shield" aria-hidden="true"></i></span><span class="bf-check"><i data-lucide="check" aria-hidden="true"></i></span></span><strong>Guardião</strong><span>Uma presença firme entre o perigo e seus aliados.</span></span></label>
+          </div></fieldset>
+        </section>
+        <section class="bf-section" aria-labelledby="bf-story-title">
+          <div class="bf-section-heading"><div><h2 id="bf-story-title">Sua história</h2><p>De onde você vem e o que faz você seguir em frente?</p></div></div>
+          <label class="bf-field"><span>História do personagem <small class="bf-optional">Opcional</small></span><textarea name="story" rows="4" placeholder="Conte um pouco sobre seu passado, suas motivações ou um segredo que carrega…"></textarea></label>
+        </section>
+        <footer class="bf-form-footer"><button class="bf-primary cursor-interaction" type="submit">Criar personagem</button><button class="bf-secondary cursor-interaction" type="reset">Cancelar</button></footer>
+        <p class="bf-feedback" role="status" hidden></p>
+      </form>
+      <p class="bf-signoff">᛫ &nbsp; Cada jornada começa com uma escolha &nbsp; ᛫</p>
+    </main>
+  </div>
+</div>
+<style>
+  #bifrost-character-study { --bf-bg:#0c0a14; --bf-input:#14111f; --bf-border:#78688f; --bf-text:#f3efff; --bf-muted:#b8b1c9; --bf-accent:#ceb4ff; --bf-radius:5px; --bf-gap:18px; color-scheme:dark; color:var(--bf-text); font:400 14px/1.6 'DM Sans',sans-serif; }
+  #bifrost-character-study * { box-sizing:border-box; }
+  #bifrost-character-study .bf-product { background:var(--bf-bg); overflow:hidden; }
+  #bifrost-character-study button, #bifrost-character-study input, #bifrost-character-study select, #bifrost-character-study textarea { font:inherit; }
+  #bifrost-character-study button { color:inherit; }
+  #bifrost-character-study [data-lucide], #bifrost-character-study svg { width:18px; height:18px; flex-shrink:0; }
+  #bifrost-character-study .bf-header { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:76px; padding:0 32px; border-bottom:1px solid #40344e; background:#0c0a14; }
+  #bifrost-character-study .bf-logo { display:flex; align-items:center; gap:8px; color:#e5d5ff; }
+  #bifrost-character-study .bf-logo svg { width:28px; height:28px; }
+  #bifrost-character-study .bf-runes { font:400 25px 'Noto Sans Runic',serif; letter-spacing:.1em; }
+  #bifrost-character-study .bf-rpg { font:500 10px 'Outfit',sans-serif; letter-spacing:.15em; }
+  #bifrost-character-study nav { display:flex; align-items:center; gap:30px; color:var(--bf-muted); font-size:12px; }
+  #bifrost-character-study nav > span { display:flex; align-items:center; gap:6px; padding:26px 0; }
+  #bifrost-character-study nav .bf-current { color:var(--bf-text); border-bottom:2px solid var(--bf-accent); }
+  #bifrost-character-study nav svg { width:12px; height:12px; }
+  #bifrost-character-study .bf-user { display:grid; place-items:center; width:32px; height:32px; border:1px solid #6a5286; border-radius:50%; color:#dfccfa; background:#30243f; font-size:12px; }
+  #bifrost-character-study .bf-main { max-width:704px; margin:auto; padding:22px 32px 32px; }
+  #bifrost-character-study .bf-back-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:30px; }
+  #bifrost-character-study .bf-back { display:flex; align-items:center; gap:8px; min-height:36px; padding:0; border:0; background:transparent; color:var(--bf-muted); font-size:12px; }
+  #bifrost-character-study .bf-back:hover { color:var(--bf-accent); }
+  #bifrost-character-study .bf-study-label { color:var(--bf-muted); font-size:11px; white-space:nowrap; }
+  #bifrost-character-study .bf-eyebrow { color:var(--bf-muted); font-size:11px; font-weight:400; letter-spacing:.12em; }
+  #bifrost-character-study .bf-page-title { margin:8px 0 32px; text-align:center; }
+  #bifrost-character-study .bf-title-mark { display:flex; align-items:center; justify-content:center; gap:20px; margin:20px 0; color:var(--bf-accent); }
+  #bifrost-character-study .bf-title-mark > span { width:48px; height:1px; background:linear-gradient(90deg,transparent,#78688f); }
+  #bifrost-character-study .bf-title-mark > span:last-child { transform:rotate(180deg); }
+  #bifrost-character-study .bf-title-mark svg { width:34px; height:34px; }
+  #bifrost-character-study h1 { margin:0; color:var(--bf-text); font:500 30px/1.2 'Outfit',sans-serif; letter-spacing:-.025em; }
+  #bifrost-character-study p { margin:0; }
+  #bifrost-character-study .bf-page-title p { margin-top:10px; color:var(--bf-muted); font-size:14px; }
+  #bifrost-character-study .bf-form { margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+  #bifrost-character-study .bf-form-intro { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:0 0 14px; border-bottom:1px solid #554368; }
+  #bifrost-character-study .bf-form-intro > span { color:var(--bf-text); font-weight:500; font-size:14px; }
+  #bifrost-character-study .bf-form-intro small { color:var(--bf-muted); font-size:11px; }
+  #bifrost-character-study .bf-required { color:var(--bf-accent); }
+  #bifrost-character-study .bf-section { margin:0; padding:24px 0; }
+  #bifrost-character-study .bf-section + .bf-section { border-top:1px solid #554368; }
+  #bifrost-character-study .bf-section-heading { margin-bottom:18px; }
+  #bifrost-character-study h2 { margin:0; color:var(--bf-text); font:500 18px/1.3 'Outfit',sans-serif; letter-spacing:-.015em; }
+  #bifrost-character-study .bf-section-heading p { margin-top:4px; color:var(--bf-muted); font-size:13px; }
+  #bifrost-character-study .bf-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--bf-gap); }
+  #bifrost-character-study .bf-full { grid-column:1/-1; }
+  #bifrost-character-study .bf-field { display:grid; align-content:start; min-width:0; gap:8px; }
+  #bifrost-character-study .bf-field > span, #bifrost-character-study legend { color:#e1d8ee; font-size:14px; font-weight:500; }
+  #bifrost-character-study .bf-field input, #bifrost-character-study .bf-field select, #bifrost-character-study .bf-field textarea { width:100%; min-width:0; min-height:48px; padding:12px 14px; border:1px solid var(--bf-border); border-radius:var(--bf-radius); color:var(--bf-text); background:var(--bf-input); font:400 16px/1.5 'DM Sans',sans-serif; caret-color:var(--bf-accent); transition:border-color .15s,box-shadow .15s; }
+  #bifrost-character-study .bf-field input:hover, #bifrost-character-study .bf-field select:hover, #bifrost-character-study .bf-field textarea:hover { border-color:#a38cbf; }
+  #bifrost-character-study .bf-field :is(input,select,textarea):focus { border-color:var(--bf-accent); box-shadow:0 0 0 3px #bb89ff26; }
+  #bifrost-character-study .bf-field textarea { resize:vertical; min-height:114px; }
+  #bifrost-character-study input::placeholder, #bifrost-character-study textarea::placeholder { color:#a39aaf; opacity:1; }
+  #bifrost-character-study :is(input,select,textarea,button):focus-visible { outline:2px solid var(--bf-accent); outline-offset:4px; }
+  #bifrost-character-study .bf-field > small { color:var(--bf-muted); font-size:12px; }
+  #bifrost-character-study .bf-optional { margin-left:6px; color:var(--bf-muted); font-weight:400; font-size:11px; }
+  #bifrost-character-study .bf-choice-field { min-width:0; margin:0; padding:0; border:0; }
+  #bifrost-character-study legend { margin-bottom:9px; padding:0; }
+  #bifrost-character-study .bf-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  #bifrost-character-study .bf-choice { position:relative; display:block; min-width:0; }
+  #bifrost-character-study .bf-choice input { position:absolute; width:1px; height:1px; opacity:0; }
+  #bifrost-character-study .bf-choice-content { display:flex; flex-direction:column; height:100%; gap:7px; padding:16px; border:1px solid var(--bf-border); border-radius:var(--bf-radius); background:var(--bf-input); }
+  #bifrost-character-study .bf-choice input:checked + .bf-choice-content { border-color:var(--bf-accent); background:#21182f; box-shadow:0 0 0 1px #ceb4ff26; }
+  #bifrost-character-study .bf-choice input:focus-visible + .bf-choice-content { outline:2px solid var(--bf-accent); outline-offset:3px; }
+  #bifrost-character-study .bf-choice:hover .bf-choice-content { border-color:#8f76b0; }
+  #bifrost-character-study .bf-choice-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  #bifrost-character-study .bf-class-icon { display:grid; place-items:center; width:24px; height:28px; color:var(--bf-accent); }
+  #bifrost-character-study .bf-check { display:grid; place-items:center; width:17px; height:17px; border:1px solid var(--bf-border); border-radius:50%; color:transparent; }
+  #bifrost-character-study .bf-check svg { width:11px; height:11px; }
+  #bifrost-character-study .bf-choice input:checked + .bf-choice-content .bf-check { color:#171321; background:var(--bf-accent); border-color:var(--bf-accent); }
+  #bifrost-character-study .bf-choice strong { color:var(--bf-text); font:500 16px 'Outfit',sans-serif; }
+  #bifrost-character-study .bf-choice-content > span:last-child { color:var(--bf-muted); font-size:12px; line-height:1.55; }
+  #bifrost-character-study .bf-form-footer { display:grid; justify-items:center; gap:4px; padding:4px 0 0; }
+  #bifrost-character-study .bf-form-footer button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:12px 14px; border-radius:var(--bf-radius); font:600 15px/1.5 'DM Sans',sans-serif; }
+  #bifrost-character-study .bf-primary { width:100%; border:1px solid transparent; background:var(--bf-accent); color:#20102f; }
+  #bifrost-character-study .bf-primary:hover { background:#e1cfff; }
+  #bifrost-character-study .bf-form-footer .bf-secondary { min-height:44px; border:0; background:transparent; color:var(--bf-accent); font-size:13px; font-weight:400; }
+  #bifrost-character-study .bf-secondary:hover { text-decoration:underline; text-underline-offset:4px; }
+  #bifrost-character-study .bf-signoff { margin-top:20px; color:var(--bf-muted); text-align:center; font-size:12px; letter-spacing:.02em; }
+  #bifrost-character-study .bf-feedback { margin:8px 0 0; color:var(--bf-accent); font-size:13px; text-align:center; }
+  @media(max-width:600px) { #bifrost-character-study .bf-header { padding:0 18px; gap:12px; min-height:66px; } #bifrost-character-study nav { gap:16px; } #bifrost-character-study nav > span { padding:22px 0; } #bifrost-character-study nav > span:last-child { display:none; } #bifrost-character-study .bf-main { padding:16px 24px 24px; } #bifrost-character-study .bf-runes { font-size:20px; } #bifrost-character-study .bf-logo { gap:4px; } #bifrost-character-study .bf-logo svg { width:22px; } #bifrost-character-study h1 { font-size:28px; } #bifrost-character-study .bf-section { padding:22px 0; } #bifrost-character-study .bf-fields { grid-template-columns:minmax(0,1fr); } #bifrost-character-study .bf-choices { grid-template-columns:minmax(0,1fr); } #bifrost-character-study .bf-choice-content { padding:14px; } #bifrost-character-study .bf-choice-top { margin-bottom:2px; } }
+  @media(max-width:380px) { #bifrost-character-study .bf-rpg, #bifrost-character-study .bf-user { display:none; } }
+  @media(prefers-reduced-motion:reduce) { #bifrost-character-study * { transition:none!important; } }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('bifrost-character-study');
+  const form = root.querySelector('.bf-form');
+  const feedback = root.querySelector('.bf-feedback');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    feedback.textContent = 'Esta é uma prévia visual. Nenhum personagem foi criado.';
+    feedback.hidden = false;
+  });
+  form.addEventListener('reset', () => { feedback.hidden = true; });
+  root.querySelector('.bf-back').addEventListener('click', () => {
+    feedback.textContent = 'A navegação será conectada na página final. Você continua no mockup.';
+    feedback.hidden = false;
+  });
+  const settings = { spacing:18 };
+  function renderSettings() {
+    root.style.setProperty('--bf-gap', `${settings.spacing}px`);
+  }
+  if (globalThis.Tweak) {
+    const tweak = new Tweak({ container:root, onChange:renderSettings });
+    tweak.addSlider(settings, 'spacing', { label:'Espaço entre os campos', min:12, max:30, unit:'px' });
+  }
+})();
+</script>

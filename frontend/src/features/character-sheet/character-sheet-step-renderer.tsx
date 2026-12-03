@@ -54,10 +54,10 @@ function CharacterSheetField({ component, values, onValueChange, mode }: {
       onValueChange(component.key, nextSelectionValue(value, optionValue, multiple));
     }
     if (component.presentation === 'cards') {
-      return <div className="character-sheet-option-cards" role={multiple ? 'group' : 'radiogroup'} aria-label={component.label}>{options.map((option) => {
+      return <div className="character-sheet-option-cards" role={multiple ? 'group' : 'radiogroup'} aria-label={component.label}>{options.map((option, index) => {
         const optionValue = option.value ?? option.label;
         const selected = isSelected(value, optionValue);
-        return <button key={optionValue} type="button" role={multiple ? 'checkbox' : 'radio'} aria-checked={selected} aria-label={`${option.label}${option.description ? `: ${option.description}` : ''}`} title={option.description} className={selected ? 'selected' : ''} disabled={mode === 'preview'} onClick={() => selectOption(optionValue)}>{option.image_url && <img src={option.image_url} alt="" title={option.description} loading="lazy" />}<strong>{option.label}</strong>{option.description && <span>{option.description}</span>}</button>;
+        return <button key={optionValue} type="button" role={multiple ? 'checkbox' : 'radio'} aria-checked={selected} aria-label={`${option.label}${option.description ? `: ${option.description}` : ''}`} title={option.description} className={selected ? 'selected' : ''} disabled={mode === 'preview'} onClick={() => selectOption(optionValue)}>{option.image_url ? <img src={option.image_url} alt="" title={option.description} loading="lazy" /> : mode === 'entry' && <span className="character-sheet-option-rune" aria-hidden="true">{['ᛏ', 'ᚨ', 'ᛉ'][index % 3]}</span>}<strong>{option.label}</strong>{option.description && <span>{option.description}</span>}</button>;
       })}</div>;
     }
     return <select aria-label={component.label} multiple={multiple} value={multiple ? selectedValues : selectedValues[0] ?? ''} onChange={(event) => onValueChange(component.key, multiple ? [...event.currentTarget.selectedOptions].map((option) => option.value) : event.currentTarget.value)} disabled={mode === 'preview' || options.length === 0}>

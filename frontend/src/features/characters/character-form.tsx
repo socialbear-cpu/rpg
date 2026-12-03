@@ -140,21 +140,21 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
   if (layoutMode === 'single_page') {
     return <form className="character-form character-wizard-form" onSubmit={submit}>
-      <div className="character-step-progress" aria-live="polite">
-        <span>Ficha completa</span>
-        <strong>Dados do personagem</strong>
-        <progress value={1} max={1} />
-      </div>
+      <section className="character-creation-section" aria-labelledby="character-identity-title">
+        <div className="character-creation-section-heading"><span aria-hidden="true">ᛗ</span><h2 id="character-identity-title">Quem é você?</h2></div>
+        <label className="character-form-field"><span>Nome do personagem <span className="character-creation-required">*</span></span><input required aria-required="true" maxLength={80} placeholder="Como seu personagem se chama?" value={name} onChange={(event) => { setName(event.target.value); setPageError(''); }} /><small>O nome pelo qual sua história será lembrada.</small></label>
+      </section>
 
-      <label className="character-form-field character-wizard-question"><span>Como seu personagem se chama?</span><input required aria-required="true" maxLength={80} autoFocus value={name} onChange={(event) => { setName(event.target.value); setPageError(''); }} /></label>
-
-      {visibleSteps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={values} onValueChange={updateValue} mode="entry" />)}
+      {visibleSteps.map((step, index) => <section className="character-creation-section" key={step.key} aria-labelledby={`character-step-${step.key}`}>
+        <div className="character-creation-section-heading"><span aria-hidden="true">{['ᚱ', 'ᛟ', 'ᛉ'][index % 3]}</span><h2 id={`character-step-${step.key}`}>{step.label}</h2></div>
+        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" />
+      </section>)}
 
       {pageError && <p role="alert" className="character-form-error">{pageError}</p>}
       {error && <p role="alert" className="character-form-error">{error}</p>}
       <div className="character-form-actions">
-        <button type="button" className="character-secondary-button" onClick={onCancel}>Cancelar</button>
         <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : submitLabel}</button>
+        <button type="button" className="character-secondary-button" onClick={onCancel}>Cancelar</button>
       </div>
     </form>;
   }

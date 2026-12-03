@@ -6,6 +6,7 @@ import { CharacterGallery } from '../src/features/characters/character-gallery.j
 import { CharacterEntry } from '../src/features/characters/character-entry.js';
 import { CharacterHomePage } from '../src/features/characters/character-home-page.js';
 import { CharacterForm } from '../src/features/characters/character-form.js';
+import { CharacterCreationPage } from '../src/features/characters/character-creation-page.js';
 import { CharacterHome } from '../src/features/characters/character-home.js';
 import { CharacterRecord } from '../src/features/characters/character-record.js';
 import { CharacterSheetStepRenderer } from '../src/features/character-sheet/character-sheet-step-renderer.js';
@@ -31,6 +32,37 @@ const system: GameSystem = {
 };
 
 describe('character entry', () => {
+  it('presents the Bifrost creation page with the actual system and configured fields', () => {
+    const html = renderToStaticMarkup(createElement(CharacterCreationPage, {
+      systemName: 'Viagem às Estrelas', onCancel: vi.fn(),
+      children: createElement(CharacterForm, { definition, initialName: 'Ayla', initialAttributes: { class: 'Mago' }, onSubmit: vi.fn(), onCancel: vi.fn() }),
+    }));
+    expect(html).toContain('aria-label="Bifrost RPG início"');
+    expect(html).toContain('character-creation-bridge');
+    expect(html).toContain('character-creation-tabletop');
+    expect(html).toContain('Viagem às Estrelas');
+    expect(html).toContain('Crie seu personagem');
+    expect(html).toContain('Voltar aos personagens');
+    expect(html).toContain('value="Ayla"');
+    expect(html).toContain('aria-checked="true" aria-label="Mago"');
+    expect(html).toContain('História');
+    expect(html).not.toContain('CRÔNICAS DE MIDGARD');
+    expect(html).not.toContain('Qual é o seu caminho?');
+  });
+
+  it('keeps character creation available for an empty sheet, including save and error states', () => {
+    const html = renderToStaticMarkup(createElement(CharacterForm, {
+      definition: { version: 1, steps: [] }, saving: true, error: 'Falha ao criar personagem.', onSubmit: vi.fn(), onCancel: vi.fn(),
+    }));
+    expect(html).toContain('Nome do personagem');
+    expect(html).toContain('required="" aria-required="true"');
+    expect(html).toContain('Salvando...');
+    expect(html).toContain('type="submit" class="character-primary-button" disabled=""');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('Falha ao criar personagem.');
+    expect(html).toContain('Cancelar');
+  });
+
   it('includes characters beyond the desktop page so mobile swiping can reach every character', () => {
     const characters = Array.from({ length: 7 }, (_, index) => ({ ...character, id: `character-${index}`, character_name: `Aventureiro ${index + 1}` }));
     const html = renderToStaticMarkup(createElement(CharacterGallery, {
@@ -102,7 +134,10 @@ describe('character entry', () => {
     const html = renderToStaticMarkup(createElement(CharacterForm, { definition, onSubmit: vi.fn(), onCancel: vi.fn() }));
     expect(html).toContain('Como seu personagem se chama?');
     expect(html).toContain('aria-required="true"');
-    expect(html).toContain('Ficha completa');
+    expect(html).toContain('Quem é você?');
+    expect(html).toContain('id="character-step-identity"');
+    expect(html).toContain('Identidade</h2>');
+    expect(html).not.toContain('<progress');
     expect(html).toContain('Classe');
     expect(html).toContain('História');
     expect(html).not.toContain('Página 1 de 4');
@@ -114,8 +149,8 @@ describe('character entry', () => {
       onSubmit: vi.fn(),
       onCancel: vi.fn(),
     }));
-    expect(html).toContain('Ficha completa');
-    expect(html).toContain('Dados do personagem');
+    expect(html).toContain('Quem é você?');
+    expect(html).toContain('Identidade</h2>');
     expect(html).toContain('Classe');
     expect(html).toContain('História');
     expect(html).not.toContain('Página 1 de 4');
