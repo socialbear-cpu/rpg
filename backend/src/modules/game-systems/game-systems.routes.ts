@@ -253,6 +253,10 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       if (error && typeof error === 'object' && 'code' in error && error.code === '22023') {
         return reply.code(400).send({ error: 'Invalid game system or character sheet' });
       }
+      request.log.error({
+        code: error && typeof error === 'object' && 'code' in error ? error.code : undefined,
+        message: error instanceof Error ? error.message : 'Unknown database error',
+      }, 'Failed to create game system');
       return databaseError(reply);
     }
   });
