@@ -93,6 +93,34 @@
   .auth-bridge { opacity: .22; }
 }
 
+/* Fit shorter desktop windows by reducing decoration and spacing first. */
+@media (max-height: 800px) {
+  .auth-bifrost-landing { padding-block: 16px; gap: 20px; }
+  .auth-bifrost-landing > * { flex-shrink: 0; }
+  .auth-bifrost-landing .auth-access-header { gap: 8px; }
+  .auth-bifrost-landing .auth-tabletop-mark { margin-top: 4px; }
+  .auth-bifrost-landing .auth-tabletop-mark svg { width: 32px; height: 34px; }
+  .auth-bifrost-landing .account-card-heading { margin-bottom: 16px; }
+  .auth-bifrost-landing .account-card-description { margin-top: 8px; }
+  .auth-bifrost-landing .tabs { margin-bottom: 16px; }
+  .auth-bifrost-landing .form { gap: 12px; }
+  .auth-bifrost-landing .text-button { margin-top: 4px; }
+  .auth-bifrost-landing .auth-footer { padding-block: 0; gap: 4px; }
+}
+
+@media (max-height: 700px) {
+  .auth-bifrost-landing { padding-block: 12px; gap: 12px; }
+  .auth-bifrost-landing .auth-access-header { gap: 4px; }
+  .auth-bifrost-landing .auth-tabletop-mark { display: none; }
+  .auth-bifrost-landing .account-card-heading { margin-bottom: 12px; }
+  .auth-bifrost-landing .account-card-heading h2 { font-size: 28px; }
+  .auth-bifrost-landing .account-card-description { margin-top: 6px; }
+  .auth-bifrost-landing .tabs { margin-bottom: 12px; }
+  .auth-bifrost-landing .form label { gap: 4px; }
+  .auth-bifrost-landing .form input { min-height: 44px; padding-block: 9px; }
+  .auth-bifrost-landing .button.primary { min-height: 44px; padding-block: 9px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-landing *, .auth-landing *::before, .auth-landing *::after { transition: none; }
 }
