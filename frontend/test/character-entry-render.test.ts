@@ -34,15 +34,16 @@ const system: GameSystem = {
 describe('character entry', () => {
   it('presents the Bifrost creation page with the actual system and configured fields', () => {
     const html = renderToStaticMarkup(createElement(CharacterCreationPage, {
-      systemName: 'Viagem às Estrelas', onCancel: vi.fn(),
+      systemName: 'Viagem às Estrelas',
       children: createElement(CharacterForm, { definition, initialName: 'Ayla', initialAttributes: { class: 'Mago' }, onSubmit: vi.fn(), onCancel: vi.fn() }),
     }));
-    expect(html).toContain('aria-label="Bifrost RPG início"');
+    expect(html).not.toContain('character-creation-brand-header');
+    expect(html).not.toContain('RPG de mesa, do seu jeito.');
     expect(html).toContain('character-creation-bridge');
-    expect(html).toContain('character-creation-tabletop');
+    expect(html).not.toContain('character-creation-tabletop');
     expect(html).toContain('Viagem às Estrelas');
     expect(html).toContain('Crie seu personagem');
-    expect(html).toContain('Voltar aos personagens');
+    expect(html).not.toContain('Voltar aos personagens');
     expect(html).toContain('value="Ayla"');
     expect(html).toContain('aria-checked="true" aria-label="Mago"');
     expect(html).toContain('História');

@@ -1,12 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { BifrostBrand } from '../shell/bifrost-brand';
-import { UiIcon } from '../shell/ui-icon';
 import './character-creation.css';
 
-export function CharacterCreationPage({ systemName, onCancel, children }: { systemName: string; onCancel: () => void; children: ReactNode }) {
+export function CharacterCreationPage({ systemName, children }: { systemName: string; children: ReactNode }) {
   return <main className="character-entry-page character-creation-page" aria-labelledby="character-creation-title">
     <svg className="character-creation-bridge" viewBox="0 0 1440 400" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <defs>
@@ -19,18 +16,6 @@ export function CharacterCreationPage({ systemName, onCancel, children }: { syst
         <path d="M670 0h100l400 400H270Z" fill="url(#character-creation-spectrum)" fillOpacity=".025" />
       </g>
     </svg>
-    <nav className="character-creation-navigation" aria-label="Navegação da página">
-      <button type="button" className="app-header-back" onClick={onCancel}><UiIcon name="back" /> Voltar aos personagens</button>
-    </nav>
-    <header className="character-creation-brand-header">
-      <Link className="app-header-brand" href="/dashboard" aria-label="Bifrost RPG início"><BifrostBrand /></Link>
-      <p>RPG de mesa, do seu jeito.</p>
-      <div className="character-creation-tabletop" aria-hidden="true">
-        <span />
-        <svg viewBox="0 0 48 50" fill="none"><path d="m24 3 20 11v22L24 47 4 36V14Z" stroke="currentColor" /><path d="m24 12 14 23H10Zm0-9v9M4 14l20-2 20 2M4 36l6-1 14 12 14-12 6 1" stroke="currentColor" opacity=".65" /><text x="24" y="30" fill="currentColor" textAnchor="middle">20</text></svg>
-        <span />
-      </div>
-    </header>
     <header className="character-creation-heading">
       <p className="character-creation-system">{systemName}</p>
       <h1 id="character-creation-title">Crie seu personagem</h1>
