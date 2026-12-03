@@ -1,4 +1,9 @@
 const paths = {
+  bridge: 'm3 13 9-9 9 9 M3 20l9-9 9 9',
+  back: 'M19 12H5 M12 5l-7 7 7 7',
+  send: 'M12 20V4 M5 11l7-7 7 7',
+  filter: 'M4 6h16 M7 12h10 M10 18h4',
+  close: 'm6 6 12 12 M6 18 18 6',
   settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z',
   sheet: 'M7 3h7l4 4v14H5V3h2 M14 3v5h4 M8 12h7 M8 16h7',
   inventory: 'M4 8h16v13H4Z M3 3h18v5H3Z M9 12h6',

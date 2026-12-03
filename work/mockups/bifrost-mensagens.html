@@ -1,0 +1,190 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap">
+<div id="bifrost-messages-study" class="viz-carousel viz-dotted-background" aria-label="Propostas para mensagens do Bifrost" data-previous-label="Anterior" data-next-label="Próxima">
+  <section data-variant="Compacto" aria-label="Mensageiro compacto">
+    <div class="bf-stage">
+      <section class="bf-window bf-compact" aria-label="Pop-up compacto">
+        <header class="bf-top"><div><span class="bf-brand">ᛒᛁᚠᚱᛟᛊᛏ · RPG</span><h2>Mensagens</h2></div><div class="bf-actions"><button type="button" class="bf-icon cursor-interaction" data-action="minimize" aria-label="Minimizar mensagens"><i data-lucide="minus" aria-hidden="true"></i></button><button type="button" class="bf-icon cursor-interaction" data-action="close" aria-label="Fechar mensagens"><i data-lucide="x" aria-hidden="true"></i></button></div></header>
+        <div class="bf-inbox">
+          <div class="bf-tools"><label class="bf-scope"><span class="bf-sr">Tipo de conversa</span><select aria-label="Tipo de conversa"><option value="direct">Mensagens diretas</option><option value="system">Sistemas</option><option value="group">Grupos</option></select></label><button class="bf-icon bf-accent cursor-interaction" type="button" data-action="new" aria-label="Nova conversa"><i data-lucide="square-pen" aria-hidden="true"></i></button></div>
+          <label class="bf-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" placeholder="Buscar conversa…" aria-label="Buscar conversa"></label>
+          <div class="bf-directory" aria-label="Conversas">
+            <button type="button" class="bf-row cursor-interaction" data-id="ana"><span class="bf-avatar">AC</span><span class="bf-row-copy"><strong>Ana Costa</strong><small>Combinado! Até a sessão.</small></span><span class="bf-meta"><time>14:32</time><span class="bf-unread" aria-label="2 mensagens não lidas">2</span></span></button>
+            <button type="button" class="bf-row cursor-interaction" data-id="rafa"><span class="bf-avatar">RM</span><span class="bf-row-copy"><strong>Rafael Mendes</strong><small>Você: Vou levar meu personagem.</small></span><span class="bf-meta"><time>13:18</time></span></button>
+            <button type="button" class="bf-row cursor-interaction" data-id="bia"><span class="bf-avatar">BL</span><span class="bf-row-copy"><strong>Beatriz Lima</strong><small>Podemos jogar amanhã?</small></span><span class="bf-meta"><time>Ontem</time></span></button>
+          </div>
+          <footer class="bf-foot"><i data-lucide="messages-square" aria-hidden="true"></i><span>Suas histórias continuam por aqui.</span></footer>
+        </div>
+        <div class="bf-conversation" hidden></div>
+      </section>
+      <div class="bf-launcher-line"><button type="button" class="bf-launcher cursor-interaction" aria-label="Abrir mensagens" aria-expanded="true"><i data-lucide="message-circle" aria-hidden="true"></i><span>Mensagens</span><span class="bf-launcher-count">2</span></button></div>
+    </div>
+  </section>
+  <section data-variant="Duas colunas" aria-label="Mensageiro em duas colunas" hidden>
+    <div class="bf-stage">
+      <section class="bf-window bf-columns" aria-label="Pop-up em duas colunas">
+        <header class="bf-top"><div><span class="bf-brand">ᛒᛁᚠᚱᛟᛊᛏ · RPG</span><h2>Mensagens</h2></div><div class="bf-actions"><button type="button" class="bf-icon cursor-interaction" data-action="minimize" aria-label="Minimizar mensagens"><i data-lucide="minus" aria-hidden="true"></i></button><button type="button" class="bf-icon cursor-interaction" data-action="close" aria-label="Fechar mensagens"><i data-lucide="x" aria-hidden="true"></i></button></div></header>
+        <div class="bf-split">
+          <aside class="bf-inbox">
+            <div class="bf-tools"><label class="bf-scope"><span class="bf-sr">Tipo de conversa</span><select aria-label="Tipo de conversa"><option value="direct">Diretas</option><option value="system">Sistemas</option><option value="group">Grupos</option></select></label><button class="bf-icon bf-accent cursor-interaction" type="button" data-action="new" aria-label="Nova conversa"><i data-lucide="square-pen" aria-hidden="true"></i></button></div>
+            <label class="bf-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" placeholder="Buscar…" aria-label="Buscar conversa"></label>
+            <div class="bf-directory" aria-label="Conversas"></div>
+          </aside>
+          <div class="bf-conversation"></div>
+        </div>
+      </section>
+      <div class="bf-launcher-line"><button type="button" class="bf-launcher cursor-interaction" aria-label="Abrir mensagens" aria-expanded="true"><i data-lucide="message-circle" aria-hidden="true"></i><span>Mensagens</span><span class="bf-launcher-count">2</span></button></div>
+    </div>
+  </section>
+</div>
+<style>
+#bifrost-messages-study { --bf-bg:#0c0a14; --bf-surface:#14111f; --bf-raised:#1c1729; --bf-text:#f3efff; --bf-muted:#b8b1c9; --bf-accent:#ceb4ff; --bf-line:#352c43; --bf-radius:18px; }
+#bifrost-messages-study * { box-sizing:border-box; }
+#bifrost-messages-study .bf-stage { min-height:650px; padding:24px 12px 12px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; gap:16px; }
+#bifrost-messages-study .bf-window { width:100%; overflow:hidden; color:var(--bf-text); background:var(--bf-bg); border:1px solid #78688f; border-radius:var(--bf-radius); box-shadow:0 18px 48px #0004; font:400 14px/1.5 'DM Sans',sans-serif; }
+#bifrost-messages-study .bf-compact { max-width:420px; }
+#bifrost-messages-study .bf-columns { max-width:700px; }
+#bifrost-messages-study button, #bifrost-messages-study input, #bifrost-messages-study select, #bifrost-messages-study textarea { font:inherit; }
+#bifrost-messages-study button { color:inherit; }
+#bifrost-messages-study button:focus-visible, #bifrost-messages-study input:focus-visible, #bifrost-messages-study select:focus-visible, #bifrost-messages-study textarea:focus-visible { outline:2px solid var(--bf-accent); outline-offset:2px; }
+#bifrost-messages-study .bf-top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px; background:var(--bf-surface); border-bottom:1px solid var(--bf-line); }
+#bifrost-messages-study .bf-brand { font-size:11px; letter-spacing:.15em; color:var(--bf-accent); }
+#bifrost-messages-study h2 { margin:4px 0 0; font:500 24px/1.2 'Outfit',sans-serif; letter-spacing:-.025em; color:var(--bf-text); }
+#bifrost-messages-study h3 { margin:0; font:500 16px/1.4 'Outfit',sans-serif; color:var(--bf-text); }
+#bifrost-messages-study .bf-actions { display:flex; gap:4px; }
+#bifrost-messages-study .bf-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:10px; border:0; border-radius:10px; background:transparent; }
+#bifrost-messages-study .bf-icon:hover { background:var(--bf-raised); }
+#bifrost-messages-study .bf-icon svg { width:18px; height:18px; }
+#bifrost-messages-study .bf-accent { background:var(--bf-raised); color:var(--bf-accent); }
+#bifrost-messages-study .bf-tools { display:flex; align-items:center; gap:10px; padding:16px 16px 12px; }
+#bifrost-messages-study .bf-scope { flex:1; min-width:0; }
+#bifrost-messages-study select { width:100%; padding:10px 28px 10px 12px; border:1px solid var(--bf-line); border-radius:10px; color:var(--bf-text); background:var(--bf-surface); color-scheme:dark; }
+#bifrost-messages-study .bf-search { display:flex; gap:10px; align-items:center; margin:0 16px 12px; padding:10px 12px; border:1px solid var(--bf-line); border-radius:10px; background:var(--bf-surface); color:var(--bf-muted); }
+#bifrost-messages-study .bf-search svg { width:16px; height:16px; flex-shrink:0; }
+#bifrost-messages-study input { min-width:0; width:100%; padding:0; border:0; color:var(--bf-text); background:transparent; }
+#bifrost-messages-study input::placeholder, #bifrost-messages-study textarea::placeholder { color:var(--bf-muted); }
+#bifrost-messages-study .bf-directory { padding:0 8px; min-height:242px; }
+#bifrost-messages-study .bf-row { width:100%; display:flex; align-items:center; gap:12px; padding:14px 10px; border:0; border-radius:10px; text-align:left; background:transparent; }
+#bifrost-messages-study .bf-row:hover, #bifrost-messages-study .bf-row[aria-pressed=true] { background:var(--bf-raised); }
+#bifrost-messages-study .bf-avatar { flex:0 0 40px; display:grid; place-items:center; width:40px; height:40px; border-radius:14px; background:#2b223c; color:var(--bf-accent); font-weight:500; }
+#bifrost-messages-study .bf-row-copy { flex:1; min-width:0; display:grid; gap:4px; }
+#bifrost-messages-study strong { font-weight:500; }
+#bifrost-messages-study .bf-row small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--bf-muted); font-size:12px; }
+#bifrost-messages-study .bf-meta { display:grid; justify-items:end; gap:8px; font-size:11px; color:var(--bf-muted); }
+#bifrost-messages-study .bf-unread { display:grid; place-items:center; min-width:19px; height:19px; padding:0 5px; border-radius:50%; color:#20102f; background:var(--bf-accent); font-size:11px; }
+#bifrost-messages-study .bf-foot { display:flex; align-items:center; gap:8px; padding:16px 20px; border-top:1px solid var(--bf-line); font-size:12px; color:var(--bf-muted); }
+#bifrost-messages-study .bf-foot svg { width:15px; height:15px; }
+#bifrost-messages-study .bf-launcher-line { display:flex; justify-content:flex-end; width:100%; }
+#bifrost-messages-study .bf-launcher { display:flex; align-items:center; gap:10px; padding:14px 18px; border:0; border-radius:999px; color:#20102f; background:var(--bf-accent); font:500 14px/1.4 'DM Sans',sans-serif; box-shadow:0 6px 20px #0003; }
+#bifrost-messages-study .bf-launcher svg { width:20px; height:20px; }
+#bifrost-messages-study .bf-launcher-count { padding:1px 6px; border-radius:20px; background:#20102f; color:var(--bf-accent); font-size:11px; }
+#bifrost-messages-study .bf-split { display:grid; grid-template-columns:240px minmax(0,1fr); }
+#bifrost-messages-study .bf-split .bf-inbox { border-right:1px solid var(--bf-line); }
+#bifrost-messages-study .bf-split .bf-avatar { width:32px; height:32px; flex-basis:32px; font-size:12px; }
+#bifrost-messages-study .bf-chat-top { display:flex; align-items:center; gap:10px; padding:16px; border-bottom:1px solid var(--bf-line); }
+#bifrost-messages-study .bf-chat-top > div { flex:1; min-width:0; }
+#bifrost-messages-study .bf-chat-top small { color:var(--bf-muted); font-size:12px; }
+#bifrost-messages-study .bf-stream { padding:20px 16px; display:flex; flex-direction:column; gap:14px; min-height:234px; }
+#bifrost-messages-study .bf-date { text-align:center; color:var(--bf-muted); font-size:11px; }
+#bifrost-messages-study .bf-bubble { align-self:flex-start; max-width:88%; padding:11px 14px; border-radius:14px 14px 14px 4px; background:var(--bf-raised); }
+#bifrost-messages-study .bf-own { align-self:flex-end; border-radius:14px 14px 4px 14px; background:#312442; }
+#bifrost-messages-study .bf-bubble p { margin:0; overflow-wrap:anywhere; }
+#bifrost-messages-study .bf-bubble time { display:block; margin-top:5px; text-align:right; color:var(--bf-muted); font-size:11px; }
+#bifrost-messages-study .bf-compose { display:flex; align-items:flex-end; gap:8px; padding:14px; border-top:1px solid var(--bf-line); }
+#bifrost-messages-study textarea { resize:vertical; min-height:44px; height:44px; max-height:110px; width:100%; min-width:0; padding:10px 12px; border:1px solid var(--bf-line); border-radius:12px; background:var(--bf-surface); color:var(--bf-text); }
+#bifrost-messages-study .bf-send { color:#20102f; background:var(--bf-accent); }
+#bifrost-messages-study .bf-send:hover { background:#e1cfff; }
+#bifrost-messages-study .bf-settings { padding:12px 20px; color:var(--bf-muted); background:var(--bf-surface); font-size:12px; }
+#bifrost-messages-study .bf-notice { margin:0; padding:16px; color:var(--bf-muted); }
+#bifrost-messages-study .bf-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#bifrost-messages-study [hidden] { display:none!important; }
+@media(max-width:560px) {
+  #bifrost-messages-study .bf-stage { padding:12px 0; min-height:740px; }
+  #bifrost-messages-study .bf-split { grid-template-columns:1fr; }
+  #bifrost-messages-study .bf-split .bf-inbox { border:0; border-bottom:1px solid var(--bf-line); }
+  #bifrost-messages-study .bf-split .bf-directory { min-height:0; }
+  #bifrost-messages-study .bf-split .bf-row { padding:8px 10px; }
+  #bifrost-messages-study .bf-split .bf-stream { min-height:180px; padding:12px; }
+  #bifrost-messages-study .bf-top { padding:16px; }
+  #bifrost-messages-study input, #bifrost-messages-study select, #bifrost-messages-study textarea { font-size:16px; }
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('bifrost-messages-study');
+  const conversations = {
+    direct: [
+      {id:'ana', name:'Ana Costa', initials:'AC', preview:'Combinado! Até a sessão.', time:'14:32', count:2, subtitle:'Mensagem direta', incoming:'Vamos começar a sessão às 20h?', own:'Por mim, combinado! Já deixei a ficha pronta.', last:'Perfeito! Nos vemos na taverna.'},
+      {id:'rafa', name:'Rafael Mendes', initials:'RM', preview:'Você: Vou levar meu personagem.', time:'13:18', subtitle:'Mensagem direta', incoming:'Vai participar da próxima aventura?', own:'Vou levar meu personagem.', last:'Boa! O grupo está quase completo.'},
+      {id:'bia', name:'Beatriz Lima', initials:'BL', preview:'Podemos jogar amanhã?', time:'Ontem', subtitle:'Mensagem direta', incoming:'Podemos jogar amanhã?', own:'Claro! Depois das 19h funciona.', last:'Ótimo, vou avisar o pessoal.'}
+    ],
+    system: [
+      {id:'aether', name:'Aether', initials:'AE', preview:'Taverna · A aventura começa hoje.', time:'14:25', count:3, subtitle:'Taverna · Conversando como Lyra', incoming:'Bem-vindos à Taverna! A aventura começa hoje.', own:'Lyra está pronta para partir.', last:'Encontrem o grupo na ponte ao anoitecer.'},
+      {id:'forest', name:'Floresta Esquecida', initials:'FE', preview:'Geral · Quem vem para a sessão?', time:'12:05', subtitle:'Geral · Conversando como Liora', incoming:'Quem vem para a sessão?', own:'Liora estará por lá.', last:'Separem as provisões para a jornada.'}
+    ],
+    group: [
+      {id:'party', name:'Os Guardiões', initials:'OG', preview:'Ana: Fechamos o grupo!', time:'14:10', count:1, subtitle:'Grupo · 5 participantes', incoming:'Ana: Fechamos o grupo!', own:'Vamos marcar nossa próxima aventura?', last:'Rafael: Sábado à noite funciona para mim.'},
+      {id:'masters', name:'Mesa de sábado', initials:'MS', preview:'Beatriz: Eu levo os dados.', time:'Ontem', subtitle:'Grupo · 4 participantes', incoming:'Beatriz: Eu levo os dados.', own:'E eu preparo a história.', last:'Ana: Essa sessão vai ser boa!'}
+    ]
+  };
+  function icons() { if (globalThis.lucide) lucide.createIcons({attrs:{width:16,height:16}}); }
+  root.querySelectorAll('.bf-window').forEach(win => {
+    const stage = win.closest('.bf-stage');
+    const inbox = win.querySelector('.bf-inbox');
+    const directory = win.querySelector('.bf-directory');
+    const chat = win.querySelector('.bf-conversation');
+    const picker = win.querySelector('select');
+    const search = win.querySelector('input[type=search]');
+    const launcher = stage.querySelector('.bf-launcher');
+    const compact = win.classList.contains('bf-compact');
+    let selected = conversations.direct[0];
+    let extra = [];
+    function list() {
+      const rows = conversations[picker.value].filter(c => c.name.toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')));
+      directory.innerHTML = rows.map(c => `<button type="button" class="bf-row cursor-interaction" data-id="${c.id}" aria-pressed="${!compact && selected.id === c.id}"><span class="bf-avatar">${c.initials}</span><span class="bf-row-copy"><strong>${c.name}</strong><small>${c.preview}</small></span><span class="bf-meta"><time>${c.time}</time>${c.count ? `<span class="bf-unread" aria-label="${c.count} mensagens não lidas">${c.count}</span>` : ''}</span></button>`).join('');
+      if (!rows.length) directory.innerHTML = '<p class="bf-notice">Nenhuma conversa encontrada.</p>';
+    }
+    function renderChat() {
+      const c = selected;
+      chat.innerHTML = `<header class="bf-chat-top">${compact ? '<button type="button" class="bf-icon cursor-interaction" data-action="back" aria-label="Voltar às conversas"><i data-lucide="arrow-left" aria-hidden="true"></i></button>' : ''}<div><h3>${c.name}</h3><small>${c.subtitle}</small></div><button type="button" class="bf-icon cursor-interaction" data-action="settings" aria-label="Detalhes da conversa"><i data-lucide="ellipsis" aria-hidden="true"></i></button></header><div class="bf-settings" hidden>Detalhes da conversa · ${c.subtitle}</div><div class="bf-stream" role="log" aria-label="Mensagens da conversa" aria-live="polite"><div class="bf-date">Hoje</div><div class="bf-bubble"><p>${c.incoming}</p><time>14:28</time></div><div class="bf-bubble bf-own"><p>${c.own}</p><time>14:30</time></div><div class="bf-bubble"><p>${c.last}</p><time>14:32</time></div></div><form class="bf-compose"><label class="bf-sr" for="bf-draft-${compact ? 'compact' : 'columns'}">Sua mensagem</label><textarea id="bf-draft-${compact ? 'compact' : 'columns'}" placeholder="Escreva uma mensagem…" required maxlength="2000"></textarea><button type="submit" class="bf-icon bf-send cursor-interaction" aria-label="Enviar mensagem"><i data-lucide="send" aria-hidden="true"></i></button></form>`;
+      extra.forEach(text => addMessage(text));
+      icons();
+    }
+    function addMessage(text) {
+      const bubble = document.createElement('div'); bubble.className = 'bf-bubble bf-own';
+      const content = document.createElement('p'); content.textContent = text;
+      bubble.appendChild(content); chat.querySelector('.bf-stream').appendChild(bubble);
+    }
+    function openConversation(c) {
+      selected = c; extra = []; renderChat(); list();
+      if (compact) { inbox.hidden = true; chat.hidden = false; }
+    }
+    directory.addEventListener('click', event => {
+      const row = event.target.closest('[data-id]');
+      if (row) openConversation(conversations[picker.value].find(c => c.id === row.dataset.id));
+    });
+    picker.addEventListener('change', () => { search.value = ''; if (!compact) openConversation(conversations[picker.value][0]); list(); });
+    search.addEventListener('input', list);
+    win.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]'); if (!button) return;
+      if (button.dataset.action === 'close' || button.dataset.action === 'minimize') { win.hidden = true; launcher.setAttribute('aria-expanded','false'); }
+      if (button.dataset.action === 'back') { inbox.hidden = false; chat.hidden = true; }
+      if (button.dataset.action === 'settings') { const details = chat.querySelector('.bf-settings'); details.hidden = !details.hidden; }
+      if (button.dataset.action === 'new') { picker.value = 'direct'; list(); search.placeholder = 'Buscar jogador…'; search.focus(); }
+    });
+    chat.addEventListener('submit', event => {
+      event.preventDefault(); const draft = chat.querySelector('textarea'); const text = draft.value.trim();
+      if (text && extra.length < 3) { extra.push(text); addMessage(text); draft.value = ''; }
+    });
+    launcher.addEventListener('click', () => { win.hidden = !win.hidden; launcher.setAttribute('aria-expanded', String(!win.hidden)); });
+    list(); if (!compact) renderChat();
+    if (globalThis.Tweak) {
+      const config = {radius:18, accent:'#ceb4ff', width:compact ? 420 : 700};
+      const render = () => { win.style.borderRadius = config.radius + 'px'; win.style.maxWidth = config.width + 'px'; stage.style.setProperty('--bf-accent', config.accent); };
+      const tweak = new Tweak({container:win, onChange:render});
+      tweak.addSlider(config,'width',{label:'Largura da janela',min:340,max:700,step:10,unit:'px'});
+      tweak.addSlider(config,'radius',{label:'Cantos arredondados',min:4,max:28,unit:'px'});
+      tweak.addColorPicker(config,'accent',{label:'Destaque Bifrost',reference:'--bf-accent'});
+    }
+  });
+})();
+</script>

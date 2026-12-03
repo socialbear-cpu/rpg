@@ -67,11 +67,53 @@ describe('Bifrost screen loading', () => {
     expect(vi.getTimerCount()).toBe(0);
     controller.dispose();
   });
+
+  it('only animates the first loading cycle of a page, then allows the next navigation', () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    const controller = createLoadingController(changed);
+    const finish = controller.begin('Perfil', '/profile');
+    vi.advanceTimersByTime(300); finish(); vi.runAllTimers();
+    changed.mockClear();
+    const finishRefresh = controller.begin('Atualizando perfil', '/profile');
+    vi.advanceTimersByTime(1000); finishRefresh();
+    expect(changed).not.toHaveBeenCalled();
+    const finishNextPage = controller.begin('Sistemas', '/dashboard');
+    vi.advanceTimersByTime(300);
+    expect(changed).toHaveBeenLastCalledWith({ phase: 'travelling', label: 'Sistemas' });
+    finishNextPage(); controller.dispose();
+  });
+
+  it('keeps sequential authentication and data loads in the same navigation cycle', () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    const controller = createLoadingController(changed);
+    const authFinished = controller.begin('Sessão', '/dashboard');
+    vi.advanceTimersByTime(100); authFinished();
+    const profileFinished = controller.begin('Perfil', '/dashboard');
+    vi.advanceTimersByTime(300);
+    expect(changed).toHaveBeenLastCalledWith({ phase: 'travelling', label: 'Perfil' });
+    profileFinished(); controller.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('allows a later visit to the same pathname with a new navigation key', () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    const controller = createLoadingController(changed);
+    const finishFirstVisit = controller.begin('Perfil', Symbol('/profile'));
+    vi.advanceTimersByTime(200); finishFirstVisit(); vi.runAllTimers();
+    expect(changed).not.toHaveBeenCalled();
+    const finishReturnVisit = controller.begin('Perfil', Symbol('/profile'));
+    vi.advanceTimersByTime(300);
+    expect(changed).toHaveBeenLastCalledWith({ phase: 'travelling', label: 'Perfil' });
+    finishReturnVisit(); controller.dispose();
+  });
 });
 
 describe('Bifrost loading accessibility', () => {
-  it.each(['screen', 'panel', 'inline'] as const)('keeps the %s label accessible and the runes decorative', (variant) => {
-    const html = renderToStaticMarkup(createElement(BifrostLoading, { variant, label: 'Carregando personagem' }));
+  it('keeps the page transition label accessible and the runes decorative', () => {
+    const html = renderToStaticMarkup(createElement(BifrostLoading, { variant: 'screen', label: 'Carregando personagem' }));
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-atomic="true"');
     expect(html).not.toContain('aria-busy="true"');
@@ -80,5 +122,14 @@ describe('Bifrost loading accessibility', () => {
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('ᛒᛁᚠᚱᛟᛊᛏ');
     expect(html).not.toContain('Atravessando a Bifrost');
+  });
+
+  it.each(['panel', 'inline'] as const)('uses simple feedback without a canvas or runes in %s loading', (variant) => {
+    const html = renderToStaticMarkup(createElement(BifrostLoading, { variant, label: 'Salvando…' }));
+    expect(html).toContain('role="status"');
+    expect(html).toContain('Salvando…');
+    expect(html).not.toContain('<canvas');
+    expect(html).not.toContain('ᛒᛁᚠᚱᛟᛊᛏ');
+    expect(html).not.toContain('bifrost-loading-sr');
   });
 });

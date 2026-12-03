@@ -1,0 +1,215 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap">
+<div id="bifrost-unified-study" class="viz-dotted-background" data-view="inbox">
+  <div class="un-stage">
+    <section class="un-window" aria-label="Mensagens unificadas do Bifrost">
+      <header class="un-header">
+        <div class="un-heading"><button class="un-icon cursor-interaction" type="button" data-action="back" aria-label="Voltar às conversas" hidden><i data-lucide="arrow-left" aria-hidden="true"></i></button><h2>Mensagens</h2></div>
+        <div class="un-actions"><button class="un-icon cursor-interaction" type="button" data-action="close" aria-label="Fechar mensagens"><i data-lucide="x" aria-hidden="true"></i></button></div>
+      </header>
+      <div class="un-layout">
+        <aside class="un-inbox" aria-label="Todas as conversas">
+          <div class="un-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" aria-label="Buscar pessoa, grupo, sistema ou sala" placeholder="Buscar conversas…"><button class="un-icon cursor-interaction" type="button" data-action="filter" aria-label="Filtrar conversas" aria-expanded="false" aria-controls="un-filter-options"><i data-lucide="list-filter" aria-hidden="true"></i></button></div>
+          <div class="un-filters" id="un-filter-options" hidden><label><span class="un-sr">Filtrar por origem</span><select aria-label="Filtrar por origem"><option value="all">Todas as origens</option><option value="system">Salas de sistemas</option><option value="direct">Mensagens diretas</option><option value="group">Grupos</option></select></label><button class="un-unread-filter cursor-interaction" type="button" aria-pressed="false">Não lidas</button></div>
+          <nav class="un-list" aria-label="Conversas recentes">
+            <button class="un-row cursor-interaction" type="button" aria-pressed="true" data-id="tavern"><span class="un-avatar"><i data-lucide="castle" aria-hidden="true"></i></span><span class="un-row-body"><span class="un-source">Sistema · Aether</span><strong>Taverna</strong><span class="un-preview">Ana: Encontro vocês na ponte.</span></span><span class="un-row-meta"><time>14:32</time><span class="un-dot" aria-label="Não lida"></span></span></button>
+            <button class="un-row cursor-interaction" type="button" aria-pressed="false" data-id="ana"><span class="un-avatar un-person">AC</span><span class="un-row-body"><span class="un-source">Mensagem direta</span><strong>Ana Costa</strong><span class="un-preview">Te mandei a ficha atualizada.</span></span><span class="un-row-meta"><time>14:28</time><span class="un-dot" aria-label="Não lida"></span></span></button>
+            <button class="un-row cursor-interaction" type="button" aria-pressed="false" data-id="guardians"><span class="un-avatar"><i data-lucide="users" aria-hidden="true"></i></span><span class="un-row-body"><span class="un-source">Grupo · 5 participantes</span><strong>Os Guardiões</strong><span class="un-preview">Rafael: Sábado está confirmado!</span></span><span class="un-row-meta"><time>14:15</time></span></button>
+          </nav>
+        </aside>
+        <section class="un-chat" aria-label="Conversa selecionada">
+          <header class="un-chat-header"><div class="un-breadcrumb"><i data-lucide="castle" aria-hidden="true"></i><span>Sistema</span><span aria-hidden="true">/</span><strong>Aether</strong></div><div class="un-title"><h3>Taverna</h3><button class="un-icon cursor-interaction" type="button" data-action="details" aria-label="Ver detalhes da conversa" aria-expanded="false"><i data-lucide="info" aria-hidden="true"></i></button></div><p class="un-description">Sala do sistema · 8 participantes</p></header>
+          <div class="un-details" hidden></div>
+          <div class="un-messages" role="log" aria-label="Mensagens de Taverna" aria-live="polite"><div class="un-date">Hoje</div><div class="un-message"><span class="un-author">Rafael · Thoren</span><p>A sessão começa às 20h. Todos prontos?</p><time>14:25</time></div><div class="un-message un-own"><span class="un-author">Você · Lyra</span><p>Pronta! Já separei as provisões.</p><time>14:30</time></div><div class="un-message"><span class="un-author">Ana · Elara</span><p>Encontro vocês na ponte.</p><time>14:32</time></div></div>
+          <div class="un-identity"><i data-lucide="user-round" aria-hidden="true"></i><label>Enviando como <select aria-label="Personagem para enviar mensagens"><option>Lyra</option><option>Kael</option></select></label></div>
+          <form class="un-composer"><label class="un-sr" for="un-draft">Mensagem</label><textarea id="un-draft" placeholder="Mensagem para Taverna…" rows="2" maxlength="2000" required></textarea><button class="un-send cursor-interaction" type="submit" aria-label="Enviar mensagem"><i data-lucide="arrow-up" aria-hidden="true"></i></button></form>
+        </section>
+      </div>
+    </section>
+    <button class="un-launcher cursor-interaction" type="button" aria-label="Mensagens Bifrost" data-tooltip="Mensagens · Bifrost" data-tooltip-placement="left" aria-expanded="true"><i data-lucide="chevrons-up" aria-hidden="true"></i><span class="un-launcher-notice" aria-hidden="true"></span></button>
+  </div>
+</div>
+<style>
+#bifrost-unified-study { --un-bg:#0c0a14; --un-panel:#14111f; --un-hover:#b78af50a; --un-accent:#ceb4ff; --un-text:#f3efff; --un-muted:#b8b1c9; --un-border:#352c43; --un-line:#78688f; --un-radius:8px; }
+#bifrost-unified-study * { box-sizing:border-box; }
+#bifrost-unified-study .un-stage { display:flex; flex-direction:column; align-items:flex-end; gap:12px; padding:20px 8px 12px; }
+#bifrost-unified-study .un-window { width:100%; max-width:380px; border:1px solid var(--un-line); border-radius:var(--un-radius); background:var(--un-bg); color:var(--un-text); overflow:hidden; box-shadow:0 18px 40px #0005; font:400 14px/1.6 'DM Sans',sans-serif; }
+#bifrost-unified-study button, #bifrost-unified-study input, #bifrost-unified-study textarea, #bifrost-unified-study select { font:inherit; color:inherit; }
+#bifrost-unified-study button:focus-visible, #bifrost-unified-study input:focus-visible, #bifrost-unified-study textarea:focus-visible, #bifrost-unified-study select:focus-visible { outline:2px solid var(--un-accent); outline-offset:4px; }
+#bifrost-unified-study .un-header { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 16px; background:var(--un-panel); border-bottom:1px solid var(--un-border); }
+#bifrost-unified-study .un-heading { display:flex; align-items:center; gap:6px; min-width:0; }
+#bifrost-unified-study .un-brand { color:var(--un-accent); font-size:14px; letter-spacing:.08em; }
+#bifrost-unified-study h2 { margin:0; font:500 18px/1.3 'Outfit',sans-serif; color:var(--un-text); overflow-wrap:anywhere; }
+#bifrost-unified-study .un-count { color:var(--un-muted); font-size:12px; }
+#bifrost-unified-study .un-actions { display:flex; flex-shrink:0; gap:4px; }
+#bifrost-unified-study .un-icon { display:grid; place-items:center; width:44px; min-height:44px; padding:12px; background:transparent; border:0; border-radius:5px; color:var(--un-muted); }
+#bifrost-unified-study .un-icon:hover { color:var(--un-text); background:var(--un-hover); }
+#bifrost-unified-study svg { width:17px; height:17px; flex-shrink:0; }
+#bifrost-unified-study .un-layout { display:block; }
+#bifrost-unified-study .un-inbox { min-width:0; background:var(--un-panel); }
+#bifrost-unified-study .un-search { display:flex; align-items:center; gap:8px; margin:12px 12px 8px; padding:0 0 0 12px; background:var(--un-bg); border:1px solid var(--un-line); border-radius:5px; color:var(--un-muted); }
+#bifrost-unified-study .un-search > svg { flex-shrink:0; }
+#bifrost-unified-study .un-search .un-icon { flex-shrink:0; }
+#bifrost-unified-study input { min-width:0; width:100%; border:0; padding:0; background:transparent; }
+#bifrost-unified-study input::placeholder, #bifrost-unified-study textarea::placeholder { color:var(--un-muted); }
+#bifrost-unified-study .un-filters { display:flex; align-items:center; gap:6px; margin:0 14px 18px; }
+#bifrost-unified-study .un-filters > label { flex:1; min-width:0; }
+#bifrost-unified-study .un-filters select { width:100%; min-width:0; background:var(--un-panel); border:0; padding:6px 0; color:var(--un-text); color-scheme:dark; font-size:12px; }
+#bifrost-unified-study .un-unread-filter { min-height:44px; padding:8px; border:1px solid var(--un-line); border-radius:5px; white-space:nowrap; background:transparent; color:var(--un-muted); font-size:12px; }
+#bifrost-unified-study .un-unread-filter[aria-pressed=true] { background:var(--un-accent); color:#20102f; border-color:var(--un-accent); }
+#bifrost-unified-study .un-list-label { display:flex; justify-content:space-between; gap:10px; padding:0 16px 9px; color:var(--un-muted); font-size:10px; letter-spacing:.08em; }
+#bifrost-unified-study .un-list-label span { font-size:11px; letter-spacing:0; }
+#bifrost-unified-study .un-list { display:grid; gap:2px; padding:0 7px 8px; }
+#bifrost-unified-study .un-row { display:flex; align-items:center; gap:12px; width:100%; min-width:0; padding:12px 8px; background:transparent; border:1px solid transparent; border-left:2px solid transparent; border-radius:5px; text-align:left; }
+#bifrost-unified-study .un-row:hover { background:var(--un-hover); }
+#bifrost-unified-study .un-row[aria-pressed=true] { background:#ceb4ff0c; border-left-color:var(--un-accent); }
+#bifrost-unified-study .un-avatar { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; border-radius:5px; background:#292035; color:var(--un-accent); font-size:12px; }
+#bifrost-unified-study .un-person { border-radius:50%; }
+#bifrost-unified-study .un-row-body { display:grid; gap:3px; min-width:0; flex:1; }
+#bifrost-unified-study .un-source { color:var(--un-accent); font-size:12px; }
+#bifrost-unified-study strong { font-weight:500; }
+#bifrost-unified-study .un-row-body strong { font-size:14px; }
+#bifrost-unified-study .un-preview { color:var(--un-muted); font-size:12px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+#bifrost-unified-study .un-row-meta { display:grid; align-self:start; justify-items:end; gap:12px; padding-top:2px; color:var(--un-muted); font-size:12px; }
+#bifrost-unified-study .un-dot { width:7px; height:7px; border-radius:50%; background:var(--un-accent); }
+#bifrost-unified-study .un-list-footer { border-top:1px solid var(--un-border); padding:12px 16px; color:var(--un-muted); font-size:11px; }
+#bifrost-unified-study .un-chat { display:none; flex-direction:column; min-width:0; }
+#bifrost-unified-study[data-view=chat] .un-chat { display:flex; }
+#bifrost-unified-study[data-view=chat] .un-inbox { display:none; }
+#bifrost-unified-study .un-chat-header { padding:10px 16px; border-bottom:1px solid var(--un-border); }
+#bifrost-unified-study .un-chat-header .un-title, #bifrost-unified-study .un-description { display:none; }
+#bifrost-unified-study .un-breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:7px; color:var(--un-accent); font-size:11px; }
+#bifrost-unified-study .un-breadcrumb svg { width:14px; height:14px; }
+#bifrost-unified-study .un-title { display:flex; justify-content:space-between; align-items:center; margin-top:5px; }
+#bifrost-unified-study h3 { margin:0; color:var(--un-text); font:500 22px/1.3 'Outfit',sans-serif; }
+#bifrost-unified-study .un-description { margin:2px 0 0; color:var(--un-muted); font-size:12px; }
+#bifrost-unified-study .un-messages { display:flex; flex-direction:column; gap:13px; flex:1; min-height:280px; padding:16px; }
+#bifrost-unified-study .un-date { text-align:center; color:var(--un-muted); font-size:11px; margin-bottom:3px; }
+#bifrost-unified-study .un-message { max-width:92%; align-self:flex-start; }
+#bifrost-unified-study .un-author { display:block; margin-bottom:5px; color:var(--un-muted); font-size:11px; }
+#bifrost-unified-study .un-message p { margin:0; padding:12px; border:1px solid var(--un-border); border-radius:5px; background:var(--un-panel); overflow-wrap:anywhere; }
+#bifrost-unified-study .un-message time { display:block; margin-top:4px; color:var(--un-muted); font-size:10px; }
+#bifrost-unified-study .un-own { align-self:flex-end; }
+#bifrost-unified-study .un-own .un-author, #bifrost-unified-study .un-own time { text-align:right; }
+#bifrost-unified-study .un-own p { background:#292035; border-color:#554368; border-radius:5px; }
+#bifrost-unified-study .un-identity { display:flex; align-items:center; gap:7px; padding:10px 16px; border-top:1px solid var(--un-border); color:var(--un-muted); font-size:11px; }
+#bifrost-unified-study .un-identity svg { width:13px; height:13px; }
+#bifrost-unified-study .un-identity label { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+#bifrost-unified-study .un-identity select { border:0; padding:2px 5px; background:var(--un-bg); color:var(--un-accent); color-scheme:dark; }
+#bifrost-unified-study .un-composer { display:flex; align-items:flex-end; gap:8px; padding:0 14px 14px; }
+#bifrost-unified-study textarea { flex:1; width:100%; min-width:0; height:48px; min-height:48px; resize:vertical; border:1px solid var(--un-line); border-radius:5px; background:var(--un-panel); padding:11px 14px; font-size:16px; }
+#bifrost-unified-study .un-send { display:grid; place-items:center; width:48px; height:48px; flex-shrink:0; padding:12px; border:0; border-radius:5px; background:var(--un-accent); color:#20102f; }
+#bifrost-unified-study .un-send:hover { background:#e1cfff; }
+#bifrost-unified-study button { transition:background-color .16s ease,border-color .16s ease; }
+#bifrost-unified-study .un-author, #bifrost-unified-study .un-message time, #bifrost-unified-study .un-breadcrumb, #bifrost-unified-study .un-identity { font-size:12px; }
+#bifrost-unified-study .un-filters select { min-height:44px; }
+@media(prefers-reduced-motion:reduce) { #bifrost-unified-study button { transition:none; } }
+#bifrost-unified-study .un-details { padding:12px 20px; background:var(--un-panel); color:var(--un-muted); font-size:12px; border-bottom:1px solid var(--un-border); }
+#bifrost-unified-study .un-launcher { position:relative; display:grid; place-items:center; width:52px; height:52px; padding:12px; background:var(--un-panel); color:var(--un-accent); border:1px solid var(--un-line); border-radius:8px; font:500 14px/1.4 'DM Sans',sans-serif; box-shadow:0 6px 20px #0003; }
+#bifrost-unified-study .un-launcher svg { width:28px; height:28px; stroke-width:1.5; }
+#bifrost-unified-study .un-launcher:hover { border-color:var(--un-accent); background:#292035; }
+#bifrost-unified-study .un-launcher[aria-expanded=true] { border-color:var(--un-accent); }
+#bifrost-unified-study .un-launcher-notice { position:absolute; top:7px; right:7px; width:5px; height:5px; border-radius:50%; background:var(--un-accent); }
+#bifrost-unified-study .un-empty { padding:20px 10px; color:var(--un-muted); }
+#bifrost-unified-study .un-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#bifrost-unified-study [hidden] { display:none!important; }
+@media(max-width:590px) {
+  #bifrost-unified-study .un-stage { padding:12px 0; }
+  #bifrost-unified-study .un-brand { display:none; }
+  #bifrost-unified-study input, #bifrost-unified-study textarea { font-size:16px; }
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('bifrost-unified-study');
+  const win = root.querySelector('.un-window');
+  const list = root.querySelector('.un-list');
+  const filter = root.querySelector('.un-filters select');
+  const search = root.querySelector('input');
+  const unread = root.querySelector('.un-unread-filter');
+  const launcher = root.querySelector('.un-launcher');
+  const chat = root.querySelector('.un-chat');
+  const stream = root.querySelector('.un-messages');
+  const details = root.querySelector('.un-details');
+  const draft = root.querySelector('textarea');
+  const entries = [
+    {id:'tavern', type:'system', source:'Sistema · Aether', name:'Taverna', icon:'castle', preview:'Ana: Encontro vocês na ponte.', time:'14:32', unread:true, parent:'Aether', description:'Sala do sistema · 8 participantes', character:'Lyra', messages:[['Rafael · Thoren','A sessão começa às 20h. Todos prontos?','14:25'],['Você · Lyra','Pronta! Já separei as provisões.','14:30',true],['Ana · Elara','Encontro vocês na ponte.','14:32']]},
+    {id:'ana', type:'direct', source:'Mensagem direta', name:'Ana Costa', initials:'AC', preview:'Te mandei a ficha atualizada.', time:'14:28', unread:true, parent:'Ana Costa', description:'Conversa privada · @anacosta', messages:[['Ana Costa','Te mandei a ficha atualizada.','14:26'],['Você','Vou conferir antes da sessão!','14:27',true],['Ana Costa','Qualquer dúvida, me chama por aqui.','14:28']]},
+    {id:'guardians', type:'group', source:'Grupo · 5 participantes', name:'Os Guardiões', icon:'users', preview:'Rafael: Sábado está confirmado!', time:'14:15', unread:false, parent:'Os Guardiões', description:'Grupo privado · 5 participantes', messages:[['Ana Costa','Podemos jogar no sábado?','14:10'],['Você','Funciona para mim.','14:12',true],['Rafael Mendes','Sábado está confirmado!','14:15']]},
+    {id:'forest', type:'system', source:'Sistema · Floresta Esquecida', name:'Acampamento', icon:'trees', preview:'Mestre: A trilha está livre.', time:'13:48', unread:true, parent:'Floresta Esquecida', description:'Sala do sistema · 4 participantes', character:'Liora', messages:[['Mestre','O nevoeiro começa a se dissipar.','13:42'],['Você · Liora','Vou examinar as pegadas.','13:45',true],['Mestre','A trilha está livre.','13:48']]},
+    {id:'rafa', type:'direct', source:'Mensagem direta', name:'Rafael Mendes', initials:'RM', preview:'Você: Até mais tarde!', time:'12:10', unread:false, parent:'Rafael Mendes', description:'Conversa privada · @rafaelm', messages:[['Rafael Mendes','Obrigado pela ajuda com a ficha!','12:08'],['Você','Até mais tarde!','12:10',true]]}
+  ];
+  let selected = entries[0];
+  const drafts = {};
+  function icons() { if (globalThis.lucide) lucide.createIcons({attrs:{width:16,height:16}}); }
+  function renderList() {
+    const unreadCount = entries.filter(entry => entry.unread).length;
+    launcher.querySelector('.un-launcher-notice').hidden = unreadCount === 0;
+    launcher.setAttribute('aria-label', `Mensagens Bifrost${unreadCount ? ` · ${unreadCount} conversas não lidas` : ''}`);
+    const query = search.value.toLocaleLowerCase('pt-BR');
+    const visible = entries.filter(e => (filter.value === 'all' || e.type === filter.value) && (unread.getAttribute('aria-pressed') !== 'true' || e.unread) && `${e.name} ${e.source} ${e.preview}`.toLocaleLowerCase('pt-BR').includes(query));
+    list.innerHTML = visible.map(e => `<button class="un-row cursor-interaction" type="button" data-id="${e.id}"><span class="un-avatar ${e.initials ? 'un-person' : ''}">${e.initials || `<i data-lucide="${e.icon}" aria-hidden="true"></i>`}</span><span class="un-row-body"><strong>${e.name}</strong><span class="un-source">${e.source}</span><span class="un-preview">${e.preview}</span></span><span class="un-row-meta"><time>${e.time}</time>${e.unread ? '<span class="un-dot" aria-label="Não lida"></span>' : ''}</span></button>`).join('');
+    if (!visible.length) list.innerHTML = '<p class="un-empty">Nenhuma conversa encontrada.</p>';
+    icons();
+  }
+  function addMessage(m) {
+    const item = document.createElement('div'); item.className = 'un-message' + (m[3] ? ' un-own' : '');
+    const author = document.createElement('span'); author.className = 'un-author'; author.textContent = m[0];
+    const p = document.createElement('p'); p.textContent = m[1];
+    const time = document.createElement('time'); time.textContent = m[2];
+    item.append(author,p,time); stream.appendChild(item);
+  }
+  function renderChat() {
+    const e = selected;
+    const type = {system:'Sistema',direct:'Mensagem direta',group:'Grupo'}[e.type];
+    root.querySelector('.un-breadcrumb').innerHTML = `<i data-lucide="${e.icon || 'user-round'}" aria-hidden="true"></i><span>${type}</span>${e.type === 'system' ? `<span aria-hidden="true">/</span><strong>${e.parent}</strong>` : ''}`;
+    root.querySelector('h3').textContent = e.name;
+    root.querySelector('.un-description').textContent = e.description;
+    details.textContent = e.type === 'system' ? `Sistema: ${e.parent} · Sala: ${e.name} · As mensagens são enviadas pelo seu personagem.` : e.type === 'group' ? `Grupo: ${e.name} · As mensagens são enviadas pela sua conta Bifrost.` : `Conversa privada com ${e.name} · As mensagens são enviadas pela sua conta Bifrost.`;
+    details.hidden = true;
+    root.querySelector('[data-action=details]').setAttribute('aria-expanded','false');
+    stream.replaceChildren(); const date = document.createElement('div'); date.className = 'un-date'; date.textContent = 'Hoje'; stream.appendChild(date);
+    stream.setAttribute('aria-label',`Mensagens de ${e.name}`);
+    e.messages.forEach(addMessage);
+    const identity = root.querySelector('.un-identity');
+    identity.innerHTML = e.type === 'system' ? `<i data-lucide="user-round" aria-hidden="true"></i><label>Enviando como <select aria-label="Personagem para enviar mensagens"><option>${e.character}</option><option>${e.character === 'Lyra' ? 'Kael' : 'Aren'}</option></select></label>` : '<i data-lucide="user-round" aria-hidden="true"></i><span>Enviando pela sua conta Bifrost</span>';
+    draft.value = drafts[e.id] || ''; draft.placeholder = `Mensagem para ${e.name}…`;
+    icons();
+  }
+  list.addEventListener('click', event => {
+    const row = event.target.closest('[data-id]'); if (!row) return;
+    drafts[selected.id] = draft.value; selected = entries.find(e => e.id === row.dataset.id); selected.unread = false;
+    root.dataset.view = 'chat';
+    root.querySelector('h2').textContent = selected.name;
+    root.querySelector('[data-action=back]').hidden = false;
+    renderList(); renderChat();
+    root.querySelector('[data-action=back]').focus();
+  });
+  search.addEventListener('input',renderList); filter.addEventListener('change',renderList);
+  unread.addEventListener('click', () => { unread.setAttribute('aria-pressed',String(unread.getAttribute('aria-pressed') !== 'true')); renderList(); });
+  root.addEventListener('click',event => {
+    const button = event.target.closest('[data-action]'); if (!button) return;
+    if (button.dataset.action === 'back') {
+      drafts[selected.id] = draft.value; root.dataset.view = 'inbox'; root.querySelector('h2').textContent = 'Mensagens'; button.hidden = true;
+      const active = Array.from(list.querySelectorAll('[data-id]')).find(row => row.dataset.id === selected.id);
+      (active || search).focus();
+    }
+    else if (button.dataset.action === 'filter') { const options = root.querySelector('.un-filters'); options.hidden = !options.hidden; button.setAttribute('aria-expanded',String(!options.hidden)); }
+    else if (button.dataset.action === 'details') { details.hidden = !details.hidden; button.setAttribute('aria-expanded',String(!details.hidden)); }
+    else { win.hidden = true; launcher.setAttribute('aria-expanded','false'); launcher.focus(); }
+  });
+  launcher.addEventListener('click',() => { win.hidden = !win.hidden; launcher.setAttribute('aria-expanded',String(!win.hidden)); });
+  root.querySelector('form').addEventListener('submit',event => {
+    event.preventDefault(); const content = draft.value.trim(); if (!content) return;
+    const character = root.querySelector('.un-identity select');
+    const message = [character ? `Você · ${character.value}` : 'Você',content,'Agora',true];
+    selected.messages.push(message); addMessage(message); draft.value = ''; drafts[selected.id] = '';
+  });
+  renderList(); renderChat();
+  if (globalThis.Tweak) {
+    const config = {width:380};
+    const render = () => { win.style.maxWidth = `${config.width}px`; };
+    const tweak = new Tweak({container:win,onChange:render});
+    tweak.addSlider(config,'width',{label:'Largura do pop-up',min:320,max:440,step:10,unit:'px'});
+  }
+})();
+</script>

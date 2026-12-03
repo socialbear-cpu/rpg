@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { usePathname } from 'next/navigation';
 import { mountBifrostScene } from './bifrost-scene';
 import { createLoadingController, type LoadingState } from './loading-controller';
 
@@ -36,11 +37,13 @@ export function BifrostLoading({ label = 'Carregando…', variant = 'panel' }: {
   useEffect(() => {
     if (variant === 'screen' && begin) return begin(label);
   }, [begin, label, variant]);
-  if (variant === 'screen' && begin) return <span className="bifrost-loading-sr" role="status" aria-live="polite" aria-atomic="true">{label}</span>;
+  if (variant !== 'screen' || begin) return <span className={`loading-status loading-status--${variant}`} role="status" aria-live="polite" aria-atomic="true">{label}</span>;
   return <LoadingVisual label={label} variant={variant} />;
 }
 
 export function BifrostLoadingProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const navigationKey = useMemo(() => Symbol(pathname ?? '/'), [pathname]);
   const [state, setState] = useState<LoadingState>({ phase: 'hidden', label: 'Carregando…' });
   const controller = useRef<ReturnType<typeof createLoadingController> | null>(null);
   if (!controller.current) controller.current = createLoadingController(setState, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -50,8 +53,8 @@ export function BifrostLoadingProvider({ children }: { children: ReactNode }) {
   showing.current = visible;
   const begin = useCallback((label: string) => {
     if (!showing.current && document.activeElement instanceof HTMLElement) focusBeforeLoading.current = document.activeElement;
-    return controller.current!.begin(label);
-  }, []);
+    return controller.current!.begin(label, navigationKey);
+  }, [navigationKey]);
 
   useEffect(() => () => controller.current?.dispose(), []);
   useEffect(() => {

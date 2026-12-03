@@ -311,6 +311,11 @@
       "supabase": "20261201120000_conditional_visual_compositions.sql",
       "sha256": "e90981dcfcee7027a5622387284907628c9bf16599a9f15785b4eca9cd60aa87",
       "note": "Existing migrations from HEAD, reconciled after main merge; no SQL changed."
+    },
+    {
+      "canonical": "051_security_status_compatibility.sql",
+      "supabase": "20261201174701_security_status_compatibility.sql",
+      "sha256": "2543d818e7910e04e5da4373c28be2e0dc040918ab74fe7d2294527cb3629c3b"
     }
   ]
 }

@@ -14,6 +14,10 @@ describe('messages popup', () => {
     expect(html).toContain('>Mensagens</h2>');
     expect(html).toContain('aria-label="Fechar"');
     expect(html).toContain('Novo grupo');
+    expect(html).toContain('aria-label="Buscar conversas ou jogadores"');
+    expect(html).toContain('aria-label="Filtrar conversas"');
+    expect(html).not.toContain('messages-layout');
+    expect(html).not.toContain('Um espaço para conversar');
     expect(html).not.toContain('<main');
     expect(html).not.toContain('class="app-header"');
   });

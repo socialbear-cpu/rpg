@@ -151,9 +151,6 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
         <header className="chat-float-heading"><h2 id="chat-float-heading" ref={chatHeading} tabIndex={-1}>Conversas</h2><button type="button" aria-label="Fechar conversa" onClick={() => setChatPopupOpen(false)}>×</button></header>
         <Chats characterId={character.id} preferredChatId={preferredChatId} />
       </dialog>}
-      <button className="chat-float-button" type="button" aria-label={chatPopupOpen ? 'Fechar conversa' : 'Abrir conversa'} aria-expanded={chatPopupOpen} onClick={() => setChatPopupOpen((open) => !open)}>
-        <span aria-hidden="true">{chatPopupOpen ? '×' : <UiIcon name="message" />}</span><span className="chat-float-button-label">{chatPopupOpen ? 'Fechar conversa' : 'Conversar'}</span>
-      </button>
     </main>
   );
 }

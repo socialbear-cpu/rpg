@@ -2,6 +2,8 @@
 
 The user authorized the five release/operations steps and explicitly prohibited additional costs. The release remains in progress. No paid resource, upgrade, trial, log drain or backup add-on was enabled.
 
+Incident repair, 1 December 2026: production had a published compatible application but lacked its account-status RPC, causing profile loading to fail. Standalone migration 051 was validated on the legacy schema and staging, then applied in production. The user's production dashboard was visibly verified after retry. This restores the account-status contract without changing account data or deploying the remaining audit controls. See `security-status-compatibility.md` for evidence and the required future migration reconciliation.
+
 Update, 1 December 2026: the user replaced mandatory MFA with optional MFA controlled in account settings. Migration 050 is applied to free staging, with passing regression tests; the updated preview is https://rpg-c5qi2rk96-thebearsprogram.vercel.app . See `optional-mfa.md`. Production preflight still lacks the security-status RPC and the additive security migrations, so the coordinated production release remains pending; its eventual scope must include 050 and must not reintroduce universal MFA.
 
 ## Applied and verified

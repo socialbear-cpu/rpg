@@ -1,4 +1,5 @@
 .bifrost-loading-content { display: contents; }
+.loading-status--panel, .loading-status--screen { display: block; padding-block: 8px; }
 .bifrost-loading {
   --bifrost-loading-bg: #090b16;
   --bifrost-loading-rune: #c8b3ed;

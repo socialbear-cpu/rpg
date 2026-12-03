@@ -1,0 +1,35 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path=public,extensions;
+SELECT no_plan();
+INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
+ ('bb100000-0000-4000-8000-000000000001','status-compat@test.invalid','{}');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','bb100000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"bb100000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+SELECT is(public.get_my_security_status(),' {"is_active":true,"aal":"aal1","mfa_required":false}'::jsonb,'legacy schema supports password login status without MFA');
+RESET ROLE;
+INSERT INTO auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) VALUES
+ ('bb200000-0000-4000-8000-000000000001','bb100000-0000-4000-8000-000000000001','totp','unverified',now(),now());
+SET LOCAL ROLE authenticated;
+SELECT is(public.get_my_security_status()->>'mfa_required','false','unfinished enrollment does not require MFA');
+RESET ROLE;
+UPDATE auth.mfa_factors SET status='verified' WHERE id='bb200000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT is(public.get_my_security_status()->>'mfa_required','true','verified enrollment requires MFA');
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"bb100000-0000-4000-8000-000000000001","aal":"aal2"}',true);
+SELECT is(public.get_my_security_status()->>'aal','aal2','verified session assurance is returned');
+SELECT set_config('request.jwt.claim.sub','bb100000-0000-4000-8000-000000000002',true);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"bb100000-0000-4000-8000-000000000002","aal":"aal1"}',true);
+SELECT is(public.get_my_security_status()->>'is_active','false','missing app account never defaults to active');
+RESET ROLE;
+UPDATE public.users SET is_active=false WHERE id='bb100000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','bb100000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"bb100000-0000-4000-8000-000000000001","aal":"aal1"}',true);
+SELECT is(public.get_my_security_status()->>'is_active','false','deactivated account remains blocked');
+RESET ROLE;
+SELECT ok(NOT has_function_privilege('anon','public.get_my_security_status()','EXECUTE'),'anonymous clients cannot call status RPC');
+SELECT ok(has_function_privilege('authenticated','public.get_my_security_status()','EXECUTE'),'authenticated clients can call status RPC');
+SELECT * FROM finish();
+ROLLBACK;

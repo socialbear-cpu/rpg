@@ -15,13 +15,27 @@ const messages = [{
 }];
 
 describe('chat panel', () => {
-  it.each([true, false])('uses the contained Bifrost while loading chat data (rooms: %s)', (loadingChats) => {
+  it('shows just the selected room and composer in the compact popup', () => {
+    const html = renderToStaticMarkup(createElement(ChatPanel, {
+      chats: [chat], selectedChatId: chat.id, messages, characterId: 'hero', content: 'Olá', view: 'compact',
+      loadingChats: false, loadingMessages: false, sending: false, error: null,
+      onSelectChat: vi.fn(), onContentChange: vi.fn(), onSubmit: vi.fn(),
+    }));
+    expect(html).toContain('chat--compact');
+    expect(html).toContain('A missão começa!');
+    expect(html).not.toContain('class="chat-list"');
+    expect(html).not.toContain('CHAT DA MESA');
+    expect(html).toContain('aria-label="Enviar mensagem"');
+    expect(html).toContain('<details');
+  });
+  it.each([true, false])('uses simple feedback while loading chat data (rooms: %s)', (loadingChats) => {
     const html = renderToStaticMarkup(createElement(ChatPanel, {
       chats: [chat], selectedChatId: chat.id, messages, characterId: 'hero', content: '',
       loadingChats, loadingMessages: true, sending: false, error: null,
       onSelectChat: vi.fn(), onContentChange: vi.fn(), onSubmit: vi.fn(),
     }));
-    expect(html).toContain('bifrost-loading--panel');
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain('<canvas');
     expect(html).toContain(loadingChats ? 'Carregando chats…' : 'Carregando mensagens…');
     expect(html).not.toContain('A missão começa!');
   });

@@ -4,6 +4,7 @@ import '../src/features/shell/workspace.css';
 import '../src/features/shell/overlays.css';
 import '../src/features/loading/bifrost-loading.css';
 import { BifrostLoadingProvider } from '../src/features/loading/bifrost-loading';
+import { MessagesLauncher } from '../src/features/messages/messages-launcher';
 
 export const viewport = {
   width: 'device-width',
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body><BifrostLoadingProvider>{children}</BifrostLoadingProvider></body>
+      <body><BifrostLoadingProvider>{children}<MessagesLauncher /></BifrostLoadingProvider></body>
     </html>
   );
 }

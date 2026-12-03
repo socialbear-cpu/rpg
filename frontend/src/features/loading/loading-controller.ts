@@ -7,10 +7,22 @@ export function createLoadingController(onChange: (state: LoadingState) => void,
   let label = 'Carregando…';
   let entrance: ReturnType<typeof setTimeout> | undefined;
   let departure: ReturnType<typeof setTimeout> | undefined;
+  let settlement: ReturnType<typeof setTimeout> | undefined;
+  let navigation: string | symbol | undefined;
+  let navigationComplete = false;
   const publish = (next: LoadingPhase) => { phase = next; onChange({ phase, label }); };
+  const settleNavigation = () => {
+    // Let authentication and page-data effects join the same navigation before it settles.
+    if (navigation !== undefined) settlement = setTimeout(() => { navigationComplete = true; settlement = undefined; }, 0);
+  };
 
   return {
-    begin(description: string) {
+    begin(description: string, navigationKey?: string | symbol) {
+      if (navigationKey !== undefined && navigationKey !== navigation) {
+        navigation = navigationKey; navigationComplete = false;
+      }
+      if (navigationKey !== undefined && navigationComplete) return () => {};
+      clearTimeout(settlement); settlement = undefined;
       const token = Symbol();
       pending.set(token, description);
       label = description;
@@ -28,15 +40,16 @@ export function createLoadingController(onChange: (state: LoadingState) => void,
           return;
         }
         clearTimeout(entrance); entrance = undefined;
-        if (phase === 'hidden') return;
-        if (prefersReducedMotion()) { publish('hidden'); return; }
+        if (phase === 'hidden') { settleNavigation(); return; }
+        if (prefersReducedMotion()) { publish('hidden'); settleNavigation(); return; }
         publish('departing');
-        departure = setTimeout(() => publish('hidden'), 160);
+        departure = setTimeout(() => { publish('hidden'); settleNavigation(); }, 160);
       };
     },
     dispose() {
-      clearTimeout(entrance); clearTimeout(departure);
-      entrance = undefined; departure = undefined;
+      clearTimeout(entrance); clearTimeout(departure); clearTimeout(settlement);
+      entrance = undefined; departure = undefined; settlement = undefined;
+      navigation = undefined; navigationComplete = false;
       pending.clear(); phase = 'hidden';
     },
   };

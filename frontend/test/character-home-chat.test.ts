@@ -14,6 +14,7 @@ describe('character home chats', () => {
     }));
     expect(html).toContain('Salas e conversas');
     expect(html).toContain('Conversas recentes');
+    expect(html).not.toContain('class="chat-float-button"');
     expect(html).toContain('lobby-character-record-action');
     expect(html).not.toContain('lobby-room-grid');
     expect(html).not.toContain('Taverna do Dragão');
