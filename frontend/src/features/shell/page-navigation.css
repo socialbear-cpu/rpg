@@ -1,0 +1,23 @@
+.page-navigation {
+  --header-bg: #0c0a14;
+  --header-surface: #14111f;
+  --header-text: #f3efff;
+  --header-muted: #b8b1c9;
+  --header-accent: #ceb4ff;
+  --header-line: #78688f;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  min-width: 0;
+  margin-bottom: 24px;
+  color: var(--header-text);
+  font-family: 'DM Sans', sans-serif;
+}
+.page-navigation-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; max-width: 100%; margin-left: auto; }
+.page-navigation-actions > a { color: var(--header-accent); font-size: 13px; text-decoration: none; }
+.page-navigation-actions > a:hover { text-decoration: underline; }
+.page-navigation .invite-friend-control > button { min-height: 44px; border: 1px solid var(--header-line); border-radius: 5px; color: var(--header-text); background: var(--header-surface); font: 500 12px 'DM Sans', sans-serif; }
+.page-navigation .invite-friend-control > button:hover { border-color: var(--header-accent); }
+.page-navigation :is(a, button, summary):focus-visible { outline: 2px solid var(--header-accent); outline-offset: 4px; }

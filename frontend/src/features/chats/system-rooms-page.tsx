@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createSystemChat, getMySystemMemberships, getSystemChats, type Chat } from '../../api';
 import { hasSession } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { RoomSettingsEditor } from './room-settings';
 import '../characters/characters.css';
 import './chat.css';
@@ -29,7 +30,8 @@ export function SystemRoomsPage({ systemId }: { systemId: string }) {
     finally { setBusy(false); }
   }
   return <main className="character-entry-page bifrost-workspace">
-    <AppHeader backHref={`/systems/${encodeURIComponent(systemId)}/characters`} backLabel="Voltar ao sistema" />
+    <AppHeader />
+    <PageNavigation backHref={`/systems/${encodeURIComponent(systemId)}/characters`} backLabel="Voltar ao sistema" />
     <h1>Salas de RPG</h1><p>As salas pertencem a este sistema. Owner e moderadores definem o acesso e as vagas.</p>
     {error && <p role="alert">{error}<button onClick={() => setReload(value => value + 1)}>Tentar novamente</button></p>}
     {loading ? <BifrostLoading variant="screen" label="Carregando salas…" /> : <>

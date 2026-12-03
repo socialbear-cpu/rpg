@@ -7,6 +7,7 @@ import { createSystemCharacter, getCharacterExperience, getCharacterSheet, getGa
 import { CharacterForm } from './character-form';
 import { CharacterGallery } from './character-gallery';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import './characters.css';
 import { definitionToLegacyFields } from '../system-creation/sheet-model';
 import { InviteFriendControl } from '../social/invite-friend-control';
@@ -130,10 +131,11 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   }
 
   if (loading) return <main className="character-entry-page"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" label="Carregando sistema..." /></main>;
-  if (error && !system) return <main className="character-entry-page"><AppHeader activeItem="Meus Sistemas" backHref="/dashboard" backLabel="Voltar ao dashboard" /><p role="alert">{error}</p></main>;
+  if (error && !system) return <main className="character-entry-page"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><p role="alert">{error}</p></main>;
   if (!system) return null;
   if (accessRequired) return <main className="character-entry-page character-access-page">
-    <AppHeader activeItem="Meus Sistemas" backHref="/dashboard" backLabel="Voltar aos sistemas" />
+    <AppHeader activeItem="Meus Sistemas" />
+    <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <section className="character-access-card" aria-labelledby="character-access-title">
       <span className="character-entry-eyebrow">{system.name}</span>
       <h1 id="character-access-title">Acesso protegido</h1>
@@ -147,6 +149,6 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       </form>
     </section>
   </main>;
-  if (creating) return <main className="character-entry-page character-creation-page"><AppHeader activeItem="Meus Sistemas"><button className="app-header-back" type="button" onClick={() => setCreating(false)}>← Voltar aos personagens</button></AppHeader><header className="character-entry-heading"><span className="character-entry-eyebrow">{system.name}</span><h1>Crie seu personagem</h1></header><CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} /></main>;
+  if (creating) return <main className="character-entry-page character-creation-page"><AppHeader activeItem="Meus Sistemas" /><PageNavigation><button className="app-header-back" type="button" onClick={() => setCreating(false)}>← Voltar aos personagens</button></PageNavigation><header className="character-entry-heading"><span className="character-entry-eyebrow">{system.name}</span><h1>Crie seu personagem</h1></header><CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} /></main>;
   return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} onConfigureLobby={canConfigureLobby ? () => push(`/systems/${encodeURIComponent(systemId)}/lobby-settings`) : undefined} headerAction={<><Link href={`/systems/${encodeURIComponent(systemId)}/rooms`}>Salas de RPG</Link><InviteFriendControl systemId={systemId} /></>} />;
 }

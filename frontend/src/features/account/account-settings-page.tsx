@@ -31,6 +31,7 @@ import {
   type PendingAccountAction,
 } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { SettingsNav, WorkspaceHeading } from '../shell/workspace-heading';
 import { UsernameSettingsField } from './username-settings-field';
 import { loadAccountSettings } from './account-settings-loader';
@@ -258,7 +259,8 @@ export function AccountSettingsPage() {
   if (!authenticated) return <BifrostLoading variant="screen" label="Verificando sessão…" />;
 
   return <main className="shell account-settings-page bifrost-workspace">
-    <AppHeader activeItem="" backHref="/dashboard" backLabel="Voltar aos sistemas" />
+    <AppHeader activeItem="" />
+    <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <WorkspaceHeading eyebrow="SUA CONTA" title="Configurações da conta" description="Seus dados, sua segurança e o controle das suas histórias." />
     {message && <p className={`notice${messageIsError ? ' error' : ''}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
     {!loading && account && !account.is_active && <div className="account-settings-inactive" role="status">

@@ -8,6 +8,7 @@ import { CharacterSheetBuilder } from './character-sheet-builder';
 import { SystemDetailsFields } from './system-details-fields';
 import { SystemPresentationFields } from './system-presentation-fields';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { createDefaultCharacterSheetDefinition, isCharacterSheetDefinitionValid } from './sheet-model';
 import './system-creation.css';
 
@@ -128,7 +129,8 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
 
   return (
     <main className="system-creation-page">
-      <AppHeader activeItem="Criar sistema" backHref="/dashboard" backLabel="Voltar aos sistemas" />
+      <AppHeader activeItem="Criar sistema" />
+      <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
       {step === 'details' ? (
         <form className="system-creation-panel" onSubmit={continueToSheet}>

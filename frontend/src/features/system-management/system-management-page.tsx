@@ -22,6 +22,7 @@ import {
 } from '../../api';
 import { hasSession, sendDeletionEmailLink } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { Modal } from '../shell/modal';
 import { LoginBridge, LoginTabletopMark } from '../dashboard/login-identity';
 import { DailyLoginAdminCard } from '../daily-login/daily-login-admin-card';
@@ -284,7 +285,8 @@ export function SystemManagementPage() {
 
   return <main className="system-management-page">
     <LoginBridge />
-    <AppHeader activeItem="Meus Sistemas" backHref="/dashboard" backLabel="Voltar aos sistemas" />
+    <AppHeader activeItem="Meus Sistemas" />
+    <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <div className="system-management-content">
       {pageState === 'loading' && <BifrostLoading variant="screen" label="Verificando acesso ao sistema…" />}
       {pageState === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><p role="alert">{pageError}</p><button className="button secondary" type="button" onClick={() => setReloadKey((key) => key + 1)}>Tentar novamente</button></section>}

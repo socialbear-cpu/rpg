@@ -5,6 +5,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { useEffect, useState } from 'react';
 import { getGameSystems, getMySystemMemberships, getSystemCharacters, getSystemLobbySettings, type GameSystem, type SystemCharacter, type SystemLobbySettings } from '../../api';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { SettingsNav, WorkspaceHeading } from '../shell/workspace-heading';
 import { LobbyCustomizationForm } from './lobby-customization-form';
 import { LobbyCreatorTools } from './lobby-creator-tools';
@@ -73,12 +74,13 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
 
   const charactersHref = `/systems/${encodeURIComponent(systemId)}/characters`;
   if (pageState === 'loading') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" label="Carregando configuração do saguão..." /></main>;
-  if (pageState === 'forbidden') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Acesso restrito</h1><p>Somente o dono do sistema ou um administrador da plataforma pode configurar o saguão.</p></section></main>;
-  if (pageState === 'error') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Não foi possível carregar a configuração</h1><p role="alert">{pageError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
+  if (pageState === 'forbidden') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Acesso restrito</h1><p>Somente o dono do sistema ou um administrador da plataforma pode configurar o saguão.</p></section></main>;
+  if (pageState === 'error') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Não foi possível carregar a configuração</h1><p role="alert">{pageError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
   if (!system || !settings) return null;
 
   return <main className="character-entry-page lobby-settings-page bifrost-workspace">
-    <AppHeader activeItem="Meus Sistemas" backHref={charactersHref} backLabel="Voltar aos personagens" />
+    <AppHeader activeItem="Meus Sistemas" />
+    <PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" />
     <WorkspaceHeading eyebrow={system.name} title="Configurar saguão" description="Prepare o espaço onde as histórias do seu grupo acontecem." />
     <div className="settings-layout">
     <SettingsNav items={[{ href: '#lobby-presentation', label: 'Apresentação e layout' }, { href: '#lobby-tools', label: 'Personagens e conversas' }, { href: '#lobby-events', label: 'Eventos da mesa' }]} />

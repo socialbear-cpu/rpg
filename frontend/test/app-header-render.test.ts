@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { AppHeader } from '../src/features/shell/app-header.js';
+import { PageNavigation } from '../src/features/shell/page-navigation.js';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
@@ -13,12 +14,16 @@ it('uses the new login identity as the default global brand', () => {
   expect(html).toContain('aria-label="Notificações"');
 });
 
-it('keeps back links and contextual page actions together without removing account actions', () => {
-  const html = renderToStaticMarkup(createElement(AppHeader, {
-    activeItem: 'Amigos', backHref: '/dashboard', backLabel: 'Voltar aos sistemas',
+it('keeps page navigation outside the global header without removing account actions', () => {
+  const header = renderToStaticMarkup(createElement(AppHeader, { activeItem: 'Amigos' }));
+  const html = header + renderToStaticMarkup(createElement(PageNavigation, {
+    backHref: '/dashboard', backLabel: 'Voltar aos sistemas',
     children: createElement('button', { type: 'button' }, 'Convidar amigo'),
   }));
-  expect(html).toContain('class="app-header-context"');
+  expect(html).toContain('class="page-navigation"');
+  expect(html).not.toContain('app-header-context');
+  expect(header).not.toContain('Convidar amigo');
+  expect(header).not.toContain('← Voltar aos sistemas');
   expect(html).toContain('href="/dashboard">← Voltar aos sistemas');
   expect(html).toContain('Convidar amigo');
   expect(html).toContain('href="/account-settings"');
@@ -27,7 +32,7 @@ it('keeps back links and contextual page actions together without removing accou
 });
 
 it('puts character actions and sheet data in a dedicated menu, separate from the account', () => {
-  const html = renderToStaticMarkup(createElement(AppHeader, {
+  const html = renderToStaticMarkup(createElement(PageNavigation, {
     onOpenCharacterSheet: vi.fn(),
     onSwitchCharacter: vi.fn(),
     characterSheet: {

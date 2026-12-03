@@ -1,25 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getMyProfile, type Profile } from '../../api';
 import { hasSession, sessionRequiresMfa, signOut } from '../../supabase-auth';
 import { BifrostBrand } from './bifrost-brand';
-import { CharacterMenu, type CharacterSheetPreview } from './character-menu';
 import { NotificationCenter } from '../notifications/notification-center';
 import { LegalLinks } from '../legal/legal-links';
 import './app-header.css';
 
 interface AppHeaderProps {
   activeItem?: string;
-  backHref?: string;
-  backLabel?: string;
   onLogout?: () => void;
-  characterSheet?: CharacterSheetPreview | null;
-  onOpenCharacterSheet?: () => void;
-  onSwitchCharacter?: () => void;
-  children?: ReactNode;
 }
 
 const socialItems = [
@@ -27,12 +20,11 @@ const socialItems = [
   { label: 'Trocas', href: '/trading' },
 ];
 
-export function AppHeader({ activeItem = 'Meus Sistemas', backHref, backLabel = 'Voltar', onLogout, characterSheet, onOpenCharacterSheet, onSwitchCharacter, children }: AppHeaderProps) {
+export function AppHeader({ activeItem = 'Meus Sistemas', onLogout }: AppHeaderProps) {
   const router = useRouter();
   const profileMenu = useRef<HTMLDetailsElement>(null);
   const navigationMenu = useRef<HTMLDetailsElement>(null);
   const socialMenu = useRef<HTMLDetailsElement>(null);
-  const characterMenu = useRef<HTMLDetailsElement>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
@@ -51,7 +43,7 @@ export function AppHeader({ activeItem = 'Meus Sistemas', backHref, backLabel = 
 
   useEffect(() => {
     function closeMenu(event: MouseEvent | KeyboardEvent) {
-      const openMenus = [profileMenu.current, navigationMenu.current, socialMenu.current, characterMenu.current]
+      const openMenus = [profileMenu.current, navigationMenu.current, socialMenu.current]
         .filter((menu): menu is HTMLDetailsElement => Boolean(menu?.open));
       if (event instanceof KeyboardEvent && event.key === 'Escape') {
         const activeMenu = openMenus.find(menu => menu.contains(document.activeElement)) ?? openMenus[openMenus.length - 1];
@@ -126,11 +118,6 @@ export function AppHeader({ activeItem = 'Meus Sistemas', backHref, backLabel = 
           </section>
         </details>
       </div>
-      {(backHref || children || characterSheet) && <div className="app-header-context">
-        {backHref && <Link className="app-header-back" href={backHref}>← {backLabel}</Link>}
-        {characterSheet && <CharacterMenu preview={characterSheet} menuRef={characterMenu} onOpenSheet={onOpenCharacterSheet} onSwitch={onSwitchCharacter} />}
-        {children && <div className="app-header-context-actions">{children}</div>}
-      </div>}
     </header>
     </>
   );

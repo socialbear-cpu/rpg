@@ -31,6 +31,19 @@ const system: GameSystem = {
 };
 
 describe('character entry', () => {
+  it('keeps system navigation and invitations in the page instead of extending the global header', () => {
+    const html = renderToStaticMarkup(createElement(CharacterGallery, {
+      systemName: 'Crônicas', fields, characters: [character], onCreate: vi.fn(), onEnter: vi.fn(),
+      headerAction: createElement('button', { type: 'button' }, 'Convidar amigo'),
+    }));
+    const globalHeader = html.match(/<header class="app-header"[\s\S]*?<\/header>/)?.[0] ?? '';
+    expect(globalHeader).not.toBe('');
+    expect(globalHeader).not.toContain('← Meus sistemas');
+    expect(globalHeader).not.toContain('Convidar amigo');
+    expect(html).toContain('← Meus sistemas');
+    expect(html).toContain('Convidar amigo');
+    expect(html).not.toContain('app-header-context');
+  });
   it('uses the Bifrost only when opening the selected character, not the system gallery', () => {
     const gallery = renderToStaticMarkup(createElement(CharacterEntry, { systemId: system.id, push: vi.fn() }));
     const selected = renderToStaticMarkup(createElement(CharacterHomePage, { systemId: system.id, characterId: character.id, push: vi.fn() }));

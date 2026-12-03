@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { defaultSystemLobbySettings, getGameSystemCoverUrl, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type LobbySectionId, type SystemCharacter, type SystemLobbySettings } from '../../api';
 import { SystemStore } from '../store/store-card';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { LoginBridge } from '../dashboard/login-identity';
 import { DailyLoginPopup } from '../daily-login/daily-login-popup';
 import { CharacterRecord } from './character-record';
@@ -54,7 +55,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
     return () => { document.removeEventListener('keydown', closeOnEscape); if (trigger?.isConnected) trigger.focus(); };
   }, [chatPopupOpen]);
 
-  if (!character) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" backHref="/dashboard" backLabel="Meus sistemas" /><section className="character-unavailable"><span className="character-entry-eyebrow">{system.name}</span><h1>Personagem indisponível</h1><p>Este personagem não está disponível neste sistema.</p><button type="button" className="character-primary-button" onClick={onSwitch}>Voltar aos personagens</button></section></main>;
+  if (!character) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Meus sistemas" /><section className="character-unavailable"><span className="character-entry-eyebrow">{system.name}</span><h1>Personagem indisponível</h1><p>Este personagem não está disponível neste sistema.</p><button type="button" className="character-primary-button" onClick={onSwitch}>Voltar aos personagens</button></section></main>;
 
   const visibleFields = fields.filter((field) => field.show_on_card && Object.hasOwn(character.attributes, field.key));
   const hasDefaultLobbyLayout = lobbySettings.hidden_sections.length === 0
@@ -110,10 +111,11 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
 
   return (
     <main className="character-entry-page character-home-page bifrost-workspace">
-      <AppHeader activeItem="Meus Sistemas" characterSheet={{ systemName: system.name, character, fields: visibleFields, experience }} onOpenCharacterSheet={() => openCharacterRecord('sheet')} onSwitchCharacter={onSwitch}>
+      <AppHeader activeItem="Meus Sistemas" />
+      <PageNavigation characterSheet={{ systemName: system.name, character, fields: visibleFields, experience }} onOpenCharacterSheet={() => openCharacterRecord('sheet')} onSwitchCharacter={onSwitch}>
         <Link className="app-header-back" href={`/systems/${encodeURIComponent(system.id)}/rooms`}>Salas de RPG</Link>
         {isCreator && <Link className="app-header-back lobby-settings-link" href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}><UiIcon name="settings" /> Ajustes</Link>}
-      </AppHeader>
+      </PageNavigation>
 
       {showCharacterRecord ? <CharacterRecord
         character={character}

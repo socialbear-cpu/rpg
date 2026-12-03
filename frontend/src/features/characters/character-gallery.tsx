@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { CharacterSheetField, SystemCharacter } from '../../api';
 import { formatCharacterSheetValue } from '../character-sheet/format-value';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import './characters.css';
 
 interface CharacterGalleryProps {
@@ -38,7 +39,8 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
 
   return (
     <main className="character-entry-page character-gallery-page">
-      <AppHeader activeItem="Meus Sistemas" backHref="/dashboard" backLabel="Meus sistemas">{headerAction}</AppHeader>
+      <AppHeader activeItem="Meus Sistemas" />
+      <PageNavigation backHref="/dashboard" backLabel="Meus sistemas">{headerAction}</PageNavigation>
       <header className="character-entry-heading character-gallery-heading">
         <div><span className="character-entry-eyebrow">ᚷ &nbsp; {systemName} · O destino chama &nbsp; ᚷ</span><h1>Escolha seu aventureiro</h1><p>Quem seguirá para a próxima aventura?</p></div>
         {onConfigureLobby && <button className="character-gallery-owner-button" type="button" onClick={onConfigureLobby}><span aria-hidden="true"><UiIcon name="settings" /></span> Personalizar saguão</button>}

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { getMyProfile, updateMyProfile, type Profile, type ProfilePatch } from '../../api';
 import { hasSession } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
+import { PageNavigation } from '../shell/page-navigation';
 import { ProfileCard, type ProfileFields } from './profile-card';
 import { PublicProfilePage } from './public-profile-page';
 import { WorkspaceHeading } from '../shell/workspace-heading';
@@ -81,7 +82,8 @@ export function ProfilePage() {
   if (!authenticated) return <BifrostLoading variant="screen" label="Verificando sessão…" />;
   if (profile?.username) return <PublicProfilePage key={profile.username} username={profile.username} isOwnProfile onUsernameChanged={(username) => setProfile((current) => current ? { ...current, username } : current)} />;
   return <main className="shell bifrost-workspace profile-settings-page">
-    <AppHeader activeItem="" backHref="/dashboard" backLabel="Voltar aos sistemas" />
+    <AppHeader activeItem="" />
+    <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <WorkspaceHeading eyebrow="SUA IDENTIDADE" title="Meu perfil" description="Conte quem está por trás das suas histórias." />
     {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status">{message}</p>}
     {loading ? <BifrostLoading variant="screen" skeleton="profile" label="Carregando perfil…" /> : profile ? <ProfileCard

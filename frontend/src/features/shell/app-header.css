@@ -40,13 +40,9 @@
 .app-header-social-link:hover { color: var(--header-text); background: #b78af50a; }
 .app-header-social-link[aria-current='page'] { border-left-color: var(--header-accent); color: var(--header-text); }
 .app-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.app-header-context { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; min-width: 0; padding: 10px 0 12px; border-top: 1px solid #55436866; }
-.app-header-context-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; max-width: 100%; margin-left: auto; }
 .app-header-back { display: inline-flex; align-items: center; min-height: 32px; max-width: 100%; color: var(--header-muted); font: 500 12px / 1.6 'DM Sans', sans-serif; text-decoration: none; overflow-wrap: anywhere; }
 .app-header-back:hover { color: var(--header-accent); }
 .app-header button.app-header-back { padding: 0; border: 0; background: transparent; cursor: pointer; }
-.app-header-context .invite-friend-control > button { min-height: 36px; border: 1px solid var(--header-line); border-radius: 5px; color: var(--header-text); background: var(--header-surface); font: 500 12px 'DM Sans', sans-serif; }
-.app-header-context .invite-friend-control > button:hover { border-color: var(--header-accent); }
 
 .app-header-profile { position: relative; flex: 0 0 auto; }
 .app-header-profile-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 0 4px; border: 0; border-radius: 5px; color: var(--header-text); background: transparent; font: 500 13px 'DM Sans', sans-serif; list-style: none; cursor: pointer; }
