@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { CharacterSheetComponent, CharacterSheetStep, CharacterSheetVisualElement } from '../../api';
 import { availableOptions, conditionMatches, nextSelectionValue } from './conditions';
-import { canvasChoiceCompositionKey } from './composition';
+import { canvasChoiceCompositionKey, sheetVisualElementCompositionKey } from './composition';
 import { getCharacterSheetOptionLayout } from './visual-layout';
 
 function isSelected(value: unknown, optionValue: string): boolean {
@@ -85,7 +85,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode }
   const canvasComponents = step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'single_select' }> => component.type === 'single_select' && component.presentation === 'canvas');
   const visualComponents = step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition').sort((a, b) => a.position - b.position);
   const linkedCompositions = new Set(visualComponents.map((component) => component.composition_key));
-  const compositionGroups = [...new Set(elements.map((element) => element.composition_key ?? 'composition_1'))];
+  const compositionGroups = [...new Set(elements.map((element) => sheetVisualElementCompositionKey(step, element)))];
   const legacyCompositionGroups = compositionGroups.filter((key) => !linkedCompositions.has(key));
   const regularComponents = step.components.filter((component) => component.type !== 'single_select' || component.presentation !== 'canvas').sort((a, b) => a.position - b.position);
   const [expandedComposition, setExpandedComposition] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode }
 
   function renderComposition(compositionKey: string, key?: string) {
     return <div key={key} className="character-sheet-visual-stage" aria-label="Composição visual da ficha">
-      {elements.filter((element) => (element.composition_key ?? 'composition_1') === compositionKey).map((element) => <VisualElement key={element.key} element={element} />)}
+      {elements.filter((element) => sheetVisualElementCompositionKey(step, element) === compositionKey).map((element) => <VisualElement key={element.key} element={element} />)}
       {canvasComponents.filter((component) => canvasChoiceCompositionKey(step, component) === compositionKey).map((component) => <CanvasChoiceOptions key={component.key} component={component} values={values} onValueChange={onValueChange} mode={mode} />)}
     </div>;
   }

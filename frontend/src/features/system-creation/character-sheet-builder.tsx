@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
-import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys } from '../character-sheet/composition';
+import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey } from '../character-sheet/composition';
 import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, moveSheetComponent, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
@@ -333,7 +333,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
         {(() => {
           const compositions = sheetCompositionKeys(step);
           const activeComposition = activeCompositionForStep(step);
-          const compositionElements = (step.elements ?? []).filter((element) => (element.composition_key ?? 'composition_1') === activeComposition);
+          const compositionElements = (step.elements ?? []).filter((element) => sheetVisualElementCompositionKey(step, element) === activeComposition);
           return <>
         {compositions.length > 1 && <div className="sheet-step-navigation" role="tablist" aria-label="Composições visuais" onKeyDown={handleTabListKeyDown}>{compositions.map((key, index) => { const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key); return <button key={key} type="button" role="tab" id={`${builderId}-${step.key}-${key}-tab`} aria-controls={`${builderId}-${step.key}-${key}-panel`} tabIndex={activeComposition === key ? 0 : -1} aria-selected={activeComposition === key} className="bifrost-tab" onClick={() => { setActiveCompositionByStep((current) => ({ ...current, [step.key]: key })); setSelectedElement(null); setSelectedOptionKey(null); }}>{composition?.label.trim() || `Composição ${index + 1}`}</button>; })}</div>}
         {compositions.map((key) => <div key={key} id={`${builderId}-${step.key}-${key}-panel`} role={compositions.length > 1 ? 'tabpanel' : undefined} aria-labelledby={compositions.length > 1 ? `${builderId}-${step.key}-${key}-tab` : undefined} hidden={key !== activeComposition}>{key === activeComposition && <>
