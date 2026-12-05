@@ -5,7 +5,7 @@ for(const width of[360,768,1024,1440,1920])test(`institutional navigation and la
 });
 test('login, persistent session, private profile and messages',async({page})=>{
  await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);await page.reload();await expect(page).toHaveURL(/dashboard/);
- await expect(page.getByRole('heading',{name:'Meus sistemas',exact:true})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Não foi possível carregar seus sistemas.'})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Explorar sistemas',exact:true})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Não foi possível carregar seus sistemas.'})).toHaveCount(0);
  await page.getByRole('button',{name:'Abrir mensagens',exact:true}).click();await expect(page.getByRole('heading',{name:'Mensagens',exact:true})).toBeVisible();await page.getByRole('button',{name:'Fechar',exact:true}).click();await page.goto('/profile');await expect(page.getByRole('heading',{name:'QA Player',exact:true})).toBeVisible();
 });
 for(const width of[360,768,1024,1440,1920])test(`editor preview, save and layout at ${width}px`,async({page})=>{

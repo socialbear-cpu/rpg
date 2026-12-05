@@ -31,6 +31,28 @@ beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.clearAllM
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
 describe('dashboard search and filters', () => {
+  it('presents exploration search with filters hidden behind the right-hand disclosure', async () => {
+    await render();
+    expect(host.querySelector('h1')!.textContent).toBe('Explorar sistemas');
+    expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.placeholder).toBe('Pesquisar sistemas…');
+    const disclosure = host.querySelector<HTMLDetailsElement>('.worlds-filter-disclosure')!;
+    expect(disclosure).not.toBeNull();
+    expect(disclosure.open).toBe(false);
+    const trigger = disclosure.querySelector<HTMLElement>('summary')!;
+    expect(trigger.getAttribute('aria-label')).toBe('Filtrar sistemas');
+    await act(async () => trigger.click());
+    expect(disclosure.open).toBe(true);
+    await change('select[aria-label="Modalidade"]', 'text');
+    expect(cardNames()).toEqual(['Órbita de Aço', 'Aventura Lunar']);
+    await act(async () => disclosure.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(disclosure.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    expect(cardNames()).toEqual(['Órbita de Aço', 'Aventura Lunar']);
+    await act(async () => trigger.click());
+    await act(async () => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    expect(disclosure.open).toBe(false);
+  });
+
   it('matches partial names ignoring accents, case and surrounding whitespace without reordering', () => {
     expect(filterDashboardSystems(systems, { ...all, query: '  ORBITA de aCO ' }, roles).map(s => s.id)).toEqual(['b']);
     expect(filterDashboardSystems(systems, { ...all, query: 'lunar' }, roles).map(s => s.id)).toEqual(['a', 'c']);

@@ -13,7 +13,7 @@ describe('compact systems dashboard', () => {
   it('presents systems in reading order with a direct play action for active systems', () => {
     const html = renderToStaticMarkup(createElement(SystemsSection, props));
     expect(html).toContain('<ul');
-    expect(html).toContain('aria-label="Seus sistemas"');
+    expect(html).toContain('aria-label="Sistemas disponíveis"');
     expect(html.indexOf('Mundo primeiro')).toBeLessThan(html.indexOf('Mundo adormecido'));
     expect(html.match(/>Jogar<\/button>/g)).toHaveLength(1);
     expect(html).not.toContain('Abra um novo caminho');

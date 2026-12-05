@@ -37,3 +37,11 @@ Em **320, 390, 768, 1024 e 1440 px**, conferidos: ausência de overflow horizont
 Foram adicionados cinco cenários Playwright portáveis em `tests/e2e/dashboard.spec.ts` e dados sintéticos no provedor já existente. `npm run test:e2e -- --list` descobriu **17 testes no total**; isso comprova descoberta, não execução do runner. A validação local de navegador foi feita pelas ferramentas de interface. A execução completa do runner no GitHub permanece dependente do próximo push/CI. A tentativa de conferir zoom por atalho não produziu evidência de zoom efetivo, portanto não há certificação de zoom a 200%.
 
 Nenhuma migração, alteração de configuração remota, dependência nova ou upload direto foi realizado. A publicação deverá seguir exclusivamente commit/push no GitHub e integração Git da Vercel.
+
+## Ajuste posterior — Explorar sistemas e busca centralizada
+
+Pedido posterior do usuário: título **Explorar sistemas**, lista **Sistemas disponíveis**, input destacado e centralizado, placeholder **Pesquisar sistemas…**, com ícone pequeno de filtro à direita. O ícone existente abre um painel com os mesmos filtros; Escape fecha e devolve o foco ao acionador, clique fora fecha sem apagar critérios. A barra participa do fluxo da página e não fica presa sobre o teclado móvel. Labels acessíveis e alvo de filtro de 44 px foram mantidos; nenhum pacote ou ícone novo foi necessário.
+
+A consulta existente já lista sistemas ativos acessíveis sem exigir vínculo. O ajuste não limita a lista aos sistemas do usuário, não altera RLS e não expõe sistemas fora das permissões existentes. Arquivados acessíveis ao owner/admin continuam presentes como indisponíveis, preservando o comportamento aprovado.
+
+Verificação deste ajuste: RED observado para título e novo acionador; **545 testes frontend / 82 arquivos** aprovados, incluindo 34 testes focados em quatro arquivos. Revisão independente do ajuste sem achados acionáveis. No navegador com dados sintéticos, a barra teve desvio de centro de 0 px em 320/390/768/1024/1440; painel aberto inteiramente dentro do viewport, sem overflow, filtro de 44 px, seleção e busca combinadas preservadas ao fechar com Escape e foco devolvido corretamente. Os cenários E2E também passaram a verificar o painel aberto e o fechamento; execução do runner continua pendente do CI após push.
