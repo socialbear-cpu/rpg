@@ -25,6 +25,7 @@ const roleLabels: Record<SystemRole, string> = { owner: 'Mestre', mod: 'Moderado
 export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
   const id = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterDialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -37,7 +38,8 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
 
   function toggleTheme(slug: string) { setSelectedThemes(current => current.includes(slug) ? current.filter(theme => theme !== slug) : [...current, slug]); }
   function clearFilters() { setQuery(''); setSelectedThemes([]); setVisibility('all'); setSelectedMode('all'); searchInput.current?.focus(); }
-  function closeFilters() { setFiltersOpen(false); filterTrigger.current?.focus(); }
+  function openFilters() { filterDialog.current?.showModal(); setFiltersOpen(true); }
+  function closeFilters() { filterDialog.current?.close(); setFiltersOpen(false); filterTrigger.current?.focus(); }
 
   return (
     <section className="worlds-section" aria-labelledby="systems-title">
@@ -53,33 +55,42 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
         <div className="worlds-search-bar">
           <label className="worlds-search-label" htmlFor={`${id}-search`}>Buscar sistemas</label>
           <input id={`${id}-search`} ref={searchInput} type="search" value={query} placeholder="Pesquisar sistemas…" onChange={event => setQuery(event.target.value)} />
-          <button type="button" className="worlds-filter-trigger" ref={filterTrigger} aria-label="Filtrar sistemas" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} aria-describedby={activeFilterCount ? `${id}-filter-count` : undefined} onClick={() => setFiltersOpen(open => !open)}>
+          <button type="button" className="worlds-filter-trigger" ref={filterTrigger} aria-label="Filtrar sistemas" aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} aria-describedby={activeFilterCount ? `${id}-filter-count` : undefined} onClick={openFilters}>
             <UiIcon name="filter" />{activeFilterCount > 0 && <span className="worlds-filter-active" aria-hidden="true" />}
           </button>
         </div>
-        <div className="worlds-filter-panel" id={`${id}-filters`} role="region" aria-labelledby={`${id}-filters-title`} hidden={!filtersOpen}>
-          <div className="worlds-filter-panel-heading"><h2 id={`${id}-filters-title`}>Refinar busca</h2><p>Os resultados são atualizados ao selecionar.</p></div>
-          <fieldset><legend>Temáticas</legend>
+        <dialog className="worlds-filter-panel" ref={filterDialog} id={`${id}-filters`} aria-modal="true" aria-labelledby={`${id}-filters-title`} aria-describedby={`${id}-filters-help`} onCancel={event => { event.preventDefault(); closeFilters(); }} onClose={() => setFiltersOpen(false)} onClick={event => {
+          if (event.target !== event.currentTarget) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeFilters();
+        }}>
+          <div className="worlds-filter-panel-heading">
+            <div className="worlds-filter-runes" aria-hidden="true">ᛒ ᛁ ᚠ ᚱ ᛟ ᛊ ᛏ</div>
+            <h2 id={`${id}-filters-title`}><UiIcon name="filter" /> Refinar busca</h2>
+            <p id={`${id}-filters-help`}>Encontre a próxima história do seu grupo.</p>
+            <button type="button" className="worlds-filter-close" aria-label="Fechar filtros" onClick={closeFilters}><UiIcon name="close" /></button>
+          </div>
+          <fieldset><legend><UiIcon name="tag" /> Temáticas</legend>
             <p className="worlds-filter-help">Selecione uma ou mais temáticas.</p>
             <div className="worlds-filter-options">{themes.map(theme => <label className="worlds-filter-choice" key={theme.slug}>
               <input type="checkbox" checked={selectedThemes.includes(theme.slug)} onChange={() => toggleTheme(theme.slug)} /><span>{theme.label}</span>
             </label>)}</div>
             {themes.length === 0 && <p className="worlds-filter-help">Nenhuma temática informada nos sistemas disponíveis.</p>}
           </fieldset>
-          <fieldset><legend>Acesso</legend>
+          <fieldset><legend><UiIcon name="lock" /> Acesso</legend>
             <div className="worlds-filter-options">{([['all', 'Todos'], ['public', 'Públicos'], ['private', 'Privados']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
-              <input type="radio" name={`${id}-visibility`} value={value} checked={visibility === value} onChange={() => setVisibility(value)} /><span>{label}</span>
+              <input type="radio" name={`${id}-visibility`} value={value} checked={visibility === value} onChange={() => setVisibility(value)} /><UiIcon name={value === 'all' ? 'users' : value === 'public' ? 'unlock' : 'lock'} /><span>{label}</span>
             </label>)}</div>
             <p className="worlds-filter-help">Privados exigem senha para entrar.</p>
           </fieldset>
-          <fieldset><legend>Modalidade</legend>
+          <fieldset><legend><UiIcon name="message" /> Modalidade</legend>
             <div className="worlds-filter-options">{([['all', 'Todas'], ['text', 'Texto'], ['voice', 'Voz']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
-              <input type="radio" name={`${id}-mode`} value={value} checked={selectedMode === value} onChange={() => setSelectedMode(value)} /><span>{label}</span>
+              <input type="radio" name={`${id}-mode`} value={value} checked={selectedMode === value} onChange={() => setSelectedMode(value)} /><UiIcon name={value === 'all' ? 'message' : value === 'text' ? 'text' : 'microphone'} /><span>{label}</span>
             </label>)}</div>
             <p className="worlds-filter-help">Sistemas de texto e voz aparecem nas duas opções.</p>
           </fieldset>
-          <div className="worlds-filter-panel-footer"><button type="button" className="worlds-filter-done" onClick={closeFilters}>Ver resultados</button></div>
-        </div>
+          <div className="worlds-filter-panel-footer"><button type="button" className="worlds-filter-done" onClick={closeFilters}><UiIcon name="search" /> Ver resultados</button></div>
+        </dialog>
         {(query || activeFilterCount > 0) && <div className="worlds-active-filters" aria-label="Filtros ativos">
           {activeFilterCount > 0 && <span className="worlds-search-label" id={`${id}-filter-count`}>{activeFilterCount} {activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos'}</span>}
           {selectedThemes.map(slug => <button type="button" className="worlds-active-filter" key={slug} aria-label={`Remover temática ${themes.find(theme => theme.slug === slug)?.label ?? slug}`} onClick={() => { toggleTheme(slug); filterTrigger.current?.focus(); }}>{themes.find(theme => theme.slug === slug)?.label ?? slug}<UiIcon name="close" /></button>)}

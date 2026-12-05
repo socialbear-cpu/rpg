@@ -65,3 +65,15 @@ As escolhas são aplicadas imediatamente e permanecem em chips removíveis ao fe
 Verificação: RED para novos critérios/estados e foco, seguido de GREEN. **548 testes frontend / 82 arquivos** aprovados; 65 testes focados do dashboard estão incluídos nesse total. Typecheck e build aprovados. A suíte completa apontou uma expectativa antiga do botão superior; atualizada para o card de criação aprovado. Revisão independente única encontrou omissão do texto visível no nome acessível dos chips de acesso/modalidade; corrigida com teste RED→GREEN para `Remover filtro de acesso Privados` e `Remover filtro de modalidade Texto`. Nenhum outro achado acionável.
 
 Navegador real com provedor sintético em 320/390/768/1024/1440 px: painel integralmente dentro do viewport, nenhum overflow, cards abaixo do painel e alvos de seleção de 44 px. Combinação Fantasia + Privados + Texto retornou o sistema esperado em todas as larguras; chips permaneceram visíveis ao fechar; limpeza restaurou os cinco exemplos e foco na pesquisa. Fixtures e testes E2E foram atualizados com temáticas e privacidade. A execução do runner permanece pendente do CI após push, sem alegação de execução local por `--list`.
+
+## Pop-up rúnico sem deslocamento da página
+
+A pedido do usuário, a apresentação inline foi substituída por um `dialog` modal nativo centralizado, fora do fluxo de layout. Abertura com `showModal`, backdrop, botão de fechar, Escape e Ver resultados preservam os critérios. O fundo fica indisponível durante a interação; a rolagem do documento é bloqueada com reserva da largura da scrollbar. O diálogo limita sua altura ao viewport e pode rolar internamente em telas menores. Nenhuma dependência nova.
+
+Ícones de temática, acesso, texto e voz seguem o traço do `UiIcon` existente; foram acrescentados tag/cadeado aberto/cadeado fechado. O cabeçalho usa uma faixa rúnica decorativa `aria-hidden`; nomes dos controles continuam textuais. Tema, cores, tipografia e filtros foram preservados.
+
+RED observado em diálogo/abertura/fechamento, seguido de GREEN: **84 testes focados em oito arquivos**, incluindo UI compartilhada. Testes DOM simulam apenas `showModal/close`, ausentes em JSDOM; não certificam por si só foco nativo, rolagem ou geometria. Revisão independente única sem achados acionáveis.
+
+Verificação final deste recorte: **549 testes frontend / 82 arquivos** aprovados e build de produção com TypeScript aprovado. O build normal foi restaurado após a validação sintética.
+
+Navegador real em 320/390/768/1024/1440: diálogo reconhecido como `:modal`, inteiramente dentro da tela e sem overflow horizontal. A abertura pelo teclado manteve exatamente `scrollY` e a posição vertical dos cards em todas as larguras. Tab entrou nos controles do modal, e Escape devolveu o foco ao acionador. Na inspeção por clique do automatizador, a ferramenta centralizou o acionador com rolagem antes da abertura; o ensaio de teclado isolou e comprovou que abrir o diálogo não desloca a página. O E2E passou a comparar posição e scroll antes/depois da abertura, substituindo o critério anterior de painel inline. A execução do runner permanece pendente do CI após push.

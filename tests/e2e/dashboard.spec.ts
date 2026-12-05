@@ -13,7 +13,11 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   await expect(page.getByLabel('Papel no sistema', { exact: true })).toHaveCount(0);
   await page.getByLabel('Buscar sistemas', { exact: true }).fill('orbita');
   await expect(page.locator('.worlds-stop')).toHaveCount(1);
+  const beforePopup = await page.evaluate(() => ({ scrollY, cardTop: document.querySelector('.worlds-grid')!.getBoundingClientRect().top }));
   await page.getByLabel('Filtrar sistemas', { exact: true }).click();
+  const afterPopup = await page.evaluate(() => ({ scrollY, cardTop: document.querySelector('.worlds-grid')!.getBoundingClientRect().top }));
+  expect(afterPopup).toEqual(beforePopup);
+  await expect(page.getByRole('dialog', { name: 'Refinar busca', exact: true })).toBeVisible();
   expect(await page.locator('.worlds-filter-panel').evaluate(element => {
     const panel = element.getBoundingClientRect();
     return panel.left >= 0 && panel.right <= window.innerWidth;
@@ -21,8 +25,6 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   await page.getByRole('checkbox', { name: 'Futurista', exact: true }).check();
   await page.getByRole('radio', { name: 'Públicos', exact: true }).check();
   await page.getByRole('radio', { name: 'Voz', exact: true }).check();
-  const vertical = await page.locator('.worlds-filter-panel').evaluate(element => ({ bottom: element.getBoundingClientRect().bottom, cardsTop: document.querySelector('.worlds-grid')!.getBoundingClientRect().top }));
-  expect(vertical.cardsTop).toBeGreaterThanOrEqual(vertical.bottom);
   await page.getByRole('radio', { name: 'Voz', exact: true }).press('Escape');
   await expect(page.getByLabel('Filtrar sistemas', { exact: true })).toBeFocused();
   await expect(page.locator('.worlds-filter-panel')).toBeHidden();
