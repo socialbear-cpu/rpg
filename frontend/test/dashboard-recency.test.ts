@@ -24,6 +24,29 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => { root.unmount(); }); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('dashboard per-account recency', () => {
+  it('highlights the last accessible active adventure and continues through the existing entry flow', async () => {
+    localStorage.setItem(key('a'), JSON.stringify({ version: 1, ids: ['missing', 'paused', 'second'] }));
+    await render('a');
+    const carousel = host.querySelector('.runic-carousel')!;
+    expect(carousel.textContent).toContain('Última aventura acessada');
+    expect(carousel.textContent).toContain('second');
+    expect(carousel.textContent).not.toContain('Seu papel:');
+    await click('Continuar aventura em second');
+    expect(mocks.push).toHaveBeenCalledWith('/systems/second/characters');
+    expect(JSON.parse(localStorage.getItem(key('a'))!).ids[0]).toBe('second');
+  });
+
+  it('keeps the original fallback without a usable history and updates the highlight on Play', async () => {
+    localStorage.setItem(key('a'), JSON.stringify({ version: 1, ids: ['missing', 'paused'] }));
+    await render('a');
+    expect(host.querySelector('.runic-carousel')!.textContent).toContain('A mesa está pronta.');
+    await click('Jogar no sistema first');
+    expect(host.querySelector('.runic-carousel')!.textContent).toContain('Última aventura acessada');
+    expect(host.querySelector('.runic-carousel')!.textContent).toContain('Seu papel: Mestre');
+    await render('b');
+    expect(host.querySelector('.runic-carousel')!.textContent).not.toContain('Última aventura acessada');
+  });
+
   it('restores this account history while preserving archived placement', async () => {
     localStorage.setItem(key('a'), JSON.stringify({ version: 1, ids: ['paused', 'second', 'missing'] }));
     await render('a'); expect(order()).toEqual(['second', 'first', 'paused']);

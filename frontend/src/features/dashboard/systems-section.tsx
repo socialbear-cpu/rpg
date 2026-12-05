@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useId, useState } from 'react';
 import { getGameSystemCoverUrl, type GameSystem, type SystemRole } from '../../api';
+import { filterDashboardSystems, type SystemFilters } from './system-filters';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import { UiIcon } from '../shell/ui-icon';
 
@@ -14,11 +16,25 @@ interface SystemsSectionProps {
   systemRoles?: ReadonlyMap<string, SystemRole>;
   isPlatformAdmin?: boolean;
   onManage?: (systemId: string) => void;
+  rolesStatus?: 'loading' | 'ready' | 'error';
+  onRetryRoles?: () => void;
 }
 
 const roleLabels: Record<SystemRole, string> = { owner: 'Mestre', mod: 'Moderador', user: 'Jogador' };
 
-export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage }: SystemsSectionProps) {
+export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
+  const id = useId();
+  const [query, setQuery] = useState('');
+  const [selectedRole, setSelectedRole] = useState<SystemFilters['role']>('all');
+  const [selectedMode, setSelectedMode] = useState<SystemFilters['mode']>('all');
+  const showModeFilter = new Set(systems.filter(system => system.play_mode?.length).map(system => [...new Set(system.play_mode)].sort().join(','))).size > 1;
+  const role = rolesStatus === 'ready' ? selectedRole : 'all';
+  const mode = showModeFilter ? selectedMode : 'all';
+  const filteredSystems = filterDashboardSystems(systems, { query, role, mode }, systemRoles);
+  useEffect(() => { if (rolesStatus !== 'ready') setSelectedRole('all'); }, [rolesStatus]);
+
+  function clearFilters() { setQuery(''); setSelectedRole('all'); setSelectedMode('all'); }
+
   return (
     <section className="worlds-section" aria-labelledby="systems-title">
       <div className="worlds-section-heading">
@@ -30,10 +46,24 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
           <button type="button" className="worlds-create" onClick={onCreate}><span aria-hidden="true">+</span> Criar sistema</button>
         )}
       </div>
+      {!loading && !error && systems.length > 0 && <div className="worlds-filters" role="search" aria-label="Localizar sistemas">
+        <div className="worlds-search-field"><label htmlFor={`${id}-search`}>Buscar sistemas</label><input id={`${id}-search`} type="search" value={query} placeholder="Nome do sistema" onChange={event => setQuery(event.target.value)} /></div>
+        <div><label htmlFor={`${id}-role`}>Papel no sistema</label><select id={`${id}-role`} aria-label="Papel no sistema" value={role} disabled={rolesStatus !== 'ready'} onChange={event => setSelectedRole(event.target.value as SystemFilters['role'])}>
+          <option value="all">Todos os papéis</option><option value="owner">Mestre</option><option value="mod">Moderador</option><option value="user">Jogador</option>
+        </select></div>
+        {showModeFilter && <div><label htmlFor={`${id}-mode`}>Modalidade</label><select id={`${id}-mode`} aria-label="Modalidade" value={mode} onChange={event => setSelectedMode(event.target.value as SystemFilters['mode'])}>
+          <option value="all">Todas</option><option value="text">Texto</option><option value="voice">Voz</option>
+        </select></div>}
+        {(query || role !== 'all' || mode !== 'all') && <button type="button" className="worlds-clear-filters" onClick={clearFilters}>Limpar filtros</button>}
+      </div>}
       {loading && (
         <BifrostLoading variant="panel" skeleton="systems" label="Preparando seus mundos..." />
       )}
       {error && <p className="worlds-error" role="alert">{error}</p>}
+      {!loading && !error && rolesStatus === 'error' && <div className="worlds-role-notice" role="status">
+        <p>Não foi possível confirmar seus papéis nos sistemas.</p>
+        {onRetryRoles && <button type="button" aria-label="Tentar carregar papéis novamente" onClick={onRetryRoles}>Tentar novamente</button>}
+      </div>}
       {!loading && !error && systems.length === 0 && (
         <div className="worlds-empty">
           <svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M20 65V30a20 20 0 0 1 40 0v35M27 65V30a13 13 0 0 1 26 0v35M12 65h56M40 29v20m-10-10h20" stroke="currentColor" /></svg>
@@ -44,9 +74,11 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
         </div>
       )}
       {!loading && !error && systems.length > 0 && (
+        <>
+        <p className="worlds-filter-result" role="status">{filteredSystems.length === 0 ? 'Nenhum sistema corresponde à busca e aos filtros selecionados.' : ''}</p>
         <ul className="worlds-grid" aria-label="Seus sistemas" role="list">
-          {systems.map((system, index) => {
-            const role = systemRoles?.get(system.id);
+          {filteredSystems.map((system, index) => {
+            const role = rolesStatus === 'ready' ? systemRoles?.get(system.id) : undefined;
             return (
             <li className={`worlds-stop${system.is_active === false ? ' worlds-stop-archived' : ''}`} key={system.id}>
               <article className={`worlds-destination worlds-tone-${index % 4}`}>
@@ -63,7 +95,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                 </div>
                 <div className="worlds-destination-content">
                   <h2 title={system.name}>{system.name}</h2>
-                  <span className="worlds-membership-role">{role && `Seu papel: ${roleLabels[role]}`}</span>
+                  <span className="worlds-membership-role">{rolesStatus === 'loading' ? 'Verificando papel…' : rolesStatus === 'error' ? 'Papel indisponível' : role ? `Seu papel: ${roleLabels[role]}` : 'Sem vínculo confirmado'}</span>
                   <p>{system.is_active === false ? 'Este sistema está em pausa.' : system.description || 'Este sistema ainda não tem uma descrição.'}</p>
                   <div className="worlds-card-footer">
                     <div className="worlds-metadata">
@@ -90,6 +122,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
             </button>
           </li>
         </ul>
+        </>
       )}
     </section>
   );

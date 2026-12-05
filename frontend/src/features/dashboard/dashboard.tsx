@@ -7,7 +7,7 @@ import { getGameSystems, getMySystemMemberships, type GameSystem, type SystemMem
 import { SystemsSection } from './systems-section';
 import { RunicCarousel } from './runic-carousel';
 import { LoginBridge } from './login-identity';
-import { orderSystemsByRecency, readRecentSystemIds, recordRecentSystem } from './recent-systems';
+import { findRecentActiveSystem, orderSystemsByRecency, readRecentSystemIds, recordRecentSystem } from './recent-systems';
 import { AppHeader } from '../shell/app-header';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import './dashboard.css';
@@ -26,6 +26,9 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
   const [systemsLoading, setSystemsLoading] = useState(true);
   const [systemsError, setSystemsError] = useState<string | null>(null);
   const [access, setAccess] = useState<SystemMemberships | null>(null);
+  const [accessStatus, setAccessStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [accessAttempt, setAccessAttempt] = useState(0);
+  const [loadedFor, setLoadedFor] = useState(userId);
   const [recent, setRecent] = useState<{ userId: string | undefined; ids: string[] }>({ userId: undefined, ids: [] });
 
   useEffect(() => { setRecent({ userId, ids: readRecentSystemIds(userId) }); }, [userId]);
@@ -33,23 +36,30 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
   useEffect(() => {
     if (loadingProfile) return;
     let active = true;
+    setLoadedFor(userId);
+    setSystems([]);
+    setSystemsLoading(true);
+    setSystemsError(null);
     setAccess(null);
+    setAccessStatus('loading');
     getGameSystems({ includeArchived: true })
-      .then(({ systems: loadedSystems }) => setSystems(loadedSystems))
-      .catch(() => setSystemsError('Não foi possível carregar seus sistemas.'))
-      .finally(() => setSystemsLoading(false));
+      .then(({ systems: loadedSystems }) => { if (active) setSystems(loadedSystems); })
+      .catch(() => { if (active) setSystemsError('Não foi possível carregar seus sistemas.'); })
+      .finally(() => { if (active) setSystemsLoading(false); });
     getMySystemMemberships().then(result => {
-      if (active) setAccess(result);
-    }).catch(() => { if (active) setAccess(null); });
+      if (active) { setAccess(result); setAccessStatus('ready'); }
+    }).catch(() => { if (active) { setAccess(null); setAccessStatus('error'); } });
     return () => { active = false; };
-  }, [loadingProfile]);
+  }, [loadingProfile, userId, accessAttempt]);
 
-  const memberships = access?.memberships ?? [];
+  const identityMatches = loadedFor === userId && !loadingProfile;
+  const memberships = identityMatches ? access?.memberships ?? [] : [];
   const ownerSystemIds = new Set(memberships.filter(membership => membership.role === 'owner').map(membership => membership.game_system_id));
   const systemRoles = new Map(memberships.map(membership => [membership.game_system_id, membership.role]));
-  const isPlatformAdmin = access?.is_platform_admin ?? false;
+  const isPlatformAdmin = identityMatches && (access?.is_platform_admin ?? false);
   const recentIds = userId && recent.userId === userId ? recent.ids : [];
-  const orderedSystems = orderSystemsByRecency(systems, recentIds);
+  const orderedSystems = orderSystemsByRecency(identityMatches ? systems : [], recentIds);
+  const recentSystem = findRecentActiveSystem(orderedSystems, recentIds);
 
   function enterSystem(systemId: string) {
     const ids = recordRecentSystem(userId, systemId, recentIds);
@@ -72,9 +82,10 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
             <span className="worlds-welcome-note">RPG de mesa, do seu jeito.</span>
           </div>
 
-          <RunicCarousel />
+          <RunicCarousel key={`highlights:${userId ?? 'anonymous'}`} recentSystem={recentSystem} recentRole={recentSystem ? systemRoles.get(recentSystem.id) : undefined} onContinue={enterSystem} />
 
-          <SystemsSection systems={orderedSystems} loading={systemsLoading} error={systemsError} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
+          <SystemsSection key={`systems:${userId ?? 'anonymous'}`} systems={orderedSystems} loading={!identityMatches || systemsLoading} error={identityMatches ? systemsError : null} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
+            rolesStatus={identityMatches ? accessStatus : 'loading'} onRetryRoles={() => setAccessAttempt(attempt => attempt + 1)}
             onCreate={() => router.push('/dashboard/systems/new')}
             isPlatformAdmin={isPlatformAdmin}
             onManage={(systemId) => router.push(`/dashboard/systems/${encodeURIComponent(systemId)}/manage`)}

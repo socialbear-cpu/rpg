@@ -23,19 +23,50 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 let host: HTMLDivElement, root: Root;
-async function dashboard(loadingProfile = false) {
-  await act(async () => { root.render(createElement(Dashboard, { loadingProfile, onLogout: vi.fn() })); });
+async function dashboard(loadingProfile = false, userId?: string) {
+  await act(async () => { root.render(createElement(Dashboard, { loadingProfile, userId, onLogout: vi.fn() })); });
 }
 const manage = () => host.querySelector('button[aria-label="Gerenciar Sistema primeiro"]');
 
 beforeEach(() => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.clearAllMocks();
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.resetAllMocks();
   mocks.systems.mockResolvedValue({ systems: [system] }); mocks.memberships.mockResolvedValue(access());
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => { root.unmount(); }); host.remove(); vi.unstubAllGlobals(); });
 
 describe('confirmed dashboard roles', () => {
+  it('distinguishes pending, absent and failed membership data and retries safely', async () => {
+    const pending = deferred<SystemMemberships>();
+    mocks.memberships.mockReturnValueOnce(pending.promise);
+    await dashboard();
+    expect(host.textContent).toContain('Verificando papel');
+    await act(async () => pending.resolve(access()));
+    expect(host.textContent).toContain('Sem vínculo confirmado');
+    mocks.memberships.mockRejectedValueOnce(new Error('offline'));
+    await dashboard(false, 'another');
+    expect(host.textContent).toContain('Papel indisponível');
+    expect(host.textContent).not.toContain('Sem vínculo confirmado');
+    mocks.memberships.mockResolvedValueOnce(access('user'));
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Tentar carregar papéis novamente"]')!.click());
+    expect(host.textContent).toContain('Seu papel: Jogador');
+  });
+
+  it('reloads identity data and ignores stale system responses after switching accounts', async () => {
+    const oldSystems = deferred<{ systems: typeof system[] }>();
+    mocks.systems.mockReturnValueOnce(oldSystems.promise);
+    mocks.memberships.mockResolvedValueOnce(access('owner'));
+    await dashboard(false, 'a');
+    mocks.systems.mockResolvedValueOnce({ systems: [{ ...system, id: 'other', name: 'Outra conta' }] });
+    mocks.memberships.mockResolvedValueOnce(access());
+    await dashboard(false, 'b');
+    await act(async () => oldSystems.resolve({ systems: [system] }));
+    expect(host.textContent).toContain('Outra conta');
+    expect(host.textContent).not.toContain(system.name);
+    expect(host.textContent).not.toContain('Seu papel: Mestre');
+    expect(mocks.memberships).toHaveBeenCalledTimes(2);
+  });
+
   it.each([['owner', 'Mestre'], ['mod', 'Moderador'], ['user', 'Jogador']] as const)('presents %s as %s with unchanged management rules', async (role, label) => {
     mocks.memberships.mockResolvedValue(access(role)); await dashboard();
     expect(host.textContent).toContain(`Seu papel: ${label}`);

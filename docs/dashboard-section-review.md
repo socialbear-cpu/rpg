@@ -1,5 +1,7 @@
 # Dashboard — revisão consolidada da seção 5.1
 
+Atualização de 05/12/2026: o usuário reabriu e aprovou busca, filtros e carrossel contextual. A implementação e as evidências atuais estão em [complemento da seção 5.1](dashboard-complement-validation.md). As condições de busca/filtros descritas abaixo registram a decisão anterior.
+
 Data: 2026-12-04. Branch `codex/phase-1-security`, HEAD `3111811`. Revisão documental após os pilotos aprovados. As alterações permanecem locais e não commitadas; este documento não afirma que estejam implantadas.
 
 ## Requisitos e situação atual

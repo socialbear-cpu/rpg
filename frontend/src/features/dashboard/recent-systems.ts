@@ -37,3 +37,12 @@ export function orderSystemsByRecency<T extends { id: string; is_active?: boolea
   active.sort((a, b) => (ranks.get(a.id) ?? limit) - (ranks.get(b.id) ?? limit));
   return [...active, ...systems.filter(system => system.is_active === false)];
 }
+
+export function findRecentActiveSystem<T extends { id: string; is_active?: boolean }>(systems: readonly T[], ids: readonly string[]): T | undefined {
+  const available = new Map(systems.filter(system => system.is_active !== false).map(system => [system.id, system]));
+  for (const id of normalizeIds([...ids])) {
+    const system = available.get(id);
+    if (system) return system;
+  }
+  return undefined;
+}

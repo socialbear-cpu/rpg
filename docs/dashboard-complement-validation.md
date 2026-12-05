@@ -1,0 +1,39 @@
+# Dashboard — complemento da seção 5.1
+
+05/12/2026. Recorte aprovado após diagnóstico do código e da página publicada. Mantidos fundo, tipografia, logotipo, navegação principal, capas de 128 px, descrição em duas linhas, criação e ordenação recente.
+
+## Comportamento entregue
+
+- Papéis confirmados continuam Mestre/Moderador/Jogador. A linha agora distingue `Verificando papel…`, `Papel indisponível` e `Sem vínculo confirmado`; falha permite tentar novamente. Nenhum papel, membership ou permissão foi atribuído por presunção. A recarga considera a identidade e ignora respostas de efeitos encerrados, inclusive da lista de sistemas.
+- Busca parcial por nome ignora caixa, acentos e espaços nas extremidades. Filtros de papel e modalidade combinam por AND e preservam a ordem existente. Texto+voz corresponde a ambas as opções. Modalidade só aparece quando há perfis de modalidade distintos. Papel fica indisponível enquanto sua consulta estiver pendente ou falhar.
+- Zero resultados tem mensagem própria e limpeza de critérios; o card de criação permanece. O estado inicial sem sistemas continua distinto.
+- Primeiro destaque usa o último ID ativo e ainda acessível encontrado no histórico local. Sem histórico válido, mantém o destaque original. Nome, descrição e modalidade vêm do sistema; papel só de vínculo confirmado. Continuar aventura usa o mesmo callback de Jogar e registra recência. Os demais destaques e destinos, controles, foco e ausência de autoplay foram preservados. Busca/filtros não mudam o destaque.
+- Controles de busca/filtro possuem labels, foco visível e altura mínima de 44 px. Jogar mantém 48 px e recebeu feedback ao pressionar. Não houve troca da composição visual geral.
+
+## Diagnóstico e limites dos papéis
+
+A página publicada mostrava sete sistemas, cinco com papel e dois sem rótulo. O código associa rótulos exclusivamente por `game_system_id` retornado em memberships; a lista de sistemas acessíveis é uma consulta distinta. O SQL versionado permite sistemas ativos visíveis sem que isso estabeleça vínculo. Antes desta entrega, ausência, pendência e falha terminavam na mesma linha vazia.
+
+Essa evidência explica os caminhos possíveis, mas não certifica individualmente os registros dos dois sistemas observados: não foram extraídos dados privados nem corrigidos vínculos em produção. Ser admin global também não transforma alguém em mestre do sistema. Autorização de backend/banco foi preservada.
+
+O histórico continua limitado à conta e ao navegador, registrando o uso das ações de entrada do dashboard. Não representa último acesso sincronizado entre dispositivos nem último acesso por qualquer URL externa. Não foram acrescentadas datas, métricas ou próximas sessões fictícias.
+
+## Verificação
+
+- RED observado nos cenários novos de estados de papéis, troca de identidade/respostas antigas e destaque recente; GREEN após implementação. Busca/filtros foram acrescentados com testes primeiro.
+- `npm test --workspace @rpg/frontend`: **544 testes / 82 arquivos**, exit 0, incluindo o teste de horário corrigido anteriormente.
+- Sete arquivos focados do dashboard: **61 testes**, exit 0. Há sobreposição com a suíte completa; não somar os totais.
+- `npm run typecheck --workspace @rpg/frontend`: exit 0.
+- `npm run build`: exit 0. O primeiro build no sandbox falhou ao criar uma pasta de rota dinâmica (`EPERM`); o build no ambiente autorizado concluiu normalmente.
+- Artefatos agregados do build normal restaurado: JS gzip 435.434 bytes; CSS gzip 65.981 bytes, abaixo dos limites 500.000/80.000. Não são métricas de transferência por rota nem Web Vitals.
+- Revisão independente única: nenhum achado acionável; o revisor também executou 28 testes de papéis/recência/filtros, todos aprovados.
+
+## Navegador e CI
+
+Aplicação Next/Fastify real em loopback com provedor descartável sintético, sem sessão ou dados de produção. Dados incluem três papéis, ausência de vínculo, capa e fallback, nome longo, descrição extensa, modalidades simples/dupla e sistema pausado.
+
+Em **320, 390, 768, 1024 e 1440 px**, conferidos: ausência de overflow horizontal, busca sem acento, filtros combinados, zero resultados com criação disponível, limpeza e retorno da lista, Tab da busca para papel, botões Jogar de 48 px e capas de 128 px. O CSS computado confirmou clamp de duas linhas. Repetida a matriz com o destaque recente: sem overflow, descrição em duas linhas e CTA de 44 px. Home/End mudaram os slides; o histórico foi restaurado após navegar de volta; filtrar a lista não alterou o destaque.
+
+Foram adicionados cinco cenários Playwright portáveis em `tests/e2e/dashboard.spec.ts` e dados sintéticos no provedor já existente. `npm run test:e2e -- --list` descobriu **17 testes no total**; isso comprova descoberta, não execução do runner. A validação local de navegador foi feita pelas ferramentas de interface. A execução completa do runner no GitHub permanece dependente do próximo push/CI. A tentativa de conferir zoom por atalho não produziu evidência de zoom efetivo, portanto não há certificação de zoom a 200%.
+
+Nenhuma migração, alteração de configuração remota, dependência nova ou upload direto foi realizado. A publicação deverá seguir exclusivamente commit/push no GitHub e integração Git da Vercel.
