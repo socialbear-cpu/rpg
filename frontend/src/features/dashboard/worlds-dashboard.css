@@ -48,26 +48,24 @@ body:has(.worlds-dashboard) { min-width: 0; }
 .worlds-dashboard .runic-pagination[aria-pressed='true'] span { background: var(--purple); }
 .worlds-dashboard .runic-slide-count { padding-inline: 8px; color: var(--muted); font: 10px 'DM Sans', sans-serif; }
 
-.worlds-dashboard .worlds-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+.worlds-dashboard .worlds-section-heading { max-width: 640px; margin: 0 auto 24px; text-align: center; }
 .worlds-dashboard .worlds-section-heading h1 { margin: 0; color: var(--text); font: 500 26px / 1.2 'Outfit', sans-serif; letter-spacing: -.025em; }
 .worlds-dashboard .worlds-section-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.worlds-dashboard .worlds-create,
 .worlds-dashboard .worlds-primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 16px; border: 1px solid var(--world-line); border-radius: 5px; color: var(--text); background: #14111f; font: 500 13px 'DM Sans', sans-serif; }
-.worlds-dashboard .worlds-create { flex: 0 0 auto; }
-.worlds-dashboard .worlds-create:hover { border-color: var(--purple); background: #b78af50a; }
+.worlds-dashboard .worlds-load-actions { margin: 20px 0; text-align: center; }
 .worlds-dashboard .worlds-search-area { position: relative; width: min(100%, 640px); margin: 0 auto 28px; text-align: center; }
-.worlds-dashboard .worlds-search-bar { position: relative; display: flex; align-items: center; min-height: 56px; padding: 4px 6px 4px 18px; border: 1px solid var(--world-line); border-radius: 16px; background: #14111f; box-shadow: 0 8px 24px #0003; }
+.worlds-dashboard .worlds-search-bar { position: relative; display: flex; align-items: center; min-height: 56px; padding: 4px 6px 4px 18px; border: 1px solid var(--world-line); border-radius: 5px; background: #14111f; }
 .worlds-dashboard .worlds-search-bar:focus-within { border-color: var(--purple); }
 .worlds-dashboard .worlds-search-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .worlds-dashboard .worlds-search-bar input { flex: 1; width: 0; min-width: 0; min-height: 44px; padding: 10px 8px 10px 0; border: 0; color: var(--text); background: transparent; font: inherit; font-size: 16px; }
 .worlds-dashboard .worlds-search-bar input::placeholder { color: var(--muted); opacity: 1; }
 .worlds-dashboard .worlds-filter-disclosure { flex: 0 0 auto; }
-.worlds-dashboard .worlds-filter-disclosure > summary { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--purple); cursor: pointer; list-style: none; }
+.worlds-dashboard .worlds-filter-disclosure > summary { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 5px; color: var(--purple); cursor: pointer; list-style: none; }
 .worlds-dashboard .worlds-filter-disclosure > summary::-webkit-details-marker { display: none; }
 .worlds-dashboard .worlds-filter-disclosure > summary:hover,
 .worlds-dashboard .worlds-filter-disclosure[open] > summary { background: #ceb4ff14; }
 .worlds-dashboard .worlds-filter-active { position: absolute; top: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--purple); }
-.worlds-dashboard .worlds-filter-panel { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 16px; padding: 18px; border: 1px solid var(--world-line); border-radius: 14px; background: #14111f; box-shadow: 0 12px 28px #0005; text-align: left; }
+.worlds-dashboard .worlds-filter-panel { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 16px; padding: 18px; border: 1px solid var(--world-line); border-radius: 5px; background: #14111f; box-shadow: 0 8px 16px #0003; text-align: left; }
 .worlds-dashboard .worlds-filter-panel > div { display: flex; flex: 1 1 180px; flex-direction: column; gap: 6px; min-width: 0; }
 .worlds-dashboard .worlds-filter-panel label { color: var(--muted); font-size: 12px; }
 .worlds-dashboard .worlds-filter-panel select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--world-line); border-radius: 5px; color: var(--text); background: #14111f; font: inherit; font-size: 16px; }
@@ -137,10 +135,9 @@ body:has(.worlds-dashboard) { min-width: 0; }
   .worlds-dashboard .runic-title { font-size: 28px; }
   .worlds-dashboard .runic-description { max-width: 300px; }
   .worlds-dashboard .runic-slide-count { display: none; }
-  .worlds-dashboard .worlds-section-heading { align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+  .worlds-dashboard .worlds-section-heading { margin-bottom: 24px; }
   .worlds-dashboard .worlds-section-heading h1 { font-size: 24px; }
-  .worlds-dashboard .worlds-section-heading p { max-width: 180px; font-size: 12px; }
-  .worlds-dashboard .worlds-create { min-height: 44px; gap: 6px; padding-inline: 10px; font-size: 11px; }
+  .worlds-dashboard .worlds-section-heading p { font-size: 12px; }
   .worlds-dashboard .worlds-new-system > button { min-height: 220px; }
   .worlds-dashboard .worlds-login-bridge { opacity: .22; }
 }

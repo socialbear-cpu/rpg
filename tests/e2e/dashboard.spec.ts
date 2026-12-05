@@ -8,6 +8,7 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Explorar sistemas', exact: true })).toBeVisible();
   await expect(page.locator('.worlds-stop')).toHaveCount(5);
+  await expect(page.locator('.worlds-section-heading button')).toHaveCount(0);
   await expect(page.getByText('Sem vínculo confirmado', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Papel no sistema', { exact: true })).toBeEnabled();
   await page.getByLabel('Buscar sistemas', { exact: true }).fill('orbita');
@@ -35,8 +36,14 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     buttons: [...document.querySelectorAll('.worlds-enter')].map(element => element.getBoundingClientRect().height),
     covers: [...document.querySelectorAll('.worlds-cover')].map(element => element.getBoundingClientRect().height),
+    centerOffset: (() => {
+      const heading = document.querySelector('.worlds-section-heading')!.getBoundingClientRect();
+      const search = document.querySelector('.worlds-search-bar')!.getBoundingClientRect();
+      return Math.abs((heading.left + heading.right - search.left - search.right) / 2);
+    })(),
   }));
   expect(geometry.overflow).toBe(false);
+  expect(geometry.centerOffset).toBeLessThanOrEqual(1);
   expect(geometry.buttons.every(height => height >= 48)).toBe(true);
   expect(geometry.covers.every(height => height === 128)).toBe(true);
 });

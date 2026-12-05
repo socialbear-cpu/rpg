@@ -34,6 +34,8 @@ describe('dashboard search and filters', () => {
   it('presents exploration search with filters hidden behind the right-hand disclosure', async () => {
     await render();
     expect(host.querySelector('h1')!.textContent).toBe('Explorar sistemas');
+    expect(host.querySelector('.worlds-section-heading button')).toBeNull();
+    expect(host.querySelectorAll('button[aria-label="Criar novo sistema"]')).toHaveLength(1);
     expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.placeholder).toBe('Pesquisar sistemas…');
     const disclosure = host.querySelector<HTMLDetailsElement>('.worlds-filter-disclosure')!;
     expect(disclosure).not.toBeNull();

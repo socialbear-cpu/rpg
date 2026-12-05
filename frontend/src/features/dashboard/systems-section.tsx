@@ -51,9 +51,6 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
           <h1 id="systems-title">Explorar sistemas</h1>
           <p>Descubra mundos e escolha sua próxima aventura.</p>
         </div>
-        {(systems.length > 0 || loading || error) && (
-          <button type="button" className="worlds-create" onClick={onCreate}><span aria-hidden="true">+</span> Criar sistema</button>
-        )}
       </div>
       {!loading && !error && systems.length > 0 && <div className="worlds-search-area" role="search" aria-label="Localizar sistemas">
         <div className="worlds-search-bar">
@@ -81,6 +78,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
         <BifrostLoading variant="panel" skeleton="systems" label="Preparando seus mundos..." />
       )}
       {error && <p className="worlds-error" role="alert">{error}</p>}
+      {(loading || error) && <div className="worlds-load-actions"><button type="button" className="worlds-primary" onClick={onCreate}>Criar sistema</button></div>}
       {!loading && !error && rolesStatus === 'error' && <div className="worlds-role-notice" role="status">
         <p>Não foi possível confirmar seus papéis nos sistemas.</p>
         {onRetryRoles && <button type="button" aria-label="Tentar carregar papéis novamente" onClick={onRetryRoles}>Tentar novamente</button>}
