@@ -54,8 +54,9 @@ describe('lobby summary data', () => {
   });
 
   it('formats a same-day session using the mockup time style', () => {
-    expect(formatLobbySession('2026-12-02T20:00:00-03:00', new Date('2026-12-02T09:00:00-03:00'))).toBe('Hoje, 20h');
-    expect(formatLobbySession('2026-12-02T20:30:00-03:00', new Date('2026-12-02T09:00:00-03:00'))).toBe('Hoje, 20h30');
+    const now = new Date(2026, 11, 2, 9);
+    expect(formatLobbySession(new Date(2026, 11, 2, 20).toISOString(), now)).toBe('Hoje, 20h');
+    expect(formatLobbySession(new Date(2026, 11, 2, 20, 30).toISOString(), now)).toBe('Hoje, 20h30');
   });
 
   it('reselects the next future session as time moves past the earlier event', async () => {
