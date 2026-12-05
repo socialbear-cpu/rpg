@@ -12,6 +12,7 @@ import { UiIcon } from '../shell/ui-icon';
 import { SystemStore } from '../store/store-card';
 import { VoiceLobby } from './voice-lobby';
 import { VoiceTableView } from './voice-table-view';
+import { SystemDescription } from '../characters/system-description';
 import './voice-lobby.css';
 
 export interface VoiceSystemHomeProps extends CharacterHomeProps { tableId?: string | null; onOpenTable: (tableId: string) => void; onBackToLobby: () => void; onOpenTextLobby?: () => void; }
@@ -28,12 +29,12 @@ export function VoiceSystemHome(props: VoiceSystemHomeProps) {
     <div className={`voice-lobby-body${tableId ? ' voice-session-body' : ''}`}>
       <LoginBridge />
       {!tableId && <div className="voice-system-banner">{cover ? <img src={cover} alt={`Banner de ${system.name}`} style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} /> : <img src="/images/codex-landscape.png" alt="" />}</div>}
-      <header className="voice-system-overview"><div><h1>{system.name}</h1>{!tableId && system.description && <p>{system.description}</p>}</div>{shortcuts}</header>
+      <header className="voice-system-overview"><div><h1>{system.name}</h1>{!tableId && system.description && <SystemDescription key={system.id} description={system.description} />}</div>{shortcuts}</header>
       <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao lobby</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenTextLobby && <button type="button" onClick={onOpenTextLobby}>Saguão de texto</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
       {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} /> : <VoiceLobby key={character.id} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
     </div>
     {tool && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="voice-tool-modal">
-      {tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={tab} onTabChange={setTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} />}
+      {tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={tab} onTabChange={setTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} />}
     </Modal>}
   </main>;
 }

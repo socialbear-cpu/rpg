@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { LoginTabletopMark } from './login-identity';
 
@@ -14,6 +14,28 @@ export function RunicCarousel() {
   const [activeSlide, setActiveSlide] = useState(0);
   const slide = highlights[activeSlide];
 
+  function navigateControls(event: KeyboardEvent<HTMLDivElement>) {
+    if (!(event.target instanceof HTMLButtonElement) || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        setActiveSlide(current => (current + highlights.length - 1) % highlights.length);
+        break;
+      case 'ArrowRight':
+        setActiveSlide(current => (current + 1) % highlights.length);
+        break;
+      case 'Home':
+        setActiveSlide(0);
+        break;
+      case 'End':
+        setActiveSlide(highlights.length - 1);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
   return (
     <section className="runic-carousel" aria-label="Destaques do Bifrost" aria-roledescription="carrossel">
       <LoginTabletopMark />
@@ -24,7 +46,7 @@ export function RunicCarousel() {
         </div>
         <Link className="runic-hero-action" href={slide.href}>{slide.action}<span aria-hidden="true">↗</span></Link>
       </div>
-      <div className="runic-carousel-controls" aria-label="Navegação dos destaques">
+      <div className="runic-carousel-controls" aria-label="Navegação dos destaques" onKeyDown={navigateControls}>
         <button type="button" className="runic-arrow" aria-label="Destaque anterior" onClick={() => setActiveSlide((current) => (current + highlights.length - 1) % highlights.length)}>←</button>
         <div>{highlights.map((highlight, index) => <button key={highlight.href} className="runic-pagination" type="button" aria-label={`Mostrar destaque ${index + 1}`} aria-pressed={index === activeSlide} onClick={() => setActiveSlide(index)}><span /></button>)}</div>
         <span className="runic-slide-count" aria-hidden="true">0{activeSlide + 1} / 0{highlights.length}</span>

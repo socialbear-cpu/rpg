@@ -75,6 +75,14 @@ describe('trade offer input schemas', () => {
       recipient_lines: [],
     }).success).toBe(false);
   });
+
+  it.each([NaN, Infinity, -1, 0, 0.5, 2147483648])('rejects an invalid quantity on either side of an offer or counteroffer: %s', quantity => {
+    for (const side of ['sender_lines', 'recipient_lines'] as const) {
+      const lines = { sender_lines: [], recipient_lines: [], [side]: [{ ...senderLine, quantity }] };
+      expect(createTradeOfferSchema.safeParse({ sender_character_id: senderCharacterId, recipient_character_id: recipientCharacterId, ...lines }).success).toBe(false);
+      expect(counterTradeOfferSchema.safeParse(lines).success).toBe(false);
+    }
+  });
 });
 
 describe('trade response schemas', () => {

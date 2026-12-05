@@ -18,6 +18,8 @@ supabase/.branches/
 node_modules/
 dist/
 coverage/
+playwright-report/
+test-results/
 *.tsbuildinfo
 *.log
 logs/
@@ -26,3 +28,13 @@ logs/
 
 /docs/superpowers/
 
+# Local operational inventory (never commit destinations or recovery details)
+/docs/destinos-fase1.md
+
+# Local analysis intermediates and discarded runs
+/.ua/.trash-*/
+/.ua/intermediate/
+
+# Local brainstorming session state and operational investigation artifacts
+/.superpowers/brainstorm/**/state/
+/.superpowers/sdd/

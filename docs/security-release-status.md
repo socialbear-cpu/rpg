@@ -1,5 +1,11 @@
 # Hosted security rollout — 29 November 2026
 
+## Current evidence — 4 December 2026
+
+Phase 2.5 reconciled the historical SQL failures and verified 35/35 files with transient schema corrections, then confirmed rollback. The additive XP-response fix and pending sheet/voice changes were not persistently installed. See [sql-reconciliation-validation.md](sql-reconciliation-validation.md); the release gates below remain open.
+
+The historical notes below are not a current release clearance. Production has the account-status RPC and standalone voice compatibility; the general hardening/readiness RPC remains absent. Current checks and release gates are in [phase-1-security-validation.md](phase-1-security-validation.md). This Phase 1 execution made no production deployment or persistent database change.
+
 The user authorized the five release/operations steps and explicitly prohibited additional costs. The release remains in progress. No paid resource, upgrade, trial, log drain or backup add-on was enabled.
 
 Incident repair, 1 December 2026: production had a published compatible application but lacked its account-status RPC, causing profile loading to fail. Standalone migration 051 was validated on the legacy schema and staging, then applied in production. The user's production dashboard was visibly verified after retry. This restores the account-status contract without changing account data or deploying the remaining audit controls. See `security-status-compatibility.md` for evidence and the required future migration reconciliation.

@@ -1,0 +1,34 @@
+/* Shared values; scoped aliases keep each existing visual context intact. */
+:root {
+  --bifrost-platform-bg: #101117;
+  --bifrost-platform-surface: #171922;
+  --bifrost-platform-text: #f0eff7;
+  --bifrost-platform-muted: #9294a5;
+  --bifrost-platform-border: #292c38;
+  --bifrost-platform-accent: #bba5fa;
+  --bifrost-platform-info: #9ecbfa;
+
+  --bifrost-rpg-bg: #0c0a14;
+  --bifrost-rpg-surface: #14111f;
+  --bifrost-rpg-text: #f3efff;
+  --bifrost-rpg-muted: #b8b1c9;
+  --bifrost-rpg-accent: #ceb4ff;
+  --bifrost-rpg-border: #78688f;
+  --bifrost-rpg-divider: #352c43;
+
+  --bifrost-font-body: 'DM Sans', sans-serif;
+  --bifrost-font-heading: 'Outfit', sans-serif;
+  --bifrost-control-radius: 5px;
+  --bifrost-control-min-height: 44px;
+  --bifrost-field-min-height: 48px;
+  --bifrost-field-padding: 11px 14px;
+  --bifrost-action-min-height: 48px;
+
+  --bifrost-shadow-field-focus: 0 0 0 3px #bb89ff26;
+  --bifrost-shadow-dialog: 0 24px 80px #0008;
+  --bifrost-shadow-popover: 0 16px 48px #0008;
+  --bifrost-motion-feedback: .16s ease;
+  --bifrost-motion-loading: 160ms ease-out;
+  --bifrost-layer-header-menu: 8;
+  --bifrost-layer-header-account: 20;
+}

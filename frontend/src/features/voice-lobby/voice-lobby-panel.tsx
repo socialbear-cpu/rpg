@@ -9,6 +9,7 @@ export interface VoiceLobbyPanelProps {
   data: VoiceLobbyData | null; loading: boolean; error: string | null; busy: boolean; characterId: string;
   draft: string; onDraftChange: (value: string) => void; onSend: (event: FormEvent<HTMLFormElement>) => void;
   onEnter: (tableId: string) => void; onCreate: () => void; onRetry: () => void;
+  connected?: boolean;
 }
 
 export function canReviewVoiceTable(table: VoiceTable) {
@@ -17,10 +18,11 @@ export function canReviewVoiceTable(table: VoiceTable) {
   return table.phase === 'closed' ? room.is_member && room.permissions.view || room.can_manage : full && room.can_manage;
 }
 
-export function VoiceLobbyPanel({ data, loading, error, busy, characterId, draft, onDraftChange, onSend, onEnter, onCreate, onRetry }: VoiceLobbyPanelProps) {
+export function VoiceLobbyPanel({ data, loading, error, busy: actionPending, characterId, draft, onDraftChange, onSend, onEnter, onCreate, onRetry, connected = true }: VoiceLobbyPanelProps) {
+  const busy = actionPending || !connected;
   if (loading) return <BifrostLoading variant="panel" label="Carregando mesas e chat do sistema…" />;
   return <>
-    {error && <p className="voice-error" role="alert">{error}<button type="button" onClick={onRetry} disabled={busy}>Tentar novamente</button></p>}
+    {error && <p className="voice-error" role="alert">{error}<button type="button" onClick={onRetry} disabled={actionPending}>Tentar novamente</button></p>}
     {data && <div className="voice-lobby-grid">
       <section aria-labelledby="voice-tables-heading"><header className="voice-section-heading"><div><h2 id="voice-tables-heading">Mesas do sistema</h2><p>Escolha uma mesa para jogar.</p></div>{data.can_manage && <button type="button" className="voice-create" onClick={onCreate} disabled={busy}>+ Criar mesa</button>}</header>
         {data.tables.length === 0 ? <p className="voice-empty">Nenhuma mesa criada.{data.can_manage ? ' Crie a primeira mesa para reunir seu grupo.' : 'O dono ou um moderador pode criar uma mesa para o grupo.'}</p> : <div className="voice-tables">{data.tables.map(table => {

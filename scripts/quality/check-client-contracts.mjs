@@ -1,0 +1,3 @@
+import{readdirSync,readFileSync}from'node:fs';import ts from'typescript';
+const violations=[];for(const file of readdirSync('frontend/src/api').filter(f=>f.endsWith('.ts'))){const ast=ts.createSourceFile(file,readFileSync('frontend/src/api/'+file,'utf8'),ts.ScriptTarget.Latest,true);for(const node of ast.statements){if(ts.isImportDeclaration(node)&&node.moduleSpecifier.text.startsWith('@rpg/contracts/')&&!node.importClause?.isTypeOnly)violations.push(file+': runtime contract import');if(ts.isExportDeclaration(node)&&node.moduleSpecifier?.text.startsWith('@rpg/contracts/')&&!node.isTypeOnly)violations.push(file+': runtime contract export')}}
+if(violations.length)throw new Error(violations.join('\n'));console.log('Frontend API contracts are type-only');

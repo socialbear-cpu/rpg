@@ -13,3 +13,11 @@
 .legal-return { padding-block: 0 32px; font-size: 14px; }
 .legal-page :is(header, .legal-return) a { display: inline-flex; min-height: 44px; align-items: center; }
 @media (max-width: 480px) { .legal-page { padding-inline: 20px; } .legal-page article { padding-block: 28px; } }
+body:has(.legal-page) { min-width: 0; }
+.legal-documents { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-block: 24px; }
+.legal-documents a, .legal-contents a { display: inline-flex; align-items: center; min-height: 44px; }
+.legal-contents { padding: 16px 20px; border: 1px solid #352c43; border-radius: var(--control-radius); }
+.legal-contents h2 { margin: 0 0 8px; font-size: 18px; }
+.legal-contents ol { margin: 0; padding-left: 24px; }
+.legal-page section[id] { scroll-margin-top: 24px; }
+.legal-page section[id]:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 8px; }

@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   getGameSystems,
@@ -26,6 +26,7 @@ import { PageNavigation } from '../shell/page-navigation';
 import { Modal } from '../shell/modal';
 import { LoginBridge, LoginTabletopMark } from '../dashboard/login-identity';
 import { DailyLoginAdminCard } from '../daily-login/daily-login-admin-card';
+import { buildDailyLoginSchedule, changeDailyLoginReward } from '../daily-login/daily-login-calendar-model';
 import { SystemStoreAdmin } from '../store/store-admin-card';
 import { ExperienceAdminCard } from '../experience/experience-admin-card';
 import { SystemEventsCard } from '../system-events/system-events-card';
@@ -81,6 +82,9 @@ export function SystemManagementPage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deleteEmailLinkSent, setDeleteEmailLinkSent] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [savedCalendar, setSavedCalendar] = useState('');
+  const [savedExperience, setSavedExperience] = useState('');
+  const context = useRef(0);
 
   useEffect(() => {
     if (!hasSession()) {
@@ -89,6 +93,9 @@ export function SystemManagementPage() {
     }
 
     let active = true;
+    context.current += 1;
+    setSavedCalendar(''); setSavedExperience('');
+    setCalendarSaving(false); setExperienceSaving(false);
     setActiveCategory('overview');
     setArchiveConfirmOpen(false);
     setPageState('loading');
@@ -117,7 +124,7 @@ export function SystemManagementPage() {
         setCalendarLoading(true);
         setExperienceLoading(true);
         void getOwnerDailyLoginCalendar(systemId).then((data) => {
-          if (active) setCalendar(data);
+          if (active) { setCalendar(data); setSavedCalendar(JSON.stringify(data)); }
         }).catch((error) => {
           if (active) {
             setCalendarMessage(error instanceof Error ? error.message : 'Não foi possível carregar o calendário.');
@@ -125,7 +132,7 @@ export function SystemManagementPage() {
           }
         }).finally(() => { if (active) setCalendarLoading(false); });
         void getOwnerExperienceSettings(systemId).then((data) => {
-          if (active) setExperience(data);
+          if (active) { setExperience(data); setSavedExperience(JSON.stringify(data)); }
         }).catch((error) => {
           if (active) {
             setExperienceMessage(error instanceof Error ? error.message : 'Não foi possível carregar as regras de XP.');
@@ -139,29 +146,20 @@ export function SystemManagementPage() {
       }
     }
     void load();
-    return () => { active = false; };
+    return () => { active = false; context.current += 1; };
   }, [router, systemId, reloadKey]);
 
   function changeReward(weekday: number, field: 'item_id' | 'quantity' | 'currency_amount', value: string | number) {
-    setCalendar((current) => {
-      if (!current) return current;
-      const existing = current.rewards.find((reward) => reward.weekday === weekday);
-      const itemId = field === 'item_id' ? String(value) : existing?.item_id ?? '';
-      const itemName = current.items.find((item) => item.id === itemId)?.name ?? '';
-      const next = existing
-        ? { ...existing, [field]: value, item_name: itemName }
-        : { weekday, item_id: itemId, item_name: itemName, quantity: field === 'quantity' ? Number(value) : 1, currency_amount: field === 'currency_amount' ? Number(value) : 0 };
-      return { ...current, rewards: [...current.rewards.filter((reward) => reward.weekday !== weekday), next].sort((a, b) => a.weekday - b.weekday) };
-    });
+    setCalendar((current) => current ? changeDailyLoginReward(current, weekday, field, value) : current);
   }
 
   async function saveCalendar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!calendar) return;
-    const rewards = Array.from({ length: 7 }, (_, index) => calendar.rewards.find((reward) => reward.weekday === index + 1))
-      .filter((reward): reward is NonNullable<typeof reward> => Boolean(reward))
-      .map(({ weekday, item_id, quantity, currency_amount }) => ({ weekday, item_id, quantity, currency_amount: currency_amount ?? 0 }));
-    if (rewards.length !== 7 || rewards.some((reward) => !reward.item_id || !Number.isInteger(reward.quantity) || reward.quantity < 1 || reward.quantity > 1_000_000 || !Number.isFinite(reward.currency_amount) || reward.currency_amount < 0 || reward.currency_amount > 9999999999.99 || Math.abs(reward.currency_amount * 100 - Math.round(reward.currency_amount * 100)) > 0.0001)) {
+    if (!calendar || calendarSaving) return;
+    const generation = context.current;
+    const submittedDraft = JSON.stringify(calendar);
+    const schedule = buildDailyLoginSchedule(calendar);
+    if (!schedule) {
       setCalendarMessage('Escolha um item e uma quantidade válida para cada dia da semana.');
       setCalendarMessageIsError(true);
       return;
@@ -169,29 +167,37 @@ export function SystemManagementPage() {
     setCalendarSaving(true);
     setCalendarMessage(null);
     try {
-      await saveOwnerDailyLoginCalendar(systemId, { rewards, is_active: calendar.is_active });
+      await saveOwnerDailyLoginCalendar(systemId, schedule);
+      if (generation !== context.current) return;
+      setSavedCalendar(submittedDraft);
       setCalendarMessage('Calendário salvo.');
       setCalendarMessageIsError(false);
     } catch (error) {
+      if (generation !== context.current) return;
       setCalendarMessage(error instanceof Error ? error.message : 'Não foi possível salvar o calendário.');
       setCalendarMessageIsError(true);
-    } finally { setCalendarSaving(false); }
+    } finally { if (generation === context.current) setCalendarSaving(false); }
   }
 
   async function saveExperience(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!experience) return;
+    if (!experience || experienceSaving) return;
+    const generation = context.current;
+    const submittedDraft = JSON.stringify(experience);
     setExperienceSaving(true);
     setExperienceMessage(null);
     try {
       const sources = experience.sources.map(({ id, ...source }) => ({ ...(id ? { id } : {}), ...source }));
       await saveOwnerExperienceSettings(systemId, { xp_per_level: experience.xp_per_level, sources });
+      if (generation !== context.current) return;
+      setSavedExperience(submittedDraft);
       setExperienceMessage('Configuração de XP salva.');
       setExperienceMessageIsError(false);
     } catch (error) {
+      if (generation !== context.current) return;
       setExperienceMessage(error instanceof Error ? error.message : 'Não foi possível salvar as regras de XP.');
       setExperienceMessageIsError(true);
-    } finally { setExperienceSaving(false); }
+    } finally { if (generation === context.current) setExperienceSaving(false); }
   }
 
   async function assignModerator(targetSystemId: string, userId: string, isModerator: boolean) {
@@ -327,8 +333,8 @@ export function SystemManagementPage() {
               {membershipsForSystem && <SystemMembershipCard access={membershipsForSystem} manageableSystems={selectedManageable ? [{ game_system_id: systemId, game_system_name: selectedManageable.system.name }] : []} busy={membershipBusy} message={membershipMessage} messageIsError={membershipMessageIsError} onAssign={(targetId, userId, isModerator) => void assignModerator(targetId, userId, isModerator)} />}
             </section>}
             {isVisibleCategory('game') && <section className="system-management-section" id="game" aria-labelledby="management-heading-game"><header className="system-management-section-heading"><h2 id="management-heading-game">Regras e progressão</h2><p>Configure a experiência e as recompensas dos jogadores.</p></header>
-              <ExperienceAdminCard systems={[systemView]} selectedSystemId={systemId} settings={experience} loading={experienceLoading} saving={experienceSaving} message={experienceMessage} messageIsError={experienceMessageIsError} onSystemChange={() => undefined} onXpPerLevelChange={(amount) => setExperience((current) => current ? { ...current, xp_per_level: amount } : current)} onSourceChange={(index, field, value) => setExperience((current) => current ? { ...current, sources: current.sources.map((source, sourceIndex) => sourceIndex === index ? { ...source, [field]: value } : source) } : current)} onAddCustomSource={() => setExperience((current) => current ? { ...current, sources: addCustomExperienceSource(current.sources) } : current)} onRemoveCustomSource={(index) => setExperience((current) => current ? { ...current, sources: current.sources.filter((_, sourceIndex) => sourceIndex !== index) } : current)} onSave={(event) => void saveExperience(event)} />
-              <DailyLoginAdminCard systems={[systemView]} selectedSystemId={systemId} calendar={calendar} loading={calendarLoading} saving={calendarSaving} message={calendarMessage} messageIsError={calendarMessageIsError} onSystemChange={() => undefined} onRewardChange={changeReward} onActiveChange={(isActive) => setCalendar((current) => current ? { ...current, is_active: isActive } : current)} onSave={(event) => void saveCalendar(event)} />
+              <ExperienceAdminCard systems={[systemView]} selectedSystemId={systemId} settings={experience} hasUnsavedChanges={Boolean(experience && JSON.stringify(experience) !== savedExperience)} loading={experienceLoading} saving={experienceSaving} message={experienceMessage} messageIsError={experienceMessageIsError} onSystemChange={() => undefined} onXpPerLevelChange={(amount) => setExperience((current) => current ? { ...current, xp_per_level: amount } : current)} onSourceChange={(index, field, value) => setExperience((current) => current ? { ...current, sources: current.sources.map((source, sourceIndex) => sourceIndex === index ? { ...source, [field]: value } : source) } : current)} onAddCustomSource={() => setExperience((current) => current ? { ...current, sources: addCustomExperienceSource(current.sources) } : current)} onRemoveCustomSource={(index) => setExperience((current) => current ? { ...current, sources: current.sources.filter((_, sourceIndex) => sourceIndex !== index) } : current)} onSave={(event) => void saveExperience(event)} />
+              <DailyLoginAdminCard systems={[systemView]} selectedSystemId={systemId} calendar={calendar} hasUnsavedChanges={Boolean(calendar && JSON.stringify(calendar) !== savedCalendar)} loading={calendarLoading} saving={calendarSaving} message={calendarMessage} messageIsError={calendarMessageIsError} onSystemChange={() => undefined} onRewardChange={changeReward} onActiveChange={(isActive) => setCalendar((current) => current ? { ...current, is_active: isActive } : current)} onSave={(event) => void saveCalendar(event)} />
             </section>}
             {isVisibleCategory('store') && <section className="system-management-section" id="store" aria-labelledby="management-heading-store"><header className="system-management-section-heading"><h2 id="management-heading-store">Loja do sistema</h2><p>Gerencie o catálogo, os itens e as ofertas da sua loja.</p></header>
               <SystemStoreAdmin key={systemId} systemId={systemId} />

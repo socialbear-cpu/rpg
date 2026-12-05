@@ -45,17 +45,25 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '26000000-0000-4000-8000-000000000003', true);
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"26000000-0000-4000-8000-000000000003","aal":"aal2"}', true);
-INSERT INTO public.game_systems (id, slug, name, owner_user_id)
-VALUES ('36000000-0000-4000-8000-000000000002', 'hierarchy-created', 'Created System',
-        '26000000-0000-4000-8000-000000000004');
+SELECT throws_ok(
+  $$INSERT INTO public.game_systems (id, slug, name, owner_user_id)
+    VALUES ('36000000-0000-4000-8000-000000000002', 'hierarchy-created', 'Created System',
+            '26000000-0000-4000-8000-000000000004')$$,
+  '42501', NULL, 'direct system creation cannot spoof another owner'
+);
+SELECT is(public.create_game_system_with_metadata(
+  'Created System', NULL,
+  '{"version":1,"steps":[{"key":"step_1","label":"Ficha","position":0,"components":[]}]}'::jsonb,
+  ARRAY['text']::text[], ARRAY[]::text[]
+)->>'status', 'created', 'system creation uses the guarded RPC');
 RESET ROLE;
 
 SELECT is(
   (SELECT role FROM public.game_system_memberships
    WHERE user_id = '26000000-0000-4000-8000-000000000003'
-     AND game_system_id = '36000000-0000-4000-8000-000000000002'),
+     AND game_system_id = (SELECT id FROM public.game_systems WHERE name = 'Created System')),
   'owner',
-  'authenticated system creator becomes Owner even if a different owner was supplied'
+  'the guarded RPC assigns Owner to its authenticated creator'
 );
 
 INSERT INTO private.platform_admins (user_id)

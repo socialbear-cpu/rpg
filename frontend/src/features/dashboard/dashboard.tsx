@@ -3,10 +3,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getGameSystems, getMySystemMemberships, type GameSystem } from '../../api';
+import { getGameSystems, getMySystemMemberships, type GameSystem, type SystemMemberships } from '../../api';
 import { SystemsSection } from './systems-section';
 import { RunicCarousel } from './runic-carousel';
 import { LoginBridge } from './login-identity';
+import { orderSystemsByRecency, readRecentSystemIds, recordRecentSystem } from './recent-systems';
 import { AppHeader } from '../shell/app-header';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import './dashboard.css';
@@ -14,29 +15,47 @@ import './worlds-dashboard.css';
 
 interface DashboardProps {
   playerName?: string;
+  userId?: string;
   onLogout: () => void;
   loadingProfile?: boolean;
 }
 
-export function Dashboard({ playerName, onLogout, loadingProfile = false }: DashboardProps) {
+export function Dashboard({ playerName, userId, onLogout, loadingProfile = false }: DashboardProps) {
   const router = useRouter();
   const [systems, setSystems] = useState<GameSystem[]>([]);
   const [systemsLoading, setSystemsLoading] = useState(true);
   const [systemsError, setSystemsError] = useState<string | null>(null);
-  const [ownerSystemIds, setOwnerSystemIds] = useState<Set<string>>(new Set());
-  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const [access, setAccess] = useState<SystemMemberships | null>(null);
+  const [recent, setRecent] = useState<{ userId: string | undefined; ids: string[] }>({ userId: undefined, ids: [] });
+
+  useEffect(() => { setRecent({ userId, ids: readRecentSystemIds(userId) }); }, [userId]);
 
   useEffect(() => {
     if (loadingProfile) return;
+    let active = true;
+    setAccess(null);
     getGameSystems({ includeArchived: true })
       .then(({ systems: loadedSystems }) => setSystems(loadedSystems))
       .catch(() => setSystemsError('Não foi possível carregar seus sistemas.'))
       .finally(() => setSystemsLoading(false));
-    getMySystemMemberships().then(({ memberships, is_platform_admin }) => {
-      setOwnerSystemIds(new Set(memberships.filter((membership) => membership.role === 'owner').map((membership) => membership.game_system_id)));
-      setIsPlatformAdmin(is_platform_admin);
-    }).catch(() => { setOwnerSystemIds(new Set()); setIsPlatformAdmin(false); });
+    getMySystemMemberships().then(result => {
+      if (active) setAccess(result);
+    }).catch(() => { if (active) setAccess(null); });
+    return () => { active = false; };
   }, [loadingProfile]);
+
+  const memberships = access?.memberships ?? [];
+  const ownerSystemIds = new Set(memberships.filter(membership => membership.role === 'owner').map(membership => membership.game_system_id));
+  const systemRoles = new Map(memberships.map(membership => [membership.game_system_id, membership.role]));
+  const isPlatformAdmin = access?.is_platform_admin ?? false;
+  const recentIds = userId && recent.userId === userId ? recent.ids : [];
+  const orderedSystems = orderSystemsByRecency(systems, recentIds);
+
+  function enterSystem(systemId: string) {
+    const ids = recordRecentSystem(userId, systemId, recentIds);
+    if (userId) setRecent({ userId, ids });
+    router.push(`/systems/${encodeURIComponent(systemId)}/characters`);
+  }
 
   const safePlayerName = (playerName ?? '').trim();
   const firstName = safePlayerName ? safePlayerName.split(' ')[0] : 'Jogador';
@@ -55,11 +74,11 @@ export function Dashboard({ playerName, onLogout, loadingProfile = false }: Dash
 
           <RunicCarousel />
 
-          <SystemsSection systems={systems} loading={systemsLoading} error={systemsError} ownerSystemIds={ownerSystemIds}
+          <SystemsSection systems={orderedSystems} loading={systemsLoading} error={systemsError} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
             onCreate={() => router.push('/dashboard/systems/new')}
             isPlatformAdmin={isPlatformAdmin}
             onManage={(systemId) => router.push(`/dashboard/systems/${encodeURIComponent(systemId)}/manage`)}
-            onEnter={(systemId) => router.push(`/systems/${encodeURIComponent(systemId)}/characters`)} />
+            onEnter={enterSystem} />
           <p className="worlds-signoff">Uma ponte entre mestres, jogadores e histórias.</p>
         </div>
       </main>

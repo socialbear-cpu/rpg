@@ -63,5 +63,5 @@ export default function DashboardPage() {
   if (!profile) return null;
   if (!profile.username) return <UsernameSetup onSubmit={chooseUsername} />;
 
-  return <Dashboard playerName={`@${profile.username}`} onLogout={() => void logout()} />;
+  return <Dashboard playerName={`@${profile.username}`} userId={profile.user_id} onLogout={() => void logout()} />;
 }

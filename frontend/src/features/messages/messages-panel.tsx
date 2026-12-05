@@ -4,10 +4,12 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ApiError, changeSocialGroupMember, createSocialGroup, getDirectMessages, getMyFriends, getSocialGroup, leaveSocialGroup, renameSocialGroup, searchSocialProfiles, sendDirectMessage, sendSocialGroupMessage, transferSocialGroup, type SocialGroup, type SocialGroupMember, type SocialProfile } from '../../api';
+import { ApiError, changeSocialGroupMember, getDirectMessages, getSocialGroup, leaveSocialGroup, renameSocialGroup, searchSocialProfiles, sendDirectMessage, sendSocialGroupMessage, transferSocialGroup, type SocialGroup, type SocialGroupMember, type SocialProfile } from '../../api';
 import { hasSession } from '../../supabase-auth';
 import { clearChatDraftIfUnchanged, emptyChatDrafts, updateChatDraft } from '../chats/chat-state';
 import { GroupCreationForm } from './group-creation-form';
+import { GroupAdministration } from './group-administration';
+import { useGroupCreation } from './use-group-creation';
 import { SystemMessagesConversation } from './system-messages';
 import { UiIcon } from '../shell/ui-icon';
 import { MessageInboxList } from './message-inbox-list';
@@ -41,6 +43,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
   const router = useRouter();
   const localId = useId(), heading = useRef<HTMLHeadingElement>(null);
   const loadedUser = useRef('');
+  const groupMutation = useRef<symbol | null>(null);
   const [userId, setUserId] = useState(''), [userName, setUserName] = useState('Você');
   const [entries, setEntries] = useState<MessageInboxEntry[]>([]), [markers, setMarkers] = useState<MessageReadMarkers>({});
   const [openedRooms, setOpenedRooms] = useState<Extract<MessageInboxEntry, { type: 'system' }>[]>([]);
@@ -49,9 +52,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
   const [selected, setSelected] = useState<Selection | null>(null), [loadedKey, setLoadedKey] = useState('');
   const [messages, setMessages] = useState<AccountMessage[]>([]), [members, setMembers] = useState<SocialGroupMember[]>([]), [group, setGroup] = useState<SocialGroup | null>(null);
   const [query, setQuery] = useState(''), [results, setResults] = useState<SocialProfile[]>([]), [searching, setSearching] = useState(false);
-  const [newName, setNewName] = useState(''), [picked, setPicked] = useState<SocialGroupMember[]>([]), [groupName, setGroupName] = useState('');
-  const [creatingGroup, setCreatingGroup] = useState(false), [friends, setFriends] = useState<SocialGroupMember[]>([]);
-  const [friendsLoading, setFriendsLoading] = useState(true), [friendsError, setFriendsError] = useState(''), [friendsReload, setFriendsReload] = useState(0);
+  const [groupName, setGroupName] = useState(''), [creatingGroup, setCreatingGroup] = useState(false);
   const [drafts, setDrafts] = useState(emptyChatDrafts), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true), [loadingConversation, setLoadingConversation] = useState(false), [error, setError] = useState(''), [reload, setReload] = useState(0);
   const selectedKey = keyOf(selected), currentKey = useRef(selectedKey);
   currentKey.current = selectedKey;
@@ -59,6 +60,18 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
   const owner = ready && group?.owner_user_id === userId;
   const unread = unreadMessageEntries(entries, markers);
   const visibleEntries = filterMessageInbox(onlyUnread ? unread : entries, query, filter);
+  const creation = useGroupCreation({
+    accountId: userId, open: creatingGroup, panelActive, selectedKey, blocked: busy, onError: setError,
+    onCreated: created => {
+      setCreatingGroup(false); setSelected({ type: 'group', id: created.id, name: created.name }); setReload(value => value + 1);
+    },
+  });
+  const panelBusy = busy || creation.busy;
+
+  // Group responses belong to the account, view and panel lifecycle that started them.
+  useEffect(() => () => {
+    if (groupMutation.current) { groupMutation.current = null; setBusy(false); }
+  }, [creatingGroup, panelActive, selectedKey, userId]);
 
   useEffect(() => { onUnreadChange?.(unread.length); }, [entries, markers, onUnreadChange]);
   useEffect(() => { if (userId) saveMessageMarkers(userId, markers); }, [markers, userId]);
@@ -76,7 +89,10 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
     loadMessageInbox().then(({ profile, entries: inbox, warning: notice }) => {
       if (!mounted) return;
       const sameAccount = loadedUser.current === profile.user_id;
-      if (loadedUser.current && !sameAccount) { setSelected(null); setOpenedRooms([]); setDrafts(emptyChatDrafts); }
+      if (loadedUser.current && !sameAccount) {
+        setSelected(null); setOpenedRooms([]); setDrafts(emptyChatDrafts);
+        setCreatingGroup(false); setGroupName(''); setQuery(''); setResults([]);
+      }
       loadedUser.current = profile.user_id;
       const savedMarkers = readMessageMarkers(profile.user_id);
       setUserId(profile.user_id); setUserName(profile.display_name); setEntries(inbox); setWarning(notice);
@@ -84,19 +100,6 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
     }).catch(reason => { if (mounted) setError(reason instanceof Error ? reason.message : 'Não foi possível carregar suas conversas.'); }).finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, [router, reload, panelActive]);
-
-  useEffect(() => {
-    if (!creatingGroup) return;
-    let active = true; setFriendsLoading(true); setFriendsError('');
-    getMyFriends().then(value => {
-      if (!active) return;
-      setFriends(value.friends);
-      setPicked(current => current.filter(member => value.friends.some(friend => friend.user_id === member.user_id)));
-    }).catch(reason => {
-      if (active) setFriendsError(reason instanceof Error ? reason.message : 'Não foi possível carregar seus amigos.');
-    }).finally(() => { if (active) setFriendsLoading(false); });
-    return () => { active = false; };
-  }, [creatingGroup, friendsReload]);
 
   useEffect(() => {
     let active = true; setResults([]);
@@ -135,7 +138,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
   }, [selectedKey, reload, userId, userName, panelActive]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!selected || selected.type === 'system' || !ready || busy) return;
+    event.preventDefault(); if (!selected || selected.type === 'system' || !ready || panelBusy) return;
     const selection = selected, key = selectedKey, content = (drafts.values[key] ?? '').trim(), version = drafts.versions[key] ?? 0;
     if (!content) return;
     setBusy(true); setError('');
@@ -159,25 +162,17 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
     if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMembers([]); setGroup(null); setLoadedKey(''); setDrafts(emptyChatDrafts); }
   }
   async function groupAction(action: () => Promise<unknown>, leaving = false) {
+    if (!panelActive || groupMutation.current || panelBusy) return;
+    const mutation = Symbol(); groupMutation.current = mutation;
     const key = selectedKey; setBusy(true); setError('');
     try {
       await action();
+      if (groupMutation.current !== mutation) return;
       if (currentKey.current === key && leaving) { setSelected(null); setMessages([]); setDrafts(emptyChatDrafts); }
       setReload(value => value + 1);
-    } catch (reason) { handleFailure(reason, key); }
-    finally { setBusy(false); }
+    } catch (reason) { if (groupMutation.current === mutation) handleFailure(reason, key); }
+    finally { if (groupMutation.current === mutation) { groupMutation.current = null; setBusy(false); } }
   }
-  async function create(event: FormEvent) {
-    event.preventDefault();
-    if (busy || friendsLoading || friendsError || !newName.trim()) return;
-    setBusy(true); setError('');
-    try {
-      const value = await createSocialGroup(newName, picked.map(member => member.user_id));
-      setNewName(''); setPicked([]); setCreatingGroup(false); setSelected({ type: 'group', id: value.group.id, name: value.group.name }); setReload(value => value + 1);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível criar o grupo.'); }
-    finally { setBusy(false); }
-  }
-
   function selectConversation(entry: MessageInboxEntry) {
     if (entry.type === 'system') setOpenedRooms(current => current.some(room => room.id === entry.id) ? current : [...current, entry]);
     setSelected(entry);
@@ -197,7 +192,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
       <div className="messages-filters" id={`${localId}-filters`} hidden={!filtersOpen}>
         <label>Origem<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">Todas as origens</option><option value="system">Sistemas</option><option value="direct">Diretas</option><option value="group">Grupos</option></select></label>
         <label className="messages-unread-filter"><input type="checkbox" checked={onlyUnread} onChange={event => setOnlyUnread(event.target.checked)} />Não lidas neste navegador</label>
-        <div className="messages-filter-actions"><button type="button" disabled={busy} aria-expanded={creatingGroup} aria-controls="new-group-panel" onClick={() => setCreatingGroup(true)}>Novo grupo</button><button type="button" disabled={busy || loading} onClick={() => setReload(value => value + 1)}>Atualizar conversas</button></div>
+        <div className="messages-filter-actions"><button type="button" disabled={panelBusy} aria-expanded={creatingGroup} aria-controls="new-group-panel" onClick={() => setCreatingGroup(true)}>Novo grupo</button><button type="button" disabled={panelBusy || loading} onClick={() => setReload(value => value + 1)}>Atualizar conversas</button></div>
       </div>
       {warning && <p className="messages-feedback" role="status">{warning}</p>}
       {loading ? <BifrostLoading variant="panel" label="Carregando conversas…" /> : <>
@@ -207,21 +202,18 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
       {searching && <BifrostLoading variant="inline" label="Buscando jogadores…" />}
       {results.length > 0 && <section className="messages-player-results" aria-label="Jogadores encontrados"><h3>Jogadores</h3><ul>{results.filter(profile => !visibleEntries.some(entry => entry.type === 'direct' && entry.id === profile.user_id)).map(profile => <li key={profile.user_id}><button type="button" onClick={() => setSelected({ type: 'direct', id: profile.user_id, name: profile.display_name })}><strong>{profile.display_name}</strong><small>@{profile.username} · Conversar</small></button></li>)}</ul></section>}
     </div>}
-    {creatingGroup && <div className="messages-create-group" id="new-group-panel"><GroupCreationForm name={newName} friends={friends} selectedIds={picked.map(member => member.user_id)} loading={friendsLoading} error={friendsError} busy={busy}
-      onNameChange={setNewName} onToggleFriend={friend => setPicked(current => current.some(member => member.user_id === friend.user_id) ? current.filter(member => member.user_id !== friend.user_id) : [...current, friend])}
-      onSubmit={event => void create(event)} onCancel={() => setCreatingGroup(false)} onRetry={() => setFriendsReload(value => value + 1)} /></div>}
+    {creatingGroup && <div className="messages-create-group" id="new-group-panel"><GroupCreationForm name={creation.name} friends={creation.friends} selectedIds={creation.selectedIds} loading={creation.loading} error={creation.error} busy={panelBusy}
+      onNameChange={creation.setName} onToggleFriend={creation.toggleFriend}
+      onSubmit={event => void creation.submit(event)} onCancel={() => setCreatingGroup(false)} onRetry={creation.retry} /></div>}
     {openedRooms.map(room => <div key={room.id} hidden={selectedKey !== messageEntryKey(room)}><SystemMessagesConversation systemId={room.systemId} chatId={room.id} active={panelActive && selectedKey === messageEntryKey(room)} reloadToken={reload} onMessagesRead={at => setSystemRead({ key: messageEntryKey(room), at })} onMessageSent={message => setEntries(current => updateInboxAfterSend(current, messageEntryKey(room), message.content, message.created_at))} /></div>)}
     {selected && selected.type !== 'system' && <div className="messages-detail">{loadingConversation ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : ready && <>
-      <MessagesConversation title={group?.name ?? selected.name} messages={messages} members={members} userId={userId} draft={drafts.values[selectedKey] ?? ''} busy={busy} onDraft={value => setDrafts(current => updateChatDraft(current, selectedKey, value))} onSend={event => void send(event)} />
-      {group && <details className="messages-group-settings"><summary>Detalhes do grupo · {members.length} participantes</summary>
-        {owner && <form onSubmit={event => { event.preventDefault(); void groupAction(() => renameSocialGroup(group.id, groupName)); }}><label>Nome do grupo<input required maxLength={80} value={groupName} onChange={event => setGroupName(event.target.value)} /></label><button disabled={busy || !groupName.trim()}>Renomear grupo</button></form>}
-        <ul>{members.map(member => <li key={member.user_id}><span>{member.display_name}{member.user_id === group.owner_user_id ? ' · Criador' : ''}</span>
-          {owner && member.user_id !== userId && <><button type="button" disabled={busy} onClick={() => void groupAction(() => changeSocialGroupMember(group.id, member.user_id, false))}>Remover {member.display_name}</button><button type="button" disabled={busy} onClick={() => void groupAction(() => transferSocialGroup(group.id, member.user_id))}>Transferir administração para {member.display_name}</button></>}
-        </li>)}</ul>
-        {owner && <div className="messages-group-invite"><label>Adicionar jogador<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome do jogador" /></label><ul>{results.map(profile => <li key={profile.user_id}><button type="button" disabled={busy || members.some(member => member.user_id === profile.user_id)} onClick={() => void groupAction(() => changeSocialGroupMember(group.id, profile.user_id, true))}>Adicionar {profile.display_name}</button></li>)}</ul></div>}
-        <button type="button" disabled={busy} onClick={() => void groupAction(() => leaveSocialGroup(group.id), true)}>Sair do grupo</button>
-        {owner && members.length > 1 && <p>Transfira a administração antes de sair.</p>}
-      </details>}
+      <MessagesConversation title={group?.name ?? selected.name} messages={messages} members={members} userId={userId} draft={drafts.values[selectedKey] ?? ''} busy={panelBusy} onDraft={value => setDrafts(current => updateChatDraft(current, selectedKey, value))} onSend={event => void send(event)} />
+      {group && <GroupAdministration ownerId={group.owner_user_id} userId={userId} canManage={owner} members={members} name={groupName} query={query} results={results} busy={panelBusy}
+        onNameChange={setGroupName} onQueryChange={setQuery}
+        onRename={() => void groupAction(() => renameSocialGroup(group.id, groupName))}
+        onMemberChange={(memberId, add) => void groupAction(() => changeSocialGroupMember(group.id, memberId, add))}
+        onTransfer={memberId => void groupAction(() => transferSocialGroup(group.id, memberId))}
+        onLeave={() => void groupAction(() => leaveSocialGroup(group.id), true)} />}
     </>}</div>}
   </section>;
 }

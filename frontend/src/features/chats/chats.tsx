@@ -10,6 +10,7 @@ import { chatsForCurrentCharacter, clearChatDraftIfUnchanged, emptyChatDrafts, u
 import './chat.css';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import { RoomSettingsEditor } from './room-settings';
+import { subscribeRoomReconnect } from './room-reconnect';
 
 interface ChatPanelProps {
   chats: Chat[];
@@ -20,6 +21,7 @@ interface ChatPanelProps {
   loadingChats: boolean;
   loadingMessages: boolean;
   sending: boolean;
+  blocked?: boolean;
   error: string | null;
   onSelectChat: (chatId: string) => void;
   onContentChange: (value: string) => void;
@@ -36,7 +38,7 @@ function formatMessageTime(value: string) {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 }
 
-export function ChatPanel({ chats, selectedChatId, messages, characterId, content, loadingChats, loadingMessages, sending, error, onSelectChat, onContentChange, onSubmit, view = 'full', onOpenConversation, onRetry, onJoin, onLeave, onConfigure }: ChatPanelProps) {
+export function ChatPanel({ chats, selectedChatId, messages, characterId, content, loadingChats, loadingMessages, sending, blocked = false, error, onSelectChat, onContentChange, onSubmit, view = 'full', onOpenConversation, onRetry, onJoin, onLeave, onConfigure }: ChatPanelProps) {
   const messageList = useRef<HTMLOListElement>(null);
   const compactMessageId = useId();
   const selectedChat = chats.find((chat) => chat.id === selectedChatId) ?? null;
@@ -73,13 +75,13 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
         {onRetry && <button type="button" disabled={sending} onClick={onRetry}>Atualizar sala</button>}
         {selectedChat.permissions.view && <InviteFriendControl chatId={selectedChat.id} />}
         {selectedChat.can_manage && <button type="button" onClick={onConfigure}>Configurar sala</button>}
-        <div className="room-participation">{selectedChat.is_member ? <button type="button" disabled={sending} onClick={onLeave}>Sair da sala com este personagem</button> : <button type="button" disabled={sending || full || !selectedChat.permissions.enter} onClick={onJoin}>{full ? 'Sala cheia' : 'Entrar na sala'}</button>}</div>
+        <div className="room-participation">{selectedChat.is_member ? <button type="button" disabled={sending || blocked} onClick={onLeave}>Sair da sala com este personagem</button> : <button type="button" disabled={sending || blocked || full || !selectedChat.permissions.enter} onClick={onJoin}>{full ? 'Sala cheia' : 'Entrar na sala'}</button>}</div>
       </details>
       {!selectedChat.permissions.view ? <p>Você não tem permissão para visualizar as mensagens.</p> : <>
         {loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">{messages.map(message => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}><span>{message.character_id === characterId ? 'Você' : 'Personagem'} · {formatMessageTime(message.created_at)}</span><p>{message.content}</p></li>)}</ol>}
         <form className="chat-composer" onSubmit={onSubmit}><label className="messages-sr-only" htmlFor={compactMessageId}>Mensagem para {selectedChat.name}</label>
-          <textarea id={compactMessageId} rows={1} disabled={!canWrite || sending} value={canWrite ? content : ''} onChange={event => onContentChange(event.target.value)} placeholder={`Mensagem para ${selectedChat.name}…`} maxLength={2000} />
-          <button type="submit" aria-label="Enviar mensagem" disabled={!canWrite || sending || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : <UiIcon name="send" />}</button>
+          <textarea id={compactMessageId} rows={1} disabled={!canWrite || sending || blocked} value={canWrite ? content : ''} onChange={event => onContentChange(event.target.value)} placeholder={`Mensagem para ${selectedChat.name}…`} maxLength={2000} />
+          <button type="submit" aria-label="Enviar mensagem" disabled={!canWrite || sending || blocked || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : <UiIcon name="send" />}</button>
         </form>
         {!canWrite && <p>{selectedChat.is_member ? 'Você não tem permissão para digitar nesta sala.' : 'Entre com seu personagem para enviar mensagens.'}</p>}
       </>}
@@ -102,8 +104,8 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
           {selectedChat ? <>
             <div className="chat-title-row"><h3>{selectedChat.name}</h3>{selectedChat.permissions.view && <InviteFriendControl chatId={selectedChat.id} />}{selectedChat.can_manage && <button type="button" onClick={onConfigure}>Configurar sala</button>}</div>
             <p>{selectedChat.player_count} / {selectedChat.max_players ?? 'sem limite'} jogadores</p>
-            <div className="room-participation">{selectedChat.is_member ? <button type="button" disabled={sending} onClick={onLeave}>Sair da sala com este personagem</button>
-              : selectedChat.permissions.view && <button type="button" disabled={sending || full || !selectedChat.permissions.enter} onClick={onJoin}>{full ? 'Sala cheia' : selectedChat.permissions.enter ? 'Entrar na sala' : 'Entrada não permitida'}</button>}</div>
+            <div className="room-participation">{selectedChat.is_member ? <button type="button" disabled={sending || blocked} onClick={onLeave}>Sair da sala com este personagem</button>
+              : selectedChat.permissions.view && <button type="button" disabled={sending || blocked || full || !selectedChat.permissions.enter} onClick={onJoin}>{full ? 'Sala cheia' : selectedChat.permissions.enter ? 'Entrar na sala' : 'Entrada não permitida'}</button>}</div>
             {!selectedChat.permissions.view ? <p>Você pode configurar esta sala, mas não tem permissão para visualizar as mensagens.</p> : <>
             {loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">
               {messages.map((message) => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}>
@@ -112,8 +114,8 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
             </ol>}
             <form className="chat-composer" onSubmit={onSubmit}>
               <label className="sr-only" htmlFor="chat-message">Mensagem para {selectedChat.name}</label>
-              <textarea id="chat-message" disabled={!canWrite || sending} value={canWrite ? content : ''} onChange={(event) => onContentChange(event.target.value)} placeholder="Escreva uma mensagem…" maxLength={2000} />
-              <button type="submit" disabled={!canWrite || sending || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : 'Enviar mensagem'}</button>
+              <textarea id="chat-message" disabled={!canWrite || sending || blocked} value={canWrite ? content : ''} onChange={(event) => onContentChange(event.target.value)} placeholder="Escreva uma mensagem…" maxLength={2000} />
+              <button type="submit" disabled={!canWrite || sending || blocked || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : 'Enviar mensagem'}</button>
             </form>
             {!canWrite && <p>{selectedChat.is_member ? 'Você não tem permissão para digitar nesta sala.' : 'Entre com seu personagem para enviar mensagens.'}</p>}
             </>}
@@ -138,6 +140,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const mutationPending = useRef(false);
   const visibleChats = chatsForCurrentCharacter(chats, chatsCharacterId, characterId);
   const visibleChatId = chatsCharacterId === characterId ? selectedChatId : null;
   const draftKey = visibleChatId ? `${characterId}:${visibleChatId}` : '';
@@ -156,7 +159,8 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     if (view === 'compact' && !readingActive) return;
     let active = true;
     const previousChatId = currentContext.current.chatId;
-    setLoadingChats(true); setError(null); setChats([]); setChatsCharacterId(null); setSelectedChatId(null); setMessages([]);
+    setLoadingChats(true); setError(null);
+    if (chatsCharacterId !== characterId) { setChats([]); setChatsCharacterId(null); setSelectedChatId(null); setMessages([]); }
     getCharacterChats(characterId).then(({ chats: loadedChats }) => {
       if (!active) return;
       setChats(loadedChats);
@@ -168,7 +172,10 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
       });
     }).catch((reason) => {
       if (active) {
-        setChats([]); setChatsCharacterId(characterId); setSelectedChatId(null); setMessages([]);
+        if (chatsCharacterId !== characterId || reason instanceof ApiError && [401, 403, 404].includes(reason.status)) {
+          setChats([]); setChatsCharacterId(characterId); setSelectedChatId(null); setMessages([]);
+          if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) setDrafts(emptyChatDrafts);
+        }
         setError(reason instanceof Error ? reason.message : 'Não foi possível carregar os chats.');
       }
     }).finally(() => { if (active) setLoadingChats(false); });
@@ -177,15 +184,21 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
 
   useEffect(() => {
     if (view === 'compact' && !readingActive) return;
-    if (!visibleChatId || !selectedChat?.permissions.view) { setMessages([]); setMessagesKey(null); return; }
+    return subscribeRoomReconnect(() => setReload(value => value + 1), () => setError('Sem conexão. Seu rascunho permanece nesta tela.'));
+  }, [view, readingActive]);
+
+  useEffect(() => {
+    if (view === 'compact' && !readingActive) return;
+    if (!visibleChatId || !selectedChat?.permissions.view) { setMessages([]); setMessagesKey(null); setLoadingMessages(false); return; }
     let active = true;
-    setLoadingMessages(true); setError(null); setMessages([]);
+    setLoadingMessages(true);
+    if (messagesKey !== `${characterId}:${visibleChatId}`) setMessages([]);
     getCharacterChatMessages(characterId, visibleChatId).then(({ messages: loadedMessages }) => {
       if (active) { setMessages(loadedMessages); setMessagesKey(`${characterId}:${visibleChatId}`); }
     }).catch((reason) => {
       if (active) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível carregar as mensagens.');
-        if (reason instanceof ApiError && [403, 404].includes(reason.status)) {
+        if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) {
           setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts);
           setChats(current => current.filter(chat => chat.id !== visibleChatId));
         }
@@ -198,7 +211,8 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     event.preventDefault();
     const chatId = visibleChatId;
     const messageContent = content.trim();
-    if (!chatId || !messageContent || !selectedChat?.is_member || !selectedChat.permissions.write || !selectedChat.permissions.view) return;
+    if (mutationPending.current || loadingChats || loadingMessages || error || !chatId || !messageContent || !selectedChat?.is_member || !selectedChat.permissions.write || !selectedChat.permissions.view) return;
+    mutationPending.current = true;
     const sentCharacterId = characterId;
     const key = `${sentCharacterId}:${chatId}`;
     const version = drafts.versions[key] ?? 0;
@@ -213,9 +227,9 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     } catch (reason) {
       if (currentContext.current.characterId === sentCharacterId && currentContext.current.chatId === chatId) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível enviar a mensagem.');
-        if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts); setReload(value => value + 1); }
+        if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts); setReload(value => value + 1); }
       }
-    } finally { setSending(false); }
+    } finally { mutationPending.current = false; setSending(false); }
   }
 
   function changeDraft(value: string) {
@@ -228,7 +242,8 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   }
 
   async function participate(join: boolean) {
-    if (!visibleChatId) return;
+    if (mutationPending.current || loadingChats || loadingMessages || error || !visibleChatId) return;
+    mutationPending.current = true;
     const chatId = visibleChatId, context = characterId;
     setSending(true); setError(null);
     try {
@@ -237,12 +252,12 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     } catch (reason) {
       if (currentContext.current.characterId === context && currentContext.current.chatId === chatId) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível alterar a participação.');
-        if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts); setChats([]); }
+        if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts); setChats([]); }
       }
-    } finally { setSending(false); }
+    } finally { mutationPending.current = false; setSending(false); }
   }
 
-  return <><ChatPanel chats={visibleChats} selectedChatId={visibleChatId} messages={visibleMessages} characterId={characterId} content={content} loadingChats={loadingChats} loadingMessages={loadingMessages} sending={sending} error={error} onSelectChat={setSelectedChatId} onContentChange={changeDraft} onSubmit={(event) => void submit(event)} view={view} onOpenConversation={onOpenConversation} onRetry={retryChats} onJoin={() => void participate(true)} onLeave={() => void participate(false)} onConfigure={() => setConfiguring(visibleChatId)} />
+  return <><ChatPanel chats={visibleChats} selectedChatId={visibleChatId} messages={visibleMessages} characterId={characterId} content={content} loadingChats={loadingChats} loadingMessages={loadingMessages} sending={sending} blocked={loadingChats || loadingMessages || Boolean(error)} error={error} onSelectChat={setSelectedChatId} onContentChange={changeDraft} onSubmit={(event) => void submit(event)} view={view} onOpenConversation={onOpenConversation} onRetry={retryChats} onJoin={() => void participate(true)} onLeave={() => void participate(false)} onConfigure={() => setConfiguring(visibleChatId)} />
     {configuring && selectedChat?.can_manage && <RoomSettingsEditor key={configuring} chatId={configuring} onClose={() => setConfiguring(null)} onSaved={() => { setConfiguring(null); setReload(value => value + 1); }} />}
   </>;
 }

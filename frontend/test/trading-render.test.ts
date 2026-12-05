@@ -76,6 +76,47 @@ describe('trading card', () => {
     expect(gift).not.toMatch(/<button[^>]*disabled=""[^>]*>Enviar oferta/);
     const empty = renderView();
     expect(empty).toMatch(/<button[^>]*disabled=""[^>]*>Enviar oferta/);
+    expect(empty).toContain('Nenhum item selecionado');
+    expect(empty).not.toContain('presente');
+    expect(gift).toContain('Presente: você oferece itens sem pedir outros em troca.');
+  });
+
+  it('distinguishes a unilateral request from a bilateral exchange', () => {
+    const request = renderView({ recipientSelection: { [recipientStacks[0]!.stack_id]: 2 } });
+    expect(request).toContain('Solicitação de itens: você pede itens sem oferecer outros em troca.');
+    expect(request).not.toContain('Presente:');
+    expect(request).not.toMatch(/<button[^>]*disabled=""[^>]*>Enviar oferta/);
+    const exchange = renderView({ senderSelection: { [senderStacks[0]!.stack_id]: 1 }, recipientSelection: { [recipientStacks[0]!.stack_id]: 2 } });
+    expect(exchange).toContain('Troca bilateral: há itens dos dois lados.');
+    expect(exchange).toContain('1 item(ns) oferecido(s)');
+    expect(exchange).toContain('2 item(ns) solicitado(s)');
+  });
+
+  it.each([NaN, Infinity, -1, 0.5, 3])('blocks invalid or excessive sender quantity %s', quantity => {
+    const html = renderView({ senderSelection: { [senderStacks[0]!.stack_id]: quantity } });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Enviar oferta/);
+    expect(html).toContain('Revise as quantidades selecionadas');
+  });
+
+  it('ignores stale quantities in totals and blocks obsolete stacks', () => {
+    const html = renderView({ senderSelection: { obsolete: 4 } });
+    expect(html).toContain('0 item(ns) oferecido(s)');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Enviar oferta/);
+  });
+
+  it.each([{ loading: true }, { systemsLoading: true }, { senderCharacterId: 'unknown' }, { recipientCharacterId: otherOwnerCharacterId }])('blocks a composer without ready inventories and valid participants: %j', overrides => {
+    const html = renderView({ senderSelection: { [senderStacks[0]!.stack_id]: 1 }, ...overrides });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Enviar oferta/);
+  });
+
+  it('keeps counteroffers distinct while applying the same empty and gift rules', () => {
+    const empty = renderView({ counterOfferId: offerId });
+    expect(empty).toContain('<h2>Contraproposta</h2>');
+    expect(empty).not.toContain('Presente:');
+    expect(empty).toMatch(/<button[^>]*disabled=""[^>]*>Enviar contraproposta/);
+    const gift = renderView({ counterOfferId: offerId, senderSelection: { [senderStacks[0]!.stack_id]: 1 } });
+    expect(gift).toContain('Presente:');
+    expect(gift).not.toMatch(/<button[^>]*disabled=""[^>]*>Enviar contraproposta/);
   });
 
   it('shows accept, decline, and counter actions on incoming offers', () => {

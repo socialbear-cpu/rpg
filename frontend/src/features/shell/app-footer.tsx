@@ -7,6 +7,7 @@ export function AppFooter() {
   const pathname = usePathname();
 
   if (!pathname || pathname === '/') return null;
+  if (/^\/systems\/[^/]+\/home\/[^/]+\/?$/.test(pathname)) return null;
 
   return <footer className="app-footer">
     <div className="app-footer-inner">

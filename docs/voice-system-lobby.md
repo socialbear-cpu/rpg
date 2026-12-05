@@ -17,6 +17,8 @@ As vagas reutilizam a admissão serializada das salas existentes. Donos/moderado
 
 O chat geral atualiza a cada oito segundos; mesas e mensagens atualizam a cada cinco segundos, suspendendo consultas quando a página fica oculta. O servidor gera os resultados dos dados e os salva na conversa da mesa. O cenário aceita as opções internas ou uma URL HTTPS de imagem. Não há envio de arquivos de cenário nesta versão.
 
+Na implementação local da Fase 2.4, voltar à aba ou recuperar a rede solicita uma leitura imediata, sem reenviar ações. Os indicadores distinguem atualização confirmada, reconexão e ausência de rede. Falhas temporárias mantêm contexto e rascunho; ações ficam bloqueadas até nova leitura válida. Os resultados e limites estão em [Validação das sessões](room-session-validation.md). Essa implementação ainda não foi publicada.
+
 ## Migração e validação
 
 Migração local: `supabase/migrations/20261203234709_voice_system_lobby.sql`; espelho em `database/migrations/052_voice_system_lobby.sql`.
@@ -26,3 +28,7 @@ Aplicada e validada em **rpg-security-staging** (`fdtdmvuetaebhwsulzop`), versã
 Produção (`rpg_db`) não recebeu esta migração: ainda faltam `private.active_user_id()` e `private.consume_write_quota(text)`, dependências das migrações de segurança cujo rollout permanece pendente em `docs/security-release-status.md`. Não aplicar este arquivo isoladamente no schema legado, nem copiar o bootstrap de homologação para produção.
 
 Verificações locais: testes focados de API, lobby, cena e regressão do saguão de texto; typechecks de frontend/backend; build Next.js. O build exigiu execução fora do sandbox para gravar arquivos gerados em `.next`. O fluxo autenticado completo no navegador ainda não foi verificado nesta execução. Nenhum deploy, push ou publicação no Sites foi realizado.
+
+## Reconciliação em 04/12/2026
+
+A compatibilidade standalone de voz já consta nos dois históricos remotos. Seu SQL foi recuperado sem alterações na migração 053 e na cópia autoritativa Supabase; versões remotas distintas estão registradas no manifesto. Isso não significa que 052 ou o hardening geral foram aplicados em produção. A integração aditiva 054 foi validada somente com rollback: ver [validação da Fase 1](phase-1-security-validation.md).

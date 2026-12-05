@@ -1,8 +1,9 @@
 'use client';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { StatusNotice } from '../shell/status-notice';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { FormEventHandler } from 'react';
 import {
   cancelTradeOffer,
@@ -17,8 +18,8 @@ import {
   type TradeInventoryStack,
   type TradeOffer,
   type TradeOfferBox,
-  type TradeOfferLineInput,
 } from '../../api';
+import { reviewTradeOffer } from './trade-composer';
 
 type StackSelection = Record<string, number>;
 
@@ -97,7 +98,7 @@ function StackQuantityRows({
         min={0}
         max={stack.quantity}
         step={1}
-        value={selection[stack.stack_id] ?? 0}
+        value={Number.isFinite(selection[stack.stack_id] ?? 0) ? selection[stack.stack_id] ?? 0 : ''}
         aria-label={`${label}: ${stack.item_name}, ${formatMetadata(stack.metadata)}`}
         onChange={(event) => onChange(stack.stack_id, event.target.value === '' ? 0 : Number(event.target.value))}
       />
@@ -136,38 +137,64 @@ export function TradingCardView({
   onCancelCounter,
   onCancel,
 }: TradingCardViewProps) {
+  const [reviewed, setReviewed] = useState<string | null>(null);
+  const tabsId = useId();
+  const tabs = useRef<Partial<Record<TradeOfferBox, HTMLButtonElement>>>({});
   const activeSystems = systems.filter((entry) => entry.system.is_active && entry.characters.length > 0);
   const selectedSystem = activeSystems.find((entry) => entry.system.id === selectedSystemId);
   const ownCharacters = characters.filter((character) => character.is_mine);
   const otherCharacters = characters.filter((character) => !character.is_mine);
-  const hasSelectedItems = Object.values(senderSelection).some((quantity) => quantity > 0)
-    || Object.values(recipientSelection).some((quantity) => quantity > 0);
+  const review = reviewTradeOffer(senderStacks, recipientStacks, senderSelection, recipientSelection);
   const senderCharacter = characters.find((character) => character.id === senderCharacterId);
   const recipientCharacter = characters.find((character) => character.id === recipientCharacterId);
+  const signature = JSON.stringify({ selectedSystemId, senderCharacterId, recipientCharacterId, senderSelection, recipientSelection, senderStacks, recipientStacks, counterOfferId });
+  const reviewOpen = reviewed === signature;
+  const canSubmit = !submitting && !loading && !systemsLoading && Boolean(selectedSystem) && review.valid && Boolean(senderCharacter?.is_mine) && Boolean(recipientCharacter && !recipientCharacter.is_mine);
+  function submitAfterReview(event: FormEvent<HTMLFormElement>) {
+    if (!canSubmit) { event.preventDefault(); return; }
+    if (!reviewOpen) { event.preventDefault(); setReviewed(signature); return; }
+    setReviewed(null);
+    onSubmitComposer(event);
+  }
+  function navigateBox(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const order: TradeOfferBox[] = ['incoming', 'sent', 'history'];
+    const index = order.indexOf(box);
+    const next = event.key === 'ArrowRight' ? order[(index + 1) % 3] : event.key === 'ArrowLeft' ? order[(index + 2) % 3]
+      : event.key === 'Home' ? order[0] : event.key === 'End' ? order[2] : undefined;
+    if (!next) return;
+    event.preventDefault(); onBoxChange(next); tabs.current[next]?.focus();
+  }
+  const summary = {
+    empty: 'Nenhum item selecionado. Escolha itens de pelo menos um dos inventários.',
+    gift: 'Presente: você oferece itens sem pedir outros em troca.',
+    request: 'Solicitação de itens: você pede itens sem oferecer outros em troca.',
+    exchange: 'Troca bilateral: há itens dos dois lados.',
+  }[review.kind];
 
   return <article className="card trading-card">
     <div className="trade-guide"><span aria-hidden="true">01</span><p>Escolha os personagens</p><span aria-hidden="true">02</span><p>Compare os inventários</p><span aria-hidden="true">03</span><p>Revise e envie</p></div>
     <p className="card-copy trade-safety-note">Os itens só mudam de inventário quando a oferta é aceita.</p>
-    {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status" aria-live="polite">{message}</p>}
+    <StatusNotice message={message} isError={messageIsError} />
     {(systemsLoading || loading) && <BifrostLoading variant="panel" label="Carregando ofertas e personagens…" />}
     {!systemsLoading && activeSystems.length === 0 && <p className="card-copy">Nenhum sistema com personagem ativo disponível para troca.</p>}
     {activeSystems.length > 0 && <>
       <div className="trade-workspace">
-      <form className="trade-composer" onSubmit={onSubmitComposer}>
+      <form className="trade-composer" onSubmit={submitAfterReview}>
         <div className="trade-composer-heading">
           <div><p className="eyebrow">NOVA NEGOCIAÇÃO</p><h2>{counterOfferId ? 'Contraproposta' : 'Criar oferta de troca'}</h2>
             {counterOfferId && <p>Você pode ajustar os itens dos dois lados antes de devolver a oferta.</p>}
           </div>
-          {counterOfferId && <button className="button secondary" type="button" onClick={onCancelCounter}>Sair da contraproposta</button>}
+          {counterOfferId && <button className="button secondary" type="button" disabled={submitting} onClick={onCancelCounter}>Sair da contraproposta</button>}
         </div>
         {!counterOfferId && activeSystems.length > 1 && <label className="daily-field" htmlFor="trade-system">Sistema de RPG
-          <select id="trade-system" value={selectedSystem?.system.id ?? ''} onChange={(event) => onSystemChange(event.target.value)}>
+          <select id="trade-system" disabled={submitting} value={selectedSystem?.system.id ?? ''} onChange={(event) => onSystemChange(event.target.value)}>
             {activeSystems.map(({ system }) => <option key={system.id} value={system.id}>{system.name}</option>)}
           </select>
         </label>}
         {counterOfferId && <div className="trade-counter-note">Personagens: {senderCharacter?.character_name ?? 'seu personagem'} ↔ {recipientCharacter?.character_name ?? 'personagem parceiro'}.</div>}
         <div className="trade-composer-columns">
-          <fieldset className="trade-side">
+          <fieldset className="trade-side" disabled={submitting}>
             <legend>Você oferece</legend>
             {!counterOfferId && <label className="daily-field" htmlFor="trade-sender-character">Seu personagem
               <select id="trade-sender-character" value={senderCharacterId} onChange={(event) => onSenderCharacterChange(event.target.value)} required>
@@ -177,7 +204,7 @@ export function TradingCardView({
             {counterOfferId && <p className="trade-fixed-character">{senderCharacter?.character_name ?? 'Seu personagem'}</p>}
             <StackQuantityRows stacks={senderStacks} selection={senderSelection} onChange={onSenderQuantityChange} label="Oferecer" />
           </fieldset>
-          <fieldset className="trade-side">
+          <fieldset className="trade-side" disabled={submitting}>
             <legend>Você pede em troca</legend>
             {!counterOfferId && <label className="daily-field" htmlFor="trade-recipient-character">Personagem do outro jogador
               <select id="trade-recipient-character" value={recipientCharacterId} onChange={(event) => onRecipientCharacterChange(event.target.value)} required>
@@ -190,30 +217,36 @@ export function TradingCardView({
         </div>
         <div className="trade-review" aria-live="polite">
           <strong>Resumo</strong>
-          <span>{Object.values(senderSelection).filter((quantity) => quantity > 0).reduce((sum, quantity) => sum + quantity, 0)} item(ns) oferecido(s)</span>
-          <span>{Object.values(recipientSelection).filter((quantity) => quantity > 0).reduce((sum, quantity) => sum + quantity, 0)} item(ns) solicitado(s)</span>
-          {Object.values(recipientSelection).every((quantity) => quantity === 0) && <small>O outro lado não oferece itens; a proposta será um presente.</small>}
+          <span>{review.offeredQuantity} item(ns) oferecido(s)</span>
+          <span>{review.requestedQuantity} item(ns) solicitado(s)</span>
+          <small>{review.error ?? summary}</small>
         </div>
         <div className="trade-composer-actions">
-          <button className="button primary" type="submit" disabled={submitting || !hasSelectedItems || !senderCharacterId || !recipientCharacterId}>
-            {submitting ? <BifrostLoading variant="inline" label="Enviando…" /> : counterOfferId ? 'Enviar contraproposta' : 'Enviar oferta'}
+          <button className="button primary" type="submit" disabled={submitting || loading || systemsLoading || !selectedSystem || !review.valid || !senderCharacter?.is_mine || !recipientCharacter || recipientCharacter.is_mine}>
+            {submitting ? <BifrostLoading variant="inline" label="Enviando…" /> : reviewOpen ? 'Confirmar envio' : counterOfferId ? 'Enviar contraproposta' : 'Enviar oferta'}
           </button>
-          {counterOfferId && <button className="button secondary" type="button" onClick={onCancelCounter}>Cancelar</button>}
+          {counterOfferId && <button className="button secondary" type="button" disabled={submitting} onClick={onCancelCounter}>Cancelar</button>}
         </div>
+        {reviewOpen && <section className="trade-proposal-review" aria-label="Revisar proposta">
+          <h3>Revisar proposta</h3><p>{senderCharacter?.character_name} → {recipientCharacter?.character_name}. Confira os itens antes de confirmar o envio.</p>
+          <OfferLines title="Você oferece" lines={review.senderLines.map(line => ({ ...line, ...senderStacks.find(stack => stack.stack_id === line.stack_id)!, quantity: line.quantity }))} />
+          <OfferLines title="Você solicita" lines={review.recipientLines.map(line => ({ ...line, ...recipientStacks.find(stack => stack.stack_id === line.stack_id)!, quantity: line.quantity }))} />
+          <button className="button secondary" type="button" onClick={() => setReviewed(null)}>Editar proposta</button>
+        </section>}
       </form>
 
       <section className="trade-offer-section" aria-label="Ofertas de troca">
         <header className="trade-inbox-heading"><p className="eyebrow">SUAS NEGOCIAÇÕES</p><h2>Acompanhe as propostas</h2><p>Responda, ajuste ou consulte suas trocas.</p></header>
         <div className="trade-box-tabs bifrost-tab-list--segment" role="tablist" aria-label="Caixas de ofertas">
           {(['incoming', 'sent', 'history'] as const).map((value) => <button
-            key={value} type="button" role="tab" aria-selected={box === value}
+            key={value} ref={element => { tabs.current[value] = element ?? undefined; }} id={`${tabsId}-${value}`} type="button" role="tab" aria-selected={box === value} aria-controls={`${tabsId}-panel`} tabIndex={box === value ? 0 : -1} onKeyDown={navigateBox}
             className="bifrost-tab"
             onClick={() => onBoxChange(value)}
           >{value === 'incoming' ? 'Recebidas' : value === 'sent' ? 'Enviadas' : 'Histórico'}</button>)}
         </div>
         {loading && <BifrostLoading variant="panel" label="Carregando caixa de ofertas…" />}
         {!loading && offers.length === 0 && <p className="card-copy">Não há ofertas nesta caixa.</p>}
-        <div className="trade-offer-list">
+        <div className="trade-offer-list" id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${box}`} tabIndex={0}>
           {offers.map((offer) => <article className="trade-offer" key={offer.id}>
             <div className="trade-offer-heading">
               <div><h3>{offer.sender_character.character_name} ↔ {offer.recipient_character.character_name}</h3>
@@ -230,7 +263,7 @@ export function TradingCardView({
             {offer.status === 'pending' && box === 'incoming' && <div className="trade-offer-actions">
               <button className="button primary" type="button" disabled={busyOfferId === offer.id} onClick={() => onRespond(offer.id, 'accept')}>Aceitar</button>
               <button className="button secondary" type="button" disabled={busyOfferId === offer.id} onClick={() => onRespond(offer.id, 'decline')}>Recusar</button>
-              <button className="button secondary" type="button" onClick={() => onStartCounter(offer)}>Contrapropor</button>
+              <button className="button secondary" type="button" disabled={submitting || busyOfferId === offer.id} onClick={() => onStartCounter(offer)}>Contrapropor</button>
             </div>}
             {offer.status === 'pending' && box === 'sent' && <div className="trade-offer-actions">
               <button className="button secondary" type="button" disabled={busyOfferId === offer.id} onClick={() => onCancel(offer.id)}>Cancelar oferta</button>
@@ -264,16 +297,31 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   const [message, setMessage] = useState<string | null>(null);
   const [messageIsError, setMessageIsError] = useState(false);
   const [counterOfferId, setCounterOfferId] = useState<string | null>(null);
+  const composerInFlight = useRef(false);
+
+  function selectSystem(systemId: string) {
+    setSelectedSystemId(systemId);
+    setCounterOfferId(null);
+    setCharacters([]);
+    setSenderCharacterId('');
+    setRecipientCharacterId('');
+    setSenderStacks([]);
+    setRecipientStacks([]);
+    setSenderSelection({});
+    setRecipientSelection({});
+  }
 
   useEffect(() => {
     if (!activeSystems.some((entry) => entry.system.id === selectedSystemId)) {
-      setSelectedSystemId(activeSystems[0]?.system.id ?? '');
+      const nextSystemId = activeSystems[0]?.system.id ?? '';
+      if (nextSystemId !== selectedSystemId) selectSystem(nextSystemId);
     }
   }, [activeSystems, selectedSystemId]);
 
   useEffect(() => {
     if (!selectedSystemId) {
       setCharacters([]);
+      setLoadingCharacters(false);
       return;
     }
     let current = true;
@@ -283,8 +331,8 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       setCharacters(result.characters);
       const own = result.characters.filter((character) => character.is_mine);
       const others = result.characters.filter((character) => !character.is_mine);
-      setSenderCharacterId(own[0]?.id ?? '');
-      setRecipientCharacterId(others[0]?.id ?? '');
+      setSenderCharacterId(current => own.some(character => character.id === current) ? current : own[0]?.id ?? '');
+      setRecipientCharacterId(current => others.some(character => character.id === current) ? current : others[0]?.id ?? '');
       setSenderSelection({});
       setRecipientSelection({});
     }).catch((error) => {
@@ -300,6 +348,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   useEffect(() => {
     if (!selectedSystemId || !senderCharacterId) {
       setSenderStacks([]);
+      setLoadingSenderInventory(false);
       return;
     }
     let current = true;
@@ -319,6 +368,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   useEffect(() => {
     if (!selectedSystemId || !recipientCharacterId) {
       setRecipientStacks([]);
+      setLoadingRecipientInventory(false);
       return;
     }
     let current = true;
@@ -350,18 +400,15 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
 
   useEffect(() => { void loadOffers(box); }, [box]);
 
-  function selectedLines(stacks: TradeInventoryStack[], selection: StackSelection): TradeOfferLineInput[] {
-    return stacks.flatMap((stack) => {
-      const quantity = selection[stack.stack_id] ?? 0;
-      return quantity > 0 ? [{ stack_id: stack.stack_id, quantity }] : [];
-    });
-  }
-
   async function submitComposer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const senderLines = selectedLines(senderStacks, senderSelection);
-    const recipientLines = selectedLines(recipientStacks, recipientSelection);
-    if (senderLines.length + recipientLines.length === 0 || !senderCharacterId || !recipientCharacterId) return;
+    const review = reviewTradeOffer(senderStacks, recipientStacks, senderSelection, recipientSelection);
+    if (composerInFlight.current || systemsLoading || loadingCharacters || loadingSenderInventory || loadingRecipientInventory || loadingOffers
+      || !activeSystems.some(entry => entry.system.id === selectedSystemId) || !review.valid
+      || !characters.some(character => character.id === senderCharacterId && character.is_mine)
+      || !characters.some(character => character.id === recipientCharacterId && !character.is_mine)) return;
+    const { senderLines, recipientLines } = review;
+    composerInFlight.current = true;
     setSubmitting(true);
     setMessage(null);
     try {
@@ -386,6 +433,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       setMessage(error instanceof Error ? error.message : 'Não foi possível enviar a oferta.');
       setMessageIsError(true);
     } finally {
+      composerInFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -425,10 +473,13 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   }
 
   function startCounter(offer: TradeOffer) {
+    if (composerInFlight.current) return;
     setSelectedSystemId(offer.game_system_id);
     setCounterOfferId(offer.id);
     setSenderCharacterId(offer.recipient_character.id);
     setRecipientCharacterId(offer.sender_character.id);
+    if (selectedSystemId !== offer.game_system_id || senderCharacterId !== offer.recipient_character.id) setSenderStacks([]);
+    if (selectedSystemId !== offer.game_system_id || recipientCharacterId !== offer.sender_character.id) setRecipientStacks([]);
     setSenderSelection({});
     setRecipientSelection({});
     setMessage(null);
@@ -454,9 +505,9 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
     messageIsError={messageIsError}
     counterOfferId={counterOfferId}
     systemsLoading={systemsLoading}
-    onSystemChange={(systemId) => { setSelectedSystemId(systemId); setCounterOfferId(null); }}
-    onSenderCharacterChange={(characterId) => { setSenderCharacterId(characterId); setSenderSelection({}); }}
-    onRecipientCharacterChange={(characterId) => { setRecipientCharacterId(characterId); setRecipientSelection({}); }}
+    onSystemChange={selectSystem}
+    onSenderCharacterChange={(characterId) => { setSenderCharacterId(characterId); setSenderStacks([]); setSenderSelection({}); }}
+    onRecipientCharacterChange={(characterId) => { setRecipientCharacterId(characterId); setRecipientStacks([]); setRecipientSelection({}); }}
     onSenderQuantityChange={(stackId, quantity) => setSenderSelection((current) => ({ ...current, [stackId]: quantity }))}
     onRecipientQuantityChange={(stackId, quantity) => setRecipientSelection((current) => ({ ...current, [stackId]: quantity }))}
     onSubmitComposer={submitComposer}

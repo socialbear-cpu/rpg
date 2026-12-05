@@ -2,7 +2,7 @@
   position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 80;
   display: grid; place-items: center; width: 52px; height: 52px; padding: 12px;
   border: 1px solid #78688f; border-radius: 8px; color: #ceb4ff; background: #14111f;
-  box-shadow: 0 6px 20px #0003; cursor: pointer; transition: background-color .16s ease, border-color .16s ease;
+  box-shadow: 0 6px 20px #0003; cursor: pointer; transition: background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback);
 }
 .messages-launcher:hover { background: #292035; border-color: #ceb4ff; }
 .messages-launcher[aria-expanded='true'] { border-color: #ceb4ff; }
@@ -27,7 +27,7 @@ dialog.bifrost-modal.messages-popup {
 .messages-popup-heading h2:focus { outline: none; }
 .messages-panel :is(button, input, select, textarea) { font-family: 'DM Sans', sans-serif; }
 .messages-panel :is(button, summary) { min-height: 44px; cursor: pointer; }
-.messages-panel button { transition: background-color .16s ease, border-color .16s ease; }
+.messages-panel button { transition: background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback); }
 .messages-panel button:disabled { opacity: .55; cursor: not-allowed; }
 .messages-panel :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--messages-accent); outline-offset: 4px; }
 .messages-panel :is(h3, h2:not([data-messages-heading])) { margin: 0 0 12px; color: var(--messages-text); font: 500 18px / 1.3 'Outfit', sans-serif; }
@@ -113,3 +113,6 @@ dialog.messages-popup .messages-panel .messages-send:hover:not(:disabled), dialo
   dialog.bifrost-modal.messages-popup { right: max(16px, env(safe-area-inset-right)); bottom: max(80px, calc(env(safe-area-inset-bottom) + 64px)); max-height: calc(100dvh - 104px); }
 }
 @media (prefers-reduced-motion: reduce) { .messages-launcher, .messages-panel * { transition: none; scroll-behavior: auto; } }
+.messages-unread-label { display: inline-flex; align-items: center; gap: 6px; color: var(--messages-accent, #ceb4ff); font-size: 11px; white-space: nowrap; }
+.messages-inbox-row.is-unread .messages-inbox-copy strong { font-weight: 700; }
+dialog.messages-popup .messages-panel .messages-inbox-row.is-unread { border-left-color: var(--messages-accent); }

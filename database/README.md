@@ -1,5 +1,7 @@
 # Database
 
+Reconciliação SQL da Fase 2.5: [relatório de validação](../docs/sql-reconciliation-validation.md). A migração aditiva 055 corrige somente a resposta de XP da claim diária e foi verificada em staging com rollback, sem publicação. Manifesto atual: 63 arquivos canônicos / 66 Supabase. A ferramenta `database/tests/hosted-tap.mjs` imprime uma transação de teste com diagnósticos pgTAP; não conecta nem executa SQL e não depende de Docker.
+
 This folder contains the PostgreSQL schema and migration history for the RPG platform.
 
 ## Layout
@@ -70,3 +72,7 @@ The historical canonical file is `database/migrations/009_notifications.sql`; it
 `purchase_store_product(p_character_id UUID, p_store_product_id UUID, p_quantity INTEGER)` validates the authenticated controller, active character/system, same-system item offer, quantity (1–1,000,000), availability, and funds. A wallet row lock serializes debits. Wallet debit, completed purchase, price/name/currency snapshots, default-metadata inventory delivery, and ledger entry share one transaction. Success returns `status=purchased`, `balance`, `purchase_id`, `item_id`, `item_name`, `quantity`, `amount_charged`, and `currency_name`; rejection statuses are `unauthorized`, `invalid_quantity`, `invalid_character`, `system_unavailable`, `offer_unavailable`, `system_mismatch`, and `insufficient_funds` (with balance). The legacy purchases.currency_code stores the currency name snapshot.
 
 Prices, daily amounts, and purchase totals use two decimals and a maximum of 9,999,999,999.99; wallets/ledger use NUMERIC(16,2). The daily schedule RPC accepts optional `currency_amount` per day (default zero). Successful daily claims additionally return `currency_awarded` and `currency_name`; claims snapshot these values. A zero amount still delivers the scheduled item and existing XP. The unique character/system/local-date claim prevents duplicate item, XP, or money awards. No ledger row is needed for a zero-value movement.
+
+## Legacy security rehearsal
+
+See [Phase 1 validation](../docs/phase-1-security-validation.md) for recovered voice history and the local-only atomic upgrade generator. Docker is excluded from the current Phase 1 workflow; complete rehearsal awaits an isolated PostgreSQL environment. Historical SQL remains unchanged. The generator is not production release authorization or a replacement for fresh-install migration order.

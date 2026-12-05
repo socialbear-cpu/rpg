@@ -1,0 +1,6 @@
+// @vitest-environment jsdom
+import{act,createElement}from'react';import{createRoot}from'react-dom/client';import{describe,it,expect,vi}from'vitest';import{FriendActions}from'../src/features/social/friend-actions';
+vi.mock('next/link',()=>({default:(props:Record<string,unknown>)=>createElement('a',props)}));
+describe('friend contextual actions',()=>{
+ it('keeps removal in a closed native menu and offers supported compose links without sending anything',()=>{vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);const host=document.createElement('div'),root=createRoot(host),remove=vi.fn();try{act(()=>root.render(createElement(FriendActions,{username:'ayla',disabled:false,onRemove:remove})));const menu=host.querySelector('details')!;expect(menu).not.toBeNull();expect(menu.open).toBe(false);expect(host.querySelector('a[href="/players/ayla?compose=message"]')).not.toBeNull();expect(host.querySelector('a[href="/players/ayla?compose=invite"]')).not.toBeNull();expect(remove).not.toHaveBeenCalled();act(()=>host.querySelector('summary')!.click());expect(menu.open).toBe(true);act(()=>host.querySelector('button')!.click());expect(remove).toHaveBeenCalledTimes(1);expect(menu.open).toBe(false);}finally{act(()=>root.unmount());vi.unstubAllGlobals();}});
+});

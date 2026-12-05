@@ -1,0 +1,46 @@
+name: Quality and acceptance
+on:
+  pull_request:
+  push:
+    branches: [main, master, 'codex/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_URL: http://127.0.0.1:41901
+      SUPABASE_PUBLISHABLE_KEY: synthetic-publishable
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:41901
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: synthetic-publishable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run contracts:check
+      - run: node scripts/quality/check-client-contracts.mjs
+      - run: npm run typecheck
+      - run: npm test
+      - run: node database/verify-migrations.mjs
+      - run: node --test database/tests/migration-map.test.mjs
+      - run: npm audit --audit-level=high
+      - run: npm run build --workspace @rpg/backend
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: node scripts/quality/measure-build.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: acceptance-failure
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 3

@@ -9,6 +9,9 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 const money = (amount: number) => amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const itemTypeLabels: Record<string, string> = { consumable: 'Consumível', equipment: 'Equipamento', misc: 'Diversos' };
+function offerImage(value?: string | null) {
+  try { return value && new URL(value).protocol === 'https:' ? value : null; } catch { return null; }
+}
 
 export function scrollToStoreOffers(element: Pick<HTMLElement, 'scrollIntoView'> | null) {
   element?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
@@ -19,6 +22,9 @@ export function StoreCard({ characterId, characterName, store, busy, message, on
   message: string | null; onPurchase: (offerId: string) => void;
 }) {
   const offersRef = useRef<HTMLDivElement>(null);
+  const [pending, setPending] = useState<{ characterId: string; offerId: string; price: number; currency: string } | null>(null);
+  const confirmation = pending && !busy && characterId === pending.characterId && store?.character_id === characterId && store.currency_name === pending.currency
+    ? store.offers.find(offer => offer.store_product_id === pending.offerId && offer.price === pending.price && offer.is_available && store.balance >= offer.price) : null;
   return <article className="card store-card">
     <header className="store-card-header">
       <div className="store-card-heading">
@@ -32,12 +38,17 @@ export function StoreCard({ characterId, characterName, store, busy, message, on
     {message && <p role="status" aria-live="polite">{message}</p>}
     {store?.offers.length === 0 && <p>Nenhuma oferta disponível.</p>}
     <div className="store-offers" ref={offersRef}>{store?.offers.map((offer, index) => <section className="store-offer" key={offer.store_product_id ?? index}>
-      <span className="store-offer-art" aria-hidden="true"><UiIcon name="package" /></span>
+      <span className="store-offer-art" aria-hidden="true">{offerImage(offer.item_image_url) ? <img src={offerImage(offer.item_image_url)!} alt="" loading="lazy" /> : <UiIcon name="package" />}</span>
       <div className="store-offer-copy"><h3>{offer.item_name}</h3>{(offer.item_type || offer.item_description) && <p className="store-offer-description">{[offer.item_type ? itemTypeLabels[offer.item_type] ?? offer.item_type : null, offer.item_description].filter(Boolean).join(' · ')}</p>}</div>
       <div className="store-offer-actions"><span className="store-offer-price">{money(offer.price)} {store.currency_name}</span>
-        <button className="button primary" type="button" disabled={busy || !characterId || !offer.is_available || !offer.store_product_id || store.character_id !== characterId} onClick={() => { if (offer.store_product_id) onPurchase(offer.store_product_id); }}>Comprar</button>
+        {!offer.is_available ? <span className="store-offer-status">Indisponível</span> : store.balance < offer.price && <span className="store-offer-status">Saldo insuficiente</span>}
+        <button className="button primary" type="button" disabled={busy || !characterId || !offer.is_available || !offer.store_product_id || store.character_id !== characterId || store.balance < offer.price} onClick={() => { if (offer.store_product_id && characterId) setPending({ characterId, offerId: offer.store_product_id, price: offer.price, currency: store.currency_name }); }}>Comprar</button>
       </div>
     </section>)}</div>
+    {confirmation && <section className="store-purchase-review" aria-label="Confirmar compra">
+      <h3>Confirmar compra</h3><p>{confirmation.item_name} para {characterName}: {money(confirmation.price)} {store!.currency_name}.</p>
+      <div><button className="button primary" type="button" onClick={() => { if (confirmation.store_product_id) { setPending(null); onPurchase(confirmation.store_product_id); } }}>Confirmar compra</button><button className="button secondary" type="button" onClick={() => setPending(null)}>Cancelar compra</button></div>
+    </section>}
   </article>;
 }
 

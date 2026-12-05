@@ -284,7 +284,7 @@ export function AccountSettingsPage() {
           onSave={(event) => { void saveUsername(event); }}
         />
         <form className="account-settings-form" onSubmit={(event) => void saveProfile(event)}>
-          <label>E-mail<input type="email" value={account.email ?? ''} readOnly /></label>
+          <label>E-mail<input type="email" value={account.email ?? ''} readOnly /><small className="account-settings-hint">Somente leitura neste formulário. Operações de conta continuam exigindo confirmação por e-mail.</small></label>
           <label>Nome de exibição<input value={draft.displayName} maxLength={80} onChange={(event) => setDraft({ ...draft, displayName: event.target.value })} disabled={!account.is_active} required /></label>
           <label>Telefone<input type="tel" value={draft.phone} maxLength={32} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} disabled={!account.is_active} placeholder="Opcional" /></label>
           <button type="submit" disabled={!account.is_active || busy}>{busy ? <BifrostLoading variant="inline" label="Enviando…" /> : 'Salvar informações'}</button>

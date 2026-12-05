@@ -1,5 +1,9 @@
 # Security release and operations
 
+## Current Phase 1 workflow — 4 December 2026
+
+Docker is excluded by user instruction. No alternative isolated PostgreSQL environment is currently available. The historical container commands below are not the current execution plan. Staging rollback-only regression evidence remains valid; full installation, legacy upgrade, concurrency and restoration rehearsals remain pending. See [Phase 1 validation](phase-1-security-validation.md).
+
 This document accompanies the approved audit remediation of 28 November 2026. Prepared controls are not evidence that hosted settings, backups or alerting have been enabled. The user subsequently authorized the five hosted release steps with zero additional cost. See `security-release-status.md` for applied staging changes, hosted Auth policy and remaining production backup/release gates.
 
 ## Release order and verification gates

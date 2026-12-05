@@ -1,6 +1,7 @@
 'use client';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { StatusNotice } from '../shell/status-notice';
 
 import type { FormEventHandler } from 'react';
 import './daily-login-admin.css';
@@ -17,6 +18,7 @@ type Props = {
   calendar: DailyLoginOwnerCalendar | null;
   loading: boolean;
   saving: boolean;
+  hasUnsavedChanges?: boolean;
   message: string | null;
   messageIsError: boolean;
   onSystemChange: (systemId: string) => void;
@@ -31,6 +33,7 @@ export function DailyLoginAdminCard({
   calendar,
   loading,
   saving,
+  hasUnsavedChanges = false,
   message,
   messageIsError,
   onSystemChange,
@@ -59,7 +62,8 @@ export function DailyLoginAdminCard({
   return <article className="card daily-login-admin-card">
     <div className="section-heading"><div><p className="eyebrow">{manageableSystems.some((entry) => !entry.is_owner) ? 'OWNER / ADMIN' : 'OWNER'}</p><h2>Gerenciar recompensas diárias</h2></div><span className="step">02</span></div>
     <p className="card-copy">Escolha um item do catálogo e a quantidade para cada dia da semana deste sistema.</p>
-    {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status" aria-live="polite">{message}</p>}
+    <StatusNotice message={message} isError={messageIsError} />
+    {hasUnsavedChanges && <p role="status">Alterações não salvas. Salve antes de sair desta página.</p>}
     {manageableSystems.length > 1 && <label className="daily-field" htmlFor="daily-login-owner-system">Sistema de RPG
       <select id="daily-login-owner-system" value={selected.system.id} onChange={(event) => onSystemChange(event.target.value)}>
         {manageableSystems.map(({ system }) => <option key={system.id} value={system.id}>{system.name}</option>)}

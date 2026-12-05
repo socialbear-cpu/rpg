@@ -1,6 +1,6 @@
 'use client';
 
-import { getGameSystemCoverUrl, type GameSystem } from '../../api';
+import { getGameSystemCoverUrl, type GameSystem, type SystemRole } from '../../api';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import { UiIcon } from '../shell/ui-icon';
 
@@ -11,11 +11,14 @@ interface SystemsSectionProps {
   onCreate: () => void;
   onEnter: (systemId: string) => void;
   ownerSystemIds?: Set<string>;
+  systemRoles?: ReadonlyMap<string, SystemRole>;
   isPlatformAdmin?: boolean;
   onManage?: (systemId: string) => void;
 }
 
-export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), isPlatformAdmin = false, onManage }: SystemsSectionProps) {
+const roleLabels: Record<SystemRole, string> = { owner: 'Mestre', mod: 'Moderador', user: 'Jogador' };
+
+export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage }: SystemsSectionProps) {
   return (
     <section className="worlds-section" aria-labelledby="systems-title">
       <div className="worlds-section-heading">
@@ -42,7 +45,9 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
       )}
       {!loading && !error && systems.length > 0 && (
         <ul className="worlds-grid" aria-label="Seus sistemas" role="list">
-          {systems.map((system, index) => (
+          {systems.map((system, index) => {
+            const role = systemRoles?.get(system.id);
+            return (
             <li className={`worlds-stop${system.is_active === false ? ' worlds-stop-archived' : ''}`} key={system.id}>
               <article className={`worlds-destination worlds-tone-${index % 4}`}>
                 <div className={`worlds-cover${system.cover_image_path ? '' : ' worlds-cover-fallback'}`} aria-hidden="true">
@@ -58,6 +63,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                 </div>
                 <div className="worlds-destination-content">
                   <h2 title={system.name}>{system.name}</h2>
+                  <span className="worlds-membership-role">{role && `Seu papel: ${roleLabels[role]}`}</span>
                   <p>{system.is_active === false ? 'Este sistema está em pausa.' : system.description || 'Este sistema ainda não tem uma descrição.'}</p>
                   <div className="worlds-card-footer">
                     <div className="worlds-metadata">
@@ -73,7 +79,8 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                 </div>
               </article>
             </li>
-          ))}
+            );
+          })}
           <li className="worlds-new-system">
             <button type="button" onClick={onCreate} aria-label="Criar novo sistema">
               <span className="worlds-new-system-symbol" aria-hidden="true">+</span>

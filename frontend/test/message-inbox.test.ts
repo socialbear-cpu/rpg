@@ -11,6 +11,16 @@ const direct: MessageInboxEntry = { type: 'direct', id: 'ana', name: 'Ana Costa'
 const room: MessageInboxEntry = { type: 'system', id: 'room', systemId: 'aether', systemName: 'Aether', name: 'Taverna', source: 'Sistema · Aether', preview: '', updatedAt: '2026-12-02T13:00:00Z', incomingAt: '' };
 
 describe('unified message inbox', () => {
+  it('bounds upstream concurrency for a large direct inbox without dropping conversations', async () => {
+    vi.mocked(api.getSocialGroups).mockResolvedValue({groups:[]});
+    vi.mocked(api.getMySystemMemberships).mockResolvedValue({is_platform_admin:false,memberships:[]});
+    vi.mocked(api.getDirectConversations).mockResolvedValue({conversations:Array.from({length:20},(_,i)=>({id:`m${i}`,user_id:`u${i}`,display_name:`Player ${i}`,username:null,content:'Hello',created_at:direct.updatedAt}))});
+    let active=0,peak=0;
+    vi.mocked(api.getDirectMessages).mockImplementation(async id=>{active++;peak=Math.max(peak,active);await new Promise(resolve=>setTimeout(resolve,2));active--;return{messages:[{id,sender_user_id:id,recipient_user_id:'me',content:'Hello',created_at:direct.updatedAt}]}});
+    const result=await loadMessageInbox();
+    console.log(JSON.stringify({inboxConversations:result.entries.length,historyRequests:vi.mocked(api.getDirectMessages).mock.calls.length,peakConcurrency:peak}));
+    expect(result.entries).toHaveLength(20);expect(api.getDirectMessages).toHaveBeenCalledTimes(20);expect(peak).toBe(4);
+  });
   it('searches names and origins together and keeps the source filter optional', () => {
     expect(filterMessageInbox([direct, room], 'aether', 'all')).toEqual([room]);
     expect(filterMessageInbox([direct, room], 'ANA', 'all')).toEqual([direct]);

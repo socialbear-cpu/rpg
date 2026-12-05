@@ -21,7 +21,8 @@ VALUES
   ('d1000000-0000-4000-8000-000000000002', 'd2000000-0000-4000-8000-000000000001', 'user'),
   ('d1000000-0000-4000-8000-000000000003', 'd2000000-0000-4000-8000-000000000001', 'user'),
   ('d1000000-0000-4000-8000-000000000004', 'd2000000-0000-4000-8000-000000000001', 'user'),
-  ('d1000000-0000-4000-8000-000000000002', 'd2000000-0000-4000-8000-000000000002', 'owner');
+  ('d1000000-0000-4000-8000-000000000002', 'd2000000-0000-4000-8000-000000000002', 'owner')
+ON CONFLICT (user_id, game_system_id) DO UPDATE SET role = EXCLUDED.role;
 
 SELECT has_table('public', 'game_system_lobby_presence', 'presence table exists');
 SELECT has_function('public', 'heartbeat_game_system_lobby_presence', ARRAY['uuid'], 'heartbeat RPC exists');
