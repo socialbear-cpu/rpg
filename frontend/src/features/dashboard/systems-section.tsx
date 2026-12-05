@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { getGameSystemCoverUrl, type GameSystem, type SystemRole } from '../../api';
 import { filterDashboardSystems, type SystemFilters } from './system-filters';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -24,25 +24,20 @@ const roleLabels: Record<SystemRole, string> = { owner: 'Mestre', mod: 'Moderado
 
 export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
   const id = useId();
-  const filterDisclosure = useRef<HTMLDetailsElement>(null);
+  const filterTrigger = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [selectedRole, setSelectedRole] = useState<SystemFilters['role']>('all');
+  const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
+  const [visibility, setVisibility] = useState<SystemFilters['visibility']>('all');
   const [selectedMode, setSelectedMode] = useState<SystemFilters['mode']>('all');
-  const showModeFilter = new Set(systems.filter(system => system.play_mode?.length).map(system => [...new Set(system.play_mode)].sort().join(','))).size > 1;
-  const role = rolesStatus === 'ready' ? selectedRole : 'all';
-  const mode = showModeFilter ? selectedMode : 'all';
-  const filteredSystems = filterDashboardSystems(systems, { query, role, mode }, systemRoles);
-  useEffect(() => { if (rolesStatus !== 'ready') setSelectedRole('all'); }, [rolesStatus]);
-  useEffect(() => {
-    const closeOutside = (event: PointerEvent) => {
-      const details = filterDisclosure.current;
-      if (details?.open && event.target instanceof Node && !details.contains(event.target)) details.open = false;
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
-  }, []);
+  const themes = [...new Map(systems.flatMap(system => system.tags ?? []).map(tag => [tag.slug, tag])).values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+  const activeFilterCount = selectedThemes.length + Number(visibility !== 'all') + Number(selectedMode !== 'all');
+  const filteredSystems = filterDashboardSystems(systems, { query, themes: selectedThemes, visibility, mode: selectedMode });
 
-  function clearFilters() { setQuery(''); setSelectedRole('all'); setSelectedMode('all'); }
+  function toggleTheme(slug: string) { setSelectedThemes(current => current.includes(slug) ? current.filter(theme => theme !== slug) : [...current, slug]); }
+  function clearFilters() { setQuery(''); setSelectedThemes([]); setVisibility('all'); setSelectedMode('all'); searchInput.current?.focus(); }
+  function closeFilters() { setFiltersOpen(false); filterTrigger.current?.focus(); }
 
   return (
     <section className="worlds-section" aria-labelledby="systems-title">
@@ -52,27 +47,46 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
           <p>Descubra mundos e escolha sua próxima aventura.</p>
         </div>
       </div>
-      {!loading && !error && systems.length > 0 && <div className="worlds-search-area" role="search" aria-label="Localizar sistemas">
+      {!loading && !error && systems.length > 0 && <div className="worlds-search-area" role="search" aria-label="Localizar sistemas" onKeyDown={event => {
+        if (event.key === 'Escape' && filtersOpen) { event.preventDefault(); closeFilters(); }
+      }}>
         <div className="worlds-search-bar">
           <label className="worlds-search-label" htmlFor={`${id}-search`}>Buscar sistemas</label>
-          <input id={`${id}-search`} type="search" value={query} placeholder="Pesquisar sistemas…" onChange={event => setQuery(event.target.value)} />
-          <details className="worlds-filter-disclosure" ref={filterDisclosure} onKeyDown={event => {
-            if (event.key === 'Escape' && event.currentTarget.open) {
-              event.preventDefault(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus();
-            }
-          }}>
-            <summary aria-label="Filtrar sistemas" title="Filtrar sistemas"><UiIcon name="filter" />{(role !== 'all' || mode !== 'all') && <span className="worlds-filter-active" aria-hidden="true" />}</summary>
-            <div className="worlds-filter-panel">
-        <div><label htmlFor={`${id}-role`}>Papel no sistema</label><select id={`${id}-role`} aria-label="Papel no sistema" value={role} disabled={rolesStatus !== 'ready'} onChange={event => setSelectedRole(event.target.value as SystemFilters['role'])}>
-          <option value="all">Todos os papéis</option><option value="owner">Mestre</option><option value="mod">Moderador</option><option value="user">Jogador</option>
-        </select></div>
-        {showModeFilter && <div><label htmlFor={`${id}-mode`}>Modalidade</label><select id={`${id}-mode`} aria-label="Modalidade" value={mode} onChange={event => setSelectedMode(event.target.value as SystemFilters['mode'])}>
-          <option value="all">Todas</option><option value="text">Texto</option><option value="voice">Voz</option>
-        </select></div>}
-            </div>
-          </details>
+          <input id={`${id}-search`} ref={searchInput} type="search" value={query} placeholder="Pesquisar sistemas…" onChange={event => setQuery(event.target.value)} />
+          <button type="button" className="worlds-filter-trigger" ref={filterTrigger} aria-label="Filtrar sistemas" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} aria-describedby={activeFilterCount ? `${id}-filter-count` : undefined} onClick={() => setFiltersOpen(open => !open)}>
+            <UiIcon name="filter" />{activeFilterCount > 0 && <span className="worlds-filter-active" aria-hidden="true" />}
+          </button>
         </div>
-        {(query || role !== 'all' || mode !== 'all') && <button type="button" className="worlds-clear-filters" onClick={clearFilters}>Limpar filtros</button>}
+        <div className="worlds-filter-panel" id={`${id}-filters`} role="region" aria-labelledby={`${id}-filters-title`} hidden={!filtersOpen}>
+          <div className="worlds-filter-panel-heading"><h2 id={`${id}-filters-title`}>Refinar busca</h2><p>Os resultados são atualizados ao selecionar.</p></div>
+          <fieldset><legend>Temáticas</legend>
+            <p className="worlds-filter-help">Selecione uma ou mais temáticas.</p>
+            <div className="worlds-filter-options">{themes.map(theme => <label className="worlds-filter-choice" key={theme.slug}>
+              <input type="checkbox" checked={selectedThemes.includes(theme.slug)} onChange={() => toggleTheme(theme.slug)} /><span>{theme.label}</span>
+            </label>)}</div>
+            {themes.length === 0 && <p className="worlds-filter-help">Nenhuma temática informada nos sistemas disponíveis.</p>}
+          </fieldset>
+          <fieldset><legend>Acesso</legend>
+            <div className="worlds-filter-options">{([['all', 'Todos'], ['public', 'Públicos'], ['private', 'Privados']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
+              <input type="radio" name={`${id}-visibility`} value={value} checked={visibility === value} onChange={() => setVisibility(value)} /><span>{label}</span>
+            </label>)}</div>
+            <p className="worlds-filter-help">Privados exigem senha para entrar.</p>
+          </fieldset>
+          <fieldset><legend>Modalidade</legend>
+            <div className="worlds-filter-options">{([['all', 'Todas'], ['text', 'Texto'], ['voice', 'Voz']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
+              <input type="radio" name={`${id}-mode`} value={value} checked={selectedMode === value} onChange={() => setSelectedMode(value)} /><span>{label}</span>
+            </label>)}</div>
+            <p className="worlds-filter-help">Sistemas de texto e voz aparecem nas duas opções.</p>
+          </fieldset>
+          <div className="worlds-filter-panel-footer"><button type="button" className="worlds-filter-done" onClick={closeFilters}>Ver resultados</button></div>
+        </div>
+        {(query || activeFilterCount > 0) && <div className="worlds-active-filters" aria-label="Filtros ativos">
+          {activeFilterCount > 0 && <span className="worlds-search-label" id={`${id}-filter-count`}>{activeFilterCount} {activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos'}</span>}
+          {selectedThemes.map(slug => <button type="button" className="worlds-active-filter" key={slug} aria-label={`Remover temática ${themes.find(theme => theme.slug === slug)?.label ?? slug}`} onClick={() => { toggleTheme(slug); filterTrigger.current?.focus(); }}>{themes.find(theme => theme.slug === slug)?.label ?? slug}<UiIcon name="close" /></button>)}
+          {visibility !== 'all' && <button type="button" className="worlds-active-filter" aria-label={`Remover filtro de acesso ${visibility === 'public' ? 'Públicos' : 'Privados'}`} onClick={() => { setVisibility('all'); filterTrigger.current?.focus(); }}>{visibility === 'public' ? 'Públicos' : 'Privados'}<UiIcon name="close" /></button>}
+          {selectedMode !== 'all' && <button type="button" className="worlds-active-filter" aria-label={`Remover filtro de modalidade ${selectedMode === 'text' ? 'Texto' : 'Voz'}`} onClick={() => { setSelectedMode('all'); filterTrigger.current?.focus(); }}>{selectedMode === 'text' ? 'Texto' : 'Voz'}<UiIcon name="close" /></button>}
+          <button type="button" className="worlds-clear-filters" onClick={clearFilters}>Limpar filtros</button>
+        </div>}
       </div>}
       {loading && (
         <BifrostLoading variant="panel" skeleton="systems" label="Preparando seus mundos..." />

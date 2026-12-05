@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { dashboardSystems, dashboardMemberships } from './dashboard-data.mjs';
+import { dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
 const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='navigation'?"export const usePathname=()=>'/editor'":`export async function getCharacterSheet(){return(await fetch('/__qa/sheet')).json()}export async function updateGameSystemCharacterSheet(id,definition){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(definition)});if(!response.ok)throw new Error('Invalid sheet');return response.json()}`}))}}]});
@@ -25,7 +25,8 @@ const server=createServer(async(req,res)=>{
  if(rpc&&Object.hasOwn(replies,rpc)){res.end(JSON.stringify(replies[rpc]));return}
  if(url.pathname==='/storage/v1/object/public/game-system-covers/synthetic/cover.svg'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300"><rect width="800" height="300" fill="#292039"/><circle cx="400" cy="150" r="100" fill="#78688f"/></svg>');return}
  if(url.pathname==='/rest/v1/game_systems'){const items=dashboardSystems.filter(system=>system.is_active===(url.searchParams.get('is_active')!=='eq.false'));res.end(JSON.stringify(items));return}
- if(['/rest/v1/game_system_tag_catalog','/rest/v1/game_system_memberships','/rest/v1/characters'].includes(url.pathname)){res.end('[]');return}
+ if(url.pathname==='/rest/v1/game_system_tag_catalog'){res.end(JSON.stringify(dashboardThemes));return}
+ if(['/rest/v1/game_system_memberships','/rest/v1/characters'].includes(url.pathname)){res.end('[]');return}
  if(url.pathname==='/rest/v1/user_profiles'){res.end(JSON.stringify(profile));return}
  if(url.pathname==='/rest/v1/notifications'){res.setHeader('Content-Range','*/0');res.end('[]');return}
  res.writeHead(404);res.end(JSON.stringify({error:'Unhandled synthetic provider route',path:url.pathname}));
