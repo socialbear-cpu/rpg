@@ -94,13 +94,31 @@
 .unified-error button { font-size:11px; }
 .unified-events { margin-top:25px; }
 .unified-expanded .unified-breadcrumb,.unified-expanded .unified-system-banner,.unified-expanded .unified-world,.unified-expanded .unified-events { display:none; }
-.unified-expanded .unified-shell { max-width:none; padding-top:20px; padding-bottom:20px; }
-main.unified-system-home.unified-expanded { min-height:0; }
+main.unified-system-home.unified-expanded { --unified-accent:var(--bifrost-rpg-accent); --ul-ink:var(--bifrost-rpg-text); --ul-muted:var(--bifrost-rpg-muted); --ul-line:var(--bifrost-rpg-divider); --ul-panel:var(--bifrost-rpg-surface); --ul-soft:#21182e; min-height:0; color:var(--ul-ink); background:var(--bifrost-rpg-bg); font-family:var(--bifrost-font-body); }
+.unified-expanded .unified-shell { max-width:none; padding:20px 28px; }
 main.unified-system-home.unified-expanded>.unified-shell { max-width:none; }
 .unified-expanded .unified-grid { grid-template-columns:minmax(0,1fr); margin-top:0; }
-.unified-expanded .unified-conversation { min-height:420px; height:calc(100dvh - 225px); }
-.unified-expanded .unified-general-messages,.unified-expanded .unified-room-pane .chat-messages { min-height:100px; max-height:none; }
-.unified-expanded .unified-composer,.unified-expanded .chat-composer { padding-right:80px; }
+.unified-expanded .unified-conversation { min-height:420px; height:calc(100dvh - 124px); border:0; border-radius:0; background:transparent; }
+.unified-expanded .unified-chat-header { align-items:center; padding:4px 4px 22px; border:0; }
+.unified-expanded .unified-chat-header h2 { font-family:var(--bifrost-font-heading); font-size:20px; letter-spacing:-.4px; }
+.unified-expanded .unified-chat-header p { font-size:12px; }
+.unified-expanded .unified-chat-actions button { min-height:44px; border:0; border-radius:var(--bifrost-control-radius); background:transparent; color:var(--ul-muted); font-size:12px; }
+.unified-expanded .unified-chat-shortcuts button { width:44px; }
+.unified-expanded .unified-chat-actions button:hover { color:var(--ul-ink); background:var(--ul-soft); }
+.unified-expanded :is(.unified-general-messages,.unified-room-pane .chat-messages) { display:flex; flex-direction:column; flex:1; gap:28px; min-height:100px; max-height:none; width:100%; padding:28px max(24px,calc((100% - 640px)/2)) 38px; margin:0; overflow:auto; }
+.unified-expanded .unified-general-messages .unified-avatar { display:none; }
+.unified-expanded .unified-general-messages li>div { min-width:0; }
+.unified-expanded .unified-room-pane .chat-messages li { align-self:stretch; max-width:none; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.unified-expanded .unified-general-messages strong { color:var(--unified-accent); font-size:13px; font-weight:500; }
+.unified-expanded .unified-room-pane .chat-messages li span { color:var(--unified-accent); font-size:12px; opacity:1; }
+.unified-expanded .unified-general-messages small { font-size:11px; }
+.unified-expanded :is(.unified-general-messages,.chat-messages) p { margin:7px 0 0; color:var(--ul-ink); font-size:15px; line-height:1.8; }
+.unified-expanded :is(.unified-composer,.chat-composer) { flex-direction:row; align-items:flex-end; flex-shrink:0; gap:14px; width:min(640px,calc(100% - 48px)); padding:16px 0 0; margin:0 auto 24px; border-top:1px solid var(--ul-line); }
+main.unified-system-home.unified-expanded :is(.unified-composer,.chat-composer) textarea { flex:1; width:100%; min-width:0; min-height:60px; max-height:160px; padding:8px 0; border:0; border-radius:0; background:transparent; color:var(--ul-ink); font-size:16px; line-height:1.6; box-shadow:none; }
+main.unified-system-home.unified-expanded :is(.unified-composer,.chat-composer) textarea:focus { outline:2px solid var(--unified-accent); outline-offset:3px; }
+.unified-expanded :is(.unified-composer,.chat-composer) button { flex-shrink:0; width:44px; height:44px; min-height:44px; padding:10px; border:0; border-radius:var(--bifrost-control-radius); background:var(--unified-accent); color:#20102f; }
+.unified-expanded :is(.unified-composer,.chat-composer) button:hover:not(:disabled) { background:#e1cfff; transform:none; }
+.unified-expanded .unified-room-pane .messages-room-settings { flex-shrink:0; width:min(640px,calc(100% - 48px)); padding:0 0 12px; margin-inline:auto; color:var(--ul-muted); font-size:12px; }
 .unified-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .unified-tool-modal { width:min(1000px,calc(100% - 32px)); }
 .unified-editor { display:grid; gap:15px; }
@@ -109,6 +127,7 @@ main.unified-system-home.unified-expanded>.unified-shell { max-width:none; }
 .unified-editor textarea { min-height:90px; resize:vertical; }
 .unified-editor .unified-checkbox { display:flex; align-items:center; gap:10px; }
 .unified-editor .unified-checkbox input { width:auto; }
-@media(max-width:850px) { .unified-grid { grid-template-columns:minmax(0,1fr); } .unified-conversation { min-height:430px; } .unified-shell { padding:20px; } .unified-expanded .unified-conversation { height:calc(100dvh - 250px); } }
-@media(max-width:500px) { .unified-shell { padding:16px; } .unified-system-overview { padding:20px 17px; } .unified-system-overview h1 { font-size:26px; } .unified-character-bar { padding:15px; } .unified-character-actions { gap:5px; } .unified-character-actions button { min-height:42px; padding:7px; font-size:11px; } .unified-localities { grid-template-columns:minmax(0,1fr); } .unified-chat-actions { width:100%; } .unified-chat-actions button { min-height:40px; } .unified-chat-shortcuts button { width:36px; } .unified-composer textarea { font-size:16px; } .unified-expanded .unified-conversation { height:calc(100dvh - 250px); min-height:420px; } }
+@media(max-width:850px) { .unified-grid { grid-template-columns:minmax(0,1fr); } .unified-conversation { min-height:430px; } .unified-shell { padding:20px; } }
+@media(max-width:960px) { .unified-expanded .unified-shell { padding:16px; } .unified-expanded .unified-conversation { height:calc(100dvh - 108px); } }
+@media(max-width:500px) { .unified-shell { padding:16px; } .unified-system-overview { padding:20px 17px; } .unified-system-overview h1 { font-size:26px; } .unified-character-bar { padding:15px; } .unified-character-actions { gap:5px; } .unified-character-actions button { min-height:42px; padding:7px; font-size:11px; } .unified-localities { grid-template-columns:minmax(0,1fr); } .unified-chat-actions { width:100%; } .unified-chat-actions button { min-height:40px; } .unified-chat-shortcuts button { width:36px; } .unified-composer textarea { font-size:16px; } .unified-expanded .unified-chat-shortcuts button { width:44px; } .unified-expanded :is(.unified-general-messages,.unified-room-pane .chat-messages) { padding:16px 4px 28px; } .unified-expanded :is(.unified-composer,.chat-composer) { width:calc(100% - 8px); margin-bottom:16px; } .unified-expanded .unified-room-pane .messages-room-settings { width:calc(100% - 8px); } }
 @media(prefers-reduced-motion:reduce) { .unified-system-home * { scroll-behavior:auto!important; } }
