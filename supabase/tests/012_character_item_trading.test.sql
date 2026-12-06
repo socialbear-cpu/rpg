@@ -42,7 +42,7 @@ SELECT is(
   (SELECT count(*)::INTEGER FROM character_inventory
    WHERE character_id = '52000000-0000-4000-8000-000000000001'
      AND item_id = '42000000-0000-4000-8000-000000000001'),
-  2,
+  3,
   'distinct metadata remains in separate stacks'
 );
 SELECT lives_ok(

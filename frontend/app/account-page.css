@@ -68,9 +68,9 @@
 .auth-landing .form label { min-width: 0; gap: 8px; color: #e1d8ee; font-size: 14px; font-weight: 500; }
 .auth-landing .form input { min-width: 0; min-height: 48px; padding: 12px 14px; border: 1px solid var(--auth-line); border-radius: 5px; color: var(--auth-text); background: var(--auth-surface); font: 400 16px / 1.5 'DM Sans', sans-serif; caret-color: var(--auth-accent); }
 .auth-landing .form input::placeholder { color: #a39aaf; }
-.auth-landing .form input:focus { border-color: var(--auth-accent); box-shadow: 0 0 0 3px #bb89ff26; }
+.auth-landing .form input:focus { border-color: var(--auth-accent); box-shadow: var(--bifrost-shadow-field-focus); }
 
-.auth-landing .button.primary { min-height: 48px; margin-top: 4px; border: 1px solid transparent; border-radius: 5px; color: #20102f; background: var(--auth-accent); box-shadow: none; font: 600 15px / 1.5 'DM Sans', sans-serif; transition: background-color .16s ease; }
+.auth-landing .button.primary { min-height: 48px; margin-top: 4px; border: 1px solid transparent; border-radius: 5px; color: #20102f; background: var(--auth-accent); box-shadow: none; font: 600 15px / 1.5 'DM Sans', sans-serif; transition: background-color var(--bifrost-motion-feedback); }
 .auth-landing .button.primary:hover:not(:disabled) { background: #e1cfff; }
 .auth-landing .button.primary:disabled { opacity: .65; cursor: wait; }
 .auth-landing .text-button { display: block; min-height: 44px; margin: 12px auto 0; padding: 8px; color: var(--auth-accent); font-size: 13px; text-underline-offset: 4px; }
@@ -78,7 +78,6 @@
 .auth-landing .notice { margin: 0 0 24px; padding: 14px; border-color: #9781b0; color: #efe3ff; background: #292035; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .auth-landing .notice.error { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
 .auth-landing .card-copy { color: var(--auth-muted); }
-.auth-footer { max-width: 100%; color: var(--auth-muted); font-size: 12px; line-height: 1.6; letter-spacing: .02em; text-align: center; }
 
 /* Preserve the separate email confirmation surface. */
 .auth-landing:not(.auth-bifrost-landing) .auth-form-panel { width: min(100%, 500px); }
@@ -108,7 +107,6 @@
 .auth-bifrost-landing .tabs { margin-bottom: calc(16px + var(--auth-height-space)); }
 .auth-bifrost-landing .form { gap: calc(12px + .75 * var(--auth-height-space)); }
 .auth-bifrost-landing .text-button { margin-top: calc(4px + var(--auth-height-space)); }
-.auth-bifrost-landing .auth-footer { padding-block: calc(3 * var(--auth-height-space)) calc(4 * var(--auth-height-space)); gap: calc(4px + .5 * var(--auth-height-space)); }
 
 @media (max-height: 700px) {
   .auth-bifrost-landing { padding-block: 12px; gap: 12px; }

@@ -1,12 +1,12 @@
 /* The access page is the visual reference. Keep workspace rules scoped. */
 main.bifrost-workspace {
-  --workspace-bg: #0c0a14;
-  --workspace-surface: #14111f;
-  --workspace-text: #f3efff;
-  --workspace-muted: #b8b1c9;
-  --workspace-accent: #ceb4ff;
-  --workspace-line: #78688f;
-  --workspace-divider: #352c43;
+  --workspace-bg: var(--bifrost-rpg-bg);
+  --workspace-surface: var(--bifrost-rpg-surface);
+  --workspace-text: var(--bifrost-rpg-text);
+  --workspace-muted: var(--bifrost-rpg-muted);
+  --workspace-accent: var(--bifrost-rpg-accent);
+  --workspace-line: var(--bifrost-rpg-border);
+  --workspace-divider: var(--bifrost-rpg-divider);
   --muted: var(--workspace-muted);
   --line: var(--workspace-divider);
   --accent: var(--workspace-accent);
@@ -20,26 +20,26 @@ main.shell.bifrost-workspace { width: 100%; max-width: none; margin: 0; padding:
 main.bifrost-workspace > :not(.app-header, dialog, .chat-float-button) { width: 100%; max-width: 1184px; margin-right: auto; margin-left: auto; }
 main.shell.bifrost-workspace > .app-header { width: calc(100% + 64px); max-width: none; margin: 0 -32px 0; }
 main.bifrost-workspace.character-entry-page > .app-header { margin-bottom: 0; }
-main.bifrost-workspace :is(h1, h2, h3, h4) { color: var(--workspace-text); font-family: 'Outfit', sans-serif; font-weight: 500; text-wrap: balance; }
+main.bifrost-workspace :is(h1, h2, h3, h4) { color: var(--workspace-text); font-family: var(--bifrost-font-heading); font-weight: 500; text-wrap: balance; }
 main.bifrost-workspace :is(h1, h2, h3, h4, p) { overflow-wrap: anywhere; }
 main.bifrost-workspace .eyebrow, main.bifrost-workspace .character-entry-eyebrow { color: var(--workspace-accent); font-size: 11px; font-weight: 500; letter-spacing: .15em; }
-main.bifrost-workspace :is(button, input, select, textarea) { font-family: 'DM Sans', sans-serif; }
+main.bifrost-workspace :is(button, input, select, textarea) { font-family: var(--bifrost-font-body); }
 main.bifrost-workspace :is(button, a, summary, input, select, textarea):focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 4px; }
 main.bifrost-workspace :is(input:not([type='checkbox'], [type='radio'], [type='color']), select, textarea) {
-  min-width: 0; max-width: 100%; min-height: 48px; padding: 11px 14px;
-  border: 1px solid var(--workspace-line); border-radius: 5px;
+  min-width: 0; max-width: 100%; min-height: var(--bifrost-field-min-height); padding: var(--bifrost-field-padding);
+  border: 1px solid var(--workspace-line); border-radius: var(--bifrost-control-radius);
   color: var(--workspace-text); background: var(--workspace-surface); font-size: 16px; line-height: 1.5;
 }
 main.bifrost-workspace :is(input, textarea)::placeholder { color: #a39aaf; }
 main.bifrost-workspace textarea { resize: vertical; }
 main.bifrost-workspace input:is([type='checkbox'], [type='radio']) { width: 18px; height: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; padding: 0; accent-color: var(--workspace-accent); }
 main.bifrost-workspace input[type='color'] { width: 64px; height: 44px; min-height: 44px; padding: 4px; border: 1px solid var(--workspace-line); border-radius: 5px; background: var(--workspace-surface); }
-main.bifrost-workspace :is(input, textarea, select):focus { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px #bb89ff26; }
-main.bifrost-workspace :is(button, summary) { min-height: 44px; }
+main.bifrost-workspace :is(input, textarea, select):focus { border-color: var(--workspace-accent); box-shadow: var(--bifrost-shadow-field-focus); }
+main.bifrost-workspace :is(button, summary) { min-height: var(--bifrost-control-min-height); }
 main.bifrost-workspace button:disabled { opacity: .55; cursor: not-allowed; }
 main.bifrost-workspace :is(.button, .character-primary-button, .character-secondary-button, .lobby-character-record-action, .lobby-settings-link) {
-  display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px;
-  padding: 11px 18px; border: 1px solid var(--workspace-line); border-radius: 5px;
+  display: inline-flex; min-height: var(--bifrost-action-min-height); align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 18px; border: 1px solid var(--workspace-line); border-radius: var(--bifrost-control-radius);
   color: var(--workspace-text); background: transparent; box-shadow: none;
   font: 500 14px / 1.5 'DM Sans', sans-serif; text-decoration: none; cursor: pointer;
 }
@@ -62,6 +62,7 @@ main.bifrost-workspace .settings-index .eyebrow { margin: 0 0 16px; }
 main.bifrost-workspace .settings-index a { display: flex; min-height: 48px; align-items: center; gap: 14px; padding: 10px 0; color: var(--workspace-muted); text-decoration: none; font-size: 14px; }
 main.bifrost-workspace .settings-index a span { color: var(--workspace-accent); font-size: 11px; }
 main.bifrost-workspace .settings-index a:hover { color: var(--workspace-text); }
+main.bifrost-workspace .settings-index a[aria-current='location'] { padding-left: 10px; border-left: 2px solid var(--workspace-accent); color: var(--workspace-text); font-weight: 600; }
 main.bifrost-workspace .settings-content { display: grid; min-width: 0; gap: 40px; }
 main.bifrost-workspace .settings-content > section { min-width: 0; scroll-margin-top: 24px; }
 main.bifrost-workspace :is(.account-settings-card, .account-settings-confirm, .account-settings-inactive, .lobby-creator-tools, .system-events-card) { max-width: none; margin: 0; padding: 0 0 32px; border: 0; border-bottom: 1px solid var(--workspace-divider); border-radius: 0; color: var(--workspace-text); background: transparent; box-shadow: none; }

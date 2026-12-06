@@ -5,8 +5,8 @@ import { BifrostLoading } from '../src/features/loading/bifrost-loading';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AccountCard, type AccountMode } from '../src/features/account/account-card';
-import { LegalLinks } from '../src/features/legal/legal-links';
 import { missingSupabaseConfig } from '../src/config';
+import { safeAuthReturnPath } from '../src/auth-navigation';
 import { deleteGameSystem, deleteGameSystemCover, getGameSystems } from '../src/api';
 import {
   clearPendingSystemDeletion,
@@ -26,6 +26,11 @@ import {
 import './account-page.css';
 
 type Notice = { message: string; error: boolean } | null;
+
+function loginDestination() {
+  const next = safeAuthReturnPath(new URLSearchParams(window.location.search).get('next'), window.location.origin);
+  return sessionRequiresMfa() ? `/security?next=${encodeURIComponent(next)}` : next;
+}
 
 export function RpgApp() {
   const router = useRouter();
@@ -77,7 +82,7 @@ export function RpgApp() {
     }
     const sessionExists = hasSession();
     setAuthenticated(sessionExists);
-    if (sessionExists && !hasRecoverySession() && !pendingDeletion) router.replace('/dashboard');
+    if (sessionExists && !hasRecoverySession() && !pendingDeletion) router.replace(loginDestination());
   }, [router]);
 
   const showNotice = (message: string, error = false) => setNotice({ message, error });
@@ -94,13 +99,13 @@ export function RpgApp() {
       if (mode === 'signup') {
         const result = await signUp({ email: email.trim(), password, displayName: displayName.trim() });
         if (result.access_token) {
-          router.push(sessionRequiresMfa() ? '/security' : '/dashboard');
+          router.push(loginDestination());
         } else {
           showNotice('Cadastro recebido. Confirme seu e-mail para poder entrar.');
         }
       } else {
         await signIn({ email: email.trim(), password });
-        router.push(sessionRequiresMfa() ? '/security' : '/dashboard');
+        router.push(loginDestination());
       }
       setAuthenticated(hasSession());
     } catch (error) {
@@ -249,7 +254,6 @@ export function RpgApp() {
             {accountCard}
           </div>
         </section>
-        <footer className="auth-footer"><span>Uma ponte entre mestres, jogadores e histórias.</span><nav className="legal-links" aria-label="Informações legais"><LegalLinks /></nav></footer>
       </main>
   );
 }

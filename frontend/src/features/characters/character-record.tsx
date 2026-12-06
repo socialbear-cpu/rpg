@@ -7,6 +7,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter } from '../../api';
 import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
+import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -50,17 +51,21 @@ function CharacterSheetValue({ component, value }: {
 }
 
 function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: CharacterSheetStep; compositionKey?: string; excludeCompositions?: string[] }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
   const elements = step.elements ?? [];
   if (elements.length === 0) return null;
   const compositions = compositionKey ? [compositionKey] : [...new Set(elements.map((element) => element.composition_key ?? 'composition_1'))].filter((key) => !excludeCompositions.includes(key));
   if (compositions.length === 0) return null;
-  return <>{compositions.map((compositionKey, index) => <div key={compositionKey} className="character-record-sheet-art" aria-label={`Composição visual ${index + 1}: ${step.label}`}>
+  return <>{compositions.map((compositionKey, index) => <div key={compositionKey} className={`character-record-sheet-art-frame${expanded === compositionKey ? ' is-expanded' : ''}`}>
+    <button type="button" className="character-record-refresh" aria-expanded={expanded === compositionKey} onClick={() => setExpanded(value => value === compositionKey ? null : compositionKey)}>{expanded === compositionKey ? 'Reduzir composição' : 'Ampliar composição'}</button>
+    <div className="character-record-sheet-art" aria-label={`Composição visual ${index + 1}: ${step.label}`}>
     {elements.filter((element) => (element.composition_key ?? 'composition_1') === compositionKey).map((element) => <div key={element.key} className="character-record-sheet-art-element" style={{
       left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`,
       transform: `rotate(${element.rotation}deg)`,
     }}>
       {element.type === 'text' ? element.text : <img src={element.image_url} alt={element.description || 'Imagem da ficha'} />}
     </div>)}
+    </div>
   </div>)}</>;
 }
 
@@ -74,6 +79,7 @@ function CharacterSheetView({ character, definition, experience, error }: {
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
   const componentsByStep = new Map(definition.steps.map((step) => [step.key, [...step.components]
+    .filter((component) => characterSheetComponentIsVisible(step, component, character.attributes))
     .sort((a, b) => a.position - b.position).map((component) => ({ step, component }))]));
   const visibleSteps = [...definition.steps]
     .sort((a, b) => a.position - b.position)
@@ -83,7 +89,8 @@ function CharacterSheetView({ character, definition, experience, error }: {
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
       <div><span>Experiência total</span><strong>{experience.total_xp} XP</strong></div>
-      <div><span>Próximo nível</span><strong>{experience.xp_in_level} / {experience.xp_to_next_level} XP</strong></div>
+      <div><span>Próximo nível</span><strong>{experience.xp_in_level} / {experience.xp_in_level + experience.xp_to_next_level} XP</strong></div>
+      <progress aria-label="Progresso para o próximo nível" max={100} value={experience.xp_in_level + experience.xp_to_next_level > 0 ? Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100)) : 0} />
     </section>}
     {visibleSteps.length === 0
       ? <p className="character-record-notice">Esta ficha ainda não possui campos preenchidos ou visíveis.</p>
@@ -114,14 +121,20 @@ function itemAttributes(item: CharacterInventory['stacks'][number]) {
   return Object.entries(item.rules_data).filter(([key]) => key !== 'image_url');
 }
 
-function CharacterInventoryView({ inventory, selectedStackId, onSelect }: {
+export function CharacterInventoryView({ inventory, selectedStackId, onSelect }: {
   inventory: CharacterInventory | null;
   selectedStackId: string | null;
   onSelect: (stackId: string) => void;
 }) {
-  const selectedStack = inventory?.stacks.find((stack) => stack.stack_id === selectedStackId) ?? null;
+  const [query, setQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
+  const categoryOptions = [...new Set((inventory?.stacks ?? []).map(itemCategory))];
+  const filteredStacks = (inventory?.stacks ?? []).filter(stack => (!categoryFilter || itemCategory(stack) === categoryFilter)
+    && normalize(`${stack.item_name} ${stack.description ?? ''} ${itemCategory(stack)}`).includes(normalize(query.trim())));
+  const selectedStack = filteredStacks.find((stack) => stack.stack_id === selectedStackId) ?? null;
   const categories = new Map<string, NonNullable<typeof inventory>['stacks']>();
-  for (const stack of inventory?.stacks ?? []) {
+  for (const stack of filteredStacks) {
     const category = itemCategory(stack);
     const current = categories.get(category) ?? [];
     current.push(stack);
@@ -131,7 +144,13 @@ function CharacterInventoryView({ inventory, selectedStackId, onSelect }: {
   if (!inventory) return <p className="character-record-notice">O inventário ainda não foi carregado.</p>;
   if (inventory.stacks.length === 0) return <p className="character-record-notice">Seu inventário está vazio.</p>;
 
-  return <div className="character-record-inventory-layout">
+  return <>
+    <div className="character-inventory-filters">
+      <label>Buscar no inventário<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label>Categoria do inventário<select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}><option value="">Todas as categorias</option>{categoryOptions.map(category => <option key={category} value={category}>{category}</option>)}</select></label>
+    </div>
+    {filteredStacks.length === 0 && <p className="character-record-notice" role="status">Nenhum item encontrado. <button type="button" className="character-record-refresh" onClick={() => { setQuery(''); setCategoryFilter(''); }}>Limpar filtros</button></p>}
+    <div className="character-record-inventory-layout">
     <div className="character-record-inventory-categories">
       {[...categories.entries()].map(([category, stacks]) => <section className="character-record-inventory-category" key={category}>
         <header><span>{stacks.length} {stacks.length === 1 ? 'item' : 'itens'}</span><h2>{category}</h2></header>
@@ -159,10 +178,11 @@ function CharacterInventoryView({ inventory, selectedStackId, onSelect }: {
         {Object.keys(selectedStack.metadata).length > 0 && <div className="character-record-item-metadata"><dt>Características da pilha</dt><dd>{Object.entries(selectedStack.metadata).map(([key, value]) => <span key={key}><strong>{key}:</strong> {displayValue(value)}</span>)}</dd></div>}
       </dl>
     </aside>}
-  </div>;
+    </div>
+  </>;
 }
 
-export function CharacterRecord({ character, definition, experience, inventory, activeTab, onTabChange, loading, sheetError, inventoryError, onRefresh, onClose }: {
+export function CharacterRecord({ character, definition, experience, inventory, activeTab, onTabChange, loading, sheetError, inventoryError, onRefresh, onClose, embedded = false }: {
   character: SystemCharacter;
   definition: CharacterSheetDefinition | null;
   experience: CharacterSheetViewExperience;
@@ -174,6 +194,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
   inventoryError: string | null;
   onRefresh: () => void;
   onClose: () => void;
+  embedded?: boolean;
 }) {
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
   const tabButtons = useRef<Partial<Record<'sheet' | 'inventory', HTMLButtonElement>>>({});
@@ -188,15 +209,15 @@ export function CharacterRecord({ character, definition, experience, inventory, 
     onTabChange(nextTab);
     tabButtons.current[nextTab]?.focus();
   }
-  return <section className="character-record-page" aria-labelledby="character-record-title">
+  return <section className={`character-record-page${embedded ? ' is-embedded' : ''}`} aria-labelledby="character-record-title">
     <div className="character-record-topline">
-      <button type="button" className="character-record-back" onClick={onClose}>← Voltar à aventura</button>
+      {!embedded && <button type="button" className="character-record-back" onClick={onClose}>← Voltar à aventura</button>}
       <button type="button" className="character-record-refresh" onClick={onRefresh} disabled={loading}>{loading ? <BifrostLoading variant="inline" label="Atualizando..." /> : 'Atualizar dados'}</button>
     </div>
     <header className="character-record-heading">
-      <span className="character-entry-eyebrow">FICHA DA AVENTURA</span>
+      <span className="character-entry-eyebrow">{activeTab === 'inventory' ? 'INVENTÁRIO DA AVENTURA' : 'FICHA DA AVENTURA'}</span>
       <h1 id="character-record-title">{character.character_name}</h1>
-      <p>Ficha e inventário deste personagem.</p>
+      <p>{activeTab === 'inventory' ? 'Itens e características deste personagem.' : 'Ficha e inventário deste personagem.'}</p>
     </header>
     <div className="character-record-tabs bifrost-tab-list--segment" role="tablist" aria-label="Dados do personagem">
       <button ref={(element) => { tabButtons.current.sheet = element ?? undefined; }} id="character-record-tab-sheet" type="button" role="tab" aria-selected={activeTab === 'sheet'} aria-controls="character-record-panel" tabIndex={activeTab === 'sheet' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('sheet')}>Ficha</button>
@@ -207,7 +228,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
         ? <CharacterSheetView character={character} definition={definition} experience={experience} error={sheetError} />
         : inventoryError
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
-          : <CharacterInventoryView inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}
+          : <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}
     </div>
   </section>;
 }

@@ -9,6 +9,7 @@ import { getMyFriends, getSocialInvitations, removeMyFriend, respondToFriendRequ
 import { hasSession } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
 import { friendRequestState } from './friend-state';
+import { FriendActions } from './friend-actions';
 import './friends-page.css';
 
 type FriendsTab = 'friends' | 'requests' | 'invitations';
@@ -193,7 +194,7 @@ export function FriendsPage() {
                     {friends.friends.map((friend) => (
                       <li key={friend.user_id}>
                         <ProfileLine profile={friend} />
-                        <div className="friends-card-actions"><Link href={`/players/${encodeURIComponent(friend.username)}`}>Ver perfil <SocialIcon kind="arrow" /></Link><button className="friends-secondary" disabled={busy === friend.user_id} aria-label={`Remover @${friend.username} dos amigos`} onClick={() => void act(friend.user_id, () => removeMyFriend(friend.user_id), `@${friend.username} removido da sua lista.`)}>Remover</button></div>
+                        <FriendActions username={friend.username} disabled={busy === friend.user_id} onRemove={() => void act(friend.user_id, () => removeMyFriend(friend.user_id), `@${friend.username} removido da sua lista.`)} />
                       </li>
                     ))}
                   </ul>

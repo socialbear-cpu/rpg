@@ -7,11 +7,11 @@ const item = '40000000-0000-4000-8000-000000000001';
 const listing = '60000000-0000-4000-8000-000000000001';
 const product = '70000000-0000-4000-8000-000000000001';
 const user = '20000000-0000-4000-8000-000000000002';
-let owner: boolean, admin: boolean, validCharacter: boolean, status: string, updateStatus: string;
+let owner: boolean, admin: boolean, validCharacter: boolean, status: string, updateStatus: string, itemImage: string | undefined;
 let calls: { url: URL; method: string; body: any; headers: Headers }[];
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co'); vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'test');
-  owner = false; admin = false; validCharacter = true; status = 'purchased'; updateStatus = 'updated'; calls = [];
+  owner = false; admin = false; validCharacter = true; status = 'purchased'; updateStatus = 'updated'; calls = []; itemImage = undefined;
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input)); const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : null;
@@ -26,7 +26,7 @@ beforeEach(() => {
     if (table === 'characters') return Response.json(validCharacter ? { id: character, game_system_id: system } : null);
     if (table === 'game_systems') return Response.json({ id: system, currency_name: 'Coins', is_active: true });
     if (table === 'character_wallets') return Response.json({ balance: 15 });
-    if (table === 'items') return Response.json([{ id: item, name: 'Potion' }]);
+    if (table === 'items') return Response.json([{ id: item, name: 'Potion', image_url: itemImage }]);
     if (table === 'products') return Response.json([{ id: product, item_id: item, ability_id: null }, { id: character, item_id: null, ability_id: character }]);
     if (table === 'store_products') return Response.json([{ id: listing, product_id: product, price: 1.5, is_available: true }, { id: character, product_id: character, price: 2, is_available: true }]);
     throw new Error(`Unexpected ${url}`);
@@ -41,6 +41,7 @@ const playerPath = `/api/v1/game-systems/${system}/store`;
 const ownerPath = `/api/v1/owner/game-systems/${system}/store`;
 const purchase = { character_id: character, store_product_id: listing, quantity: 2 };
 describe('store routes', () => {
+ it('includes the existing catalog image in player offers without another query', async()=>{itemImage='https://example.com/potion.webp';const res=await request('GET',`${playerPath}?character_id=${character}`);expect(res.statusCode).toBe(200);expect(res.json().offers[0].item_image_url).toBe(itemImage);expect(calls.filter(c=>c.url.pathname.endsWith('/items'))).toHaveLength(1);});
  it('requires authentication', async () => { expect((await request('GET', `${playerPath}?character_id=${character}`, undefined, false)).statusCode).toBe(401); });
  it('requires selected owned character in the route system', async () => {
    expect((await request('GET', playerPath)).statusCode).toBe(400);

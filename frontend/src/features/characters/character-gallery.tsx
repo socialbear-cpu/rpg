@@ -33,7 +33,6 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
   const [currentPage, setCurrentPage] = useState(0);
   const pageSize = 5;
   const pageCount = Math.ceil(characters.length / pageSize);
-  const pageCharacters = characters.slice(currentPage * pageSize, currentPage * pageSize + pageSize);
 
   useEffect(() => setCurrentPage(0), [characters]);
 
@@ -45,7 +44,14 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
         <div><span className="character-entry-eyebrow">ᚷ &nbsp; {systemName} · O destino chama &nbsp; ᚷ</span><h1>Escolha seu aventureiro</h1><p>Quem seguirá para a próxima aventura?</p></div>
         {onConfigureLobby && <button className="character-gallery-owner-button" type="button" onClick={onConfigureLobby}><span aria-hidden="true"><UiIcon name="settings" /></span> Personalizar saguão</button>}
       </header>
-      <section className="character-carousel" aria-label="Personagens">
+      {characters.length === 0 ? (
+        <section className="character-gallery-empty" aria-labelledby="character-gallery-empty-title">
+          <span className="character-gallery-empty-symbol" aria-hidden="true">＋</span>
+          <h2 id="character-gallery-empty-title">Crie seu primeiro personagem</h2>
+          <p>Seu próximo aventureiro começa aqui.</p>
+          <button className="character-gallery-create" type="button" onClick={onCreate}>Criar personagem</button>
+        </section>
+      ) : <section className="character-carousel" aria-label="Personagens">
         {currentPage > 0 && <button className="character-carousel-control character-carousel-previous" type="button" aria-label="Mostrar personagens anteriores" aria-controls="character-gallery-cards" onClick={() => setCurrentPage((page) => page - 1)}>‹</button>}
         <div className="character-grid" id="character-gallery-cards" role="group" aria-live="polite" tabIndex={characters.length > 0 ? 0 : undefined} aria-label="Seleção de personagens">
           {characters.map((character, index) => {
@@ -65,12 +71,17 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
               </article>
             );
           })}
-          {Array.from({ length: pageSize - pageCharacters.length }, (_, index) => (
-            <div className="character-card character-card-placeholder" aria-hidden="true" key={`placeholder-${index}`} />
-          ))}
+          {characters.length % pageSize !== 0 && (
+            <article className="character-card character-card-create" data-page-hidden={currentPage !== pageCount - 1 || undefined}>
+              <span className="character-card-create-symbol" aria-hidden="true">＋</span>
+              <h2>Novo personagem</h2>
+              <p>Comece outra aventura neste sistema.</p>
+              <button className="character-gallery-create" type="button" onClick={onCreate}>Criar personagem</button>
+            </article>
+          )}
         </div>
         {currentPage < pageCount - 1 && <button className="character-carousel-control character-carousel-next" type="button" aria-label="Mostrar próximos personagens" aria-controls="character-gallery-cards" onClick={() => setCurrentPage((page) => page + 1)}>›</button>}
-      </section>
+      </section>}
       {characters.length > 1 && <p className="character-carousel-hint">Deslize para o lado para ver seus {characters.length} personagens.</p>}
       <footer className="character-gallery-footer">
         <div className="character-gallery-footer-content">

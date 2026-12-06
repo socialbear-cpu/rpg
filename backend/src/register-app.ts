@@ -1,4 +1,5 @@
 import { storeRoutes } from './modules/store/store.routes.js';
+import { completeResponseDocumentation } from './http/response-documentation.js';
 import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -15,6 +16,8 @@ import { systemEventsRoutes } from './modules/system-events/system-events.routes
 import { chatsRoutes } from './modules/chats/chats.routes.js';
 import { lobbySettingsRoutes } from './modules/lobby-settings/lobby-settings.routes.js';
 import { lobbyPresenceRoutes } from './modules/lobby-presence/lobby-presence.routes.js';
+import { voiceLobbyRoutes } from './modules/voice-lobby/voice-lobby.routes.js';
+import { systemLobbyRoutes } from './modules/system-lobby/system-lobby.routes.js';
 import { socialRoutes } from './modules/social/social.routes.js';
 import { publicProfileRoutes } from './modules/social/public-profile.routes.js';
 import { directMessagesRoutes } from './modules/direct-messages/direct-messages.routes.js';
@@ -45,6 +48,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   });
 
   app.register(swagger, {
+    transformObject: (document) => 'openapiObject' in document ? completeResponseDocumentation(document.openapiObject) : document.swaggerObject,
     openapi: {
       info: { title: 'RPG API', version: '0.1.0' },
       components: {
@@ -77,4 +81,6 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(chatsRoutes);
   app.register(lobbySettingsRoutes);
   app.register(lobbyPresenceRoutes);
+  app.register(voiceLobbyRoutes);
+  app.register(systemLobbyRoutes);
 }

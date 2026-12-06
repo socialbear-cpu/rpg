@@ -15,6 +15,17 @@ const messages = [{
 }];
 
 describe('chat panel', () => {
+  it('keeps a disconnected draft without pretending that a send is in progress', () => {
+    const html = renderToStaticMarkup(createElement(ChatPanel, {
+      chats: [chat], selectedChatId: chat.id, messages, characterId: 'hero', content: 'Rascunho preservado',
+      loadingChats: false, loadingMessages: false, sending: false, blocked: true, error: 'Falha temporária',
+      onSelectChat: vi.fn(), onContentChange: vi.fn(), onSubmit: vi.fn(), onRetry: vi.fn(),
+    }));
+    expect(html).toContain('Rascunho preservado');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Enviar mensagem/);
+    expect(html).not.toContain('Enviando…');
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>Atualizar salas/);
+  });
   it('shows just the selected room and composer in the compact popup', () => {
     const html = renderToStaticMarkup(createElement(ChatPanel, {
       chats: [chat], selectedChatId: chat.id, messages, characterId: 'hero', content: 'Olá', view: 'compact',

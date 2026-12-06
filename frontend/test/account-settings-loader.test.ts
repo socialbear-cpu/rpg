@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { loadAccountSettings } from '../src/features/account/account-settings-loader';
-vi.mock('../src/supabase-auth', () => ({ currentAccessToken: () => 'test-token' }));
+vi.mock('../src/supabase-auth', () => ({ getValidAccessToken: async () => 'test-token' }));
 afterEach(() => vi.unstubAllGlobals());
 
 it('loads inactive recovery without requesting the protected profile', async () => {

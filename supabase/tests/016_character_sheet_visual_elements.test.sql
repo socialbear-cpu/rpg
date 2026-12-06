@@ -32,7 +32,7 @@ SELECT is(
     'Visual Sheet Test',
     NULL,
     '{"version":1,"steps":[{"key":"identity","label":"Identidade","position":0,"components":[],"elements":[{"key":"portrait","type":"image","image_url":"https://cdn.example/portrait.jpg","description":"Retrato","x":60,"y":5,"width":30,"height":40,"rotation":0}]}]}'::jsonb,
-    'text',
+    ARRAY['text']::TEXT[],
     ARRAY[]::TEXT[]
   )->>'status',
   'created',

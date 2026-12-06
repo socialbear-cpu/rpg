@@ -3,8 +3,11 @@ import './globals.css';
 import '../src/features/shell/workspace.css';
 import '../src/features/shell/overlays.css';
 import '../src/features/loading/bifrost-loading.css';
+import '../src/features/shell/app-footer.css';
 import { BifrostLoadingProvider } from '../src/features/loading/bifrost-loading';
 import { MessagesLauncher } from '../src/features/messages/messages-launcher';
+import { AppFooter } from '../src/features/shell/app-footer';
+import { AuthSessionBoundary } from '../src/features/account/auth-session-boundary';
 
 export const viewport = {
   width: 'device-width',
@@ -21,7 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body><BifrostLoadingProvider>{children}<MessagesLauncher /></BifrostLoadingProvider></body>
+      <body><BifrostLoadingProvider><AuthSessionBoundary><div className="app-frame"><div className="app-page-content">{children}</div><AppFooter /></div><MessagesLauncher /></AuthSessionBoundary></BifrostLoadingProvider></body>
     </html>
   );
 }

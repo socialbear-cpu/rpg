@@ -4,7 +4,7 @@ import { useId, useRef, useState, type CSSProperties, type PointerEvent } from '
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetVisualElements } from '../character-sheet/composition';
-import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
+import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
 import './system-creation.css';
@@ -57,22 +57,8 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
   }
 
   function patchOption(componentKey: string, optionIndex: number, patch: Partial<CharacterSheetOption>) {
-    const component = steps.flatMap((item) => item.components).find((item) => item.key === componentKey);
-    if (!component || component.type !== 'single_select') return;
-    const oldOption = component.options[optionIndex];
-    if (!oldOption) return;
-    const updatedOption = { ...oldOption, ...patch };
-    if (patch.label !== undefined && oldOption.value === undefined && patch.value === undefined) updatedOption.value = oldOption.label;
-    const updatedDefinition: CharacterSheetDefinition = {
-      ...definition,
-      steps: definition.steps.map((item) => ({
-        ...item,
-        components: item.components.map((field) => field.key === componentKey && field.type === 'single_select'
-          ? { ...field, options: field.options.map((option, index) => index === optionIndex ? updatedOption : option) }
-          : field),
-      })),
-    };
-    const cleaned = clearInvalidCharacterSheetConditions(updatedDefinition);
+    const cleaned = patchSheetOption(definition, componentKey, optionIndex, patch);
+    if (!cleaned) return;
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem não está mais disponível.');
     onChange(cleaned.definition);
   }
@@ -117,20 +103,8 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
   }
 
   function removeOption(componentKey: string, optionIndex: number) {
-    const component = steps.flatMap((item) => item.components).find((item) => item.key === componentKey);
-    if (!component || component.type !== 'single_select') return;
-    if (!component.options[optionIndex]) return;
-    const ownerStepKey = steps.find((item) => item.components.some((field) => field.key === componentKey))?.key;
-    const updated: CharacterSheetDefinition = {
-      ...definition,
-      steps: definition.steps.map((item) => item.key === ownerStepKey ? {
-        ...item,
-        components: item.components.map((field) => field.key === componentKey && field.type === 'single_select'
-          ? { ...field, options: field.options.filter((_, index) => index !== optionIndex) }
-          : field),
-      } : item),
-    };
-    const cleaned = clearInvalidCharacterSheetConditions(updated);
+    const cleaned = removeSheetOption(definition, componentKey, optionIndex);
+    if (!cleaned) return;
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem foi excluída.');
     onChange(cleaned.definition);
   }

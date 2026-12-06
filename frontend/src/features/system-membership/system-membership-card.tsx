@@ -1,6 +1,7 @@
 'use client';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { StatusNotice } from '../shell/status-notice';
 
 import { useEffect, useState, type FormEventHandler } from 'react';
 import { searchSystemMembersByCharacterName, type SystemMemberCharacterSearchResult, type SystemMemberships } from '../../api';
@@ -84,7 +85,7 @@ export function SystemMembershipCard({ access, manageableSystems = [], busy, mes
     </ul>
     {availableSystems.length > 0 && <>
       <p className="card-copy">Como {access.is_platform_admin ? 'Admin global' : 'Owner'}, você pode conceder ou remover o cargo Mod de uma pessoa já associada ao seu sistema.</p>
-      {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status" aria-live="polite">{message}</p>}
+      <StatusNotice message={message} isError={messageIsError} />
       <form className="system-membership-form" onSubmit={submit}>
         <label className="daily-field" htmlFor="membership-system">Sistema de RPG
           <select id="membership-system" value={selectedSystem?.game_system_id ?? ''} onChange={(event) => { setSelectedSystemId(event.target.value); setSelectedMember(null); setMemberQuery(''); }}>

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { clearChatDraftIfUnchanged, emptyChatDrafts, chatsForCurrentCharacter, updateChatDraft } from '../src/features/chats/chat-state';
+import { clearChatDraftIfUnchanged, emptyChatDrafts, chatsForCurrentCharacter, updateChatDraft, removeChatDraft, resolveVisibleChatId } from '../src/features/chats/chat-state';
 
 describe('chat drafts', () => {
+  it('removes only the draft of a room being left or losing permission', () => {
+    let state = updateChatDraft(emptyChatDrafts, 'hero:a', 'A');
+    state = updateChatDraft(state, 'hero:b', 'B');
+    expect(removeChatDraft(state, 'hero:a').values).toEqual({ 'hero:b': 'B' });
+  });
+  it('does not show the old room under the newly selected compact chat heading', () => {
+    expect(resolveVisibleChatId('hero', 'hero', 'a', 'b')).toBeNull();
+    expect(resolveVisibleChatId('hero', 'hero', 'b', 'b')).toBe('b');
+    expect(resolveVisibleChatId('other', 'hero', 'b', 'b')).toBeNull();
+  });
   it('keeps drafts separate by character and chat', () => {
     const chatOne = 'character-one:chat-one';
     const chatTwo = 'character-one:chat-two';

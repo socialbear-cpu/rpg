@@ -1,0 +1,36 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+import { UnifiedSystemHome, LobbyChatFrame } from '../src/features/system-lobby/unified-system-home';
+import { defaultSystemLobbySettings } from '../src/api';
+
+const props = {
+  system: { id: 'system', slug: 'mundo', name: 'Mundo real', description: 'Descrição cadastrada.', play_mode: ['text', 'voice'] as ['text', 'voice'] },
+  character: { id: 'character', game_system_id: 'system', character_name: 'Ayla', status: 'active' as const, attributes: {} },
+  sheetDefinition: null, inventory: null, recordLoading: false, sheetError: null, inventoryError: null,
+  onRefreshRecord: vi.fn(), onSwitch: vi.fn(), onOpenVoiceTable: vi.fn(),
+};
+
+describe('unified system home', () => {
+  it('uses the real system header and character shortcuts without demo content or duplicate global chrome', () => {
+    const html = renderToStaticMarkup(createElement(UnifiedSystemHome, props));
+    for (const text of ['Mundo real', 'Descrição cadastrada.', 'Ayla', 'Abrir ficha', 'Abrir inventário', 'Abrir loja', 'Missões diárias', 'Em preparação']) expect(html).toContain(text);
+    expect(html).not.toContain('Universo Shinobi');
+    expect(html).toContain('--system-description-lines:4');
+    expect(html).not.toContain('Saguão de voz');
+    expect(html).not.toContain('Saguão de texto');
+    expect(html).not.toContain('app-footer');
+    expect(html).not.toContain('messages-launcher');
+  });
+  it('respects the owner setting hiding the store in both lobby and expanded chat controls', () => {
+    const html = renderToStaticMarkup(createElement(UnifiedSystemHome, { ...props, lobbySettings: { ...defaultSystemLobbySettings, hidden_sections: ['store'] } }));
+    expect(html).not.toContain('Abrir loja');
+    expect(html).toContain('Abrir inventário');
+  });
+  it('offers full-width chat with accessible tools and an explicit way back', () => {
+    const html = renderToStaticMarkup(createElement(LobbyChatFrame, { title: 'Hospital', subtitle: 'Localidade', expanded: true, storeVisible: true, onToggle: vi.fn(), onTool: vi.fn(), children: createElement('textarea', { defaultValue: 'Rascunho' }) }));
+    for (const text of ['Hospital', 'Voltar ao saguão', 'Abrir ficha', 'Abrir inventário', 'Abrir loja', 'Rascunho']) expect(html).toContain(text);
+    expect(html).toContain('aria-expanded="true"');
+  });
+});

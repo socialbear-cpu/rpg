@@ -38,7 +38,11 @@ describe('client auth state', () => {
       location: { hash: '#type=recovery&access_token=access-123&refresh_token=refresh-456', pathname: '/', search: '?from=email' },
       history: { replaceState },
     });
-    vi.stubGlobal('fetch', async () => Response.json({ user: { id: 'player' } }));
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => Response.json(
+      String(input) === '/api/auth/session' && JSON.parse(String(init?.body)).action === 'establish'
+        ? { access_token: 'access-123', expires_in: 3600, recovery: true, user: { id: 'player' } }
+        : { user: { id: 'player' } },
+    ));
     try {
       expect(consumeAuthCallback().recovery?.accessToken).toBe('access-123');
       expect(replaceState).toHaveBeenCalledWith(null, '', '/?from=email');

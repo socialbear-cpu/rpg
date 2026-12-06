@@ -1,4 +1,4 @@
-import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetField, CharacterSheetVisualElement } from '../../api';
+import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetField, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 
 const supportedTypes = new Set(['short_text', 'long_text', 'number', 'single_select']);
 
@@ -152,6 +152,43 @@ export function clearInvalidCharacterSheetConditions(definition: CharacterSheetD
     return { ...step, components };
   });
   return { definition: changed ? { ...definition, steps } : definition, changed };
+}
+
+export function patchSheetOption(definition: CharacterSheetDefinition, componentKey: string, optionIndex: number, patch: Partial<CharacterSheetOption>): { definition: CharacterSheetDefinition; changed: boolean } | null {
+  const component = orderedSteps(definition).flatMap((item) => item.components).find((item) => item.key === componentKey);
+  if (!component || component.type !== 'single_select') return null;
+  const oldOption = component.options[optionIndex];
+  if (!oldOption) return null;
+  const updatedOption = { ...oldOption, ...patch };
+  if (patch.label !== undefined && oldOption.value === undefined && patch.value === undefined) updatedOption.value = oldOption.label;
+  const updatedDefinition: CharacterSheetDefinition = {
+    ...definition,
+    steps: definition.steps.map((item) => ({
+      ...item,
+      components: item.components.map((field) => field.key === componentKey && field.type === 'single_select'
+        ? { ...field, options: field.options.map((option, index) => index === optionIndex ? updatedOption : option) }
+        : field),
+    })),
+  };
+  return clearInvalidCharacterSheetConditions(updatedDefinition);
+}
+
+export function removeSheetOption(definition: CharacterSheetDefinition, componentKey: string, optionIndex: number): { definition: CharacterSheetDefinition; changed: boolean } | null {
+  const steps = orderedSteps(definition);
+  const component = steps.flatMap((item) => item.components).find((item) => item.key === componentKey);
+  if (!component || component.type !== 'single_select') return null;
+  if (!component.options[optionIndex]) return null;
+  const ownerStepKey = steps.find((item) => item.components.some((field) => field.key === componentKey))?.key;
+  const updated: CharacterSheetDefinition = {
+    ...definition,
+    steps: definition.steps.map((item) => item.key === ownerStepKey ? {
+      ...item,
+      components: item.components.map((field) => field.key === componentKey && field.type === 'single_select'
+        ? { ...field, options: field.options.filter((_, index) => index !== optionIndex) }
+        : field),
+    } : item),
+  };
+  return clearInvalidCharacterSheetConditions(updated);
 }
 
 export function addSheetStep(definition: CharacterSheetDefinition): CharacterSheetDefinition {

@@ -1,14 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Runic&family=Outfit:wght@400;500;600;700;800&display=swap');
 @import '../styles.css';
 @import '../src/features/trading/trading.css';
+@import './design-tokens.css';
 
 :root {
-  --control-radius: 5px;
-  --muted: #9294a5;
-  --line: #292c38;
-  --panel: #171922;
-  --accent: #bba5fa;
-  --blue: #9ecbfa;
+  --control-radius: var(--bifrost-control-radius);
+  --muted: var(--bifrost-platform-muted);
+  --line: var(--bifrost-platform-border);
+  --panel: var(--bifrost-platform-surface);
+  --accent: var(--bifrost-platform-accent);
+  --blue: var(--bifrost-platform-info);
   --bifrost-tab-text: #bcb4c7;
   --bifrost-tab-text-hover: #eee8f7;
   --bifrost-tab-text-selected: #f5efff;
@@ -18,24 +19,23 @@
   --bifrost-tab-border-selected: #8765a9;
   --bifrost-tab-indicator: #b493dc;
   --bifrost-tab-focus: #c1a8ff;
-  font-family: 'DM Sans', sans-serif;
-  color: #f0eff7;
-  background: #101117;
+  font-family: var(--bifrost-font-body);
+  color: var(--bifrost-platform-text);
+  background: var(--bifrost-platform-bg);
 }
 
 .ui-icon { display: inline-block; flex: 0 0 auto; width: 1.25em; height: 1.25em; vertical-align: -.2em; }
 .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 44px; color: #ceb4ff; text-underline-offset: 4px; }
-.auth-footer { flex-direction: column; align-items: center; gap: 8px; }
 
 body {
-  font-family: 'DM Sans', sans-serif;
-  color: #f0eff7;
-  background: radial-gradient(ellipse at 12% 0%, #1a1b27 0, transparent 38%), #101117;
+  font-family: var(--bifrost-font-body);
+  color: var(--bifrost-platform-text);
+  background: radial-gradient(ellipse at 12% 0%, #1a1b27 0, transparent 38%), var(--bifrost-platform-bg);
 }
 
 h1, h2, h3, h4 {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--bifrost-font-heading);
 }
 
 .bifrost-tab {
@@ -51,7 +51,7 @@ h1, h2, h3, h4 {
   font: 600 13px 'DM Sans', sans-serif;
   white-space: nowrap;
   cursor: pointer;
-  transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+  transition: color var(--bifrost-motion-feedback), background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback), box-shadow var(--bifrost-motion-feedback);
 }
 
 .bifrost-tab:hover:not([aria-selected="true"]):not([aria-current="page"]):not([aria-current="step"]) {
@@ -82,7 +82,7 @@ h1, h2, h3, h4 {
 .system-creation-page {
   color: #f0eff7;
   background: #101117;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--bifrost-font-body);
 }
 
 .character-entry-eyebrow,

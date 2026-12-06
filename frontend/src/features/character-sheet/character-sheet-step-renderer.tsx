@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import type { CharacterSheetComponent, CharacterSheetStep, CharacterSheetVisualElement } from '../../api';
 import { availableOptions, conditionMatches, nextSelectionValue } from './conditions';
 import { canvasChoiceCompositionKey, sheetVisualElementCompositionKey } from './composition';
 import { getCharacterSheetOptionLayout } from './visual-layout';
+import './character-sheet.css';
 
 function isSelected(value: unknown, optionValue: string): boolean {
   return Array.isArray(value) ? value.includes(optionValue) : value === optionValue;
@@ -14,11 +15,13 @@ function selectedStrings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : typeof value === 'string' ? [value] : [];
 }
 
-function CanvasChoiceOptions({ component, values, onValueChange, mode }: {
+function CanvasChoiceOptions({ component, values, onValueChange, mode, error, errorId }: {
   component: Extract<CharacterSheetComponent, { type: 'single_select' }>;
   values: Record<string, unknown>;
   onValueChange: (key: string, value: unknown) => void;
   mode: 'preview' | 'entry';
+  error?: string;
+  errorId?: string;
 }) {
   const options = availableOptions(component, values);
   const optionIndexes = new Map(component.options.map((option, index) => [option, index]));
@@ -26,7 +29,7 @@ function CanvasChoiceOptions({ component, values, onValueChange, mode }: {
   function selectOption(optionValue: string) {
     onValueChange(component.key, nextSelectionValue(values[component.key], optionValue, multiple));
   }
-  return <div className="character-sheet-canvas-choice-group" role={multiple ? 'group' : 'radiogroup'} aria-label={component.label} aria-required={component.required}>
+  return <div className="character-sheet-canvas-choice-group" role={multiple ? 'group' : 'radiogroup'} aria-label={component.label} aria-required={component.required} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}>
     {options.map((option, optionIndex) => {
       const optionValue = option.value ?? option.label;
       const selected = isSelected(values[component.key], optionValue);
@@ -39,13 +42,16 @@ function CanvasChoiceOptions({ component, values, onValueChange, mode }: {
   </div>;
 }
 
-function CharacterSheetField({ component, values, onValueChange, mode }: {
+function CharacterSheetField({ component, values, onValueChange, mode, error, errorId }: {
   component: Exclude<CharacterSheetComponent, { type: 'visual_composition' }>;
   values: Record<string, unknown>;
   onValueChange: (key: string, value: unknown) => void;
   mode: 'preview' | 'entry';
+  error?: string;
+  errorId?: string;
 }) {
   const value = values[component.key];
+  const errorProps = { 'aria-invalid': error ? true as const : undefined, 'aria-describedby': error ? errorId : undefined };
   if (component.type === 'single_select') {
     const options = availableOptions(component, values);
     const multiple = component.selection_mode === 'multiple';
@@ -54,19 +60,19 @@ function CharacterSheetField({ component, values, onValueChange, mode }: {
       onValueChange(component.key, nextSelectionValue(value, optionValue, multiple));
     }
     if (component.presentation === 'cards') {
-      return <div className="character-sheet-option-cards" role={multiple ? 'group' : 'radiogroup'} aria-label={component.label}>{options.map((option, index) => {
+      return <div className="character-sheet-option-cards" role={multiple ? 'group' : 'radiogroup'} aria-label={component.label} {...errorProps}>{options.map((option, index) => {
         const optionValue = option.value ?? option.label;
         const selected = isSelected(value, optionValue);
         return <button key={optionValue} type="button" role={multiple ? 'checkbox' : 'radio'} aria-checked={selected} aria-label={`${option.label}${option.description ? `: ${option.description}` : ''}`} title={option.description} className={selected ? 'selected' : ''} disabled={mode === 'preview'} onClick={() => selectOption(optionValue)}>{option.image_url ? <img src={option.image_url} alt="" title={option.description} loading="lazy" /> : mode === 'entry' && <span className="character-sheet-option-rune" aria-hidden="true">{['ᛏ', 'ᚨ', 'ᛉ'][index % 3]}</span>}<strong>{option.label}</strong>{option.description && <span>{option.description}</span>}</button>;
       })}</div>;
     }
-    return <select aria-label={component.label} multiple={multiple} value={multiple ? selectedValues : selectedValues[0] ?? ''} onChange={(event) => onValueChange(component.key, multiple ? [...event.currentTarget.selectedOptions].map((option) => option.value) : event.currentTarget.value)} disabled={mode === 'preview' || options.length === 0}>
+    return <select aria-label={component.label} {...errorProps} multiple={multiple} value={multiple ? selectedValues : selectedValues[0] ?? ''} onChange={(event) => onValueChange(component.key, multiple ? [...event.currentTarget.selectedOptions].map((option) => option.value) : event.currentTarget.value)} disabled={mode === 'preview' || options.length === 0}>
       {!multiple && <option value="">{options.length === 0 ? 'Escolha primeiro uma opção anterior' : 'Escolha uma opção'}</option>}
       {options.map((option) => <option key={option.value ?? option.label} value={option.value ?? option.label} title={option.description}>{option.label}</option>)}
     </select>;
   }
-  if (component.type === 'long_text') return <textarea aria-label={component.label} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
-  return <input aria-label={component.label} type={component.type === 'number' ? 'number' : 'text'} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
+  if (component.type === 'long_text') return <textarea aria-label={component.label} {...errorProps} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
+  return <input aria-label={component.label} {...errorProps} type={component.type === 'number' ? 'number' : 'text'} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
 }
 
 function VisualElement({ element }: { element: CharacterSheetVisualElement }) {
@@ -75,17 +81,23 @@ function VisualElement({ element }: { element: CharacterSheetVisualElement }) {
   </div>;
 }
 
-export function CharacterSheetStepRenderer({ step, values, onValueChange, mode }: {
+export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, errors = {} }: {
   step: CharacterSheetStep;
   values: Record<string, unknown>;
   onValueChange: (key: string, value: unknown) => void;
   mode: 'preview' | 'entry';
+  errors?: Readonly<Record<string, string>>;
 }) {
+  const errorPrefix = useId();
+  const errorId = (key: string) => `${errorPrefix}-${key}-error`;
   const elements = step.elements ?? [];
   const canvasComponents = step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'single_select' }> => component.type === 'single_select' && component.presentation === 'canvas');
   const visualComponents = step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition').sort((a, b) => a.position - b.position);
   const linkedCompositions = new Set(visualComponents.map((component) => component.composition_key));
-  const compositionGroups = [...new Set(elements.map((element) => sheetVisualElementCompositionKey(step, element)))];
+  const compositionGroups = [...new Set([
+    ...elements.map((element) => sheetVisualElementCompositionKey(step, element)),
+    ...canvasComponents.map((component) => canvasChoiceCompositionKey(step, component)),
+  ])];
   const legacyCompositionGroups = compositionGroups.filter((key) => !linkedCompositions.has(key));
   const regularComponents = step.components.filter((component) => component.type !== 'single_select' || component.presentation !== 'canvas').sort((a, b) => a.position - b.position);
   const [expandedComposition, setExpandedComposition] = useState<string | null>(null);
@@ -105,21 +117,24 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode }
   function renderComposition(compositionKey: string, key?: string) {
     return <div key={key} className="character-sheet-visual-stage" aria-label="Composição visual da ficha">
       {elements.filter((element) => sheetVisualElementCompositionKey(step, element) === compositionKey).map((element) => <VisualElement key={element.key} element={element} />)}
-      {canvasComponents.filter((component) => canvasChoiceCompositionKey(step, component) === compositionKey).map((component) => <CanvasChoiceOptions key={component.key} component={component} values={values} onValueChange={onValueChange} mode={mode} />)}
+      {canvasComponents.filter((component) => canvasChoiceCompositionKey(step, component) === compositionKey).map((component) => <CanvasChoiceOptions key={component.key} component={component} values={values} onValueChange={onValueChange} mode={mode} error={errors[component.key]} errorId={errorId(component.key)} />)}
     </div>;
   }
 
-  const visualStageKeys = legacyCompositionGroups.length > 0 ? legacyCompositionGroups : canvasComponents.length > 0 && visualComponents.length === 0 ? ['composition_1'] : [];
-  const visualStage = visualStageKeys.length > 0 ? <>{visualStageKeys.map((key) => <div key={key}>{renderCanvasChoiceLabels(key)}{renderComposition(key)}</div>)}</> : null;
+  function renderCanvasErrors(compositionKey: string) {
+    return canvasComponents.filter((component) => canvasChoiceCompositionKey(step, component) === compositionKey && errors[component.key])
+      .map((component) => <p key={component.key} id={errorId(component.key)} role="alert" className="character-sheet-field-error">{errors[component.key]}</p>);
+  }
 
   return <>
-    {visualStage && (mode === 'entry'
-      ? <section className={`character-sheet-visual-experience${expandedComposition === 'legacy' ? ' is-expanded' : ''}`} aria-label="Área visual da ficha">
+    {legacyCompositionGroups.map((key) => mode === 'entry'
+      ? <section key={key} className={`character-sheet-visual-experience${expandedComposition === `legacy:${key}` ? ' is-expanded' : ''}`} aria-label="Área visual da ficha">
         <div className="character-sheet-visual-toolbar">
-          <button type="button" className="character-sheet-visual-expand" aria-pressed={expandedComposition === 'legacy'} onClick={() => setExpandedComposition((current) => current === 'legacy' ? null : 'legacy')}>{expandedComposition === 'legacy' ? 'Reduzir composição' : 'Ampliar composição'}</button>
-        </div>{visualStage}
+          {renderCanvasChoiceLabels(key)}
+          <button type="button" className="character-sheet-visual-expand" aria-pressed={expandedComposition === `legacy:${key}`} onClick={() => setExpandedComposition((current) => current === `legacy:${key}` ? null : `legacy:${key}`)}>{expandedComposition === `legacy:${key}` ? 'Reduzir composição' : 'Ampliar composição'}</button>
+        </div>{renderComposition(key)}{renderCanvasErrors(key)}
       </section>
-      : visualStage)}
+      : <div key={key}>{renderCanvasChoiceLabels(key)}{renderComposition(key)}</div>)}
     <div className="character-sheet-step-grid">{regularComponents.filter((component) => component.type !== 'visual_composition' || conditionMatches(component.condition, values)).map((component) => component.type === 'visual_composition'
       ? <section className={`character-sheet-visual-component width-${component.width}`} key={component.key} aria-label={component.label}>
         <div className={`character-sheet-visual-experience${expandedComposition === component.key ? ' is-expanded' : ''}`}>
@@ -129,11 +144,13 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode }
             {mode === 'entry' && <button type="button" className="character-sheet-visual-expand" aria-pressed={expandedComposition === component.key} onClick={() => setExpandedComposition((current) => current === component.key ? null : component.key)}>{expandedComposition === component.key ? 'Reduzir composição' : 'Ampliar composição'}</button>}
           </div>
           {renderComposition(component.composition_key)}
+          {renderCanvasErrors(component.composition_key)}
         </div>
       </section>
       : <fieldset className={`character-sheet-component width-${component.width}`} key={component.key}>
         <legend>{component.label}{component.required ? ' *' : ''}</legend>
-        <CharacterSheetField component={component} values={values} onValueChange={onValueChange} mode={mode} />
+        <CharacterSheetField component={component} values={values} onValueChange={onValueChange} mode={mode} error={errors[component.key]} errorId={errorId(component.key)} />
+        {errors[component.key] && <p id={errorId(component.key)} role="alert" className="character-sheet-field-error">{errors[component.key]}</p>}
       </fieldset>)}</div>
   </>;
 }

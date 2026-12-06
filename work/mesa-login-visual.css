@@ -1,0 +1,163 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Noto+Sans+Runic&family=Outfit:wght@400;500;600&display=swap');
+#voice-lobby-proposal{--text:#f3efff;--muted:#b8b1c9;--accent:#ceb4ff;--line:#78688f;--surface:#14111f;--divider:#554368;position:relative;isolation:isolate;background:#0c0a14;color:var(--text);font:400 14px/1.5 'DM Sans',sans-serif;color-scheme:dark}
+#voice-lobby-proposal *{box-sizing:border-box}
+#voice-lobby-proposal [hidden]{display:none!important}
+#voice-lobby-proposal h1,#voice-lobby-proposal h2,#voice-lobby-proposal h3,#voice-lobby-proposal p{margin:0}
+#voice-lobby-proposal h1,#voice-lobby-proposal h2,#voice-lobby-proposal h3{font-family:Outfit,sans-serif;font-weight:500}
+#voice-lobby-proposal button,#voice-lobby-proposal input,#voice-lobby-proposal select,#voice-lobby-proposal summary{font:inherit}
+#voice-lobby-proposal button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--accent)}
+#voice-lobby-proposal button:hover{background:#b78af50a;color:var(--text)}
+#voice-lobby-proposal :is(button,input,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+#voice-lobby-proposal input,#voice-lobby-proposal select{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:5px;color:var(--text);background:var(--surface);font:400 16px/1.5 'DM Sans',sans-serif;caret-color:var(--accent)}
+#voice-lobby-proposal input::placeholder{color:#a39aaf}
+#voice-lobby-proposal input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #bb89ff26}
+#voice-lobby-proposal i{width:17px;height:17px;flex-shrink:0}
+#voice-lobby-proposal .vl-primary{min-height:44px;border:1px solid transparent;border-radius:5px;background:var(--accent);color:#20102f;font-weight:600;box-shadow:none}
+#voice-lobby-proposal .vl-primary:hover{background:#e1cfff;color:#20102f}
+#voice-lobby-proposal .vl-muted{color:var(--muted)}
+#voice-lobby-proposal .vl-bridge-art{position:absolute;z-index:-1;bottom:0;left:0;width:100%;height:320px;opacity:.3;pointer-events:none;object-fit:fill}
+#voice-lobby-proposal .vl-world,#voice-lobby-proposal .vl-content>.vl-tabletop-mark,#voice-lobby-proposal .vl-heading,#voice-lobby-proposal .vl-mural,#voice-lobby-proposal .vl-session,#voice-lobby-proposal .vl-bottom,#voice-lobby-proposal .vl-signature,#voice-lobby-proposal .vl-external-voice{display:none!important}
+/* The same header geometry, fonts and underline treatment as AppHeader. */
+#voice-lobby-proposal .bf-standard{position:relative;z-index:10;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:28px;min-height:84px;padding:0 28px;border-bottom:1px solid var(--divider);background:#0c0a14}
+#voice-lobby-proposal .bf-leading{display:flex;align-items:center;min-height:84px}
+#voice-lobby-proposal .vl-brand{display:inline-flex;align-items:center;gap:8px;color:var(--text);font:400 26px 'Noto Sans Runic','Segoe UI Historic','Apple Symbols',serif;letter-spacing:.12em;white-space:nowrap}
+#voice-lobby-proposal .vl-brand img{width:30px;height:32px}
+#voice-lobby-proposal .vl-brand em{color:var(--accent);font:500 12px Outfit,sans-serif;font-style:normal;letter-spacing:.12em}
+#voice-lobby-proposal .bf-navigation{display:flex;align-items:center;justify-content:center;gap:24px}
+#voice-lobby-proposal .bf-standard .bf-link{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font:500 12px 'DM Sans',sans-serif;letter-spacing:.03em}
+#voice-lobby-proposal .bf-standard .bf-link[aria-current=page]{border-bottom-color:var(--accent);color:var(--text)}
+#voice-lobby-proposal .bf-menu{position:relative}
+#voice-lobby-proposal .bf-standard summary{list-style:none}
+#voice-lobby-proposal .bf-standard summary::-webkit-details-marker{display:none}
+#voice-lobby-proposal .bf-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+#voice-lobby-proposal .bf-avatar{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent);font:500 15px Outfit,sans-serif}
+#voice-lobby-proposal .bf-account-trigger{display:flex;align-items:center;gap:9px;min-height:40px;padding:0 4px;font-size:13px}
+#voice-lobby-proposal .bf-notification{display:grid;place-items:center;width:40px;height:40px;color:var(--muted)}
+#voice-lobby-proposal .bf-notification:hover,#voice-lobby-proposal .bf-account-trigger:hover{background:#b78af50a;color:var(--accent);border-radius:5px}
+#voice-lobby-proposal .bf-popover{position:absolute;z-index:20;top:calc(100% + 14px);left:0;display:grid;width:200px;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--surface);box-shadow:0 18px 40px #0005}
+#voice-lobby-proposal .bf-popover button{justify-content:flex-start;min-height:44px;border:0;border-radius:0;background:transparent;color:var(--muted);text-align:left;font-size:13px}
+#voice-lobby-proposal .bf-popover button:hover{background:#b78af50a;color:var(--text)}
+#voice-lobby-proposal .bf-account-panel{left:auto;right:0;width:280px;padding:20px}
+#voice-lobby-proposal .bf-account-identity{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--divider);padding-bottom:18px;margin-bottom:10px}
+#voice-lobby-proposal .bf-account-identity div>span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+#voice-lobby-proposal .bf-account-panel nav{display:grid}
+#voice-lobby-proposal .bf-notifications{left:auto;right:0;width:250px;padding:16px}
+#voice-lobby-proposal .bf-notifications p{margin-top:8px;color:var(--muted);font-size:12px}
+#voice-lobby-proposal .bf-mobile{display:none}
+#voice-lobby-proposal .bf-group-label{padding:12px;color:var(--accent);font-size:11px}
+/* One work surface, with the login's transparent sections and restrained lines. */
+#voice-lobby-proposal .vl-content{position:relative;z-index:1;max-width:1800px;padding:0 24px 24px;margin:auto}
+#voice-lobby-proposal .vl-main{display:grid;grid-template-columns:180px minmax(0,1fr) 280px;grid-template-areas:'identity identity identity' 'dice map chat';gap:0;align-items:stretch}
+#voice-lobby-proposal .vl-side{display:contents}
+#voice-lobby-proposal .vl-panel{min-width:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#voice-lobby-proposal .vl-welcome{grid-area:identity;padding:18px 0;border-bottom:1px solid var(--divider)}
+#voice-lobby-proposal .vl-welcome>div:first-child{display:none}
+#voice-lobby-proposal .vl-identity{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#voice-lobby-proposal .vl-breadcrumb{margin-right:auto;font:500 24px/1.2 Outfit,sans-serif;letter-spacing:-.025em}
+#voice-lobby-proposal .vl-identity strong{display:block;font-size:12px;font-weight:500}
+#voice-lobby-proposal .vl-identity small{display:none}
+#voice-lobby-proposal .vl-avatar{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent);font:500 12px Outfit,sans-serif}
+#voice-lobby-proposal .vl-identity button{min-height:36px;padding:7px 12px;font-size:12px}
+#voice-lobby-proposal .vl-quick-actions{display:flex;gap:8px}
+#voice-lobby-proposal .vl-identity .vl-icon-button{width:36px;height:36px;padding:0}
+/* Dice remain visual; secondary values use the login's input treatment. */
+#voice-lobby-proposal [aria-label='Rolador de dados']{grid-area:dice;display:flex;flex-direction:column;padding:22px 16px 16px 0;border-right:1px solid var(--divider)}
+#voice-lobby-proposal h3{display:flex;align-items:center;gap:8px;font-size:16px;letter-spacing:-.015em}
+#voice-lobby-proposal .vl-dice-stage{order:1;display:grid;justify-items:center;align-content:center;gap:10px;min-height:210px;padding:20px 0;margin-bottom:12px}
+#voice-lobby-proposal .vl-die-shape{--die-shape:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%);position:relative;isolation:isolate;display:grid;place-items:center;width:30px;height:34px;flex-shrink:0;background:var(--accent);clip-path:var(--die-shape);color:var(--text);font:500 12px Outfit,sans-serif}
+#voice-lobby-proposal .vl-die-shape:before{content:'';position:absolute;z-index:-1;inset:1px;clip-path:var(--die-shape);background:conic-gradient(from 30deg at 50% 48%,#6d5193 0deg 60deg,#9777bf 60deg 120deg,#50376f 120deg 180deg,#78589c 180deg 240deg,#5a3e7c 240deg 300deg,#8462a9 300deg)}
+#voice-lobby-proposal .vl-die-shape[data-faces='4']{--die-shape:polygon(50% 0,100% 91%,0 91%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='4'] span{transform:translateY(4px)}
+#voice-lobby-proposal .vl-die-shape[data-faces='6']{--die-shape:polygon(10% 8%,90% 8%,90% 92%,10% 92%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='8']{--die-shape:polygon(50% 0,98% 50%,50% 100%,2% 50%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='10'],#voice-lobby-proposal .vl-die-shape[data-faces='100']{--die-shape:polygon(50% 0,96% 38%,78% 82%,50% 100%,22% 82%,4% 38%)}
+#voice-lobby-proposal .vl-die-shape[data-faces='12']{--die-shape:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:110px;height:120px;font-size:38px}
+#voice-lobby-proposal .vl-dice-status,#voice-lobby-proposal .vl-dice-detail{max-width:100%;overflow-wrap:anywhere;text-align:center;color:var(--muted);font-size:11px}
+#voice-lobby-proposal .vl-dice-total{font:500 24px Outfit,sans-serif;color:var(--text)}
+#voice-lobby-proposal .vl-health{order:2;border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);padding:12px 0;margin-bottom:12px}
+#voice-lobby-proposal .vl-health-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;gap:6px}
+#voice-lobby-proposal .vl-health-actions{display:flex;gap:4px}
+#voice-lobby-proposal .vl-health-actions button{min-height:24px;width:24px;padding:0;font-size:12px}
+#voice-lobby-proposal .vl-health progress{display:block;width:100%;height:4px;border:0;overflow:hidden;margin:10px 0;background:var(--surface);accent-color:#c58199}
+#voice-lobby-proposal .vl-health progress::-webkit-progress-bar{background:#282032}
+#voice-lobby-proposal .vl-health progress::-webkit-progress-value{background:#c58199}
+#voice-lobby-proposal .vl-health-meta{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted)}
+#voice-lobby-proposal .vl-roll-options{order:3;margin-bottom:12px;font-size:12px;color:var(--muted)}
+#voice-lobby-proposal .vl-roll-options summary{min-height:36px;padding:8px 0;color:var(--accent);font-size:12px}
+#voice-lobby-proposal .vl-dice-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:8px 0 14px}
+#voice-lobby-proposal .vl-dice-types button{flex-direction:column;min-height:48px;padding:6px 2px;border:1px solid transparent;background:transparent}
+#voice-lobby-proposal .vl-dice-types button[aria-pressed=true]{border-color:var(--accent);background:#ceb4ff0a}
+#voice-lobby-proposal .vl-dice-types button>span:last-child:not(.vl-die-shape){display:none}
+#voice-lobby-proposal .vl-roll-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#voice-lobby-proposal .vl-roll-fields label{min-width:0;color:#e1d8ee;font-size:11px}
+#voice-lobby-proposal .vl-roll-fields input{margin-top:6px;padding:8px;font-size:14px;min-height:40px}
+#voice-lobby-proposal .vl-roll-button{order:4;width:100%;font-size:12px}
+#voice-lobby-proposal .vl-dice-note{display:none}
+/* The center is a scene, not an additional dashboard card. */
+#voice-lobby-proposal .vl-map-section{grid-area:map;display:flex;flex-direction:column;min-width:0;padding:20px}
+#voice-lobby-proposal .vl-map-toolbar{display:flex;align-items:center;min-width:0;margin-bottom:10px}
+#voice-lobby-proposal .vl-map-toolbar h3{display:none}
+#voice-lobby-proposal .vl-map-toolbar label{font-size:0;width:100%}
+#voice-lobby-proposal .vl-map-toolbar select{border:0;border-radius:0;background:transparent;min-height:30px;padding:0;font:500 16px Outfit,sans-serif}
+#voice-lobby-proposal .vl-turns{display:flex;align-items:center;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--divider);margin-bottom:14px}
+#voice-lobby-proposal .vl-turns button{min-height:34px;padding:7px 6px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:11px}
+#voice-lobby-proposal .vl-turns button[aria-pressed=true]{color:var(--text);border-bottom-color:var(--accent)}
+#voice-lobby-proposal .vl-turns .vl-next-turn{margin-left:auto;color:var(--accent);font-size:10px}
+#voice-lobby-proposal .vl-map{position:relative;isolation:isolate;flex:1;min-height:390px;aspect-ratio:1.5;overflow:hidden;touch-action:none;border:1px solid var(--line);border-radius:5px;background-color:#1b1b22;background-image:linear-gradient(#d7c9ab0c 1px,transparent 1px),linear-gradient(90deg,#d7c9ab0c 1px,transparent 1px),radial-gradient(ellipse at 35% 34%,#756a4c22,transparent 55%);background-size:32px 32px,32px 32px,100% 100%}
+#voice-lobby-proposal .vl-map[data-scene=forest]{background-color:#172b24;background-image:linear-gradient(#b6d7b412 1px,transparent 1px),linear-gradient(90deg,#b6d7b412 1px,transparent 1px),radial-gradient(ellipse at 70% 65%,#76916b44,transparent 45%)}
+#voice-lobby-proposal .vl-terrain{position:absolute;inset:0;z-index:-1;pointer-events:none}
+#voice-lobby-proposal .vl-wall{position:absolute;background:repeating-linear-gradient(0deg,#55504a 0 12px,#373633 12px 14px);border:1px solid #8a7d6166;box-shadow:3px 5px 10px #0007;border-radius:2px}
+#voice-lobby-proposal .vl-wall.a{left:12%;top:16%;width:46%;height:5%}
+#voice-lobby-proposal .vl-wall.b{left:12%;top:16%;height:55%;width:4%}
+#voice-lobby-proposal .vl-wall.c{left:12%;top:70%;width:32%;height:5%}
+#voice-lobby-proposal .vl-wall.d{left:67%;top:37%;height:42%;width:4%}
+#voice-lobby-proposal .vl-wall.e{left:48%;top:37%;width:23%;height:5%}
+#voice-lobby-proposal .vl-obstacle{position:absolute;width:10%;height:12%;background:linear-gradient(135deg,#656253,#3c3b36);border:1px solid #88806b77;box-shadow:3px 5px 10px #0005;border-radius:3px}
+#voice-lobby-proposal .vl-obstacle.a{left:32%;top:39%;transform:rotate(-8deg)}
+#voice-lobby-proposal .vl-obstacle.b{left:77%;top:18%;transform:rotate(13deg)}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-wall{border-radius:50%;border-color:#54735a55;background:radial-gradient(ellipse at 40% 30%,#43654a,#203d2c 70%);width:22%;height:25%}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-wall.a{left:5%;top:5%}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-wall.b{left:3%;top:58%}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-wall.c{left:72%;top:69%}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-wall.d{left:72%;top:8%}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-wall.e{left:45%;top:15%;width:15%;height:18%}
+#voice-lobby-proposal .vl-map[data-scene=forest] .vl-obstacle{border-radius:45%;background:linear-gradient(120deg,#6c7471,#3d4844)}
+#voice-lobby-proposal .vl-token{position:absolute;z-index:2;transform:translate(-50%,-50%);width:38px;height:38px;min-height:38px;padding:0;border:2px solid var(--accent);border-radius:50%;background:#5a3b82;color:var(--text);font:500 14px Outfit,sans-serif;touch-action:none}
+#voice-lobby-proposal .vl-token[data-token=kael]{border-color:#9ecbfa;background:#31536c}
+#voice-lobby-proposal .vl-token[data-token=luna]{border-color:#d7bc8f;background:#71582c}
+#voice-lobby-proposal .vl-token[aria-pressed=true]{outline:1px solid var(--text);outline-offset:3px;z-index:3}
+#voice-lobby-proposal .vl-map-bottom,#voice-lobby-proposal .vl-token-legend{display:none}
+#voice-lobby-proposal .vl-narration{margin-top:16px;padding-left:14px;border-left:1px solid var(--accent)}
+#voice-lobby-proposal .vl-narration small{display:block;margin-bottom:5px;font-size:11px;color:var(--muted)}
+#voice-lobby-proposal .vl-narration p{font-size:13px;line-height:1.6;color:var(--text)}
+/* Tabs mirror the flat, underlined login tabs rather than rounded pills. */
+#voice-lobby-proposal .vl-chat{grid-area:chat;display:flex;flex-direction:column;min-width:0;padding:22px 0 0 18px;border-left:1px solid var(--divider)}
+#voice-lobby-proposal .vl-chat-head{margin-bottom:4px}
+#voice-lobby-proposal .vl-chat-head .vl-description,#voice-lobby-proposal .vl-chat-head>.vl-badge{display:none}
+#voice-lobby-proposal .vl-chat-head h3{font-size:16px}
+#voice-lobby-proposal .vl-chat-head h3 i{display:none}
+#voice-lobby-proposal .vl-chat-filters,#voice-lobby-proposal .vl-compose-modes{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--divider);margin:8px 0 16px}
+#voice-lobby-proposal .vl-chat-filters button,#voice-lobby-proposal .vl-compose-modes button{flex:1;min-height:38px;padding:7px 3px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:11px;white-space:nowrap}
+#voice-lobby-proposal .vl-chat-filters button[aria-pressed=true],#voice-lobby-proposal .vl-compose-modes button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--text)}
+#voice-lobby-proposal .vl-messages{display:flex;flex-direction:column;flex:1;gap:22px;min-height:320px;padding-bottom:22px}
+#voice-lobby-proposal .vl-message{display:flex;gap:9px;align-items:flex-start}
+#voice-lobby-proposal .vl-message strong{font-size:12px;font-weight:500}
+#voice-lobby-proposal .vl-message time{display:none}
+#voice-lobby-proposal .vl-message p{margin-top:5px;font-size:13px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+#voice-lobby-proposal .vl-message[data-kind=narration] p{border-left:1px solid var(--line);padding-left:12px;color:var(--text)}
+#voice-lobby-proposal .vl-badge{font-size:11px;color:var(--accent);margin-left:4px}
+#voice-lobby-proposal .vl-roll-message{padding:4px 0 4px 12px;border-left:1px solid var(--accent);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#voice-lobby-proposal .vl-roll-message b{float:right;color:var(--text);font:500 24px Outfit,sans-serif}
+#voice-lobby-proposal .vl-compose-modes{margin-top:auto;margin-bottom:10px}
+#voice-lobby-proposal .vl-compose-modes button{font-size:10px;min-height:32px}
+#voice-lobby-proposal .vl-compose{display:flex;gap:8px;margin:0;padding:0;border:0}
+#voice-lobby-proposal .vl-compose input{flex:1;font-size:13px;padding:10px;min-height:44px}
+#voice-lobby-proposal .vl-compose button{flex:0 0 44px;width:44px;padding:0}
+#voice-lobby-proposal .vl-feedback{margin-top:12px;color:var(--accent);font-size:12px}
+#voice-lobby-proposal .vl-feedback:empty{display:none}
+@media(max-width:1100px) and (min-width:701px){#voice-lobby-proposal .vl-main{grid-template-columns:155px minmax(0,1fr) 235px}#voice-lobby-proposal .vl-content{padding-inline:16px}#voice-lobby-proposal .vl-map-section{padding:18px 14px}#voice-lobby-proposal .vl-chat{padding-left:14px}#voice-lobby-proposal .vl-turns button{font-size:10px}#voice-lobby-proposal .vl-dice-stage .vl-die-shape{width:94px;height:102px}}
+@media(max-width:960px){#voice-lobby-proposal .bf-standard{grid-template-columns:minmax(0,1fr) auto auto;gap:12px;min-height:76px;padding-inline:18px}#voice-lobby-proposal .bf-leading{min-height:76px}#voice-lobby-proposal .bf-navigation{display:none}#voice-lobby-proposal .bf-mobile{display:block}#voice-lobby-proposal .bf-mobile-trigger{display:grid;place-items:center;width:40px;height:40px;border:1px solid #78688f66;border-radius:5px;background:var(--surface)}#voice-lobby-proposal .bf-mobile>.bf-popover{left:auto;right:0;width:220px}#voice-lobby-proposal .bf-actions{gap:8px}}
+@media(max-width:700px){#voice-lobby-proposal .vl-content{padding:0 16px 20px}#voice-lobby-proposal .vl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:'identity' 'map' 'dice' 'chat'}#voice-lobby-proposal .vl-identity{gap:8px}#voice-lobby-proposal .vl-breadcrumb{flex-basis:100%;margin-bottom:8px;font-size:23px}#voice-lobby-proposal .vl-identity button[data-action=sheet]{margin-left:auto}#voice-lobby-proposal .vl-map-section{padding:18px 0 22px}#voice-lobby-proposal .vl-map{min-height:320px;aspect-ratio:1.2}#voice-lobby-proposal [aria-label='Rolador de dados']{border-right:0;border-top:1px solid var(--divider);padding:20px 0}#voice-lobby-proposal .vl-dice-stage{min-height:160px}#voice-lobby-proposal .vl-health{width:100%;max-width:320px;align-self:center}#voice-lobby-proposal .vl-dice-types{grid-template-columns:repeat(7,minmax(0,1fr))}#voice-lobby-proposal .vl-chat{border-left:0;border-top:1px solid var(--divider);padding:22px 0 0}#voice-lobby-proposal .vl-messages{min-height:260px}}
+@media(max-width:520px){#voice-lobby-proposal .bf-standard{padding-inline:14px;gap:8px}#voice-lobby-proposal .vl-brand{font-size:20px;gap:6px}#voice-lobby-proposal .vl-brand img{width:24px;height:27px}#voice-lobby-proposal .vl-brand em{font-size:10px}#voice-lobby-proposal .bf-account-label{display:none}#voice-lobby-proposal .bf-notification{width:34px}#voice-lobby-proposal .bf-notifications{right:-42px;width:240px}#voice-lobby-proposal .bf-actions{gap:6px}}
+@media(prefers-reduced-motion:reduce){#voice-lobby-proposal *{scroll-behavior:auto;transition:none}}

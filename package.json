@@ -4,16 +4,25 @@
   "private": true,
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "packages/contracts"
   ],
   "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "esbuild": "0.28.2",
     "supabase": "^3.1.0"
   },
   "scripts": {
     "build": "npm run build --workspace frontend",
     "dev": "npx vercel dev -L",
     "test": "npm test --workspace @rpg/backend && npm test --workspace @rpg/frontend",
-    "typecheck": "npm run typecheck --workspace @rpg/backend && npm run typecheck --workspace @rpg/frontend"
+    "typecheck": "npm run typecheck --workspace @rpg/backend && npm run typecheck --workspace @rpg/frontend",
+    "test:e2e": "playwright test",
+    "contracts:generate": "node scripts/quality/generate-http-schemas.mjs",
+    "contracts:check": "node scripts/quality/generate-http-schemas.mjs --check",
+    "quality": "npm run contracts:check && node scripts/quality/check-client-contracts.mjs && npm run typecheck && npm test && node database/verify-migrations.mjs && node --test database/tests/migration-map.test.mjs && npm run build && npm run perf:build",
+    "serve:e2e": "node tests/e2e/app-server.mjs",
+    "perf:build": "node scripts/quality/measure-build.mjs"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

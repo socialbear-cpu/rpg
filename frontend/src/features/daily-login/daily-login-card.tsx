@@ -1,6 +1,7 @@
 'use client';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { StatusNotice } from '../shell/status-notice';
 
 import { useState, type FormEvent } from 'react';
 import type { DailyLoginSystemView } from '../../api';
@@ -33,7 +34,7 @@ export function DailyLoginCard({ systems, loading, claimingSystemId, message, me
   return <article className="card daily-login-card">
     <div className="section-heading"><div><p className="eyebrow">PRESENÇA</p><h2>Login diário</h2></div><span className="step">01</span></div>
     <p className="card-copy">Cada personagem pode resgatar uma recompensa por dia neste sistema.</p>
-    {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status" aria-live="polite">{message}</p>}
+    <StatusNotice message={message} isError={messageIsError} />
     {loading && <BifrostLoading variant="panel" label="Carregando sistemas…" />}
     {!loading && availableSystems.length === 0 && <p className="card-copy">Nenhum sistema com personagem ativo disponível para resgate.</p>}
     {selected && <>

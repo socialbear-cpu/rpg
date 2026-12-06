@@ -1,0 +1,77 @@
+
+export type CharacterSheetFieldType = 'short_text' | 'long_text' | 'number' | 'single_select';
+
+export interface CharacterSheetField {
+  key: string;
+  label: string;
+  type: CharacterSheetFieldType;
+  required: boolean;
+  position: number;
+  show_on_card: boolean;
+  options?: string[];
+  option_labels?: Record<string, string>;
+}
+
+export interface CharacterSheetOption {
+  label: string;
+  value?: string;
+  condition?: CharacterSheetCondition;
+  image_url?: string;
+  description?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  rotation?: number;
+}
+
+export interface CharacterSheetCondition {
+  logic: 'all' | 'any';
+  rules: Array<{ component_key: string; operator: 'equals' | 'not_equals' | 'contains' | 'not_contains' | 'is_filled' | 'is_empty'; value?: string }>;
+}
+
+export interface CharacterSheetVisualElementBase {
+  key: string;
+  composition_key?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+export type CharacterSheetVisualElement =
+  | (CharacterSheetVisualElementBase & { type: 'text'; text: string })
+  | (CharacterSheetVisualElementBase & { type: 'image'; image_url: string; description?: string });
+
+export interface CharacterSheetComponentBase {
+  key: string;
+  label: string;
+  required: boolean;
+  position: number;
+  width: 'full' | 'half' | 'third';
+  show_on_card: boolean;
+}
+
+export type CharacterSheetComponent =
+  | (CharacterSheetComponentBase & { type: 'short_text' })
+  | (CharacterSheetComponentBase & { type: 'long_text' })
+  | (CharacterSheetComponentBase & { type: 'number' })
+  | (CharacterSheetComponentBase & { type: 'single_select'; presentation: 'select' | 'cards' | 'canvas'; selection_mode?: 'single' | 'multiple'; composition_key?: string; options: CharacterSheetOption[] })
+  | (CharacterSheetComponentBase & { type: 'visual_composition'; composition_key: string; condition?: CharacterSheetCondition });
+
+export interface CharacterSheetStep {
+  key: string;
+  label: string;
+  position: number;
+  components: CharacterSheetComponent[];
+  elements?: CharacterSheetVisualElement[];
+}
+
+export type CharacterSheetLayoutMode = 'single_page' | 'step_by_step';
+
+export interface CharacterSheetDefinition {
+  version: 1;
+  layout_mode?: CharacterSheetLayoutMode;
+  steps: CharacterSheetStep[];
+}

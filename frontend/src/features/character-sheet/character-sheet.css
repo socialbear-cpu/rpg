@@ -1,0 +1,4 @@
+/* Shared geometry: preview and entry must not depend on the editor stylesheet. */
+.character-sheet-visual-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 0; overflow: hidden; border: 1px solid #40364f; border-radius: 9px; background: linear-gradient(135deg, #201b2b, #12121a); }
+.character-sheet-visual-element { position: absolute; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center; }
+.character-sheet-visual-element img { width: 100%; height: 100%; object-fit: cover; }

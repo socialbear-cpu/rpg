@@ -2,10 +2,11 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetStep } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, characterSheetComponentIsVisible, pruneCharacterSheetValues } from '../character-sheet/conditions';
+import { sheetVisualElementCompositionKey } from '../character-sheet/composition';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -21,7 +22,7 @@ interface CharacterFormProps {
 
 type CreationPage =
   | { key: 'character_name'; kind: 'name' }
-  | { key: string; kind: 'component'; step: CharacterSheetStep; component: CharacterSheetComponent }
+  | { key: string; kind: 'step'; step: CharacterSheetStep }
   | { key: 'summary'; kind: 'summary' };
 
 function isFilled(value: unknown): boolean {
@@ -53,8 +54,10 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const [name, setName] = useState(initialName);
   const [values, setValues] = useState<Record<string, unknown>>(() => pruneCharacterSheetValues(definition, { ...initialAttributes }));
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
-  const [pageError, setPageError] = useState('');
-  const layoutMode = 'single_page';
+  const [nameError, setNameError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const nameErrorId = useId();
+  const layoutMode = definition.layout_mode ?? 'single_page';
   const visibleComponents = [...definition.steps].sort((a, b) => a.position - b.position)
     .flatMap((step) => [...step.components].sort((a, b) => a.position - b.position).filter((component) => component.type !== 'visual_composition').map((component) => ({ step, component })));
   const visibleSteps = [...definition.steps].sort((a, b) => a.position - b.position)
@@ -62,10 +65,15 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       ...step,
       components: [...step.components].sort((a, b) => a.position - b.position),
     }))
-    .filter((step) => step.components.length > 0);
+    .filter((step) => step.components.some((component) => characterSheetComponentIsVisible(step, component, values))
+      || (step.elements ?? []).some((element) => {
+        const key = sheetVisualElementCompositionKey(step, element);
+        const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key);
+        return !composition || characterSheetComponentIsVisible(step, composition, values);
+      }));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
-    ...visibleComponents.map(({ step, component }) => ({ key: `component:${component.key}`, kind: 'component' as const, step, component })),
+    ...visibleSteps.map((step) => ({ key: `step:${step.key}`, kind: 'step' as const, step })),
     { key: 'summary', kind: 'summary' },
   ];
   const foundIndex = pages.findIndex((page) => page.key === activePageKey);
@@ -95,84 +103,69 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (layoutMode === 'single_page') {
-      if (!name.trim()) {
-        setPageError('Informe o nome do personagem.');
-        return;
+    if (saving) return;
+    const validateAll = layoutMode === 'single_page' || page.kind === 'summary';
+    const invalidName = (validateAll || page.kind === 'name')
+      ? !name.trim() ? 'Informe o nome do personagem.' : name.trim().length > 80 ? 'Use até 80 caracteres no nome do personagem.' : ''
+      : '';
+    const candidates = validateAll ? visibleComponents : page.kind === 'step'
+      ? visibleComponents.filter(({ step }) => step.key === page.step.key) : [];
+    const errors: Record<string, string> = {};
+    for (const { step, component } of candidates) {
+      if (!characterSheetComponentIsVisible(step, component, values) || validComponentValue(component, values[component.key], values)) continue;
+      errors[component.key] = !isFilled(values[component.key]) && component.required
+        ? `Preencha a informação obrigatória: ${component.label}.`
+        : `Informe um valor válido para ${component.label}.`;
+    }
+    setNameError(invalidName);
+    setFieldErrors(errors);
+    if (invalidName || Object.keys(errors).length) {
+      if (layoutMode === 'step_by_step' && page.kind === 'summary') {
+        const invalid = visibleComponents.find(({ component }) => errors[component.key]);
+        setActivePageKey(invalidName ? 'character_name' : `step:${invalid!.step.key}`);
       }
-      const missing = visibleComponents.find(({ step, component }) => characterSheetComponentIsVisible(step, component, values)
-        && !validComponentValue(component, values[component.key], values));
-      if (missing) {
-        setPageError(`Preencha a informação obrigatória: ${missing.component.label}.`);
-        return;
-      }
-      setPageError('');
-      onSubmit(name.trim(), attributesForSubmit());
       return;
     }
-
-    if (page.kind !== 'summary') {
-      const missing = page.kind === 'name'
-        ? !name.trim()
-        : !validComponentValue(page.component, values[page.component.key], values);
-      if (missing) {
-        setPageError(page.kind === 'name' ? 'Informe o nome do personagem.' : `Preencha a informação obrigatória: ${page.component.label}.`);
-        return;
-      }
-      setPageError('');
-      setActivePageKey(pages[activePageIndex + 1]!.key);
-      return;
-    }
-
-    const missing = visibleComponents.find(({ step, component }) => characterSheetComponentIsVisible(step, component, values)
-      && !validComponentValue(component, values[component.key], values));
-    if (missing) {
-      const missingKey = `component:${missing.component.key}`;
-      setActivePageKey(missingKey);
-      setPageError(`Preencha a informação obrigatória: ${missing.component.label}.`);
-      return;
-    }
-    setPageError('');
-    onSubmit(name.trim(), attributesForSubmit());
+    if (validateAll) onSubmit(name.trim(), attributesForSubmit());
+    else setActivePageKey(pages[activePageIndex + 1]!.key);
   }
 
   function updateValue(key: string, value: unknown) {
     setValues((current) => pruneCharacterSheetValues(definition, { ...current, [key]: value }));
-    setPageError('');
+    setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next; });
   }
 
   if (layoutMode === 'single_page') {
-    return <form className="character-form character-wizard-form" onSubmit={submit}>
+    return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>
       <section className="character-creation-section" aria-labelledby="character-identity-title">
         <div className="character-creation-section-heading"><span aria-hidden="true">ᛗ</span><h2 id="character-identity-title">Quem é você?</h2></div>
-        <label className="character-form-field"><span>Nome do personagem <span className="character-creation-required">*</span></span><input required aria-required="true" maxLength={80} placeholder="Como seu personagem se chama?" value={name} onChange={(event) => { setName(event.target.value); setPageError(''); }} /><small>O nome pelo qual sua história será lembrada.</small></label>
+        <label className="character-form-field"><span>Nome do personagem <span className="character-creation-required">*</span></span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} placeholder="Como seu personagem se chama?" value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} /><small>O nome pelo qual sua história será lembrada.</small>{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>
       </section>
 
       {visibleSteps.map((step, index) => <section className="character-creation-section" key={step.key} aria-labelledby={`character-step-${step.key}`}>
         <div className="character-creation-section-heading"><span aria-hidden="true">{['ᚱ', 'ᛟ', 'ᛉ'][index % 3]}</span><h2 id={`character-step-${step.key}`}>{step.label}</h2></div>
-        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" />
+        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} />
       </section>)}
 
-      {pageError && <p role="alert" className="character-form-error">{pageError}</p>}
       {error && <p role="alert" className="character-form-error">{error}</p>}
       <div className="character-form-actions">
         <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : submitLabel}</button>
-        <button type="button" className="character-secondary-button" onClick={onCancel}>Cancelar</button>
+        <button type="button" className="character-secondary-button" onClick={onCancel} disabled={saving}>Cancelar</button>
       </div>
     </form>;
   }
 
-  return <form className="character-form character-wizard-form" onSubmit={submit}>
+  return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>
     <div className="character-step-progress" aria-live="polite">
       <span>Página {activePageIndex + 1} de {pages.length}</span>
-      <strong>{page.kind === 'name' ? 'Nome do personagem' : page.kind === 'summary' ? 'Resumo do personagem' : page.component.label}</strong>
+      <strong>{page.kind === 'name' ? 'Nome do personagem' : page.kind === 'summary' ? 'Resumo do personagem' : page.step.label}</strong>
       <progress value={activePageIndex + 1} max={pages.length} />
     </div>
 
-    {page.kind === 'name' && <label className="character-form-field character-wizard-question"><span>Como seu personagem se chama?</span><input required aria-required="true" maxLength={80} autoFocus value={name} onChange={(event) => { setName(event.target.value); setPageError(''); }} /></label>}
-    {page.kind === 'component' && <section className="character-wizard-question" aria-label={page.component.label}>
-      <h2>{page.component.label}{page.component.required ? ' *' : ''}</h2>
-      <CharacterSheetStepRenderer step={{ ...page.step, components: [page.component] }} values={values} onValueChange={updateValue} mode="entry" />
+    {page.kind === 'name' && <label className="character-form-field character-wizard-question"><span>Como seu personagem se chama?</span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} autoFocus value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} />{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>}
+    {page.kind === 'step' && <section className="character-wizard-question" aria-label={page.step.label}>
+      <h2>{page.step.label}</h2>
+      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} />
     </section>}
     {page.kind === 'summary' && <section className="character-wizard-summary" aria-labelledby="character-summary-title">
       <h2 id="character-summary-title">Confira as informações antes de criar</h2>
@@ -182,19 +175,18 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       </dl>
     </section>}
 
-    {pageError && <p role="alert" className="character-form-error">{pageError}</p>}
     {error && <p role="alert" className="character-form-error">{error}</p>}
     <div className="character-form-actions">
-      <button type="button" className="character-secondary-button" onClick={() => {
+      <button type="button" className="character-secondary-button" disabled={saving} onClick={() => {
         if (activePageIndex === 0) onCancel();
         else {
-          setPageError('');
+          setFieldErrors({});
           setActivePageKey(pages[activePageIndex - 1]!.key);
         }
       }}>{activePageIndex === 0 ? 'Cancelar' : 'Voltar'}</button>
       {page.kind === 'summary'
         ? <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : submitLabel}</button>
-        : <button type="submit" className="character-primary-button">{page.kind === 'component' && activePageIndex === pages.length - 2 ? 'Revisar ficha' : 'Próxima etapa'}</button>}
+        : <button type="submit" className="character-primary-button" disabled={saving}>{page.kind === 'step' && activePageIndex === pages.length - 2 ? 'Revisar ficha' : 'Próxima etapa'}</button>}
     </div>
   </form>;
 }
