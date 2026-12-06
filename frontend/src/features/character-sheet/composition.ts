@@ -8,11 +8,17 @@ export function sheetVisualElementCompositionKey(step: CharacterSheetStep, eleme
   return element.composition_key ?? 'composition_1';
 }
 
+export function unassignedSheetVisualElements(step: CharacterSheetStep): CharacterSheetVisualElement[] {
+  const visualKeys = new Set(visualCompositionKeys(step));
+  if (visualKeys.size === 0) return [];
+  return (step.elements ?? []).filter((element) => !element.composition_key || !visualKeys.has(element.composition_key));
+}
+
 export function sheetCompositionKeys(step: CharacterSheetStep): string[] {
   const visualKeys = visualCompositionKeys(step);
   const keys = new Set([
     ...visualKeys,
-    ...(step.elements ?? []).map((element) => sheetVisualElementCompositionKey(step, element)),
+    ...(visualKeys.length === 0 ? (step.elements ?? []).map((element) => sheetVisualElementCompositionKey(step, element)) : []),
     ...step.components.flatMap((component) => component.type === 'single_select' && component.presentation === 'canvas'
       ? [component.composition_key ?? visualKeys[0] ?? 'composition_1']
       : []),
