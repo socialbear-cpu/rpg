@@ -74,26 +74,8 @@ export async function dailyLoginRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/api/v1/game-systems/:systemId/daily-login/rewards', {
-    ...authOptions,
-    schema: {
-      ...authOptions.schema,
-      summary: 'Read today’s daily login reward for a system',
-      response: { 400: errorSchema, 404: errorSchema, 500: errorSchema },
-    },
-  }, async (request, reply) => {
-    const systemId = getSystemId(request.params);
-    if (!systemId) return reply.code(400).send({ error: 'Invalid game system ID' });
-    try {
-      const accessError = rejectSystemAccess(reply, await authorizeSystemAccess(request.supabase!, systemId));
-      if (accessError) return accessError;
-      const result = await readPlayerDailyLoginSystem(request.supabase!, request.userId!, systemId);
-      if (!result) return reply.code(404).send({ error: 'Daily login system not found' });
-      return reply.send(result);
-    } catch {
-      return databaseError(reply);
-    }
-  });
+  
+  
 
   app.post('/api/v1/game-systems/:systemId/daily-login/claims', {
     ...authOptions,
