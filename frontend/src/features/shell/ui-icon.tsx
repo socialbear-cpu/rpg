@@ -14,6 +14,11 @@ const paths = {
   microphone: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M8 22h8',
   package: 'm12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
   search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
+  expand: 'M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5',
+  next: 'M5 12h14 M12 5l7 7-7 7',
+  location: 'M12 22s8-8 8-14a8 8 0 0 0-16 0c0 6 8 14 8 14 M12 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  swords: 'm3 3 12 12 M3 3l1 5 4-4-5-1 M14 17l3-3 M16 16l5 5 M21 3 9 15 M21 3l-1 5-4-4 5-1 M10 17l-3-3 M8 16l-5 5',
+  lock: 'M6 10h12v11H6Z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
 };
 
 export function UiIcon({ name }: { name: keyof typeof paths }) {

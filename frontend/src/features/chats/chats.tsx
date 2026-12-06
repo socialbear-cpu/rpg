@@ -6,7 +6,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, getCharacterChatMessages, getCharacterChats, joinCharacterChat, leaveCharacterChat, sendCharacterChatMessage, type Chat, type ChatMessage } from '../../api';
-import { chatsForCurrentCharacter, clearChatDraftIfUnchanged, emptyChatDrafts, updateChatDraft } from './chat-state';
+import { chatsForCurrentCharacter, clearChatDraftIfUnchanged, emptyChatDrafts, updateChatDraft, removeChatDraft, resolveVisibleChatId } from './chat-state';
 import './chat.css';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import { RoomSettingsEditor } from './room-settings';
@@ -139,7 +139,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const visibleChats = chatsForCurrentCharacter(chats, chatsCharacterId, characterId);
-  const visibleChatId = chatsCharacterId === characterId ? selectedChatId : null;
+  const visibleChatId = resolveVisibleChatId(chatsCharacterId, characterId, selectedChatId, view === 'compact' ? preferredChatId : undefined);
   const draftKey = visibleChatId ? `${characterId}:${visibleChatId}` : '';
   const content = draftKey ? drafts.values[draftKey] ?? '' : '';
   const selectedChat = visibleChats.find(chat => chat.id === visibleChatId);
@@ -186,13 +186,13 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
       if (active) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível carregar as mensagens.');
         if (reason instanceof ApiError && [403, 404].includes(reason.status)) {
-          setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts);
+          setMessages([]); setMessagesKey(null); setDrafts(current => removeChatDraft(current, `${characterId}:${visibleChatId}`));
           setChats(current => current.filter(chat => chat.id !== visibleChatId));
         }
       }
     }).finally(() => { if (active) setLoadingMessages(false); });
     return () => { active = false; };
-  }, [characterId, visibleChatId, selectedChat?.permissions.view, reload, view, readingActive]);
+  }, [characterId, visibleChatId, selectedChat?.permissions.view, reload, reloadToken, view, readingActive]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -213,7 +213,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     } catch (reason) {
       if (currentContext.current.characterId === sentCharacterId && currentContext.current.chatId === chatId) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível enviar a mensagem.');
-        if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts); setReload(value => value + 1); }
+        if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(current => removeChatDraft(current, key)); setReload(value => value + 1); }
       }
     } finally { setSending(false); }
   }
@@ -233,11 +233,11 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     setSending(true); setError(null);
     try {
       if (join) await joinCharacterChat(context, chatId); else await leaveCharacterChat(context, chatId);
-      if (currentContext.current.characterId === context && currentContext.current.chatId === chatId) { setDrafts(emptyChatDrafts); setReload(value => value + 1); }
+      if (currentContext.current.characterId === context && currentContext.current.chatId === chatId) { if (!join) setDrafts(current => removeChatDraft(current, `${context}:${chatId}`)); setReload(value => value + 1); }
     } catch (reason) {
       if (currentContext.current.characterId === context && currentContext.current.chatId === chatId) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível alterar a participação.');
-        if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(emptyChatDrafts); setChats([]); }
+        if (reason instanceof ApiError && [403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(current => removeChatDraft(current, `${context}:${chatId}`)); setChats([]); }
       }
     } finally { setSending(false); }
   }

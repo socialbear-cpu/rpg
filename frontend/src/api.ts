@@ -343,6 +343,15 @@ export interface VoiceTable {
 }
 export interface SystemLobbyMessage { id: string; character_id: string; character_name: string; content: string; created_at: string; }
 export interface VoiceLobbyData { can_manage: boolean; tables: VoiceTable[]; messages: SystemLobbyMessage[]; }
+export type LobbyRoomKind = 'locality' | 'arena' | 'table';
+export interface LobbyRoom { chat: Chat; kind: LobbyRoomKind; featured: boolean; host_name: string; }
+export interface SystemLobbyData { can_manage: boolean; rooms: LobbyRoom[]; messages: SystemLobbyMessage[]; }
+export interface LobbyRoomInput { name: string; description: string; kind: LobbyRoomKind; featured: boolean; max_players: number | null; open_to_members: boolean; }
+function systemLobbyPath(systemId: string, characterId: string) { return `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/lobby`; }
+export function getSystemLobby(systemId: string, characterId: string) { return authenticatedRequest<SystemLobbyData>(systemLobbyPath(systemId, characterId)); }
+export function sendLobbyMessage(systemId: string, characterId: string, content: string) { return jsonRequest<{ message: SystemLobbyMessage }>(systemLobbyPath(systemId, characterId) + '/messages', 'POST', { content }); }
+export function createLobbyRoom(systemId: string, characterId: string, input: LobbyRoomInput) { return jsonRequest<{ room: LobbyRoom }>(systemLobbyPath(systemId, characterId) + '/rooms', 'POST', input); }
+export function configureLobbyRoom(systemId: string, characterId: string, roomId: string, input: { kind: LobbyRoomKind; featured: boolean }) { return jsonRequest<{ room: LobbyRoom }>(systemLobbyPath(systemId, characterId) + `/rooms/${encodeURIComponent(roomId)}`, 'PUT', input); }
 export interface VoiceTableUpdate { phase?: VoiceTable['phase']; scene?: VoiceTable['scene']; scene_image_url?: string | null; tokens?: { character_id: string; x: number; y: number }[]; }
 function voiceLobbyPath(systemId: string, characterId: string) { return `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/voice-lobby`; }
 export function getVoiceLobby(systemId: string, characterId: string) { return authenticatedRequest<VoiceLobbyData>(voiceLobbyPath(systemId, characterId)); }

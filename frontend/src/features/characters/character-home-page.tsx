@@ -4,7 +4,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useRef, useState } from 'react';
 import { defaultSystemLobbySettings, getCharacterExperience, getCharacterSheet, getGameSystems, getMyCharacterInventory, getMySystemMemberships, getSystemLobbySettings, getSystemCharacters, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter, type SystemLobbySettings } from '../../api';
-import { CharacterHome } from './character-home';
+import { UnifiedSystemHome } from '../system-lobby/unified-system-home';
 import { VoiceSystemHome } from '../voice-lobby/voice-system-home';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
@@ -63,7 +63,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     setIsCreator(false);
     setLobbySettings(defaultSystemLobbySettings);
     loadCharacterHomePageData(systemId, characterId)
-      .then((result) => {
+      .then(async (result) => {
         if (cancelled) return;
         setSystem(result.system);
         setCharacter(result.character);
@@ -71,11 +71,10 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
         setFields(result.fields);
         setExperience(result.experience);
         setSheetError(result.sheetError);
-        void Promise.allSettled([getMySystemMemberships(), getSystemLobbySettings(systemId)]).then(([accessResult, settingsResult]) => {
-          if (cancelled) return;
-          setIsCreator(accessResult.status === 'fulfilled' && (accessResult.value.is_platform_admin || accessResult.value.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner')));
-          setLobbySettings(settingsResult.status === 'fulfilled' ? settingsResult.value.settings : defaultSystemLobbySettings);
-        });
+        const [accessResult, settingsResult] = await Promise.allSettled([getMySystemMemberships(), getSystemLobbySettings(systemId)]);
+        if (cancelled) return;
+        setIsCreator(accessResult.status === 'fulfilled' && (accessResult.value.is_platform_admin || accessResult.value.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner')));
+        setLobbySettings(settingsResult.status === 'fulfilled' ? settingsResult.value.settings : { ...defaultSystemLobbySettings, hidden_sections: ['store'] });
       })
       .catch(() => { if (!cancelled) { setSystem(null); setCharacter(null); setLoadError('Não foi possível carregar a tela do sistema. Tente novamente.'); } })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -126,15 +125,15 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
   if (loadError) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><section aria-labelledby="character-home-load-error"><h1 id="character-home-load-error">Não foi possível abrir o sistema</h1><p role="alert">{loadError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
   if (!system) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><h1>Sistema indisponível</h1></main>;
   const baseHref = `/systems/${encodeURIComponent(systemId)}/home/${encodeURIComponent(characterId)}`;
-  if (system.play_mode?.includes('voice') && (system.play_mode.length === 1 || voiceMode || tableId)) return <VoiceSystemHome
+  if (system.play_mode?.includes('voice') && tableId) return <VoiceSystemHome
     key={`${systemId}:${characterId}`} system={system} character={character} sheetDefinition={sheetDefinition} inventory={inventory}
     recordLoading={recordLoading} sheetError={sheetError} inventoryError={inventoryError} onRefreshRecord={() => { void refreshCharacterRecord(); }}
     fields={fields} experience={experience} isCreator={isCreator} dailyRewardVersion={dailyRewardVersion} tableId={tableId}
-    onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(`${baseHref}?mode=voice`)}
+    lobbySettings={lobbySettings}
+    onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(baseHref)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
-    onOpenTextLobby={system.play_mode.includes('text') ? () => push(baseHref) : undefined}
   />;
-  return <CharacterHome
+  return <UnifiedSystemHome
     system={system}
     character={character}
     sheetDefinition={sheetDefinition}
@@ -149,7 +148,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     isCreator={isCreator}
     lobbySettings={lobbySettings}
     preferredChatId={preferredChatId}
-    onOpenVoiceLobby={system.play_mode?.includes('voice') ? () => push(`${baseHref}?mode=voice`) : undefined}
+    onOpenVoiceTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)}
     onDailyClaimed={() => setDailyRewardVersion((version) => version + 1)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
   />;

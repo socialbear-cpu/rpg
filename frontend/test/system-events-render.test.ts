@@ -13,6 +13,13 @@ const events = [{
 }];
 
 describe('system events list', () => {
+  it('shows lobby cards with a calendar date and expandable event details', () => {
+    const html = renderToStaticMarkup(createElement(SystemEventsList, { events, canManage: true, onEdit: vi.fn(), onDelete: vi.fn(), presentation: 'lobby' }));
+    expect(html).toContain('system-event-lobby');
+    expect(html).toContain('<time');
+    expect(html).toContain('<summary>Ver detalhes</summary>');
+    expect(html).toContain('Editar evento Sessão zero');
+  });
   it('shows event title, optional description, and start/end times to members', () => {
     const html = renderToStaticMarkup(createElement(SystemEventsList, {
       events, canManage: false, onEdit: vi.fn(), onDelete: vi.fn(),
