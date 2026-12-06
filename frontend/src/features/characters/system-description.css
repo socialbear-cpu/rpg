@@ -1,5 +1,7 @@
 body:has(.system-description) { min-width: 0; }
 .system-description { min-width: 0; }
 .system-description p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.system-description-lines p { line-height: 1.6; }
+.system-description-lines[data-expanded='false'] p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--system-description-lines); max-height: calc(var(--system-description-lines) * 1.6em); overflow: hidden; }
 .system-description > button { min-height: 44px; max-width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid #78688f; border-radius: 5px; color: #e0d1ff; background: #14111f; font: inherit; overflow-wrap: anywhere; cursor: pointer; }
 .system-description > button:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 3px; }

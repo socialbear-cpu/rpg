@@ -17,6 +17,7 @@ describe('unified system home', () => {
     const html = renderToStaticMarkup(createElement(UnifiedSystemHome, props));
     for (const text of ['Mundo real', 'Descrição cadastrada.', 'Ayla', 'Abrir ficha', 'Abrir inventário', 'Abrir loja', 'Missões diárias', 'Em preparação']) expect(html).toContain(text);
     expect(html).not.toContain('Universo Shinobi');
+    expect(html).toContain('--system-description-lines:4');
     expect(html).not.toContain('Saguão de voz');
     expect(html).not.toContain('Saguão de texto');
     expect(html).not.toContain('app-footer');
