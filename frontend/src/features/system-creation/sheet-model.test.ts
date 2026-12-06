@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterSheetDefinition } from '../../api';
-import { canvasChoiceCompositionKey, activeSheetCompositionKey, normalizeSingleVisualComposition, sheetCompositionKeys } from '../character-sheet/composition';
+import { canvasChoiceCompositionKey, activeSheetCompositionKey, normalizeSingleVisualComposition, sheetCompositionKeys, unassignedSheetVisualElements } from '../character-sheet/composition';
 import { addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, createDefaultCharacterSheetDefinition, definitionToLegacyFields, isCharacterSheetDefinitionValid, removeSheetComposition } from './sheet-model';
 
 describe('character-sheet model', () => {
@@ -85,6 +85,47 @@ describe('character-sheet model', () => {
     expect(normalized.elements?.map((element) => element.composition_key)).toEqual([undefined, 'art_b']);
     expect(normalized.components.find((component) => component.key === 'legacy_choice')).toMatchObject({ composition_key: 'composition_1' });
     expect(normalized.components.find((component) => component.key === 'art_b_choice')).toMatchObject({ composition_key: 'art_b' });
+  });
+
+  it('keeps elements in their matching conditional composition without creating a legacy tab', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'step_1', label: 'Ficha', position: 0,
+      components: [
+        { key: 'countries', label: 'Países', type: 'visual_composition', composition_key: 'comp_countries', required: false, position: 0, width: 'full', show_on_card: false },
+        { key: 'clan', label: 'Clã', type: 'single_select', required: false, position: 1, width: 'full', show_on_card: false, presentation: 'select', options: [{ label: 'Senju', value: 'senju' }] },
+        { key: 'clan_visual', label: 'Clã Senju', type: 'visual_composition', composition_key: 'comp_clan', condition: { logic: 'all', rules: [{ component_key: 'clan', operator: 'equals', value: 'senju' }] }, required: false, position: 2, width: 'full', show_on_card: false },
+      ],
+      elements: [
+        { key: 'clan_title', type: 'text', text: 'Clã Senju', composition_key: 'comp_clan', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+        { key: 'clan_image', type: 'image', image_url: 'https://cdn.example/senju.png', composition_key: 'comp_clan', x: 60, y: 50, width: 30, height: 25, rotation: 0 },
+      ],
+    };
+
+    expect(sheetCompositionKeys(step)).toEqual(['comp_countries', 'comp_clan']);
+    expect(activeSheetCompositionKey(step, 'comp_clan')).toBe('comp_clan');
+    expect(step.elements?.map((element) => element.composition_key)).toEqual(['comp_clan', 'comp_clan']);
+  });
+
+  it('does not create a phantom composition for legacy elements without an explicit association', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'step_1', label: 'Ficha', position: 0,
+      components: [
+        { key: 'countries', label: 'Países', type: 'visual_composition', composition_key: 'comp_countries', required: false, position: 0, width: 'full', show_on_card: false },
+        { key: 'clan', label: 'Clã', type: 'single_select', required: false, position: 1, width: 'full', show_on_card: false, presentation: 'select', options: [{ label: 'Senju', value: 'senju' }] },
+        { key: 'clan_visual', label: 'Clã Senju', type: 'visual_composition', composition_key: 'comp_clan', condition: { logic: 'all', rules: [{ component_key: 'clan', operator: 'equals', value: 'senju' }] }, required: false, position: 2, width: 'full', show_on_card: false },
+      ],
+      elements: [
+        { key: 'clan_title', type: 'text', text: 'Clã Senju', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+        { key: 'clan_image', type: 'image', image_url: 'https://cdn.example/senju.png', x: 60, y: 50, width: 30, height: 25, rotation: 0 },
+      ],
+    };
+
+    expect(sheetCompositionKeys(step)).toEqual(['comp_countries', 'comp_clan']);
+    expect(unassignedSheetVisualElements(step).map((element) => element.key)).toEqual(['clan_title', 'clan_image']);
+    expect(isCharacterSheetDefinitionValid({ version: 1, steps: [step] })).toBe(false);
+    const repaired = { ...step, elements: step.elements?.map((element) => ({ ...element, composition_key: 'comp_clan' })) };
+    expect(unassignedSheetVisualElements(repaired)).toEqual([]);
+    expect(isCharacterSheetDefinitionValid({ version: 1, steps: [repaired] })).toBe(true);
   });
 
   it('adds new visual elements to the composition selected by the editor', () => {

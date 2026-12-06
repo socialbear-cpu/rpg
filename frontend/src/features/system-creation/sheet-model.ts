@@ -443,6 +443,7 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
     for (const element of step.elements ?? []) {
       if (!/^[a-z][a-z0-9_]{0,39}$/.test(element.key) || elementKeys.has(element.key)) return false;
       if (element.composition_key !== undefined && !/^[a-z][a-z0-9_]{0,39}$/.test(element.composition_key)) return false;
+      if (linkedCompositions.size > 0 && (!element.composition_key || !linkedCompositions.has(element.composition_key))) return false;
       if (![element.x, element.y, element.width, element.height, element.rotation].every(Number.isFinite)) return false;
       if (element.x < 0 || element.x > 100 || element.y < 0 || element.y > 100) return false;
       if (element.width < 1 || element.width > 100 || element.height < 1 || element.height > 100) return false;

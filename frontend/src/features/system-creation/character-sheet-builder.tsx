@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
-import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey } from '../character-sheet/composition';
+import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetVisualElements } from '../character-sheet/composition';
 import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
@@ -282,7 +282,18 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           const compositions = sheetCompositionKeys(step);
           const activeComposition = activeCompositionForStep(step);
           const compositionElements = (step.elements ?? []).filter((element) => sheetVisualElementCompositionKey(step, element) === activeComposition);
+          const unassignedElements = unassignedSheetVisualElements(step);
           return <>
+        {unassignedElements.length > 0 && <fieldset className="sheet-canvas-choice-group-editor">
+          <legend>Elementos sem composição</legend>
+          <p>Associe cada elemento à composição correta. Eles não serão movidos automaticamente.</p>
+          {unassignedElements.map((element) => <label key={element.key}>{element.type === 'text' ? `Texto: ${element.text}` : `Imagem: ${element.description || element.key}`}
+            <select aria-label={`Composição do elemento ${element.key}`} value={element.composition_key ?? ''} onChange={(event) => patchElement(element.key, { composition_key: event.target.value })}>
+              <option value="">Selecione uma composição</option>
+              {step.components.filter((component) => component.type === 'visual_composition').map((component) => <option key={component.key} value={component.composition_key}>{component.label}</option>)}
+            </select>
+          </label>)}
+        </fieldset>}
         {compositions.length > 1 && <div className="sheet-step-navigation" role="tablist" aria-label="Composições visuais" onKeyDown={handleTabListKeyDown}>{compositions.map((key, index) => { const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key); return <button key={key} type="button" role="tab" id={`${builderId}-${step.key}-${key}-tab`} aria-controls={`${builderId}-${step.key}-${key}-panel`} tabIndex={activeComposition === key ? 0 : -1} aria-selected={activeComposition === key} className="bifrost-tab" onClick={() => { setActiveCompositionByStep((current) => ({ ...current, [step.key]: key })); setSelectedElement(null); setSelectedOptionKey(null); }}>{composition?.label.trim() || `Composição ${index + 1}`}</button>; })}</div>}
         {compositions.map((key) => <div key={key} id={`${builderId}-${step.key}-${key}-panel`} role={compositions.length > 1 ? 'tabpanel' : undefined} aria-labelledby={compositions.length > 1 ? `${builderId}-${step.key}-${key}-tab` : undefined} hidden={key !== activeComposition}>{key === activeComposition && <>
         <div className="sheet-visual-add-actions"><button type="button" onClick={() => addChoiceGroup(step.key, activeComposition)}>+ Escolha visual</button><button type="button" onClick={() => addVisual(step.key, 'text', activeComposition)}>+ Texto</button><button type="button" onClick={() => addVisual(step.key, 'image', activeComposition)}>+ Imagem</button></div>
@@ -322,10 +333,6 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           <button type="button" className="sheet-remove-button" disabled={selectedOptionComponent.options.length <= 1} onClick={() => { removeOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex); setSelectedOptionKey(null); }}>Remover opção</button>
         </div> : selectedElementData && selectedElement?.stepKey === step.key && <div className="sheet-visual-controls">
           <strong>{selectedElementData.type === 'text' ? 'Editar texto' : 'Editar imagem'}</strong>
-          {sheetCompositionKeys(step).length > 1 && <label>Composição visual<select value={sheetVisualElementCompositionKey(step, selectedElementData)} onChange={(event) => patchElement(selectedElementData.key, { composition_key: event.target.value })}>{sheetCompositionKeys(step).map((key, index) => {
-            const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key);
-            return <option key={key} value={key}>{composition?.label.trim() || `Composição ${index + 1}`}</option>;
-          })}</select></label>}
           {selectedElementData.type === 'text' ? <label>Texto<textarea maxLength={500} value={selectedElementData.text} onChange={(event) => patchElement(selectedElementData.key, { text: event.target.value })} /></label> : <>
             <label>URL da imagem (HTTPS)<input maxLength={2048} value={selectedElementData.image_url} onChange={(event) => patchElement(selectedElementData.key, { image_url: event.target.value })} /></label>
             <label>Descrição ao passar o mouse<input maxLength={500} value={selectedElementData.description ?? ''} onChange={(event) => patchElement(selectedElementData.key, { description: event.target.value || undefined })} /></label>
@@ -347,10 +354,6 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
         {step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'single_select' }> => component.type === 'single_select' && component.presentation === 'canvas' && canvasChoiceCompositionKey(step, component) === activeCompositionForStep(step)).map((component) => <fieldset className="sheet-canvas-choice-group-editor" key={component.key}>
           <legend>Grupo de escolha</legend>
           <label>Nome da escolha<input maxLength={80} value={component.label} onChange={(event) => patchComponent(component.key, { label: event.target.value })} /></label>
-          {sheetCompositionKeys(step).length > 1 && <label>Composição visual<select value={canvasChoiceCompositionKey(step, component)} onChange={(event) => patchComponent(component.key, { composition_key: event.target.value })}>{sheetCompositionKeys(step).map((key, index) => {
-            const composition = step.components.find((item) => item.type === 'visual_composition' && item.composition_key === key);
-            return <option key={key} value={key}>{composition?.label.trim() || `Composição ${index + 1}`}</option>;
-          })}</select></label>}
           <label>Seleção<select value={component.selection_mode ?? 'single'} onChange={(event) => patchComponent(component.key, { selection_mode: event.target.value as 'single' | 'multiple' })}><option value="single">Uma opção</option><option value="multiple">Várias opções</option></select></label>
           <label className="sheet-checkbox"><input type="checkbox" checked={component.required} onChange={(event) => patchComponent(component.key, { required: event.target.checked })} /><span>Obrigatório</span></label>
           <label className="sheet-checkbox"><input type="checkbox" checked={component.show_on_card} onChange={(event) => patchComponent(component.key, { show_on_card: event.target.checked })} /><span>Exibir na galeria</span></label>
