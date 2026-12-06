@@ -74,7 +74,7 @@ main.bifrost-workspace :is(.account-settings-form, .lobby-creator-chat-form) > b
 main.bifrost-workspace :is(.account-settings-form, .lobby-creator-chat-form) label { display: grid; gap: 8px; min-width: 0; color: var(--workspace-text); font-size: 14px; }
 main.bifrost-workspace .account-settings-form label:has(input[readonly]) { grid-column: 1 / -1; }
 main.bifrost-workspace :is(.account-settings-hint, .account-settings-action p, .account-settings-transfer p, .lobby-creator-tools > header p:last-child) { color: var(--workspace-muted); font-size: 14px; line-height: 1.7; }
-main.bifrost-workspace .settings-content button:not(.system-event-actions button, .lobby-customization-row button) { min-height: 44px; padding: 10px 16px; border: 1px solid var(--workspace-line); border-radius: 5px; color: var(--workspace-text); background: transparent; font-size: 14px; }
+main.bifrost-workspace .settings-content button:not(.system-event-actions button) { min-height: 44px; padding: 10px 16px; border: 1px solid var(--workspace-line); border-radius: 5px; color: var(--workspace-text); background: transparent; font-size: 14px; }
 main.bifrost-workspace .settings-content button[type='submit'] { border-color: transparent; color: #20102f; background: var(--workspace-accent); font-weight: 600; }
 main.bifrost-workspace .account-settings-action { gap: 24px; padding-block: 12px; }
 main.bifrost-workspace .account-settings-transfer { padding: 20px; border: 1px solid var(--workspace-divider); border-radius: 5px; background: var(--workspace-surface); }
@@ -82,15 +82,7 @@ main.bifrost-workspace .account-settings-danger-zone { padding: 24px; border: 1p
 main.bifrost-workspace .account-settings-danger-zone .eyebrow { color: #efb0c5; }
 main.bifrost-workspace .settings-content .account-settings-danger { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
 main.bifrost-workspace .account-settings-confirm { padding: 24px; border: 1px solid var(--workspace-line); border-radius: 5px; background: var(--workspace-surface); }
-main.bifrost-workspace .lobby-customization { padding-top: 0; border-top: 0; }
-main.bifrost-workspace .lobby-customization form { gap: 20px; }
-main.bifrost-workspace :is(.lobby-cover-editor, .lobby-customization fieldset, .system-events-form) { padding: 20px; border: 1px solid var(--workspace-divider); border-radius: 5px; background: var(--workspace-surface); }
-main.bifrost-workspace .lobby-customization-row { gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--workspace-divider); }
-main.bifrost-workspace .lobby-customization-row label { min-width: 0; color: var(--workspace-text); }
-main.bifrost-workspace .lobby-customization-row button { min-width: 44px; min-height: 44px; border-radius: 5px; }
-main.bifrost-workspace .lobby-cover-editor > summary { margin: 0; padding: 4px 0; }
-main.bifrost-workspace .lobby-customization > .lobby-cover-editor { margin-top: 24px; }
-main.bifrost-workspace .lobby-cover-editor[open] > summary { margin-bottom: 20px; }
+main.bifrost-workspace .system-events-form { padding: 20px; border: 1px solid var(--workspace-divider); border-radius: 5px; background: var(--workspace-surface); }
 
 /* The lobby is a table's home, with a distinct character area. */
 main.bifrost-workspace.character-home-page { padding-bottom: 112px; }

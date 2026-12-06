@@ -38,7 +38,6 @@ add('post',`${owner}/chats`,object({chat:wire('Chat')}),201);add('get',`${system
 for(const method of['get','put'])add(method,`${root}/chats/{id}/settings`,wire('RoomSettings'));
 const room=`${root}/me/characters/{id}/chats/{id}`;
 add('get',`${room}/messages`,object({messages:array(wire('ChatMessage'))}));add('post',`${room}/messages`,object({message:wire('ChatMessage')}),201);add('post',`${room}/membership`,object({chat:wire('Chat')}));add('delete',`${room}/membership`,status);
-add('get',`${system}/lobby-settings`,object({settings:wire('SystemLobbySettings')}));add('put',`${owner}/lobby-settings`,object({settings:wire('SystemLobbySettings')}));
 const voice=`${system}/characters/{id}/voice-lobby`;
 const lobby=`${system}/characters/{id}/lobby`;
 add('get',lobby,wire('SystemLobbyData'));add('post',`${lobby}/messages`,object({message:wire('SystemLobbyMessage')}),201);add('post',`${lobby}/rooms`,object({room:wire('LobbyRoom')}),201);add('put',`${lobby}/rooms/{id}`,object({room:wire('LobbyRoom')}));

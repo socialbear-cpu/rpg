@@ -88,15 +88,6 @@ Os handlers continuam com esta sequência: autenticar, validar entrada, verifica
 - `lobbyPresenceRoutes` recebe o heartbeat autenticado e devolve a contagem agregada de jogadores online.
 - O repositório continua responsável pela chamada à RPC e pelo resultado; o handler mantém as respostas para recusas e falhas.
 
-### `backend/src/modules/lobby-settings/lobby-settings.routes.ts`
-
-**Mudança:** importa `authOptions` como `auth`, `systemParamsSchema` e `errorSchema`; remove o import de Zod que ficou sem uso.
-
-- `checkMemberAccess` aplica as regras existentes de acesso ao sistema.
-- `canManage` exige administrador da plataforma ou proprietário daquele sistema.
-- `lobbySettingsRoutes` consulta as configurações visíveis e permite salvar a personalização a quem pode administrar.
-- `lobbySettingsSchema` continua validando o conteúdo salvo.
-
 ### `backend/src/modules/notifications/notifications.routes.ts`
 
 **Mudança:** importa `errorSchema` e `authOptions`.

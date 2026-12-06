@@ -1,4 +1,4 @@
-.unified-system-home { --unified-accent:#b996e2; --ul-ink:#eee8f5; --ul-muted:#b0a5bf; --ul-line:#393142; --ul-panel:#1c1823; --ul-soft:#292033; color:var(--ul-ink); background:#141118; }
+.unified-system-home { --unified-accent:#8B5CF6; --ul-ink:#eee8f5; --ul-muted:#b0a5bf; --ul-line:#393142; --ul-panel:#1c1823; --ul-soft:#292033; color:var(--ul-ink); background:#141118; }
 .unified-shell { max-width:1180px; width:100%; margin:0 auto; padding:24px 28px 40px; }
 .unified-system-home button,.unified-system-home input,.unified-system-home textarea,.unified-system-home select { font:inherit; }
 .unified-shell button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:38px; padding:8px 12px; border:1px solid var(--ul-line); border-radius:6px; background:var(--ul-panel); color:var(--ul-ink); cursor:pointer; }
@@ -28,7 +28,6 @@
 .unified-character-actions button { min-height:36px; padding:7px 10px; font-size:12px; }
 .unified-character-actions>a { display:flex; align-items:center; padding:8px; }
 .unified-grid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr); gap:26px; align-items:stretch; margin-top:27px; }
-.unified-no-chat { grid-template-columns:minmax(0,1fr); }
 .unified-world,.unified-chat-column { min-width:0; }
 .unified-section-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .unified-section-heading h2 { margin:0; font:500 19px/1.3 'Outfit',sans-serif; }

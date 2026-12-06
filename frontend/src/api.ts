@@ -106,13 +106,8 @@ export {
 } from './api/events';
 export type { SystemEvent, SystemEventInput } from './api/events';
 export {
-  lobbySectionIds,
-  defaultSystemLobbySettings,
-  getSystemLobbySettings,
-  updateSystemLobbySettings,
   heartbeatSystemLobbyPresence,
 } from './api/lobby';
-export type { LobbySectionId, SystemLobbySettings } from './api/lobby';
 export { getSystemCharacters, createSystemCharacter } from './api/characters';
 export type { SystemCharacter, CreateCharacterInput } from './api/characters';
 export {

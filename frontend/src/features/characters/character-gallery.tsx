@@ -1,7 +1,5 @@
 'use client';
 
-import { UiIcon } from '../shell/ui-icon';
-
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CharacterSheetField, SystemCharacter } from '../../api';
 import { formatCharacterSheetValue } from '../character-sheet/format-value';
@@ -17,7 +15,6 @@ interface CharacterGalleryProps {
   experienceByCharacterId?: Record<string, number>;
   onCreate: () => void;
   onEnter: (characterId: string) => void;
-  onConfigureLobby?: () => void;
   headerAction?: ReactNode;
 }
 
@@ -28,7 +25,7 @@ function characterRune(characterId: string) {
   return characterRunes[runeIndex];
 }
 
-export function CharacterGallery({ systemName, fields, characters, selectedCharacterId = null, experienceByCharacterId = {}, onCreate, onEnter, onConfigureLobby, headerAction }: CharacterGalleryProps) {
+export function CharacterGallery({ systemName, fields, characters, selectedCharacterId = null, experienceByCharacterId = {}, onCreate, onEnter, headerAction }: CharacterGalleryProps) {
   const cardFields = [...fields].filter((field) => field.show_on_card).sort((a, b) => a.position - b.position);
   const [currentPage, setCurrentPage] = useState(0);
   const pageSize = 5;
@@ -42,7 +39,6 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
       <PageNavigation backHref="/dashboard" backLabel="Meus sistemas">{headerAction}</PageNavigation>
       <header className="character-entry-heading character-gallery-heading">
         <div><span className="character-entry-eyebrow">ᚷ &nbsp; {systemName} · O destino chama &nbsp; ᚷ</span><h1>Escolha seu aventureiro</h1><p>Quem seguirá para a próxima aventura?</p></div>
-        {onConfigureLobby && <button className="character-gallery-owner-button" type="button" onClick={onConfigureLobby}><span aria-hidden="true"><UiIcon name="settings" /></span> Personalizar saguão</button>}
       </header>
       {characters.length === 0 ? (
         <section className="character-gallery-empty" aria-labelledby="character-gallery-empty-title">

@@ -4,7 +4,7 @@ import { UiIcon } from '../shell/ui-icon';
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { defaultSystemLobbySettings, getGameSystemCoverUrl, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type LobbySectionId, type SystemCharacter, type SystemLobbySettings } from '../../api';
+import { getGameSystemCoverUrl, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter } from '../../api';
 import { SystemStore } from '../store/store-card';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
@@ -33,12 +33,11 @@ export interface CharacterHomeProps {
   dailyRewardVersion?: number;
   onDailyClaimed?: () => void;
   isCreator?: boolean;
-  lobbySettings?: SystemLobbySettings;
   preferredChatId?: string | null;
   onOpenVoiceLobby?: () => void;
 }
 
-export function CharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, lobbySettings = defaultSystemLobbySettings, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
+export function CharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
   const [showCharacterRecord, setShowCharacterRecord] = useState(false);
   const [activeRecordTab, setActiveRecordTab] = useState<'sheet' | 'inventory'>('sheet');
   const [preferredChatId, setPreferredChatId] = useState<string | null>(initialPreferredChatId);
@@ -60,19 +59,13 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
   if (!character) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Meus sistemas" /><section className="character-unavailable"><span className="character-entry-eyebrow">{system.name}</span><h1>Personagem indisponível</h1><p>Este personagem não está disponível neste sistema.</p><button type="button" className="character-primary-button" onClick={onSwitch}>Voltar aos personagens</button></section></main>;
 
   const visibleFields = fields.filter((field) => field.show_on_card && Object.hasOwn(character.attributes, field.key));
-  const hasDefaultLobbyLayout = lobbySettings.hidden_sections.length === 0
-    && lobbySettings.section_order.length === defaultSystemLobbySettings.section_order.length
-    && lobbySettings.section_order.every((section, index) => section === defaultSystemLobbySettings.section_order[index]);
-  const sectionsInDefaultLayout = hasDefaultLobbyLayout
-    ? ['chat', 'events', 'store'] as const
-    : null;
   function openCharacterRecord(tab: 'sheet' | 'inventory') {
     setActiveRecordTab(tab);
     setShowCharacterRecord(true);
     onRefreshRecord();
   }
 
-  const sections: Record<LobbySectionId, React.ReactNode> = {
+  const sections: Record<'system-presentation' | 'matchmaking' | 'store' | 'chat' | 'events' | 'character-sheet', React.ReactNode> = {
     'system-presentation': <section className="character-system-presentation lobby-character-home-section" aria-label={`Apresentação de ${system.name}`}>
       {system.cover_image_path
         ? <img className="character-system-cover" src={getGameSystemCoverUrl(system.cover_image_path) ?? undefined} alt={`Capa de ${system.name}`} style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />
@@ -100,7 +93,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
       <span className="lobby-matchmaking-caption">Encontre um grupo para a sua próxima aventura.</span>
     </section>,
     store: <section className="lobby-character-home-section" aria-label="Loja do sistema"><SystemStore key={`${character.id}-${dailyRewardVersion}`} systemId={character.game_system_id} characterId={character.id} characterName={character.character_name} /></section>,
-    chat: <Chats characterId={character.id} preferredChatId={preferredChatId} view={hasDefaultLobbyLayout ? 'dashboard' : 'full'} onOpenConversation={(chatId) => { setPreferredChatId(chatId); setChatPopupOpen(true); }} />,
+    chat: <Chats characterId={character.id} preferredChatId={preferredChatId} view="dashboard" onOpenConversation={(chatId) => { setPreferredChatId(chatId); setChatPopupOpen(true); }} />,
     events: <div className="lobby-character-home-section" id="system-events"><SystemEventsCard systemId={character.game_system_id} /></div>,
     'character-sheet': <section className="lobby-character-record-grid lobby-character-home-section" aria-label="Ficha e inventário do personagem">
       <div className="lobby-character-identity"><span className="lobby-character-avatar" aria-hidden="true">{character.character_name.trim().charAt(0).toLocaleUpperCase('pt-BR')}</span><span><strong>{character.character_name}</strong><small>{system.name}</small></span></div>
@@ -133,23 +126,23 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
         onRefresh={onRefreshRecord}
         onClose={() => setShowCharacterRecord(false)}
       /> : <div className="lobby-layout">
-        <div className="lobby-main" style={{ '--lobby-accent': lobbySettings.accent_color } as React.CSSProperties}>
+        <div className="lobby-main">
           <nav className="lobby-breadcrumb" aria-label="Caminho de navegação"><Link href="/dashboard">Meus sistemas</Link><span aria-hidden="true">/</span><strong>{system.name}</strong></nav>
           <div className="lobby-overview">
           <header className="lobby-welcome">
             <LoginBridge />
-            <div className="lobby-welcome-copy"><span className="character-entry-eyebrow">{system.name} · SAGUÃO</span><h1>{lobbySettings.welcome_title}</h1><p>{lobbySettings.welcome_message}</p></div>
+            <div className="lobby-welcome-copy"><span className="character-entry-eyebrow">{system.name} · SAGUÃO</span><h1>Bem-vinda à campanha</h1><p>Veja as salas, conversas e próximos encontros do sistema.</p></div>
             <div className="lobby-welcome-actions"><DailyLoginPopup systemId={character.game_system_id} onClaimed={onDailyClaimed} /></div>
           </header>
-          {hasDefaultLobbyLayout && <div className="lobby-section-slot lobby-section-slot-character-sheet" data-section="character-sheet" style={{ '--lobby-accent': lobbySettings.accent_color } as React.CSSProperties}>{sections['character-sheet']}</div>}
+          <div className="lobby-section-slot lobby-section-slot-character-sheet" data-section="character-sheet">{sections['character-sheet']}</div>
           </div>
           <LobbyStats systemId={character.game_system_id} characterId={character.id} onlineCount={lobbyPresence.onlineCount} onlineUnavailable={lobbyPresence.unavailable} />
-          {hasDefaultLobbyLayout && <div className="lobby-context">
+          <div className="lobby-context">
             <div className="lobby-section-slot" data-section="system-presentation">{sections['system-presentation']}</div>
             <div className="lobby-section-slot" data-section="matchmaking">{sections.matchmaking}</div>
-          </div>}
-          {hasDefaultLobbyLayout && <header className="lobby-dashboard-heading"><span className="character-entry-eyebrow">SUA MESA</span><h2>Continue a aventura</h2></header>}
-          <section className={`lobby-rooms${sectionsInDefaultLayout ? ' lobby-rooms-default' : ''}`} aria-label="Seções do saguão">{(sectionsInDefaultLayout ?? lobbySettings.section_order).map((section) => lobbySettings.hidden_sections.includes(section) ? null : <div className={`lobby-section-slot lobby-section-slot-${section}`} data-section={section} key={section} style={{ '--lobby-accent': lobbySettings.accent_color } as React.CSSProperties}>{sections[section]}</div>)}</section>
+          </div>
+          <header className="lobby-dashboard-heading"><span className="character-entry-eyebrow">SUA MESA</span><h2>Continue a aventura</h2></header>
+          <section className="lobby-rooms lobby-rooms-default" aria-label="Seções do saguão">{(['chat', 'events', 'store'] as const).map((section) => <div className={`lobby-section-slot lobby-section-slot-${section}`} data-section={section} key={section}>{sections[section]}</div>)}</section>
         </div>
       </div>}
       {chatPopupOpen && <dialog className="chat-float-popup" open aria-labelledby="chat-float-heading" onCancel={(event) => { event.preventDefault(); setChatPopupOpen(false); }}>

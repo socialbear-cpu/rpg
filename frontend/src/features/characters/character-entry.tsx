@@ -23,7 +23,6 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [canConfigureLobby, setCanConfigureLobby] = useState(false);
   const [accessRequired, setAccessRequired] = useState(false);
   const [accessPassword, setAccessPassword] = useState('');
   const [accessSaving, setAccessSaving] = useState(false);
@@ -47,7 +46,6 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
           if (!activeSystem.is_public) throw membershipError;
         }
         if (cancelled) return;
-        setCanConfigureLobby(Boolean(memberships?.is_platform_admin || memberships?.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner')));
         if (!activeSystem.is_public && !memberships?.is_platform_admin && !memberships?.memberships.some((membership) => membership.game_system_id === systemId)) {
           setAccessRequired(true);
           return;
@@ -153,5 +151,5 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   if (creating) return <CharacterCreationPage systemName={system.name}>
     <CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} />
   </CharacterCreationPage>;
-  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} onConfigureLobby={canConfigureLobby ? () => push(`/systems/${encodeURIComponent(systemId)}/lobby-settings`) : undefined} headerAction={<><Link href={`/systems/${encodeURIComponent(systemId)}/rooms`}>Salas de RPG</Link><InviteFriendControl systemId={systemId} /></>} />;
+  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<><Link href={`/systems/${encodeURIComponent(systemId)}/rooms`}>Salas de RPG</Link><InviteFriendControl systemId={systemId} /></>} />;
 }

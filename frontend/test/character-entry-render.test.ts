@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { defaultSystemLobbySettings, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter } from '../src/api.js';
+import { type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter } from '../src/api.js';
 import { CharacterGallery } from '../src/features/characters/character-gallery.js';
 import { CharacterEntry } from '../src/features/characters/character-entry.js';
 import { CharacterHomePage } from '../src/features/characters/character-home-page.js';
@@ -118,7 +118,7 @@ describe('character entry', () => {
     expect(html).not.toContain('Terror');
   });
 
-  it('shows the lobby configuration action only when the owner provides it', () => {
+  it('does not offer lobby customization even for an owner', () => {
     const props = {
       systemName: 'Crônicas',
       fields,
@@ -126,10 +126,10 @@ describe('character entry', () => {
       onCreate: vi.fn(),
       onEnter: vi.fn(),
     };
-    const ownerHtml = renderToStaticMarkup(createElement(CharacterGallery, { ...props, onConfigureLobby: vi.fn() }));
+    const ownerHtml = renderToStaticMarkup(createElement(CharacterGallery, { ...props, onConfigureLobby: vi.fn() } as never));
     const playerHtml = renderToStaticMarkup(createElement(CharacterGallery, props));
 
-    expect(ownerHtml).toContain('Personalizar saguão');
+    expect(ownerHtml).not.toContain('Personalizar saguão');
     expect(playerHtml).not.toContain('Personalizar saguão');
   });
 
@@ -345,7 +345,6 @@ describe('character entry', () => {
     const html = renderToStaticMarkup(createElement(CharacterHome, {
       system, character, fields, onSwitch: vi.fn(), sheetDefinition: definition,
       inventory: null, recordLoading: false, sheetError: null, inventoryError: null, onRefreshRecord: vi.fn(),
-      lobbySettings: { ...defaultSystemLobbySettings, section_order: ['system-presentation', 'chat', 'events', 'store', 'matchmaking', 'character-sheet'] },
     }));
 
     expect(html).toContain('aria-label="Apresentação de Crônicas"');
@@ -358,7 +357,6 @@ describe('character entry', () => {
       system: { ...system, description: null, cover_image_path: null },
       character, fields, onSwitch: vi.fn(), sheetDefinition: definition,
       inventory: null, recordLoading: false, sheetError: null, inventoryError: null, onRefreshRecord: vi.fn(),
-      lobbySettings: { ...defaultSystemLobbySettings, section_order: ['system-presentation', 'chat', 'events', 'store', 'matchmaking', 'character-sheet'] },
     }));
 
     expect(html).toContain('aria-label="Capa padrão de Crônicas"');

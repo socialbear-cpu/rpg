@@ -3,11 +3,10 @@
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState } from 'react';
-import { getGameSystems, getMySystemMemberships, getSystemCharacters, getSystemLobbySettings, type GameSystem, type SystemCharacter, type SystemLobbySettings } from '../../api';
+import { getGameSystems, getMySystemMemberships, getSystemCharacters, type GameSystem, type SystemCharacter } from '../../api';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
 import { SettingsNav, WorkspaceHeading } from '../shell/workspace-heading';
-import { LobbyCustomizationForm } from './lobby-customization-form';
 import { LobbyCreatorTools } from './lobby-creator-tools';
 import { SystemEventsCard } from '../system-events/system-events-card';
 import './characters.css';
@@ -19,7 +18,6 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
   const [pageState, setPageState] = useState<PageState>('loading');
   const [canCreateRooms, setCanCreateRooms] = useState(false);
   const [system, setSystem] = useState<GameSystem | null>(null);
-  const [settings, setSettings] = useState<SystemLobbySettings | null>(null);
   const [characters, setCharacters] = useState<SystemCharacter[]>([]);
   const [characterLoadError, setCharacterLoadError] = useState<string | null>(null);
   const [pageError, setPageError] = useState('');
@@ -45,14 +43,11 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
           return;
         }
 
-        const [lobbyResult, charactersResult] = await Promise.allSettled([
-          getSystemLobbySettings(systemId),
+        const [charactersResult] = await Promise.allSettled([
           getSystemCharacters(systemId),
         ]);
         if (!active) return;
-        if (lobbyResult.status === 'rejected') throw lobbyResult.reason;
         setSystem(loadedSystem);
-        setSettings(lobbyResult.value.settings);
         if (charactersResult.status === 'fulfilled') {
           setCharacters(charactersResult.value.characters);
           setCharacterLoadError(null);
@@ -63,7 +58,7 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
         setPageState('ready');
       } catch (reason) {
         if (!active) return;
-        setPageError(reason instanceof Error ? reason.message : 'Não foi possível carregar a configuração do saguão.');
+        setPageError(reason instanceof Error ? reason.message : 'Não foi possível carregar os ajustes do sistema.');
         setPageState('error');
       }
     }
@@ -73,22 +68,18 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
   }, [systemId, loadAttempt]);
 
   const charactersHref = `/systems/${encodeURIComponent(systemId)}/characters`;
-  if (pageState === 'loading') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" label="Carregando configuração do saguão..." /></main>;
-  if (pageState === 'forbidden') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Acesso restrito</h1><p>Somente o dono do sistema ou um administrador da plataforma pode configurar o saguão.</p></section></main>;
+  if (pageState === 'loading') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" label="Carregando ajustes do sistema..." /></main>;
+  if (pageState === 'forbidden') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Acesso restrito</h1><p>Somente o dono do sistema ou um administrador da plataforma pode gerenciar os ajustes do sistema.</p></section></main>;
   if (pageState === 'error') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Não foi possível carregar a configuração</h1><p role="alert">{pageError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
-  if (!system || !settings) return null;
+  if (!system) return null;
 
   return <main className="character-entry-page lobby-settings-page bifrost-workspace">
     <AppHeader activeItem="Meus Sistemas" />
     <PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" />
-    <WorkspaceHeading eyebrow={system.name} title="Configurar saguão" description="Prepare o espaço onde as histórias do seu grupo acontecem." />
+    <WorkspaceHeading eyebrow={system.name} title="Ajustes do sistema" description="Gerencie as salas, conversas e eventos do seu grupo." />
     <div className="settings-layout">
-    <SettingsNav items={[{ href: '#lobby-presentation', label: 'Apresentação e layout' }, { href: '#lobby-tools', label: 'Personagens e conversas' }, { href: '#lobby-events', label: 'Eventos da mesa' }]} />
+    <SettingsNav items={[{ href: '#lobby-tools', label: 'Personagens e conversas' }, { href: '#lobby-events', label: 'Eventos da mesa' }]} />
     <div className="settings-content">
-    <section id="lobby-presentation" className="lobby-creator-tools lobby-settings-card" aria-label="Personalização do saguão">
-      <header><p className="eyebrow">O SEU MUNDO</p><h2>Apresentação e layout</h2><p>Defina as boas-vindas, a cor e a organização do saguão.</p></header>
-      <div className="lobby-customization"><LobbyCustomizationForm system={system} settings={settings} onSettingsSaved={setSettings} onSystemSaved={setSystem} /></div>
-    </section>
     <section id="lobby-tools" aria-label="Personagens e conversas"><LobbyCreatorTools system={system} characters={characters} characterLoadError={characterLoadError} canCreateRooms={canCreateRooms} /></section>
     <section id="lobby-events" aria-label="Eventos da mesa"><SystemEventsCard systemId={system.id} canManage /></section>
     </div>

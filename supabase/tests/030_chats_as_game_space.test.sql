@@ -60,9 +60,6 @@ SELECT is(public.create_system_chat(
 )->>'status', 'forbidden', 'regular system member cannot create a chat');
 RESET ROLE;
 
-INSERT INTO public.game_system_lobby_settings (game_system_id)
-VALUES ('d2000000-0000-4000-8000-000000000001');
-SELECT ok((SELECT 'chat' = ANY(section_order) FROM public.game_system_lobby_settings WHERE game_system_id = 'd2000000-0000-4000-8000-000000000001'), 'default lobby settings use the chat section');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -28,10 +28,6 @@
       "types": "./dist/lobby-presence.d.ts",
       "import": "./dist/lobby-presence.js"
     },
-    "./lobby-settings": {
-      "types": "./dist/lobby-settings.d.ts",
-      "import": "./dist/lobby-settings.js"
-    },
     "./notifications": {
       "types": "./dist/notifications.d.ts",
       "import": "./dist/notifications.js"

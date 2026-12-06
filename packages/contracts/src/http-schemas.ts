@@ -1667,67 +1667,6 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
-  "LobbySectionId": {
-    "type": "string",
-    "enum": [
-      "events",
-      "system-presentation",
-      "matchmaking",
-      "store",
-      "chat",
-      "character-sheet"
-    ]
-  },
-  "SystemLobbySettings": {
-    "type": "object",
-    "properties": {
-      "section_order": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "enum": [
-            "events",
-            "system-presentation",
-            "matchmaking",
-            "store",
-            "chat",
-            "character-sheet"
-          ]
-        }
-      },
-      "hidden_sections": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "enum": [
-            "events",
-            "system-presentation",
-            "matchmaking",
-            "store",
-            "chat",
-            "character-sheet"
-          ]
-        }
-      },
-      "welcome_title": {
-        "type": "string"
-      },
-      "welcome_message": {
-        "type": "string"
-      },
-      "accent_color": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "section_order",
-      "hidden_sections",
-      "welcome_title",
-      "welcome_message",
-      "accent_color"
-    ],
-    "additionalProperties": false
-  },
   "DirectMessage": {
     "type": "object",
     "properties": {

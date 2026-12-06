@@ -14,7 +14,6 @@ import { tradingRoutes } from './modules/trading/trading.routes.js';
 import { gameSystemsRoutes } from './modules/game-systems/game-systems.routes.js';
 import { systemEventsRoutes } from './modules/system-events/system-events.routes.js';
 import { chatsRoutes } from './modules/chats/chats.routes.js';
-import { lobbySettingsRoutes } from './modules/lobby-settings/lobby-settings.routes.js';
 import { lobbyPresenceRoutes } from './modules/lobby-presence/lobby-presence.routes.js';
 import { voiceLobbyRoutes } from './modules/voice-lobby/voice-lobby.routes.js';
 import { systemLobbyRoutes } from './modules/system-lobby/system-lobby.routes.js';
@@ -79,7 +78,6 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(gameSystemsRoutes);
   app.register(systemEventsRoutes);
   app.register(chatsRoutes);
-  app.register(lobbySettingsRoutes);
   app.register(lobbyPresenceRoutes);
   app.register(voiceLobbyRoutes);
   app.register(systemLobbyRoutes);

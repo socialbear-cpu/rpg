@@ -26,8 +26,6 @@ body:has(.character-record-page) { min-width: 0; }
 .character-back-link { display: inline-block; margin-bottom: 36px; color: #c4b5df; text-decoration: none; }
 .character-entry-heading { margin-bottom: 30px; }
 .character-gallery-heading { position: relative; margin-bottom: 42px; text-align: center; }
-.character-gallery-owner-button { position: absolute; top: 4px; right: 0; padding: 9px 12px; border: 1px solid #383746; border-radius: 9px; color: #e4e2ed; background: #1d202b; font: 600 11px 'DM Sans', sans-serif; cursor: pointer; }
-.character-gallery-owner-button:hover { border-color: #8067bc; background: #25202f; }
 .character-entry-eyebrow { color: #ab8be0; font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .character-entry-heading h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 42px); }
 .character-entry-heading p { color: #afa6ba; }
@@ -108,7 +106,6 @@ body:has(.character-gallery-empty) { min-width: 0; }
   .character-gallery-page .character-carousel-control { width: 44px; height: 44px; }
   .character-gallery-page .character-carousel { padding-inline: 52px; }
 }
-@media(max-width:700px) { .character-gallery-owner-button { position: static; display: block; margin: 0 auto 18px; } }
 @media(max-width:760px) {
   .character-carousel { padding: 0 38px; }
   .character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -523,8 +520,9 @@ body:has(.character-gallery-empty) { min-width: 0; }
   .character-creation-page .character-sheet-visual-toolbar .character-sheet-canvas-labels { max-width: 65%; }
 }
 
-/* Compact, configurable member lobby dashboard. */
+/* Compact member lobby dashboard. */
 .character-home-page .lobby-main {
+  --lobby-accent: #8B5CF6;
   --lobby-text-primary: #f4f1fa;
   --lobby-text-secondary: #aaa2b4;
   --lobby-text-muted: #918e99;

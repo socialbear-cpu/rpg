@@ -27,7 +27,6 @@ VALUES
   ('c3000000-0000-4000-8000-000000000003', 'c1000000-0000-4000-8000-000000000003', 'c2000000-0000-4000-8000-000000000001', 'Admin Hero', 'active'),
   ('c3000000-0000-4000-8000-000000000004', 'c1000000-0000-4000-8000-000000000002', 'c2000000-0000-4000-8000-000000000001', 'Member Hero', 'active');
 
-SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.game_system_lobby_settings'::regclass), 'lobby settings keep RLS enabled');
 SELECT has_function('public', 'create_system_chat', ARRAY['uuid', 'uuid', 'text', 'text'], 'chat creation RPC is available');
 SELECT has_function('private', 'create_system_chat_impl', ARRAY['uuid', 'uuid', 'text', 'text'], 'internal chat writer is private');
 SELECT ok((SELECT NOT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.create_system_chat(uuid, uuid, text, text)')), 'public chat RPC is SECURITY INVOKER');
@@ -55,8 +54,6 @@ SELECT is((SELECT count(*)::integer FROM public.chat_members WHERE character_id 
 RESET ROLE;
 INSERT INTO public.game_system_events (id, game_system_id, title, starts_at, ends_at)
 VALUES ('c4000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'Start guard', now(), now() + interval '1 hour');
-INSERT INTO public.game_system_lobby_settings (game_system_id) VALUES ('c2000000-0000-4000-8000-000000000001')
-ON CONFLICT (game_system_id) DO NOTHING;
 SET LOCAL ROLE authenticated;
 
 SELECT lives_ok($$UPDATE public.game_system_events SET started_at = '2000-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, 'Owner can transition a scheduled event to started');
@@ -64,17 +61,6 @@ SELECT ok((SELECT started_at BETWEEN now() - interval '1 minute' AND now() + int
 SELECT throws_ok($$UPDATE public.game_system_events SET started_at = NULL WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'started timestamp cannot be cleared');
 SELECT throws_ok($$UPDATE public.game_system_events SET started_at = '2001-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'started timestamp cannot be changed');
 
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET section_order = ARRAY['system-presentation', 'system-presentation', 'store', 'chat', 'events', 'character-sheet'] WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'section order rejects duplicates');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET section_order = ARRAY['system-presentation', 'matchmaking', 'store', 'chat', 'events', 'unknown'] WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'section order rejects unknown ids');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET section_order = ARRAY[['system-presentation', 'matchmaking'], ['store', 'chat'], ['events', 'character-sheet']] WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'section order rejects multidimensional arrays');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET hidden_sections = ARRAY['store', 'store'] WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'hidden sections reject duplicates');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET hidden_sections = ARRAY['unknown'] WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'hidden sections reject ids outside the allowlist');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET welcome_title = '   ' WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'welcome title rejects whitespace-only text');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET welcome_title = E'\t' WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'welcome title rejects tab-only text');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET welcome_title = '  Welcome  ' WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'welcome title requires canonical trimmed text');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET welcome_message = '  Welcome  ' WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'welcome message requires canonical trimmed text');
-SELECT throws_ok($$UPDATE public.game_system_lobby_settings SET welcome_message = E'\t' WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'welcome message rejects tab-only text instead of storing noncanonical whitespace');
-SELECT lives_ok($$UPDATE public.game_system_lobby_settings SET section_order = ARRAY['events', 'system-presentation', 'matchmaking', 'store', 'chat', 'character-sheet'], hidden_sections = ARRAY['store'] WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'$$, 'valid reordered sections and hidden subset are accepted');
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;

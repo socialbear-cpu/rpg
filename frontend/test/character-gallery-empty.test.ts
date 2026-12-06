@@ -6,11 +6,11 @@ import { CharacterGallery } from '../src/features/characters/character-gallery';
 
 vi.mock('../src/features/shell/app-header', () => ({ AppHeader: () => createElement('header', null, 'Bifrost') }));
 vi.mock('next/link', () => ({ default: (props: Record<string, unknown>) => createElement('a', props) }));
-const onCreate = vi.fn(), onEnter = vi.fn(), onConfigureLobby = vi.fn();
+const onCreate = vi.fn(), onEnter = vi.fn();
 let root: Root, host: HTMLDivElement;
 const characters = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `char-${i}`, game_system_id: 'system', character_name: `Personagem ${i}`, attributes: {}, status: 'active' as const }));
-async function render(count: number, owner = false) {
-  await act(async () => root.render(createElement(CharacterGallery, { systemName: 'Crônicas', fields: [], characters: characters(count), selectedCharacterId: 'char-0', experienceByCharacterId: { 'char-0': 7 }, onCreate, onEnter, onConfigureLobby: owner ? onConfigureLobby : undefined, headerAction: createElement('a', { href: '/rooms' }, 'Salas de RPG') })));
+async function render(count: number) {
+  await act(async () => root.render(createElement(CharacterGallery, { systemName: 'Crônicas', fields: [], characters: characters(count), selectedCharacterId: 'char-0', experienceByCharacterId: { 'char-0': 7 }, onCreate, onEnter, headerAction: createElement('a', { href: '/rooms' }, 'Salas de RPG') })));
 }
 async function click(selector: string) { await act(async () => host.querySelector<HTMLButtonElement>(selector)!.click()); }
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.clearAllMocks(); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
@@ -28,12 +28,11 @@ describe('empty character gallery', () => {
     expect(onCreate).toHaveBeenCalledTimes(1); expect(onEnter).not.toHaveBeenCalled();
   });
 
-  it('preserves footer creation, context actions and optional owner configuration in the empty state', async () => {
-    await render(0, true);
+  it('preserves footer creation, context actions without lobby customization in the empty state', async () => {
+    await render(0);
     expect(host.querySelector('a[href="/rooms"]')).not.toBeNull();
     await click('.character-gallery-footer button'); expect(onCreate).toHaveBeenCalledTimes(1);
-    await click('.character-gallery-owner-button'); expect(onConfigureLobby).toHaveBeenCalledTimes(1);
-    await render(0); expect(host.querySelector('.character-gallery-owner-button')).toBeNull();
+    expect(host.querySelector('.character-gallery-owner-button')).toBeNull();
   });
 
   it.each([1, 5, 6, 7])('preserves cards, level, selected state and entry for %i characters', async count => {

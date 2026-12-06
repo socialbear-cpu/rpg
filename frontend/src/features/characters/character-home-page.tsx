@@ -3,7 +3,7 @@
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useRef, useState } from 'react';
-import { defaultSystemLobbySettings, getCharacterExperience, getCharacterSheet, getGameSystems, getMyCharacterInventory, getMySystemMemberships, getSystemLobbySettings, getSystemCharacters, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter, type SystemLobbySettings } from '../../api';
+import { getCharacterExperience, getCharacterSheet, getGameSystems, getMyCharacterInventory, getMySystemMemberships, getSystemCharacters, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter } from '../../api';
 import { UnifiedSystemHome } from '../system-lobby/unified-system-home';
 import { VoiceSystemHome } from '../voice-lobby/voice-system-home';
 import { AppHeader } from '../shell/app-header';
@@ -46,7 +46,6 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [dailyRewardVersion, setDailyRewardVersion] = useState(0);
   const [isCreator, setIsCreator] = useState(false);
-  const [lobbySettings, setLobbySettings] = useState<SystemLobbySettings>(defaultSystemLobbySettings);
   const recordRequestId = useRef(0);
 
   useEffect(() => {
@@ -61,7 +60,6 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     setInventoryError(null);
     setLoadError(null);
     setIsCreator(false);
-    setLobbySettings(defaultSystemLobbySettings);
     loadCharacterHomePageData(systemId, characterId)
       .then(async (result) => {
         if (cancelled) return;
@@ -71,10 +69,9 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
         setFields(result.fields);
         setExperience(result.experience);
         setSheetError(result.sheetError);
-        const [accessResult, settingsResult] = await Promise.allSettled([getMySystemMemberships(), getSystemLobbySettings(systemId)]);
+        const [accessResult] = await Promise.allSettled([getMySystemMemberships()]);
         if (cancelled) return;
         setIsCreator(accessResult.status === 'fulfilled' && (accessResult.value.is_platform_admin || accessResult.value.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner')));
-        setLobbySettings(settingsResult.status === 'fulfilled' ? settingsResult.value.settings : { ...defaultSystemLobbySettings, hidden_sections: ['store'] });
       })
       .catch(() => { if (!cancelled) { setSystem(null); setCharacter(null); setLoadError('Não foi possível carregar a tela do sistema. Tente novamente.'); } })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -129,7 +126,6 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     key={`${systemId}:${characterId}`} system={system} character={character} sheetDefinition={sheetDefinition} inventory={inventory}
     recordLoading={recordLoading} sheetError={sheetError} inventoryError={inventoryError} onRefreshRecord={() => { void refreshCharacterRecord(); }}
     fields={fields} experience={experience} isCreator={isCreator} dailyRewardVersion={dailyRewardVersion} tableId={tableId}
-    lobbySettings={lobbySettings}
     onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(baseHref)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
   />;
@@ -146,7 +142,6 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     experience={experience}
     dailyRewardVersion={dailyRewardVersion}
     isCreator={isCreator}
-    lobbySettings={lobbySettings}
     preferredChatId={preferredChatId}
     onOpenVoiceTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)}
     onDailyClaimed={() => setDailyRewardVersion((version) => version + 1)}

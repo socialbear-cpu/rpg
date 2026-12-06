@@ -350,6 +350,12 @@
       "supabase": "20261206004220_unified_system_lobby.sql",
       "sha256": "22f92f3dfe778405e6337ee6dd36e44897c903ee5850a992a81e40aa15304a1e",
       "note": "Unified lobby applied to production as 20261206004220 and staging as 20261206004158; identical SQL."
+    },
+    {
+      "canonical": "057_remove_lobby_customization.sql",
+      "supabase": "20261206133702_remove_lobby_customization.sql",
+      "sha256": "3ef334487c625b4a642f280dcff2bafbc515987412c0126ca96701047f1a502f",
+      "note": "Applied to production rpg_db (yuapdmkyixmhuhkoscbl) as 20261206133702; postflight confirmed customization table absent and chats/events preserved."
     }
   ]
 }
