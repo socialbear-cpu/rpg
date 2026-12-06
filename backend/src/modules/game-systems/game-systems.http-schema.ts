@@ -1,0 +1,92 @@
+// HTTP documentation and response serialization; request validation remains in Zod schemas.
+
+export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
+
+export const systemJsonSchema = {
+  type: 'object', required: ['id', 'slug', 'name', 'description', 'is_public', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'tags', 'play_mode'], additionalProperties: false,
+  properties: {
+    id: { type: 'string', format: 'uuid' }, slug: { type: 'string' }, name: { type: 'string' },
+    description: { type: ['string', 'null'] },
+    is_active: { type: 'boolean' },
+    is_public: { type: 'boolean' },
+    cover_image_path: { type: ['string', 'null'] },
+    cover_focus_x: { type: 'integer', minimum: 0, maximum: 100 },
+    cover_focus_y: { type: 'integer', minimum: 0, maximum: 100 },
+    tags: { type: 'array', items: { type: 'object', required: ['slug', 'label'], additionalProperties: false, properties: { slug: { type: 'string' }, label: { type: 'string' } } } },
+    play_mode: playModeJsonSchema,
+  },
+} as const;
+
+const conditionJsonSchema = {
+  type: 'object', required: ['logic', 'rules'], additionalProperties: false,
+  properties: {
+    logic: { type: 'string', enum: ['all', 'any'] },
+    rules: { type: 'array', minItems: 1, maxItems: 20, items: {
+      type: 'object', required: ['component_key', 'operator'], additionalProperties: false,
+      properties: {
+        component_key: { type: 'string' },
+        operator: { type: 'string', enum: ['equals', 'not_equals', 'contains', 'not_contains', 'is_filled', 'is_empty'] },
+        value: { type: 'string' },
+      },
+    } },
+  },
+} as const;
+
+const fieldJsonSchema = {
+  type: 'object', required: ['key', 'label', 'type', 'required', 'position', 'show_on_card'], additionalProperties: false,
+  properties: {
+    key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
+    type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select'] },
+    required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 },
+    show_on_card: { type: 'boolean' }, options: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'string', minLength: 1, maxLength: 80 } },
+  },
+} as const;
+
+const optionJsonSchema = {
+  type: 'object', required: ['label'], additionalProperties: false,
+  properties: {
+    label: { type: 'string', minLength: 1, maxLength: 80 }, value: { type: 'string', minLength: 1, maxLength: 80 },
+    condition: conditionJsonSchema,
+    image_url: { type: 'string', maxLength: 2048 }, description: { type: 'string', maxLength: 500 },
+    x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
+    width: { type: 'number', minimum: 1, maximum: 100 }, height: { type: 'number', minimum: 1, maximum: 100 },
+    rotation: { type: 'number', minimum: -360, maximum: 360 },
+  },
+} as const;
+
+const componentJsonSchema = {
+  type: 'object', required: ['key', 'label', 'required', 'position', 'width', 'show_on_card', 'type'], additionalProperties: false,
+  properties: {
+    key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
+    required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
+    show_on_card: { type: 'boolean' }, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select', 'visual_composition'] },
+    presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, condition: conditionJsonSchema,
+    options: { type: 'array', minItems: 1, maxItems: 50, items: optionJsonSchema },
+  },
+} as const;
+
+const visualElementJsonSchema = {
+  type: 'object', required: ['key', 'type', 'x', 'y', 'width', 'height', 'rotation'], additionalProperties: false,
+  properties: {
+    key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+    type: { type: 'string', enum: ['text', 'image'] },
+    x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
+    width: { type: 'number', minimum: 1, maximum: 100 }, height: { type: 'number', minimum: 1, maximum: 100 },
+    rotation: { type: 'number', minimum: -360, maximum: 360 },
+    text: { type: 'string', minLength: 1, maxLength: 500 },
+    image_url: { type: 'string', maxLength: 2048 }, description: { type: 'string', maxLength: 500 },
+  },
+} as const;
+
+export const definitionJsonSchema = {
+  type: 'object', required: ['version', 'steps'], additionalProperties: false,
+  properties: { version: { const: 1 }, layout_mode: { type: 'string', enum: ['single_page', 'step_by_step'] }, steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } } },
+} as const;
+
+export const characterJsonSchema = {
+  type: 'object', required: ['id', 'game_system_id', 'character_name', 'attributes', 'status'], additionalProperties: false,
+  properties: {
+    id: { type: 'string', format: 'uuid' }, game_system_id: { type: 'string', format: 'uuid' },
+    character_name: { type: 'string' }, attributes: { type: 'object', additionalProperties: true }, status: { const: 'active' },
+  },
+} as const;

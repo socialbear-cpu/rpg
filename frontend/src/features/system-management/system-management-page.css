@@ -139,7 +139,8 @@
 .system-management-workspace :is(.daily-week-row, .experience-source-row, .system-membership-list li) { border: 0; border-bottom: 1px solid #55436866; border-radius: 0; background: transparent; }
 .system-management-workspace :is(.sheet-field-card, .sheet-built-in-field, .visual-sheet-step, .system-events-form, .system-event, .store-admin-item-dialog) { border-color: #554368; border-radius: 5px; background: var(--management-surface); box-shadow: none; }
 .system-management-workspace :is(.membership-role, .system-cover-preview > img, .system-tag-option, .store-admin-slot, .sheet-add-button, .notice) { border-radius: 5px; }
-.system-management-workspace :is(input, select, textarea):focus { border-color: var(--management-accent); box-shadow: 0 0 0 3px #bb89ff26; }
+.system-management-workspace :is(input, select, textarea):focus { border-color: var(--management-accent); box-shadow: var(--bifrost-shadow-field-focus); }
 @media (max-width: 600px) {
   .system-management-page > .worlds-login-bridge { opacity: .22; }
 }
+body:has(.system-management-page) { min-width: 0; }

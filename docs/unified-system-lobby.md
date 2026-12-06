@@ -19,8 +19,8 @@ Ocultar **Loja** nas configurações oculta os atalhos tanto no saguão quanto n
 ## Banco e rollout
 
 - Migração: `supabase/migrations/20261206004220_unified_system_lobby.sql`.
-- Espelho: `database/migrations/053_unified_system_lobby.sql`.
-- Teste transacional: `supabase/tests/054_unified_system_lobby.test.sql`.
+- Espelho: `database/migrations/056_unified_system_lobby.sql`.
+- Teste transacional: `supabase/tests/055_unified_system_lobby.test.sql`.
 
 A migração cria metadados privados de classificação e o RPC `system_lobby`, com validação de conta ativa, associação ao sistema e propriedade do personagem. O chat geral reutiliza `system_lobby_messages` e funciona também em sistemas somente de texto. A criação exige owner; nenhuma permissão de sala é ampliada ao reclassificar salas existentes.
 
@@ -40,3 +40,5 @@ Testes focados de API, diretório, chat, eventos, ferramentas e voz; typechecks 
 Resultados desta execução: **45 testes frontend e 38 backend aprovados**, typechecks sem erros e build de produção concluído. A revisão independente identificou e permitiu corrigir permissões iniciais, atualização de acesso, isolamento de rascunhos e capacidade da mesa de voz.
 
 Antes do merge solicitado, a suíte completa também passou: **351 testes backend e 273 frontend (624 no total)**. A navegação autenticada completa no navegador não foi verificada nesta execução.
+
+Ao integrar os sete commits novos da `origin/main`, os contratos do saguão foram movidos para `packages/contracts`, mantendo a API por domínio, a renovação de sessão e a reconexão de chats da versão atual. Os ícones e o modo embutido da ficha foram conciliados. A migração foi incluída no mapa de integridade com o espelho canônico `056` e o teste SQL foi renumerado para `055`, sem alterar o SQL aplicado. Após a integração: **383 testes backend e 561 frontend (944 no total)** aprovados; contratos HTTP, mapa de migrações e build de produção validados.

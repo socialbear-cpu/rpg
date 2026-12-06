@@ -46,6 +46,7 @@ async function readCatalog(client: SupabaseClient, systemId: string) {
       item_id: item.id as string,
       item_name: item.name as string,
       item_description: item.description as string | null,
+      item_image_url: item.image_url as string | null,
       item_type: item.item_type as string,
       price: Number(listing.price),
       is_available: listing.is_available as boolean,

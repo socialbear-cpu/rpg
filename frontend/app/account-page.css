@@ -68,9 +68,9 @@
 .auth-landing .form label { min-width: 0; gap: 8px; color: #e1d8ee; font-size: 14px; font-weight: 500; }
 .auth-landing .form input { min-width: 0; min-height: 48px; padding: 12px 14px; border: 1px solid var(--auth-line); border-radius: 5px; color: var(--auth-text); background: var(--auth-surface); font: 400 16px / 1.5 'DM Sans', sans-serif; caret-color: var(--auth-accent); }
 .auth-landing .form input::placeholder { color: #a39aaf; }
-.auth-landing .form input:focus { border-color: var(--auth-accent); box-shadow: 0 0 0 3px #bb89ff26; }
+.auth-landing .form input:focus { border-color: var(--auth-accent); box-shadow: var(--bifrost-shadow-field-focus); }
 
-.auth-landing .button.primary { min-height: 48px; margin-top: 4px; border: 1px solid transparent; border-radius: 5px; color: #20102f; background: var(--auth-accent); box-shadow: none; font: 600 15px / 1.5 'DM Sans', sans-serif; transition: background-color .16s ease; }
+.auth-landing .button.primary { min-height: 48px; margin-top: 4px; border: 1px solid transparent; border-radius: 5px; color: #20102f; background: var(--auth-accent); box-shadow: none; font: 600 15px / 1.5 'DM Sans', sans-serif; transition: background-color var(--bifrost-motion-feedback); }
 .auth-landing .button.primary:hover:not(:disabled) { background: #e1cfff; }
 .auth-landing .button.primary:disabled { opacity: .65; cursor: wait; }
 .auth-landing .text-button { display: block; min-height: 44px; margin: 12px auto 0; padding: 8px; color: var(--auth-accent); font-size: 13px; text-underline-offset: 4px; }

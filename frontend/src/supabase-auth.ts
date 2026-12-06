@@ -11,6 +11,97 @@ type RpgSessionRuntime = typeof globalThis & {
 const sessionRuntime = globalThis as RpgSessionRuntime;
 const pendingDeletionStorageKey = 'rpg.pending-system-deletion';
 const pendingAccountActionStorageKey = 'rpg.pending-account-action';
+let generation = 0;
+let sessionQueue: Promise<unknown> = Promise.resolve();
+let restoring: Promise<string | null> | null = null;
+let loggingOut: Promise<void> | null = null;
+let pendingCallbackSession: AuthResponse | null = null;
+let sessionChannel: BroadcastChannel | null = null;
+
+class SessionRequestError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+function sessionRequest(body: Record<string, unknown>, accessToken?: string | null): Promise<AuthResponse & { recovery?: boolean }> {
+  const run = async () => {
+    const response = await fetch('/api/auth/session', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new SessionRequestError(response.status, 'Não foi possível restaurar sua sessão. Tente novamente.');
+    return data as AuthResponse & { recovery?: boolean };
+  };
+  // Serialize cookie writes, including logout, across this document and supported browser tabs.
+  const task = sessionQueue.catch(() => undefined).then(async () => {
+    if (typeof navigator !== 'undefined' && navigator.locks) return await navigator.locks.request('bifrost.auth.session', run);
+    return await run();
+  });
+  sessionQueue = task;
+  return task;
+}
+
+function announceSessionChange() {
+  sessionChannel?.postMessage('changed');
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('bifrost:session'));
+}
+
+export function subscribeSessionChanges(listener: () => void) {
+  window.addEventListener('bifrost:session', listener);
+  if (typeof BroadcastChannel !== 'undefined') {
+    sessionChannel = new BroadcastChannel('bifrost.auth');
+    sessionChannel.onmessage = event => {
+      if (event.data !== 'changed') return;
+      generation++;
+      pendingCallbackSession = null;
+      clearSession(false);
+      listener();
+    };
+  }
+  return () => { window.removeEventListener('bifrost:session', listener); sessionChannel?.close(); sessionChannel = null; };
+}
+
+async function persistSession(data: AuthResponse, expectedGeneration: number) {
+  if (expectedGeneration !== generation) throw new Error('Esta tentativa de autenticação foi encerrada.');
+  if (!data.refresh_token) { setSession(data); return; }
+  const saved = await sessionRequest({ action: 'establish', refresh_token: data.refresh_token, recovery: sessionRuntime.__rpgRecovery === true });
+  if (expectedGeneration !== generation) throw new Error('Esta tentativa de autenticação foi encerrada.');
+  if (!saved.access_token) throw new Error('A autenticação não retornou uma sessão válida.');
+  setSession(saved);
+}
+
+export async function getValidAccessToken(): Promise<string | null> {
+  if (loggingOut) { await loggingOut.catch(() => {}); return null; }
+  if (restoring) return restoring;
+  const token = currentAccessToken();
+  if (token && !pendingCallbackSession && (!sessionRuntime.__rpgExpiresAt || sessionRuntime.__rpgExpiresAt > Date.now() + 30_000)) return token;
+  const expectedGeneration = generation;
+  const pending = pendingCallbackSession;
+  restoring = (async () => {
+    try {
+      if (pending) {
+        await persistSession(pending, expectedGeneration);
+        if (pendingCallbackSession === pending) pendingCallbackSession = null;
+      } else {
+        const data = await sessionRequest({ action: 'refresh' });
+        if (expectedGeneration !== generation) return null;
+        if (!data.access_token) throw new Error('A autenticação não retornou uma sessão válida.');
+        setSession(data);
+        sessionRuntime.__rpgRecovery = data.recovery === true;
+      }
+      return expectedGeneration === generation ? currentAccessToken() : null;
+    } catch (error) {
+      if (error instanceof SessionRequestError && error.status === 401) {
+        if (expectedGeneration === generation) { pendingCallbackSession = null; clearSession(false); }
+        return null;
+      }
+      throw error;
+    } finally { restoring = null; }
+  })();
+  return restoring;
+}
 
 function authRedirectUrl() {
   return config.appUrl || window.location.origin;
@@ -70,7 +161,7 @@ async function authRequest(path: string, body?: unknown, token?: string | null, 
 }
 
 export async function sendDeletionEmailLink(systemId: string, systemName: string) {
-  const accessToken = currentAccessToken();
+  const accessToken = await getValidAccessToken();
   if (!accessToken) throw new Error('Sua sessão expirou. Entre novamente antes de excluir o sistema.');
   const user = responseUser(await authRequest('/user', undefined, accessToken, 'GET'));
   if (!user?.id || !user.email) throw new Error('Sua conta não tem um e-mail disponível para confirmação.');
@@ -171,38 +262,53 @@ export function clearPendingAccountAction() {
 }
 
 export async function getCurrentAuthUser() {
-  const accessToken = currentAccessToken();
+  const accessToken = await getValidAccessToken();
   if (!accessToken) throw new Error('Sua sessão expirou. Entre novamente antes de excluir o sistema.');
+  const expectedGeneration = generation;
   const result = responseUser(await authRequest('/user', undefined, accessToken, 'GET'));
+  if (expectedGeneration !== generation) throw new Error('Esta tentativa de autenticação foi encerrada.');
   if (!result?.id) throw new Error('Não foi possível verificar sua conta.');
   sessionRuntime.__rpgMfaEnrolled = (result.factors ?? []).some((factor) => factor.status === 'verified');
   return result;
 }
 
 export async function signUp({ email, password, displayName }: { email: string; password: string; displayName: string }) {
+  if (loggingOut) await loggingOut.catch(() => {});
+  const expectedGeneration = ++generation;
+  pendingCallbackSession = null;
   const redirectTo = encodeURIComponent(authRedirectUrl());
   const data = await authRequest(`/signup?redirect_to=${redirectTo}`, { email, password, data: { display_name: displayName } });
+  if (expectedGeneration !== generation) throw new Error('Esta tentativa de autenticação foi encerrada.');
   delete sessionRuntime.__rpgRecovery;
   clearConfirmationMarkers();
-  setSession(data);
+  await persistSession(data, expectedGeneration);
+  if (data.access_token) announceSessionChange();
   return data;
 }
 
 export async function signIn({ email, password }: { email: string; password: string }) {
+  if (loggingOut) await loggingOut.catch(() => {});
+  const expectedGeneration = ++generation;
+  pendingCallbackSession = null;
   const data = await authRequest('/token?grant_type=password', { email, password });
+  if (expectedGeneration !== generation) throw new Error('Esta tentativa de autenticação foi encerrada.');
   delete sessionRuntime.__rpgRecovery;
   clearConfirmationMarkers();
-  setSession(data);
+  await persistSession(data, expectedGeneration);
+  announceSessionChange();
   return data;
 }
 
 export async function signOut() {
-  try {
-    const token = currentAccessToken();
-    if (token) await authRequest('/logout', {}, token);
-  } finally {
-    clearSession();
-  }
+  if (loggingOut) return loggingOut;
+  const token = currentAccessToken();
+  generation++;
+  pendingCallbackSession = null;
+  clearSession();
+  loggingOut = sessionRequest({ action: 'logout' }, token).then(() => {}).finally(() => {
+    clearSession(); loggingOut = null; announceSessionChange();
+  });
+  return loggingOut;
 }
 
 export async function requestPasswordReset(email: string) {
@@ -211,14 +317,16 @@ export async function requestPasswordReset(email: string) {
 }
 
 export async function updatePassword(password: string) {
-  const token = currentAccessToken();
+  const token = await getValidAccessToken();
   if (!token) throw new Error('A sessão de recuperação expirou. Solicite um novo link.');
   await authRequest('/user', { password }, token, 'PUT');
-  clearSession();
+  await signOut();
 }
 
 export function consumeAuthCallback(): AuthCallbackState {
   const callback = readAuthCallback(window.location.hash);
+  const callbackSession = callback.recovery ?? callback.signup ?? callback.emailSignIn;
+  if (callbackSession) { generation++; pendingCallbackSession = null; }
   if (callback.recovery) {
     clearConfirmationMarkers();
     setSession({ access_token: callback.recovery.accessToken }); sessionRuntime.__rpgRecovery = true;
@@ -239,11 +347,16 @@ export function consumeAuthCallback(): AuthCallbackState {
   if (callback.shouldCleanUrl) {
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
   }
+  if (callbackSession?.refreshToken) {
+    pendingCallbackSession = { access_token: callbackSession.accessToken, refresh_token: callbackSession.refreshToken };
+    // Existing synchronous callback consumers keep their one-shot markers; API callers await persistence.
+    void getValidAccessToken().then(token => { if (token) announceSessionChange(); }).catch(() => {});
+  }
   return callback;
 }
 
 export function currentAccessToken() {
-  if (sessionRuntime.__rpgExpiresAt && Date.now() >= sessionRuntime.__rpgExpiresAt) clearSession();
+  if (sessionRuntime.__rpgExpiresAt && Date.now() >= sessionRuntime.__rpgExpiresAt) sessionRuntime.__rpgAccessToken = null;
   return sessionRuntime.__rpgAccessToken ?? null;
 }
 export function hasSession() { return Boolean(currentAccessToken()); }
@@ -278,7 +391,7 @@ export function consumeSystemDeletionConfirmation(): PendingSystemDeletion | nul
 }
 
 export async function listAuthFactors(): Promise<AuthFactor[]> {
-  const token = currentAccessToken();
+  const token = await getValidAccessToken();
   if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
   const user = await getCurrentAuthUser();
   return user.factors ?? [];
@@ -293,7 +406,7 @@ export async function disableTotpFactor(factorId: string) {
 }
 
 export async function enrollTotp(): Promise<TotpEnrollment> {
-  const token = currentAccessToken();
+  const token = await getValidAccessToken();
   if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
   const result = await authRequest('/factors', { factor_type: 'totp', friendly_name: `Bifrost ${new Date().toISOString()}` }, token) as unknown as TotpEnrollment;
   if (!result.id || !result.totp?.secret || !result.totp.uri || !result.totp.qr_code) throw new Error('Não foi possível configurar o autenticador.');
@@ -302,14 +415,16 @@ export async function enrollTotp(): Promise<TotpEnrollment> {
 
 export async function verifyTotp(factorId: string, code: string) {
   if (!factorId || !/^\d{6}$/.test(code)) throw new Error('Informe os seis dígitos do aplicativo autenticador.');
-  const token = currentAccessToken();
+  const token = await getValidAccessToken();
   if (!token) throw new Error('Sua sessão expirou. Entre novamente.');
+  const expectedGeneration = generation;
   const path = `/factors/${encodeURIComponent(factorId)}`;
   const challenge = await authRequest(`${path}/challenge`, {}, token);
   if (!challenge.id) throw new Error('Não foi possível iniciar a verificação.');
   const result = await authRequest(`${path}/verify`, { challenge_id: challenge.id, code }, token);
   if (!result.access_token) throw new Error('A verificação não retornou uma sessão válida.');
-  setSession(result);
+  await persistSession(result, expectedGeneration);
+  announceSessionChange();
 }
 
 export async function removeUnverifiedFactor(factorId: string) {
@@ -321,20 +436,20 @@ export async function removeUnverifiedFactor(factorId: string) {
 function setSession(data: { access_token?: string; expires_in?: number; expires_at?: number; user?: AuthUser }) {
   sessionRuntime.__rpgAccessToken = data.access_token ?? null;
   delete sessionRuntime.__rpgMfaEnrolled;
-  if (data.user?.id) sessionRuntime.__rpgMfaEnrolled = (data.user.factors ?? []).some((factor) => factor.status === 'verified');
+  if (data.user?.id && Array.isArray(data.user.factors)) sessionRuntime.__rpgMfaEnrolled = data.user.factors.some((factor) => factor.status === 'verified');
   delete sessionRuntime.__rpgExpiresAt;
   let expiresAt = data.expires_at;
   if (!expiresAt && typeof sessionClaims().exp === 'number') expiresAt = sessionClaims().exp as number;
   sessionRuntime.__rpgExpiresAt = expiresAt ? expiresAt * 1000 : Date.now() + (data.expires_in ?? 3600) * 1000;
 }
 
-function clearSession() {
+function clearSession(discardPendingActions = true) {
   sessionRuntime.__rpgAccessToken = null;
   delete sessionRuntime.__rpgMfaEnrolled;
   delete sessionRuntime.__rpgExpiresAt;
   delete sessionRuntime.__rpgRecovery;
   clearConfirmationMarkers();
-  if (typeof localStorage !== 'undefined') {
+  if (discardPendingActions && typeof localStorage !== 'undefined') {
     clearPendingAccountAction();
     clearPendingSystemDeletion();
   }

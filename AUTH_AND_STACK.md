@@ -17,12 +17,12 @@ Esta decisão pressupõe que o primeiro cliente será web. Se o produto for excl
 ## Estado implementado neste repositório
 
 - Um único serviço Next.js em `frontend/` invoca a aplicação Fastify de `backend/` no mesmo processo por `app.inject`, sem binding de um segundo serviço.
-- Cadastro, login, logout, recuperação de senha e TOTP chamam Supabase Auth diretamente pelo navegador. O Fastify implementa operações autenticadas de conta/perfil e os recursos de RPG.
+- Cadastro, login, recuperação de senha e TOTP chamam Supabase Auth pelo navegador. A rota Next.js `/api/auth/session` estabelece, renova e encerra a sessão persistente. O Fastify implementa operações autenticadas de conta/perfil e os recursos de RPG.
 - `/healthz` verifica o processo; `/readyz` consulta Auth e banco com timeout. `/api/...` chega ao Fastify pelo handler Next.js.
-- O cliente guarda o token apenas em memória, verifica sua expiração e não implementa renovação. Recarregar o documento exige novo login; navegação autenticada deve usar o roteador Next.js.
+- O access token fica em memória. O refresh token fica em cookie HttpOnly administrado pelo servidor; a aplicação restaura a sessão ao recarregar e renova o acesso antes das chamadas autenticadas. Falhas de operações de negócio não são repetidas automaticamente.
 - O 2FA é opcional e pode ser ativado em Configurações da conta → Senha e segurança. API e banco exigem AAL2 apenas para contas com um fator verificado no Supabase Auth; contas sem fator verificado usam login por senha. Desativar o último autenticador exige uma sessão AAL2. Contas desativadas continuam isoladas. Callbacks de cadastro são separados das confirmações de ações sensíveis.
 
-Essas alterações foram verificadas localmente e no staging gratuito. A publicação de banco e aplicação em produção continua pendente das etapas registradas em `docs/security-release-status.md`. O comportamento atual do 2FA opcional está em `docs/optional-mfa.md`.
+As alterações de segurança anteriores foram verificadas localmente e no staging gratuito. A persistência de sessão da Fase 2.1 foi verificada apenas localmente, conforme `docs/session-persistence-validation.md`. A publicação de banco e aplicação em produção continua pendente das etapas registradas em `docs/security-release-status.md`. O comportamento atual do 2FA opcional está em `docs/optional-mfa.md`.
 
 As recomendações deste documento descrevem o alvo arquitetural e ainda não estão todas implementadas.
 

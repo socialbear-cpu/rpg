@@ -7,7 +7,7 @@ SELECT no_plan();
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","aal":"aal2"}', true);
 
 SELECT has_table('public', 'game_system_character_sheets', 'stores one character sheet definition per system');
-SELECT has_function('public', 'create_game_system_with_metadata', ARRAY['text', 'text', 'jsonb', 'text', 'text[]'], 'creates a system and its sheet with required discovery metadata');
+SELECT has_function('public', 'create_game_system_with_metadata', ARRAY['text', 'text', 'jsonb', 'text[]', 'text[]'], 'creates a system and its sheet with required discovery metadata');
 SELECT ok(
   NOT EXISTS (
     SELECT 1
@@ -30,7 +30,7 @@ SELECT is(
     'Sheet Test System',
     'System created from the character sheet flow',
     '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[{"key":"origin","label":"Origem","type":"short_text","required":true,"position":0,"width":"full","show_on_card":true}]}]}'::jsonb,
-    'text',
+    ARRAY['text']::TEXT[],
     ARRAY[]::TEXT[]
   ) ->> 'status',
   'created',
@@ -60,7 +60,7 @@ SELECT throws_ok(
   $$SELECT public.create_game_system_with_metadata(
       'Invalid Sheet System', NULL,
       '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[{"key":"class","label":"Classe","type":"single_select","required":true,"position":0,"width":"full","show_on_card":true,"presentation":"select","options":[] }]}]}'::jsonb,
-      'text', ARRAY[]::TEXT[]
+      ARRAY['text']::TEXT[], ARRAY[]::TEXT[]
     )$$,
   '22023', 'Invalid game system or character sheet',
   'rejects malformed sheet definitions through the RPC'
@@ -70,7 +70,7 @@ SELECT throws_ok(
   $$SELECT public.create_game_system_with_metadata(
       'Duplicate Normalized Options', NULL,
       '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[{"key":"class","label":"Classe","type":"single_select","required":true,"position":0,"width":"full","show_on_card":true,"presentation":"select","options":[{"label":"Mago"},{"label":" Mago "}]}]}]}'::jsonb,
-      'text', ARRAY[]::TEXT[]
+      ARRAY['text']::TEXT[], ARRAY[]::TEXT[]
     )$$,
   '22023', 'Invalid game system or character sheet',
   'rejects select options that collide after trimming'
@@ -98,7 +98,7 @@ SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', true);
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SELECT throws_ok(
-  $$SELECT public.create_game_system_with_metadata('Unauthenticated', NULL, '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[]}]}'::jsonb, 'text', ARRAY[]::TEXT[])$$,
+  $$SELECT public.create_game_system_with_metadata('Unauthenticated', NULL, '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[]}]}'::jsonb, ARRAY['text']::TEXT[], ARRAY[]::TEXT[])$$,
   '42501', NULL,
   'rejects unauthenticated system creation'
 );

@@ -1,4 +1,5 @@
 import { storeRoutes } from './modules/store/store.routes.js';
+import { completeResponseDocumentation } from './http/response-documentation.js';
 import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -47,6 +48,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   });
 
   app.register(swagger, {
+    transformObject: (document) => 'openapiObject' in document ? completeResponseDocumentation(document.openapiObject) : document.swaggerObject,
     openapi: {
       info: { title: 'RPG API', version: '0.1.0' },
       components: {

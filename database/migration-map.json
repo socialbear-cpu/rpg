@@ -316,6 +316,40 @@
       "canonical": "051_security_status_compatibility.sql",
       "supabase": "20261201174701_security_status_compatibility.sql",
       "sha256": "2543d818e7910e04e5da4373c28be2e0dc040918ab74fe7d2294527cb3629c3b"
+    },
+    {
+      "canonical": "052_voice_system_lobby.sql",
+      "supabase": "20261203234709_voice_system_lobby.sql",
+      "sha256": "1abcf8b614a14c3298021e3ad8bd37378df4c05bb5e2a881d049f881880b6578",
+      "note": "Existing voice feature; SQL unchanged."
+    },
+    {
+      "canonical": null,
+      "supabase": "20261203123000_restore_character_sheet_conditions.sql",
+      "sha256": "f11f595634448188542fcd9e401ce9b46fd52b2dc3c9c38f0d26df7e0a87f01c",
+      "note": "Existing one-sided Supabase migration; preserve historical placement and contents."
+    },
+    {
+      "canonical": "053_voice_lobby_legacy_compatibility.sql",
+      "supabase": "20261204001212_voice_lobby_legacy_compatibility.sql",
+      "sha256": "907669c564053d707437c51d557e0e43df8fb183b661bcb9a342b1f24dcb4168",
+      "note": "Recovered verbatim from production ledger 20261204001212; identical SQL in staging ledger 20261204000524. Do not replay or repair remote history."
+    },
+    {
+      "canonical": "054_security_voice_boundaries.sql",
+      "supabase": "20261204034008_security_voice_boundaries.sql",
+      "sha256": "ede22e9f54946b46f933daecf873ecc253f363bd87001e03a9ed21e0743e72b3"
+    },
+    {
+      "canonical": "055_daily_login_xp_response.sql",
+      "supabase": "20261204123300_daily_login_xp_response.sql",
+      "sha256": "347480494862b92e97ec6ffcf6787be83afa8ecdce2e4d71dfa77b4682fee74a"
+    },
+    {
+      "canonical": "056_unified_system_lobby.sql",
+      "supabase": "20261206004220_unified_system_lobby.sql",
+      "sha256": "22f92f3dfe778405e6337ee6dd36e44897c903ee5850a992a81e40aa15304a1e",
+      "note": "Unified lobby applied to production as 20261206004220 and staging as 20261206004158; identical SQL."
     }
   ]
 }

@@ -1,0 +1,96 @@
+{
+  "name": "@rpg/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./profile": {
+      "types": "./dist/profile.d.ts",
+      "import": "./dist/profile.js"
+    },
+    "./chats": {
+      "types": "./dist/chats.d.ts",
+      "import": "./dist/chats.js"
+    },
+    "./daily-login": {
+      "types": "./dist/daily-login.d.ts",
+      "import": "./dist/daily-login.js"
+    },
+    "./experience": {
+      "types": "./dist/experience.d.ts",
+      "import": "./dist/experience.js"
+    },
+    "./game-systems": {
+      "types": "./dist/game-systems.d.ts",
+      "import": "./dist/game-systems.js"
+    },
+    "./lobby-presence": {
+      "types": "./dist/lobby-presence.d.ts",
+      "import": "./dist/lobby-presence.js"
+    },
+    "./lobby-settings": {
+      "types": "./dist/lobby-settings.d.ts",
+      "import": "./dist/lobby-settings.js"
+    },
+    "./notifications": {
+      "types": "./dist/notifications.d.ts",
+      "import": "./dist/notifications.js"
+    },
+    "./social": {
+      "types": "./dist/social.d.ts",
+      "import": "./dist/social.js"
+    },
+    "./system-events": {
+      "types": "./dist/system-events.d.ts",
+      "import": "./dist/system-events.js"
+    },
+    "./store": {
+      "types": "./dist/store.d.ts",
+      "import": "./dist/store.js"
+    },
+    "./system-membership": {
+      "types": "./dist/system-membership.d.ts",
+      "import": "./dist/system-membership.js"
+    },
+    "./trading": {
+      "types": "./dist/trading.d.ts",
+      "import": "./dist/trading.js"
+    },
+    "./system-lobby": {
+      "types": "./dist/system-lobby.d.ts",
+      "import": "./dist/system-lobby.js"
+    },
+    "./voice-lobby": {
+      "types": "./dist/voice-lobby.d.ts",
+      "import": "./dist/voice-lobby.js"
+    },
+    "./messages": {
+      "import": "./dist/messages.js",
+      "types": "./dist/messages.d.ts"
+    },
+    "./http/*": {
+      "types": "./dist/http/*.d.ts",
+      "import": "./dist/http/*.js"
+    },
+    "./http-schemas": {
+      "types": "./dist/http-schemas.d.ts",
+      "import": "./dist/http-schemas.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,5 @@
+body:has(.system-description) { min-width: 0; }
+.system-description { min-width: 0; }
+.system-description p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.system-description > button { min-height: 44px; max-width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid #78688f; border-radius: 5px; color: #e0d1ff; background: #14111f; font: inherit; overflow-wrap: anywhere; cursor: pointer; }
+.system-description > button:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 3px; }

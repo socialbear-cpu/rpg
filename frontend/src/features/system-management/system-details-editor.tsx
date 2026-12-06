@@ -26,6 +26,8 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([system.name.trim(), (system.description ?? '').trim(), system.is_public ?? true, system.play_mode ?? ['text'], (system.tags ?? []).map(({ slug }) => slug), system.cover_image_path ?? null, system.cover_focus_x ?? 50, system.cover_focus_y ?? 50]));
+  const dirty = Boolean(coverFile || password) || JSON.stringify([name.trim(), description.trim(), isPublic, playMode, tags, coverImagePath, coverFocusX, coverFocusY]) !== savedDraft;
 
   useEffect(() => {
     if (!coverFile) {
@@ -39,6 +41,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     if (!name.trim()) {
       setMessage('Informe o nome do sistema.');
       setError(true);
@@ -84,6 +87,11 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       setCoverImagePath(result.system.cover_image_path ?? null);
       setCoverFile(null);
       setPassword('');
+      setPlayMode(result.system.play_mode ?? ['text']);
+      setTags((result.system.tags ?? []).map(({ slug }) => slug));
+      setCoverFocusX(result.system.cover_focus_x ?? 50);
+      setCoverFocusY(result.system.cover_focus_y ?? 50);
+      setSavedDraft(JSON.stringify([result.system.name.trim(), (result.system.description ?? '').trim(), result.system.is_public ?? true, result.system.play_mode ?? ['text'], (result.system.tags ?? []).map(({ slug }) => slug), result.system.cover_image_path ?? null, result.system.cover_focus_x ?? 50, result.system.cover_focus_y ?? 50]));
       onSaved(result.system);
       if (previousCoverPath && previousCoverPath !== nextCoverPath) {
         try {
@@ -113,6 +121,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   }
 
   return <form className="system-details-editor" onSubmit={(event) => void submit(event)}>
+    <fieldset disabled={saving} style={{ display: 'contents' }}>
     {section === 'overview' && <SystemDetailsFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />}
     <SystemPresentationFields
       playMode={playMode}
@@ -150,8 +159,10 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       {(system.is_public ?? true) ? <small>Jogadores precisarão desta senha antes de acessar o sistema.</small> : <small>Preencha para trocar a senha. Vazia, a senha atual será mantida.</small>}
     </label>}
     <div className="system-details-editor-actions">
+      {dirty && <p role="status">Alterações não salvas. Salve antes de trocar de seção.</p>}
       <button type="submit" className="primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : section === 'overview' ? 'Salvar visão geral' : 'Salvar configurações'}</button>
     </div>
+    </fieldset>
     {message && <p className={error ? 'systems-error' : 'system-sheet-saved'} role={error ? 'alert' : 'status'}>{message}</p>}
   </form>;
 }

@@ -198,6 +198,34 @@ describe('character trading API', () => {
     expect(requests.some(({ url }) => url.pathname.endsWith('/create_trade_offer') || url.pathname.endsWith('/get_trade_offers'))).toBe(false);
   });
 
+  it('accepts a unilateral item request without adding items to the empty sender side', async () => {
+    const requestedLines = [{ stack_id: '63000000-0000-4000-8000-000000000002', quantity: 1 }];
+    const response = await request('POST', '/api/v1/me/trade-offers', {
+      sender_character_id: senderCharacterId, recipient_character_id: recipientCharacterId,
+      sender_lines: [], recipient_lines: requestedLines,
+    });
+    expect(response.statusCode).toBe(201);
+    expect(requests.find(({ url }) => url.pathname.endsWith('/create_trade_offer'))?.body).toEqual({
+      p_sender_character_id: senderCharacterId, p_recipient_character_id: recipientCharacterId,
+      p_sender_lines: [], p_recipient_lines: requestedLines,
+    });
+  });
+
+  it('rejects an empty counteroffer before calling its RPC', async () => {
+    const response = await request('POST', `/api/v1/me/trade-offers/${offerId}/counter`, { sender_lines: [], recipient_lines: [] });
+    expect(response.statusCode).toBe(400);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/counter_trade_offer'))).toBe(false);
+  });
+
+  it.each(['insufficient_items', 'not_pending', 'invalidated', 'expired'])('preserves the conflict when the RPC reports %s', async status => {
+    rpcResults.respond_to_trade_offer = { status, offer_id: offerId };
+    const response = await request('POST', `/api/v1/me/trade-offers/${offerId}/respond`, { action: 'accept' });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toHaveProperty('error');
+    expect(response.json()).not.toHaveProperty('status', 'accepted');
+    expect(requests.filter(({ url }) => url.pathname.endsWith('/respond_to_trade_offer'))).toHaveLength(1);
+  });
+
   it('accepts or declines incoming offers through the transactional RPC', async () => {
     const accepted = await request('POST', `/api/v1/me/trade-offers/${offerId}/respond`, { action: 'accept' });
     expect(accepted.statusCode).toBe(200);

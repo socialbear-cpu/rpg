@@ -36,28 +36,45 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
   const [inviteSystem, setInviteSystem] = useState('');
   const [mySystems, setMySystems] = useState<SystemMembership[]>([]);
   const [busy, setBusy] = useState(false);
+  const profileGeneration = useRef(0);
+  const activeUsername = useRef(username);
+  const composeOpened = useRef<string | null>(null);
   const ownsProfile = isOwnProfile || Boolean(profile && myId === profile.user_id);
   useEffect(() => { messageHistory.current?.scrollTo({ top: messageHistory.current.scrollHeight, behavior: 'smooth' }); }, [messages, modal]);
 
-  const loadComments = useCallback(async () => setComments((await getProfileComments(username)).comments), [username]);
+  const loadComments = useCallback(async () => {
+    const generation = profileGeneration.current;
+    if (activeUsername.current !== username) return;
+    const result = await getProfileComments(username);
+    if (generation === profileGeneration.current && activeUsername.current === username) setComments(result.comments);
+  }, [username]);
   const loadProfile = useCallback(async () => {
+    const generation = ++profileGeneration.current;
     setProfileLoading(true);
     try {
       const detail = await getPublicPlayerProfile(username);
+      if (generation !== profileGeneration.current) return null;
       setProfile(detail.profile);
       setSystems(detail.systems);
       return detail.profile;
     } catch (reason) {
+      if (generation !== profileGeneration.current) return null;
       setError(reason instanceof Error ? reason.message : 'Não foi possível carregar o perfil.');
       return null;
     } finally {
-      setProfileLoading(false);
+      if (generation === profileGeneration.current) setProfileLoading(false);
     }
   }, [username]);
 
   useEffect(() => {
     if (!hasSession()) { router.replace('/'); return; }
     let current = true;
+    activeUsername.current = username;
+    setProfile(null); setSystems([]); setComments([]); setIsFriend(false); setModal(null);
+    setMessages([]); setMessage(''); setComment(''); setError(''); setNotice('');
+    setMySystems([]); setInviteSystem(''); setEditDraft(null);
+    setBusy(false);
+    composeOpened.current = null;
     void loadProfile().then(async (loadedProfile) => {
       if (!loadedProfile || !current) return;
       const [wallResult, friendsResult] = await Promise.allSettled([getProfileComments(username), getMyFriends()]);
@@ -68,29 +85,43 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
     });
     void getMyProfile().then((me) => { if (current) { setMyId(me.user_id); setUsernameChangeUsed(me.username_change_used); setMyAvatarUrl(me.avatar_url); setMyInitial(me.display_name.trim().slice(0, 1).toUpperCase() || 'ᚱ'); } })
       .catch((reason) => { if (current) setError(reason instanceof Error ? reason.message : 'Não foi possível carregar sua conta.'); });
-    return () => { current = false; };
+    return () => { current = false; profileGeneration.current += 1; };
   }, [username, router, loadProfile]);
 
-  async function submitComment(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { await postProfileComment(username, comment); setComment(''); await loadComments(); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível publicar.'); } finally { setBusy(false); } }
-  async function openMessages() { setModal('message'); setError(''); try { setMessages((await getDirectMessages(profile!.user_id)).messages); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível carregar a conversa.'); } }
-  async function submitMessage(event: FormEvent) { event.preventDefault(); if (!profile) return; setBusy(true); try { await sendDirectMessage(profile.user_id, message); setMessage(''); setMessages((await getDirectMessages(profile.user_id)).messages); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível enviar.'); } finally { setBusy(false); } }
-  async function showInvite() { setModal('invite'); setError(''); try { setMySystems((await getMySystemMemberships()).memberships.filter((system) => !systems.some((joined) => joined.id === system.game_system_id))); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível carregar seus sistemas.'); } }
-  async function invite() { if (!profile || !inviteSystem) return; setBusy(true); try { const result = await createSystemFriendInvitation(inviteSystem, profile.user_id); setNotice(result.status === 'pending_owner_approval' ? 'Pedido de convite enviado ao dono do sistema.' : 'Convite enviado.'); setModal(null); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível convidar.'); } finally { setBusy(false); } }
+  async function submitComment(event: FormEvent) { event.preventDefault(); if (busy) return; const generation = profileGeneration.current; setBusy(true); setError(''); try { await postProfileComment(username, comment); if (generation !== profileGeneration.current) return; setComment(''); await loadComments(); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível publicar.'); } finally { if (generation === profileGeneration.current) setBusy(false); } }
+  async function openMessages() { if (!profile) return; const generation = profileGeneration.current; setModal('message'); setError(''); try { const result = await getDirectMessages(profile.user_id); if (generation === profileGeneration.current) setMessages(result.messages); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível carregar a conversa.'); } }
+  async function submitMessage(event: FormEvent) { event.preventDefault(); if (!profile || busy) return; const generation = profileGeneration.current; setBusy(true); try { await sendDirectMessage(profile.user_id, message); if (generation !== profileGeneration.current) return; setMessage(''); const result = await getDirectMessages(profile.user_id); if (generation === profileGeneration.current) setMessages(result.messages); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível enviar.'); } finally { if (generation === profileGeneration.current) setBusy(false); } }
+  async function showInvite() { if (!profile || !isFriend) return; const generation = profileGeneration.current; setModal('invite'); setError(''); try { const result = await getMySystemMemberships(); if (generation === profileGeneration.current) setMySystems(result.memberships.filter((system) => !systems.some((joined) => joined.id === system.game_system_id))); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível carregar seus sistemas.'); } }
+  async function invite() { if (!profile || !inviteSystem || busy) return; const generation = profileGeneration.current; setBusy(true); try { const result = await createSystemFriendInvitation(inviteSystem, profile.user_id); if (generation !== profileGeneration.current) return; setNotice(result.status === 'pending_owner_approval' ? 'Pedido de convite enviado ao dono do sistema.' : 'Convite enviado.'); setModal(null); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível convidar.'); } finally { if (generation === profileGeneration.current) setBusy(false); } }
+  useEffect(() => {
+    if (!profile || profile.username !== username || !isFriend || ownsProfile || !myId) return;
+    const action = new URLSearchParams(window.location.search).get('compose');
+    if (action !== 'message' && action !== 'invite') return;
+    const key = `${username}:${action}`;
+    if (composeOpened.current === key) return;
+    composeOpened.current = key;
+    if (action === 'message') void openMessages();
+    else void showInvite();
+  }, [username, profile?.user_id, isFriend, ownsProfile, myId]);
+
   function startEditing() { if (!profile || !ownsProfile) return; setEditDraft({ username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url ?? '', banner_url: profile.banner_url ?? '', status: profile.status ?? '', bio: profile.bio ?? '', interests: profile.interests.join(', ') }); setModal('edit'); setError(''); }
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
-    if (!editDraft || !ownsProfile) return;
+      if (!editDraft || !ownsProfile || busy) return;
+      const generation = profileGeneration.current;
     const interests = editDraft.interests.split(',').map((item) => item.trim()).filter(Boolean);
     if (interests.length > 12) { setError('Use até 12 interesses.'); return; }
     if (interests.some((item) => item.length > 40)) { setError('Cada interesse pode ter até 40 caracteres.'); return; }
     setBusy(true); setError('');
     try {
       const updated = await updateMyProfile({ display_name: editDraft.display_name.trim(), avatar_url: editDraft.avatar_url.trim() || null, banner_url: editDraft.banner_url.trim() || null, status: editDraft.status.trim() || null, bio: editDraft.bio.trim() || null, interests });
+      if (generation !== profileGeneration.current) return;
       setProfile((current) => current ? { ...current, display_name: updated.display_name, avatar_url: updated.avatar_url, banner_url: updated.banner_url, status: updated.status, bio: updated.bio, interests: updated.interests } : current);
       const nextUsername = editDraft.username.trim().toLowerCase();
       if (nextUsername !== profile?.username) {
         if (usernameChangeUsed !== false) throw new Error('A troca de @ não está disponível para esta conta.');
         const renamed = await updateMyProfile({ username: nextUsername });
+        if (generation !== profileGeneration.current) return;
         setUsernameChangeUsed(true);
         setNotice('Perfil atualizado e @ alterado.'); setModal(null);
         if (onUsernameChanged) onUsernameChanged(renamed.username!);
@@ -98,8 +129,8 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
         return;
       }
       setNotice('Perfil atualizado.'); setModal(null);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível salvar o perfil.'); }
-    finally { setBusy(false); }
+    } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível salvar o perfil.'); }
+    finally { if (generation === profileGeneration.current) setBusy(false); }
   }
 
   return <main className="public-profile bifrost-workspace"><AppHeader activeItem={ownsProfile ? '' : 'Amigos'} /><div className="public-profile-content">

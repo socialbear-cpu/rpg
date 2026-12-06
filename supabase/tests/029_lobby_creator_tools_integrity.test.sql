@@ -16,10 +16,11 @@ VALUES ('c2000000-0000-4000-8000-000000000001', 'creator-integrity-system', 'Cre
 INSERT INTO public.game_system_memberships (user_id, game_system_id, role)
 VALUES
   ('c1000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'owner'),
-  ('c1000000-0000-4000-8000-000000000002', 'c2000000-0000-4000-8000-000000000001', 'user');
+  ('c1000000-0000-4000-8000-000000000002', 'c2000000-0000-4000-8000-000000000001', 'user')
+ON CONFLICT (user_id, game_system_id) DO UPDATE SET role = EXCLUDED.role;
 INSERT INTO private.platform_admins (user_id)
 VALUES ('c1000000-0000-4000-8000-000000000003');
-INSERT INTO public.characters (id, user_id, game_system_id, name, status)
+INSERT INTO public.characters (id, user_id, game_system_id, character_name, status)
 VALUES
   ('c3000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'Owner Hero', 'active'),
   ('c3000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'Inactive Hero', 'archived'),
@@ -39,20 +40,24 @@ SELECT ok(CASE WHEN to_regprocedure('private.create_system_chat_impl(uuid, uuid,
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000001', true);
-SELECT throws_ok($$INSERT INTO public.chats (game_system_id, owner_user_id, name) VALUES ('c2000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'Direct insert')$$, '42501', NULL, 'Owner cannot create a chat without its GM membership via table API');
+SELECT throws_ok($$INSERT INTO public.chats (game_system_id, owner_user_id, name) VALUES ('c2000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'Direct insert')$$, '42501', NULL, 'Owner cannot bypass guarded room creation through the table API');
 SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000001', E'\tA Chat\t', E'\tDescrição inicial\t')->>'status', 'created', 'Owner chat creation RPC succeeds with normalized whitespace');
 SELECT is((SELECT name FROM public.chats WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'), 'A Chat', 'chat name is normalized with ASCII whitespace');
 SELECT is((SELECT description FROM public.chats WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'), 'Descrição inicial', 'chat description is normalized with ASCII whitespace');
 SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000001', '   ', NULL)->>'status', 'invalid_input', 'chat RPC rejects whitespace-only titles');
 SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000001', E'\t', NULL)->>'status', 'invalid_input', 'chat RPC rejects tab-only titles');
 SELECT is((SELECT count(*) FROM public.chats WHERE game_system_id = 'c2000000-0000-4000-8000-000000000001'), 1::bigint, 'chat is persisted');
-SELECT is((SELECT role FROM public.chat_members WHERE character_id = 'c3000000-0000-4000-8000-000000000001'), 'game_master', 'creator character is linked as game master atomically');
-SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000002', 'Inactive', NULL)->>'status', 'character_not_found', 'inactive character cannot create a chat');
-SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000004', 'Foreign character', NULL)->>'status', 'character_not_found', 'Owner cannot attach another user’s character during chat creation');
+SELECT is((SELECT count(*)::integer FROM public.chat_members WHERE character_id = 'c3000000-0000-4000-8000-000000000001'), 0, 'room creation does not automatically admit the creator character');
+SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000002', 'Inactive argument', NULL)->>'status', 'created', 'room creation no longer requires an active character');
+SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000004', 'Foreign argument', NULL)->>'status', 'created', 'legacy character argument does not determine room ownership');
+SELECT is((SELECT count(*)::integer FROM public.chat_members WHERE character_id IN ('c3000000-0000-4000-8000-000000000002', 'c3000000-0000-4000-8000-000000000004')), 0, 'legacy arguments cannot attach inactive or foreign characters to any new room');
 
+RESET ROLE;
 INSERT INTO public.game_system_events (id, game_system_id, title, starts_at, ends_at)
 VALUES ('c4000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'Start guard', now(), now() + interval '1 hour');
-INSERT INTO public.game_system_lobby_settings (game_system_id) VALUES ('c2000000-0000-4000-8000-000000000001');
+INSERT INTO public.game_system_lobby_settings (game_system_id) VALUES ('c2000000-0000-4000-8000-000000000001')
+ON CONFLICT (game_system_id) DO NOTHING;
+SET LOCAL ROLE authenticated;
 
 SELECT lives_ok($$UPDATE public.game_system_events SET started_at = '2000-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, 'Owner can transition a scheduled event to started');
 SELECT ok((SELECT started_at BETWEEN now() - interval '1 minute' AND now() + interval '1 minute' FROM public.game_system_events WHERE id = 'c4000000-0000-4000-8000-000000000001'), 'start time is set by the database to the current timestamp');
@@ -79,7 +84,7 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000003', true);
-SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000003', 'Admin Chat', NULL)->>'status', 'created', 'platform Admin can create a chat');
+SELECT is(public.create_system_chat('c2000000-0000-4000-8000-000000000001', 'c3000000-0000-4000-8000-000000000003', 'Admin Chat', NULL)->>'status', 'forbidden', 'platform Admin without system Owner membership cannot create a room');
 RESET ROLE;
 
 SELECT * FROM finish();

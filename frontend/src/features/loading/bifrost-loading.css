@@ -51,12 +51,12 @@
 .bifrost-loading-runes::after { transform: rotate(180deg); }
 .bifrost-loading--screen {
   position: fixed; inset: 0; z-index: 10000; width: 100%; height: 100%;
-  animation: bifrost-portal-open 160ms ease-out;
+  animation: bifrost-portal-open var(--bifrost-motion-loading);
 }
-.bifrost-loading--departing { pointer-events: none; animation: bifrost-voyage-out 160ms ease-out both; }
+.bifrost-loading--departing { pointer-events: none; animation: bifrost-voyage-out var(--bifrost-motion-loading) both; }
 .bifrost-loading--departing .bifrost-loading-runes { opacity: 0; transition: opacity 120ms ease; }
 .bifrost-loading--settled:not(.bifrost-loading--departing) { animation: none; }
-.bifrost-loading--panel { width: 100%; min-height: clamp(140px,24vw,240px); border-radius: 10px; animation: bifrost-portal-open 160ms ease-out; }
+.bifrost-loading--panel { width: 100%; min-height: clamp(140px,24vw,240px); border-radius: 10px; animation: bifrost-portal-open var(--bifrost-motion-loading); }
 .bifrost-loading--panel .bifrost-loading-runes { font-size: 14px; letter-spacing: 4px; bottom: 16px; }
 .bifrost-loading--inline { display: inline-grid; vertical-align: middle; width: 72px; height: 24px; border-radius: 4px; }
 .bifrost-loading--inline .bifrost-loading-runes { bottom: 3px; gap: 0; font-size: 10px; letter-spacing: 1px; padding-left: 1px; }

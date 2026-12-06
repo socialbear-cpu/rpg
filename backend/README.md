@@ -36,11 +36,13 @@ The SQL integration suite lives in `supabase/tests/`. It requires a PostgreSQL d
 
 ## Conta e autenticação
 
-O cadastro, o login, o logout e a recuperação são iniciados pelo navegador contra o Supabase Auth, em `frontend/src/supabase-auth.ts`. O Fastify não tem rotas de conta; ele valida o access token recebido e atende o perfil. A sessão atual fica em memória no módulo do cliente, sem persistência ou renovação automática; atualizar a página encerra a sessão. Use apenas a chave publishable no cliente. O token verificado é enviado ao Fastify para ler ou atualizar o perfil.
+O cadastro, o login e a recuperação são iniciados pelo navegador contra o Supabase Auth, em `frontend/src/supabase-auth.ts`. A rota Next.js `/api/auth/session` administra persistência, renovação e logout usando cookie HttpOnly. O access token fica em memória e é restaurado após recarregar a página. O Fastify valida o bearer token recebido e atende as operações autenticadas de conta/perfil. Use apenas a chave publishable no cliente. O token verificado é enviado ao Fastify para ler ou atualizar o perfil.
 
 O callback de recuperação limpa os tokens da URL antes da atualização da senha. A origem atual precisa estar permitida no Supabase Auth. Não use metadados editáveis pelo usuário como identidade ou autorização.
 
 ## Profile API contract
+
+O contrato de perfil e o schema do PATCH são definidos no workspace privado [`@rpg/contracts`](../packages/contracts/README.md), entrada `@rpg/contracts/profile`. O módulo `src/modules/profile/profile.schema.ts` mantém reexports compatíveis. `ProfilePatchInput` descreve o payload antes do parse e `ProfilePatch` os dados normalizados usados no repositório. Os scripts npm de dev, testes, tipos e build compilam o pacote antes do backend; execute o build antes de iniciar o backend compilado diretamente.
 
 Send `Authorization: Bearer <Supabase access token>` to both operations. The server verifies the token with Supabase Auth and forwards it to the Data API with the publishable key. Identity comes from the verified user; caller-supplied IDs, query parameters, and identity headers cannot select another profile.
 

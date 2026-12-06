@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parseTapResult } from './tap-result.mjs';
 
 // This runner only addresses the explicitly named disposable container/database.
 const container = 'rpg-security-verification-db';
@@ -46,8 +47,8 @@ if (mode === 'setup' || mode === 'setup-baseline') {
       failed = true;
       continue;
     }
-    const assertions = [...output.matchAll(/(?:^|\n)\s*(?:not )?ok \d+/g)].length;
-    const unsuccessful = /not ok \d|Looks like you failed|Looks like you planned/.test(output);
+    const { assertions, passed } = parseTapResult(output);
+    const unsuccessful = !passed;
     console.log(JSON.stringify({ file: path, assertions, passed: !unsuccessful }));
     if (unsuccessful) { console.log(output); failed = true; }
   }

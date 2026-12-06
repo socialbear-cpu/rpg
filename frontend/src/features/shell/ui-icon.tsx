@@ -3,6 +3,9 @@ const paths = {
   back: 'M19 12H5 M12 5l-7 7 7 7',
   send: 'M12 20V4 M5 11l7-7 7 7',
   filter: 'M4 6h16 M7 12h10 M10 18h4',
+  tag: 'M3 3h7l11 11-7 7L3 10V3Z M7 7h.01',
+  lock: 'M5 10h14v11H5Z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
+  unlock: 'M5 10h14v11H5Z M8 10V6a4 4 0 0 1 8 0 M12 14v3',
   close: 'm6 6 12 12 M6 18 18 6',
   settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z',
   sheet: 'M7 3h7l4 4v14H5V3h2 M14 3v5h4 M8 12h7 M8 16h7',
@@ -18,7 +21,6 @@ const paths = {
   next: 'M5 12h14 M12 5l7 7-7 7',
   location: 'M12 22s8-8 8-14a8 8 0 0 0-16 0c0 6 8 14 8 14 M12 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
   swords: 'm3 3 12 12 M3 3l1 5 4-4-5-1 M14 17l3-3 M16 16l5 5 M21 3 9 15 M21 3l-1 5-4-4 5-1 M10 17l-3-3 M8 16l-5 5',
-  lock: 'M6 10h12v11H6Z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
 };
 
 export function UiIcon({ name }: { name: keyof typeof paths }) {

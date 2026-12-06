@@ -15,4 +15,15 @@ describe('voice lobby',()=>{
   it('handles an empty system without inventing players or sessions',()=>{const html=renderToStaticMarkup(createElement(VoiceLobbyPanel,{...props,data:{...props.data,tables:[]}}));expect(html).toContain('Nenhuma mesa criada');expect(html).not.toContain('Ruínas de Valdoria');});
   it('offers recovery after a failed request',()=>{const html=renderToStaticMarkup(createElement(VoiceLobbyPanel,{...props,data:null,error:'Falha ao carregar'}));expect(html).toContain('role="alert"');expect(html).toContain('Tentar novamente');expect(html).toContain('Falha ao carregar');});
   it('hides stale data and composer while loading another character',()=>{const html=renderToStaticMarkup(createElement(VoiceLobbyPanel,{...props,loading:true}));expect(html).toContain('Carregando');expect(html).not.toContain('Ruínas');expect(html).not.toContain('<textarea');});
+  it('keeps the draft visible but blocks writes and admission until the connection is verified',()=>{
+    const html=renderToStaticMarkup(createElement(VoiceLobbyPanel,{...props,draft:'Rascunho da aventura',connected:false,data:{...props.data,tables:[{...table,chat:{...table.chat,is_member:true,has_player_seat:true}}]}}));
+    expect(html).toContain('Rascunho da aventura');
+    expect(html).toMatch(/<textarea[^>]*disabled/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Voltar à mesa/);
+  });
+  it('keeps manual retry available after disconnection while mutations remain blocked',()=>{
+    const html=renderToStaticMarkup(createElement(VoiceLobbyPanel,{...props,connected:false,data:null,error:'Falha temporária'}));
+    expect(html).toContain('Tentar novamente');
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>Tentar novamente/);
+  });
 });

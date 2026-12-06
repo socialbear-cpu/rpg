@@ -184,3 +184,5 @@
     align-items: start;
   }
 }
+.account-settings-form input[readonly] { border-style: dashed; color: #b8b1c9; background: #11121a; cursor: default; }
+body:has(.account-settings-page) { min-width: 0; }

@@ -14,6 +14,7 @@ import { CharacterRecord } from './character-record';
 import { Chats } from '../chats/chats';
 import { SystemEventsCard } from '../system-events/system-events-card';
 import { LobbyStats } from './lobby-stats';
+import { SystemDescription } from './system-description';
 import { useSystemLobbyPresence } from './lobby-presence';
 import './characters.css';
 
@@ -91,7 +92,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
             </span>)}
           </div>}
         </header>
-        <p>{system.description?.trim() || 'Este sistema ainda não tem uma descrição.'}</p>
+        <SystemDescription key={system.id} description={system.description?.trim() || 'Este sistema ainda não tem uma descrição.'} />
       </div>
     </section>,
     matchmaking: <section className="lobby-matchmaking lobby-character-home-section" aria-label="Procurar partida">

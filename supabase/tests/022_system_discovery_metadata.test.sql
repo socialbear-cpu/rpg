@@ -18,7 +18,7 @@ VALUES ('b2000000-0000-4000-8000-000000000001', 'legacy-metadata-system', 'Legac
 
 SELECT is(
     (SELECT play_mode FROM public.game_systems WHERE id = 'b2000000-0000-4000-8000-000000000001'),
-    'text',
+    ARRAY['text']::TEXT[],
     'legacy systems receive the compatible text modality'
 );
 SELECT is(
@@ -44,7 +44,7 @@ SELECT is(
         'Metadata Created System',
         NULL,
         '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[]}]}'::JSONB,
-        'voice',
+        ARRAY['voice']::TEXT[],
         ARRAY['fantasia']
     )->>'status',
     'created',
@@ -52,7 +52,7 @@ SELECT is(
 );
 SELECT is(
     (SELECT play_mode FROM public.game_systems WHERE name = 'Metadata Created System'),
-    'voice',
+    ARRAY['voice']::TEXT[],
     'new system stores the selected modality'
 );
 SELECT is(
@@ -64,17 +64,19 @@ SELECT throws_ok(
     $$SELECT public.create_game_system_with_metadata(
         'Invalid Tag System', NULL,
         '{"version":1,"steps":[{"key":"step_1","label":"Etapa 1","position":0,"components":[]}]}'::JSONB,
-        'text', ARRAY['invented-tag']
+        ARRAY['text']::TEXT[], ARRAY['invented-tag']
     )$$,
     '22023', 'Invalid game system tags',
     'creation rejects tags outside the platform catalogue'
 );
+RESET ROLE;
 SELECT throws_ok(
     $$INSERT INTO public.game_systems (id, slug, name, tags)
       VALUES ('b2000000-0000-4000-8000-000000000002', 'invalid-tag-system', 'Invalid Tag System', ARRAY['invented-tag'])$$,
     '22023', 'Invalid game system tags',
     'database rejects unlisted tags on direct system inserts'
 );
+SET LOCAL ROLE authenticated;
 
 SELECT is(
     public.update_game_system_profile(
@@ -83,18 +85,18 @@ SELECT is(
         NULL,
         TRUE,
         NULL,
-        'voice',
+        ARRAY['voice']::TEXT[],
         ARRAY['fantasia', 'medieval'],
         'b2000000-0000-4000-8000-000000000001/b3000000-0000-4000-8000-000000000001.webp',
-        25,
-        65
+        25::SMALLINT,
+        65::SMALLINT
     )->>'status',
     'updated',
     'owner can update system discovery metadata'
 );
 SELECT is(
     (SELECT play_mode FROM public.game_systems WHERE id = 'b2000000-0000-4000-8000-000000000001'),
-    'voice',
+    ARRAY['voice']::TEXT[],
     'persists the selected voice modality'
 );
 SELECT is(
@@ -118,13 +120,13 @@ SELECT ok(
 SELECT is(
     public.update_game_system_profile(
         'b2000000-0000-4000-8000-000000000001', 'Legacy Metadata System', NULL, TRUE, NULL,
-        'text', ARRAY['invented-tag'], NULL, 50, 50
+        ARRAY['text']::TEXT[], ARRAY['invented-tag'], NULL, 50::SMALLINT, 50::SMALLINT
     )->>'status',
     'invalid_details',
     'rejects tags outside the platform catalogue'
 );
 SELECT throws_ok(
-    $$UPDATE public.game_systems SET play_mode = 'voice' WHERE id = 'b2000000-0000-4000-8000-000000000001'$$,
+    $$UPDATE public.game_systems SET play_mode = ARRAY['voice']::TEXT[] WHERE id = 'b2000000-0000-4000-8000-000000000001'$$,
     '42501', NULL,
     'prevents direct client writes to protected metadata columns'
 );
@@ -140,11 +142,11 @@ SELECT is(
         NULL,
         TRUE,
         NULL,
-        'text',
+        ARRAY['text']::TEXT[],
         ARRAY[]::TEXT[],
         NULL,
-        50,
-        50
+        50::SMALLINT,
+        50::SMALLINT
     )->>'status',
     'updated',
     'platform admin can update system discovery metadata'
@@ -165,11 +167,11 @@ SELECT is(
         NULL,
         TRUE,
         NULL,
-        'text',
+        ARRAY['text']::TEXT[],
         ARRAY[]::TEXT[],
         NULL,
-        50,
-        50
+        50::SMALLINT,
+        50::SMALLINT
     )->>'status',
     'not_owner',
     'non-owner cannot update system discovery metadata'

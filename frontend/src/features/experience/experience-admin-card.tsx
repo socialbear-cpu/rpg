@@ -1,6 +1,7 @@
 'use client';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { StatusNotice } from '../shell/status-notice';
 
 import type { FormEventHandler } from 'react';
 import type { DailyLoginSystemView, ExperienceSettingsInput } from '../../api';
@@ -12,6 +13,7 @@ type Props = {
   settings: (ExperienceSettingsInput & { game_system_id: string }) | null;
   loading: boolean;
   saving: boolean;
+  hasUnsavedChanges?: boolean;
   message: string | null;
   messageIsError: boolean;
   onSystemChange: (systemId: string) => void;
@@ -35,6 +37,7 @@ export function ExperienceAdminCard({
   settings,
   loading,
   saving,
+  hasUnsavedChanges = false,
   message,
   messageIsError,
   onSystemChange,
@@ -55,7 +58,8 @@ export function ExperienceAdminCard({
 
   return <article className="card experience-admin-card">
     <div className="section-heading"><div><p className="eyebrow">{manageableSystems.some((entry) => !entry.is_owner) ? 'OWNER / ADMIN' : 'OWNER'}</p><h2>Configurar experiência e XP</h2></div><span className="step">XP</span></div>
-    {message && <p className={`notice${messageIsError ? ' error' : ''}`} role="status" aria-live="polite">{message}</p>}
+    <StatusNotice message={message} isError={messageIsError} />
+    {hasUnsavedChanges && <p role="status">Alterações não salvas. Salve antes de sair desta página.</p>}
     {manageableSystems.length > 1 && <label className="daily-field" htmlFor="experience-owner-system">Sistema de RPG
       <select id="experience-owner-system" value={selected.system.id} onChange={(event) => onSystemChange(event.target.value)}>
         {manageableSystems.map(({ system }) => <option key={system.id} value={system.id}>{system.name}</option>)}

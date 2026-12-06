@@ -1,3 +1,5 @@
+body:has(.character-creation-page) { min-width: 0; }
+
 .character-entry-page.character-creation-page {
   --creation-text: #f3efff;
   --creation-muted: #b8b1c9;
@@ -39,7 +41,7 @@
 .character-creation-page .character-sheet-component legend { max-width: 100%; margin: 0 0 8px; padding: 0; color: #e1d8ee; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .character-creation-page .character-form :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 48px; padding: 12px 14px; border: 1px solid var(--creation-line); border-radius: 5px; color: var(--creation-text); background: var(--creation-surface); font: 400 16px / 1.5 'DM Sans', sans-serif; caret-color: var(--creation-accent); }
 .character-creation-page .character-form :is(input, select, textarea)::placeholder { color: #a39aaf; opacity: 1; }
-.character-creation-page .character-form :is(input, select, textarea):focus { border-color: var(--creation-accent); box-shadow: 0 0 0 3px #bb89ff26; }
+.character-creation-page .character-form :is(input, select, textarea):focus { border-color: var(--creation-accent); box-shadow: var(--bifrost-shadow-field-focus); }
 .character-creation-page .character-form textarea { min-height: 112px; resize: vertical; }
 .character-creation-page .character-form select[multiple] { min-height: 144px; }
 .character-creation-page .character-form :is(input, select, textarea):disabled { opacity: .65; cursor: not-allowed; }
@@ -75,6 +77,14 @@
 .character-creation-footer > span { color: #a28abf; font: 400 14px 'Noto Sans Runic', serif; }
 .character-creation-footer p { margin: 0; }
 .character-creation-page :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--creation-accent); outline-offset: 4px; }
+
+.character-creation-page .character-sheet-field-error { display: block; margin: 8px 0 0; color: #ffe1eb; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.character-creation-page [aria-invalid='true'] { outline: 1px solid #c58199; outline-offset: 2px; }
+.character-creation-page .character-step-progress { display: grid; gap: 8px; color: var(--creation-muted); overflow-wrap: anywhere; }
+.character-creation-page .character-step-progress strong { color: var(--creation-text); }
+.character-creation-page .character-step-progress progress { width: 100%; accent-color: var(--creation-accent); }
+.character-creation-page .character-wizard-summary dl { display: grid; gap: 16px; }
+.character-creation-page .character-wizard-summary dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 @media (max-width: 620px) {
   .character-entry-page.character-creation-page { padding: 0 24px; }

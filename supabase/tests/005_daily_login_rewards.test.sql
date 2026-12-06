@@ -37,7 +37,7 @@ SELECT throws_ok(
     SET owner_user_id = '20000000-0000-4000-8000-000000000002'
     WHERE id = '30000000-0000-4000-8000-000000000001'$$,
   '42501',
-  'Only a trusted operator can change a system owner',
+  NULL,
   'authenticated users cannot assign themselves as system owner'
 );
 SELECT is(

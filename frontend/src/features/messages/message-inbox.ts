@@ -22,7 +22,20 @@ export function updateInboxAfterSend(entries: MessageInboxEntry[], key: string, 
 }
 
 export async function loadMessageInbox() {
-  const [profile, sections] = await Promise.all([getMyProfile(), Promise.allSettled([getDirectConversations(), getSocialGroups(), getMySystemMemberships()])]);
+  // One queue per load; no cached data or identity is shared between sessions.
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  async function read<T>(operation: () => Promise<T>): Promise<T> {
+    if (active >= 4) await new Promise<void>(resolve => waiting.push(resolve));
+    else active += 1;
+    try { return await operation(); }
+    finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  }
+  const [profile, sections] = await Promise.all([read(getMyProfile), Promise.allSettled([read(getDirectConversations), read(getSocialGroups), read(getMySystemMemberships)])]);
   const [inboxResult, groupsResult, systemsResult] = sections;
   const inbox = inboxResult.status === 'fulfilled' ? inboxResult.value : { conversations: [] };
   const collection = groupsResult.status === 'fulfilled' ? groupsResult.value : { groups: [] };
@@ -33,7 +46,7 @@ export async function loadMessageInbox() {
     ...inbox.conversations.map(async direct => {
       let preview = direct.content, updatedAt = direct.created_at, incomingAt = '';
       try {
-        const last = (await getDirectMessages(direct.user_id)).messages.at(-1);
+        const last = (await read(() => getDirectMessages(direct.user_id))).messages.at(-1);
         if (last) { preview = last.content; updatedAt = last.created_at; incomingAt = last.sender_user_id !== profile.user_id ? last.created_at : ''; }
       } catch { partialFailure = true; }
       entries.push({ type: 'direct', id: direct.user_id, name: direct.display_name ?? direct.username ?? 'Jogador', source: 'Mensagem direta', preview, updatedAt, incomingAt });
@@ -41,20 +54,20 @@ export async function loadMessageInbox() {
     ...collection.groups.map(async group => {
       let preview = '', updatedAt = group.created_at, incomingAt = '';
       try {
-        const last = (await getSocialGroup(group.id)).messages.at(-1);
+        const last = (await read(() => getSocialGroup(group.id))).messages.at(-1);
         if (last) { preview = last.content; updatedAt = last.created_at; incomingAt = last.sender_user_id !== profile.user_id ? last.created_at : ''; }
       } catch { partialFailure = true; }
       entries.push({ type: 'group', id: group.id, name: group.name, source: 'Grupo', preview, updatedAt, incomingAt });
     }),
     ...systems.memberships.map(async system => {
       try {
-        const [rooms, characters] = await Promise.all([getSystemChats(system.game_system_id), getSystemCharacters(system.game_system_id)]);
+        const [rooms, characters] = await Promise.all([read(() => getSystemChats(system.game_system_id)), read(() => getSystemCharacters(system.game_system_id))]);
         const owned = characters.characters.filter(character => character.game_system_id === system.game_system_id && character.status === 'active');
         await Promise.all(rooms.chats.filter(room => room.permissions.view).map(async room => {
           let preview = '', updatedAt = room.created_at, incomingAt = '';
           if (owned[0]) {
             try {
-              const last = (await getCharacterChatMessages(owned[0].id, room.id)).messages.at(-1);
+              const last = (await read(() => getCharacterChatMessages(owned[0].id, room.id))).messages.at(-1);
               if (last) { preview = last.content; updatedAt = last.created_at; incomingAt = !owned.some(character => character.id === last.character_id) ? last.created_at : ''; }
             } catch { partialFailure = true; }
           }

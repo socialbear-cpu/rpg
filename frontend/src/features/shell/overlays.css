@@ -1,24 +1,24 @@
 /* Shared overlay surfaces also apply outside the redesigned workspaces. */
 dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup {
-  --overlay-bg: #14111f; --overlay-text: #f3efff; --overlay-muted: #b8b1c9; --overlay-accent: #ceb4ff; --overlay-line: #78688f; --overlay-divider: #352c43;
+  --overlay-bg: var(--bifrost-rpg-surface); --overlay-text: var(--bifrost-rpg-text); --overlay-muted: var(--bifrost-rpg-muted); --overlay-accent: var(--bifrost-rpg-accent); --overlay-line: var(--bifrost-rpg-border); --overlay-divider: var(--bifrost-rpg-divider);
   box-sizing: border-box; color: var(--overlay-text); border: 1px solid var(--overlay-line); border-radius: 8px;
-  background: var(--overlay-bg); box-shadow: 0 24px 80px #0008; font: 400 15px / 1.6 'DM Sans', sans-serif;
+  background: var(--overlay-bg); box-shadow: var(--bifrost-shadow-dialog); font: 400 15px / 1.6 'DM Sans', sans-serif;
   overflow-wrap: anywhere; overscroll-behavior: contain;
 }
 dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog { position: fixed; inset: 0; width: min(640px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow-y: auto; }
 dialog.daily-login-popup { width: min(480px, calc(100% - 32px)); }
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog)::backdrop { background: #07050dd9; backdrop-filter: blur(4px); }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(h2, h3) { color: var(--overlay-text); font-family: 'Outfit', sans-serif; font-weight: 500; letter-spacing: -.02em; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(h2, h3) { color: var(--overlay-text); font-family: var(--bifrost-font-heading); font-weight: 500; letter-spacing: -.02em; }
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(p, label, small, button) { overflow-wrap: anywhere; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, input, select, textarea) { font-family: 'DM Sans', sans-serif; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, input, select, textarea) { font-family: var(--bifrost-font-body); }
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--overlay-accent); outline-offset: 3px; }
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
-  box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: 48px; padding: 11px 14px;
-  border: 1px solid var(--overlay-line); border-radius: 5px; color: var(--overlay-text); background: #0c0a14; font-size: 16px; line-height: 1.5;
+  box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: var(--bifrost-field-min-height); padding: var(--bifrost-field-padding);
+  border: 1px solid var(--overlay-line); border-radius: var(--bifrost-control-radius); color: var(--overlay-text); background: #0c0a14; font-size: 16px; line-height: 1.5;
 }
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input, textarea)::placeholder { color: #a39aaf; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input, select, textarea):focus { border-color: var(--overlay-accent); box-shadow: 0 0 0 3px #bb89ff26; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) button { min-height: 44px; cursor: pointer; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input, select, textarea):focus { border-color: var(--overlay-accent); box-shadow: var(--bifrost-shadow-field-focus); }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) button { min-height: var(--bifrost-control-min-height); cursor: pointer; }
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) button:disabled { opacity: .55; cursor: not-allowed; }
 dialog.bifrost-modal .bifrost-modal-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: start; justify-content: space-between; gap: 16px; margin: 0; padding: 24px 28px; border-bottom: 1px solid var(--overlay-divider); background: var(--overlay-bg); }
 dialog.bifrost-modal .bifrost-modal-heading > div { min-width: 0; }
@@ -33,7 +33,7 @@ dialog.bifrost-modal .bifrost-modal-body > p:first-child { margin-top: 0; }
 dialog.bifrost-modal .modal-description, dialog.bifrost-modal .bifrost-modal-body > p { color: var(--overlay-muted); font-size: 14px; line-height: 1.7; }
 dialog.bifrost-modal .bifrost-modal-actions, dialog.bifrost-modal .profile-edit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; padding: 20px 28px; border-top: 1px solid var(--overlay-divider); }
 dialog.bifrost-modal button:not(.bifrost-modal-close), dialog.daily-login-popup .button, dialog.store-admin-item-dialog .button {
-  min-height: 48px; padding: 11px 18px; border: 1px solid var(--overlay-line); border-radius: 5px; color: var(--overlay-text); background: transparent; box-shadow: none; font-size: 14px; font-weight: 500; white-space: normal;
+  min-height: var(--bifrost-action-min-height); padding: 11px 18px; border: 1px solid var(--overlay-line); border-radius: var(--bifrost-control-radius); color: var(--overlay-text); background: transparent; box-shadow: none; font-size: 14px; font-weight: 500; white-space: normal;
 }
 dialog.bifrost-modal button[type='submit'], dialog.bifrost-modal .button.primary, dialog.daily-login-popup .button.primary, dialog.store-admin-item-dialog .button.primary { border-color: transparent; color: #20102f; background: var(--overlay-accent); font-weight: 600; }
 dialog.bifrost-modal .button.danger { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
@@ -83,7 +83,7 @@ main.bifrost-workspace .chat-float-button { z-index: 31; min-height: 48px; borde
 /* Menu surfaces share the same identity without modal focus behavior. */
 .app-header :is(.app-header-profile-popover, .app-header-character-popover, .app-header-social-popover, .app-header-mobile-menu > nav),
 .notification-center .notification-panel, .invite-friend-control .invite-friend-picker {
-  box-sizing: border-box; border: 1px solid #78688f; border-radius: 5px; color: #f3efff; background: #14111f; box-shadow: 0 16px 48px #0008; font: 400 14px / 1.6 'DM Sans', sans-serif; overflow-wrap: anywhere;
+  box-sizing: border-box; border: 1px solid #78688f; border-radius: 5px; color: #f3efff; background: #14111f; box-shadow: var(--bifrost-shadow-popover); font: 400 14px / 1.6 'DM Sans', sans-serif; overflow-wrap: anywhere;
 }
 .app-header :is(.app-header-profile-popover, .app-header-character-popover) { padding: 24px; }
 .app-header :is(.app-header-profile-options, .app-header-social-popover, .app-header-mobile-menu > nav) :is(a, button), .app-header .app-header-character-popover button { min-height: 44px; border-radius: 5px; font-size: 14px; }
@@ -107,7 +107,7 @@ main.bifrost-workspace .chat-float-button { z-index: 31; min-height: 48px; borde
 .invite-friend-control .invite-friend-picker { padding: 20px; gap: 16px; }
 .invite-friend-control .invite-friend-picker :is(label, span) { color: #b8b1c9; font-size: 14px; }
 .invite-friend-control > button { min-height: 44px; border-radius: 5px; }
-.system-member-search .system-member-search-results { max-height: 280px; overflow-y: auto; border: 1px solid #78688f; border-radius: 5px; color: #f3efff; background: #14111f; box-shadow: 0 16px 48px #0008; }
+.system-member-search .system-member-search-results { max-height: 280px; overflow-y: auto; border: 1px solid #78688f; border-radius: 5px; color: #f3efff; background: #14111f; box-shadow: var(--bifrost-shadow-popover); }
 .system-member-search .system-member-search-results button { min-height: 48px; color: #f3efff; background: transparent; font-size: 14px; }
 .system-member-search .system-member-search-results button:hover, .system-member-search .system-member-search-results button[aria-selected='true'] { background: #292035; outline: 1px solid #ceb4ff; outline-offset: -1px; }
 .system-member-search .system-member-search-results small { color: #b8b1c9; }

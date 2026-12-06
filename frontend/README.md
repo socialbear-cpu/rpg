@@ -19,7 +19,7 @@ Instale/tenha o Vercel CLI disponível e inicie a aplicação:
 npx vercel dev -L
 ```
 
-O CLI inicia a aplicação. Acesse `http://localhost:3000`. `/healthz` e `/api/...` passam pelo handler Next.js e chegam à aplicação Fastify no mesmo processo. Cadastro, login e recuperação chamam Supabase Auth diretamente do navegador; o token fica apenas em memória e é perdido ao atualizar a página. Os fluxos usam a origem atual como URL de retorno. Adicione `http://localhost:3000` às URLs permitidas de redirecionamento do Supabase Auth e, se usar Supabase local, à configuração correspondente em `supabase/config.toml`.
+O CLI inicia a aplicação. Acesse `http://localhost:3000`. `/healthz` e as rotas de negócio `/api/...` passam pelo handler Next.js e chegam à aplicação Fastify no mesmo processo. Cadastro, login e recuperação chamam Supabase Auth diretamente do navegador. `/api/auth/session` administra um cookie HttpOnly com o refresh token; o access token fica em memória e é restaurado após recarregar a página. Os fluxos usam a origem atual como URL de retorno. Adicione `http://localhost:3000` às URLs permitidas de redirecionamento do Supabase Auth e, se usar Supabase local, à configuração correspondente em `supabase/config.toml`. Consulte `docs/session-persistence-validation.md` na raiz para os limites da validação local.
 
 ## Vercel Services
 
@@ -32,6 +32,30 @@ Links de autenticação enviados por e-mail usam `NEXT_PUBLIC_APP_URL` quando co
 Os e-mails de cadastro e de confirmação para exclusão têm modelos separados em `../supabase/templates/signup-confirmation.html` e `../supabase/templates/system-deletion-magic-link.html`. O `supabase/config.toml` aplica ambos no Supabase local. Para o projeto hospedado, copie o assunto e o HTML para **Authentication → Emails → Confirm sign up** e **Magic link**, respectivamente. O modelo Magic link é compartilhado por qualquer fluxo desse tipo habilitado no projeto.
 
 TypeScript está fixado em 5.9.3 no frontend.
+
+## Cliente de API por domínio
+
+`src/api.ts` preserva os exports públicos e os imports existentes como fachada de compatibilidade. As implementações e os tipos ficam em `src/api/`; chamadas novas podem importar diretamente o módulo do domínio.
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| `client.ts` | Transporte JSON autenticado, `ApiError` e health check público |
+| `account.ts`, `profile.ts` | Conta, transferências de propriedade e perfil próprio |
+| `systems.ts` | Sistemas, memberships, acesso e capas |
+| `characters.ts`, `sheets.ts`, `inventory.ts` | Personagens, definições de ficha e inventário próprio |
+| `events.ts`, `lobby.ts` | Eventos, personalização e presença no lobby |
+| `chats.ts`, `voice.ts` | Salas de texto e mesas de voz |
+| `social.ts`, `messages.ts` | Amizades, convites, perfis públicos e mensagens diretas/grupos |
+| `daily-login.ts`, `experience.ts` | Recompensas diárias e XP |
+| `trading.ts`, `store.ts`, `notifications.ts` | Trocas, loja e notificações |
+
+Os domínios usam `client.ts` para chamadas de negócio e imports de tipos para contratos de outro domínio; não importam a fachada. A autenticação permanece em `src/supabase-auth.ts`. O fluxo específico de Storage das capas permanece em `systems.ts`, com seus mesmos headers, validações e envio binário. Não há nova camada de autenticação nem validação de respostas nesta extração.
+
+Validação da Fase 3.1: [relatório](../docs/api-modularization-validation.md).
+
+No piloto da Fase 3.2, `Profile` e `ProfilePatch` são reexportados de `@rpg/contracts/profile` usando apenas tipos. O alias público frontend `ProfilePatch` corresponde à entrada `ProfilePatchInput`; o backend usa `ProfilePatch` para o patch normalizado. Os contratos são compilados automaticamente antes dos scripts npm de dev, test, typecheck e build. Consulte o [pacote de contratos](../packages/contracts/README.md). As chamadas HTTP e a validação de respostas do navegador permanecem com o comportamento anterior.
+
+O teste `test/messages-groups-async.test.ts` usa jsdom apenas nesse arquivo para montar o painel real e verificar criação/administração de grupos com promises controladas. Execute com `npm test --workspace @rpg/frontend -- test/messages-groups-async.test.ts`. Cenários, correções de respostas tardias e limites estão no [relatório de grupos](../docs/group-async-validation.md).
 
 ## Login diário
 
