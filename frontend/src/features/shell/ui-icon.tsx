@@ -16,6 +16,7 @@ const paths = {
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2',
   microphone: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M8 22h8',
   package: 'm12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
+  gift: 'M3 8h18v4H3Z M5 12v9h14v-9 M12 8v13 M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Z M12 8h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z',
   search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
   expand: 'M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5',
   next: 'M5 12h14 M12 5l7 7-7 7',

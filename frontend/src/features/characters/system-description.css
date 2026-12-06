@@ -3,5 +3,9 @@ body:has(.system-description) { min-width: 0; }
 .system-description p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .system-description-lines p { line-height: 1.6; }
 .system-description-lines[data-expanded='false'] p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--system-description-lines); max-height: calc(var(--system-description-lines) * 1.6em); overflow: hidden; }
-.system-description > button { min-height: 44px; max-width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid #78688f; border-radius: 5px; color: #e0d1ff; background: #14111f; font: inherit; overflow-wrap: anywhere; cursor: pointer; }
-.system-description > button:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 3px; }
+.system-description > button,
+main.bifrost-workspace .system-description > button { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; margin-top: 0; padding: 0; border: 0; border-radius: 0; color: var(--workspace-muted, #b0a5bf); background: transparent; box-shadow: none; font: inherit; font-size: 12px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; cursor: pointer; }
+.system-description > button:hover:not(:disabled),
+main.bifrost-workspace .system-description > button:hover:not(:disabled) { color: var(--workspace-text, #eee8f5); background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.system-description > button:focus-visible,
+main.bifrost-workspace .system-description > button:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 3px; }

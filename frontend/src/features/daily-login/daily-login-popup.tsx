@@ -7,6 +7,7 @@ import { claimDailyLoginReward, getDailyLoginSystem, takeDailyLoginPopup, type D
 import { DailyLoginCard } from './daily-login-card';
 import { formatDailyLoginClaimSuccess } from './daily-login-messages';
 import { closeOnBackdrop, trapDialogFocus } from '../shell/modal';
+import { UiIcon } from '../shell/ui-icon';
 import './daily-login-popup.css';
 
 export function DailyLoginPopup({ systemId, onClaimed }: { systemId: string; onClaimed?: () => void }) {
@@ -76,7 +77,7 @@ export function DailyLoginPopup({ systemId, onClaimed }: { systemId: string; onC
     } finally { setBusy(null); }
   }
 
-  return <><button className="character-secondary-button" type="button" disabled={loading} onClick={() => { void openRewards(); }}>{loading ? <BifrostLoading variant="inline" label="Carregando recompensa…" /> : 'Recompensa diária'}</button>
+  return <><button className="daily-reward-trigger" type="button" aria-label="Recompensa diária" title="Recompensa diária" aria-haspopup="dialog" aria-busy={loading || undefined} disabled={loading} onClick={() => { void openRewards(); }}>{loading ? <BifrostLoading variant="inline" label="Carregando recompensa…" /> : <UiIcon name="gift" />}</button>
   <dialog ref={dialog} className="daily-login-popup" aria-label="Recompensa de login diário" aria-busy={Boolean(busy) || undefined} onKeyDown={trapDialogFocus} onClick={(event) => closeOnBackdrop(event, Boolean(busy))} onCancel={(event) => { if (busy) event.preventDefault(); }}>
     <button className="daily-popup-close" type="button" disabled={Boolean(busy)} onClick={() => dialog.current?.close()} aria-label="Fechar login diário">×</button>
     <DailyLoginCard systems={systems} loading={loading} claimingSystemId={busy}

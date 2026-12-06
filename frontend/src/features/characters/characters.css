@@ -544,8 +544,6 @@ body:has(.character-gallery-empty) { min-width: 0; }
 .character-home-page .lobby-welcome h1 { margin: 5px 0 4px; font-size: clamp(24px, 2.8vw, 34px); }
 .character-home-page .lobby-welcome-copy > p { max-width: 70ch; color: var(--lobby-text-secondary); font-size: 13px; line-height: 1.5; }
 .lobby-welcome-actions { display: flex; flex: 0 0 auto; align-items: center; }
-.lobby-welcome-actions .character-secondary-button { min-height: 40px; margin: 0; border-color: var(--lobby-accent-line); border-radius: 9px; color: var(--lobby-accent-ink); background: #2a2434; white-space: nowrap; }
-.lobby-welcome-actions .character-secondary-button:hover { border-color: var(--lobby-accent, #a78bfa); background: #342943; }
 .lobby-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 11px; }
 .lobby-stat-card { display: flex; min-width: 0; min-height: 75px; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #383746; border-radius: 13px; background: linear-gradient(140deg, #1b1b23, #14151b); }
 .lobby-stat-icon { display: grid; width: 39px; height: 39px; flex: 0 0 auto; place-items: center; border: 1px solid var(--lobby-accent-line); border-radius: 10px; color: var(--lobby-accent-ink); background: var(--lobby-accent-soft); font-size: 18px; }

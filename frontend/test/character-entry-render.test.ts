@@ -326,7 +326,8 @@ describe('character entry', () => {
     expect(html).toContain('Salas e conversas');
     expect(html).toContain('>Ficha</button>');
     expect(html).toContain('>Inventário</button>');
-    expect(html).toContain('>Recompensa diária</button>');
+    expect(html).toContain('aria-label="Recompensa diária"');
+    expect(html).not.toContain('>Recompensa diária</button>');
     expect(html).toContain('<dialog');
   });
 
