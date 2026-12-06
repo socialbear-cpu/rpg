@@ -1,39 +1,39 @@
 /* Shared overlay surfaces also apply outside the redesigned workspaces. */
-dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup {
+dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel {
   --overlay-bg: var(--bifrost-rpg-surface); --overlay-text: var(--bifrost-rpg-text); --overlay-muted: var(--bifrost-rpg-muted); --overlay-accent: var(--bifrost-rpg-accent); --overlay-line: var(--bifrost-rpg-border); --overlay-divider: var(--bifrost-rpg-divider);
-  box-sizing: border-box; color: var(--overlay-text); border: 1px solid var(--overlay-line); border-radius: 8px;
-  background: var(--overlay-bg); box-shadow: var(--bifrost-shadow-dialog); font: 400 15px / 1.6 'DM Sans', sans-serif;
+  box-sizing: border-box; color: var(--overlay-text); border: 1px solid var(--overlay-line); border-radius: var(--bifrost-control-radius);
+  background: var(--overlay-bg); box-shadow: var(--bifrost-shadow-dialog); font: 400 13px / 1.5 'DM Sans', sans-serif;
   overflow-wrap: anywhere; overscroll-behavior: contain;
 }
 dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog { position: fixed; inset: 0; width: min(640px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow-y: auto; }
 dialog.daily-login-popup { width: min(480px, calc(100% - 32px)); }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog)::backdrop { background: #07050dd9; backdrop-filter: blur(4px); }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(h2, h3) { color: var(--overlay-text); font-family: var(--bifrost-font-heading); font-weight: 500; letter-spacing: -.02em; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(p, label, small, button) { overflow-wrap: anywhere; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, input, select, textarea) { font-family: var(--bifrost-font-body); }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--overlay-accent); outline-offset: 3px; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.worlds-filter-panel)::backdrop { background: #07050dd9; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(h2, h3) { color: var(--overlay-text); font-family: var(--bifrost-font-heading); font-weight: 500; letter-spacing: -.02em; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(p, label, small, button) { overflow-wrap: anywhere; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(button, input, select, textarea) { font-family: var(--bifrost-font-body); }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--overlay-accent); outline-offset: 3px; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: var(--bifrost-field-min-height); padding: var(--bifrost-field-padding);
   border: 1px solid var(--overlay-line); border-radius: var(--bifrost-control-radius); color: var(--overlay-text); background: #0c0a14; font-size: 16px; line-height: 1.5;
 }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input, textarea)::placeholder { color: #a39aaf; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(input, select, textarea):focus { border-color: var(--overlay-accent); box-shadow: var(--bifrost-shadow-field-focus); }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) button { min-height: var(--bifrost-control-min-height); cursor: pointer; }
-:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) button:disabled { opacity: .55; cursor: not-allowed; }
-dialog.bifrost-modal .bifrost-modal-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: start; justify-content: space-between; gap: 16px; margin: 0; padding: 24px 28px; border-bottom: 1px solid var(--overlay-divider); background: var(--overlay-bg); }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(input, textarea)::placeholder { color: #a39aaf; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) :is(input, select, textarea):focus { border-color: var(--overlay-accent); box-shadow: var(--bifrost-shadow-field-focus); }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) button { min-height: var(--bifrost-control-min-height); cursor: pointer; }
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup, dialog.worlds-filter-panel) button:disabled { opacity: .55; cursor: not-allowed; }
+dialog.bifrost-modal .bifrost-modal-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: start; justify-content: space-between; gap: 16px; margin: 0; padding: 24px 24px 0; border: 0; background: var(--overlay-bg); }
 dialog.bifrost-modal .bifrost-modal-heading > div { min-width: 0; }
 dialog.bifrost-modal .bifrost-modal-heading .eyebrow { margin: 0 0 8px; color: var(--overlay-accent); font-size: 10px; font-weight: 500; letter-spacing: .15em; }
-dialog.bifrost-modal .bifrost-modal-heading h2 { margin: 0; font-size: 28px; line-height: 1.2; }
+dialog.bifrost-modal .bifrost-modal-heading h2 { margin: 0; font-size: 20px; line-height: 1.3; }
 dialog.bifrost-modal .bifrost-modal-heading h2:focus { outline: none; }
-dialog.bifrost-modal .bifrost-modal-close, dialog.daily-login-popup .daily-popup-close { position: static; display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 1px solid var(--overlay-divider); border-radius: 5px; color: var(--overlay-text); background: transparent; font-size: 28px; line-height: 1; }
-dialog.bifrost-modal .bifrost-modal-close:hover:not(:disabled), dialog.daily-login-popup .daily-popup-close:hover:not(:disabled) { border-color: var(--overlay-accent); }
-dialog.bifrost-modal.profile-modal .bifrost-modal-close { border: 1px solid var(--overlay-divider); color: var(--overlay-text); background: transparent; padding: 0; }
-dialog.bifrost-modal .bifrost-modal-body { padding: 24px 28px 28px; }
+dialog.bifrost-modal .bifrost-modal-close, dialog.daily-login-popup .daily-popup-close { position: static; display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 5px; color: var(--overlay-accent); background: transparent; font-size: 28px; line-height: 1; }
+dialog.bifrost-modal .bifrost-modal-close:hover:not(:disabled), dialog.daily-login-popup .daily-popup-close:hover:not(:disabled) { color: var(--overlay-text); background: #ceb4ff12; }
+dialog.bifrost-modal.profile-modal .bifrost-modal-close { border: 0; color: var(--overlay-accent); background: transparent; padding: 0; }
+dialog.bifrost-modal .bifrost-modal-body { padding: 20px 24px 24px; }
 dialog.bifrost-modal .bifrost-modal-body > p:first-child { margin-top: 0; }
-dialog.bifrost-modal .modal-description, dialog.bifrost-modal .bifrost-modal-body > p { color: var(--overlay-muted); font-size: 14px; line-height: 1.7; }
-dialog.bifrost-modal .bifrost-modal-actions, dialog.bifrost-modal .profile-edit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; padding: 20px 28px; border-top: 1px solid var(--overlay-divider); }
+dialog.bifrost-modal .modal-description, dialog.bifrost-modal .bifrost-modal-body > p { color: var(--overlay-muted); font-size: 12px; line-height: 1.6; }
+dialog.bifrost-modal .bifrost-modal-actions, dialog.bifrost-modal .profile-edit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin: 0; padding: 0 24px 24px; border: 0; }
 dialog.bifrost-modal button:not(.bifrost-modal-close), dialog.daily-login-popup .button, dialog.store-admin-item-dialog .button {
-  min-height: var(--bifrost-action-min-height); padding: 11px 18px; border: 1px solid var(--overlay-line); border-radius: var(--bifrost-control-radius); color: var(--overlay-text); background: transparent; box-shadow: none; font-size: 14px; font-weight: 500; white-space: normal;
+  min-height: 44px; padding: 10px 16px; border: 0; border-radius: var(--bifrost-control-radius); color: var(--overlay-text); background: transparent; box-shadow: none; font-size: 13px; font-weight: 500; white-space: normal;
 }
 dialog.bifrost-modal button[type='submit'], dialog.bifrost-modal .button.primary, dialog.daily-login-popup .button.primary, dialog.store-admin-item-dialog .button.primary { border-color: transparent; color: #20102f; background: var(--overlay-accent); font-weight: 600; }
 dialog.bifrost-modal .button.danger { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
@@ -42,43 +42,50 @@ dialog.bifrost-modal.profile-modal .profile-edit-form label { min-width: 0; colo
 dialog.bifrost-modal.profile-modal .profile-edit-form label:has(textarea), dialog.bifrost-modal.profile-modal .profile-edit-form label:last-of-type, dialog.bifrost-modal .username-change-hint { grid-column: 1 / -1; }
 dialog.bifrost-modal.profile-modal .profile-edit-form small { color: var(--overlay-muted); font-size: 12px; line-height: 1.7; }
 dialog.bifrost-modal.profile-modal .profile-edit-actions { grid-column: 1 / -1; padding: 20px 0 0; }
-dialog.bifrost-modal.profile-modal .profile-edit-error { color: #ffe1eb; background: #361c2c; border: 1px solid #c58199; border-radius: 5px; padding: 14px; }
+dialog.bifrost-modal.profile-modal .profile-edit-error { color: #ffe1eb; background: #361c2c; border: 0; border-radius: 5px; padding: 14px; }
 dialog.bifrost-modal .dm-history { max-height: 40dvh; min-height: 120px; color: var(--overlay-muted); }
-dialog.bifrost-modal .dm-history p { border-radius: 5px; color: var(--overlay-text); background: #292035; font-size: 14px; }
-dialog.bifrost-modal .dm-history p.mine { border: 1px solid var(--overlay-line); background: #352541; }
+dialog.bifrost-modal .dm-history p { border: 0; border-radius: 5px; color: var(--overlay-text); background: #292035; font-size: 14px; }
+dialog.bifrost-modal .dm-history p.mine { border: 0; background: #352541; }
 dialog.bifrost-modal.profile-modal .bifrost-modal-body > form:not(.profile-edit-form) { display: grid; gap: 12px; }
 dialog.bifrost-modal.profile-modal .bifrost-modal-body > form:not(.profile-edit-form) > button { justify-self: end; }
 dialog.daily-login-popup .daily-popup-close { position: absolute; top: 16px; right: 16px; }
-dialog.daily-login-popup .daily-login-card { margin: 0; padding: 64px 28px 28px; border: 0; border-radius: 0; color: var(--overlay-text); background: transparent; box-shadow: none; }
-dialog.daily-login-popup .section-heading h2 { font-size: 30px; }
+dialog.daily-login-popup .daily-login-card { margin: 0; padding: 64px 24px 24px; border: 0; border-radius: 0; color: var(--overlay-text); background: transparent; box-shadow: none; }
+dialog.daily-login-popup .section-heading h2 { font-size: 20px; line-height: 1.3; }
 dialog.daily-login-popup .section-heading .step { display: none; }
-dialog.daily-login-popup :is(.card-copy, .daily-state, .daily-field) { color: var(--overlay-muted); font-size: 14px; line-height: 1.7; }
+dialog.daily-login-popup :is(.card-copy, .daily-state, .daily-field) { color: var(--overlay-muted); font-size: 12px; line-height: 1.6; }
 dialog.daily-login-popup .eyebrow { color: var(--overlay-accent); }
-dialog.daily-login-popup .daily-reward { display: grid; gap: 8px; padding: 24px; border: 1px solid var(--overlay-divider); border-radius: 5px; background: #0c0a14; }
-dialog.daily-login-popup .daily-reward strong { color: var(--overlay-accent); font: 500 26px 'Outfit', sans-serif; }
+dialog.daily-login-popup .daily-reward { display: grid; gap: 8px; padding: 24px; border: 0; border-radius: 5px; background: #0c0a14; }
+dialog.daily-login-popup .daily-reward strong { color: var(--overlay-accent); font: 500 20px / 1.3 'Outfit', sans-serif; }
 dialog.daily-login-popup .daily-reward .label-muted { color: var(--overlay-muted); font-size: 11px; }
 dialog.daily-login-popup .daily-claim-form { gap: 20px; }
-dialog.store-admin-item-dialog :is(.store-admin-editor-form, .store-admin-item-form) { padding: 28px; gap: 20px; }
-dialog.store-admin-item-dialog h3 { grid-column: 1 / -1; margin: 0 0 4px; padding-right: 20px; font-size: 28px; }
+dialog.store-admin-item-dialog :is(.store-admin-editor-form, .store-admin-item-form) { padding: 24px; gap: 20px; }
+dialog.store-admin-item-dialog h3 { grid-column: 1 / -1; margin: 0 0 4px; padding-right: 20px; font-size: 20px; line-height: 1.3; }
 dialog.store-admin-item-dialog label { min-width: 0; color: var(--overlay-text); font-size: 14px; line-height: 1.6; }
 dialog.store-admin-item-dialog :is(.store-admin-editor-hint, .store-admin-item-description > span) { color: var(--overlay-muted); font-size: 12px; }
-dialog.store-admin-item-dialog .store-admin-editor-close { margin: 0 28px 28px; }
+dialog.store-admin-item-dialog .store-admin-editor-close { margin: 0 24px 24px; }
 dialog.store-admin-item-dialog .store-admin-item-dialog-actions { flex-wrap: wrap; gap: 12px; }
 
 /* Non-modal conversation: keep the page available behind it. */
-dialog.chat-float-popup { z-index: 30; inset: auto 24px 88px auto; width: min(600px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 120px); margin: 0; padding: 20px; }
-dialog.chat-float-popup .chat-float-heading { gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--overlay-divider); }
-dialog.chat-float-popup .chat-float-heading h2 { margin: 0; font-size: 25px; }
-dialog.chat-float-popup .chat-float-heading > button { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--overlay-divider); border-radius: 5px; background: transparent; }
+dialog.chat-float-popup { z-index: 30; inset: auto 24px 88px auto; width: min(600px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 120px); margin: 0; padding: 24px; }
+dialog.chat-float-popup .chat-float-heading { gap: 16px; padding-bottom: 16px; border: 0; }
+dialog.chat-float-popup .chat-float-heading h2 { margin: 0; font-size: 20px; }
+dialog.chat-float-popup .chat-float-heading > button { width: 44px; height: 44px; flex: 0 0 44px; border: 0; color: var(--overlay-accent); border-radius: 5px; background: transparent; }
 dialog.chat-float-popup .chat-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 dialog.chat-float-popup .chat-list { max-height: 140px; overflow-y: auto; margin-top: 16px; }
-dialog.chat-float-popup :is(.chat-conversation, .chat-list button, .chat-empty) { border: 1px solid var(--overlay-divider); border-radius: 5px; background: #0c0a14; }
+dialog.chat-float-popup :is(.chat-conversation, .chat-list button, .chat-empty) { border: 0; border-radius: 5px; background: #0c0a14; }
 dialog.chat-float-popup .chat-conversation { min-height: 240px; }
 dialog.chat-float-popup .chat-messages { max-height: 240px; min-height: 100px; }
 dialog.chat-float-popup .chat-messages li { border-radius: 5px; background: #292035; font-size: 14px; box-shadow: none; }
 dialog.chat-float-popup .chat-composer { flex-wrap: wrap; }
 dialog.chat-float-popup .chat-composer button { min-height: 48px; border: 0; border-radius: 5px; color: #20102f; background: var(--overlay-accent); font-size: 14px; }
 main.bifrost-workspace .chat-float-button { z-index: 31; min-height: 48px; border: 1px solid #78688f; border-radius: 5px; color: #f3efff; background: #14111f; font-size: 14px; box-shadow: 0 8px 28px #0005; }
+
+/* Keep embedded tools and menus borderless, including their workspace variants. */
+:is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, .button),
+main.bifrost-workspace :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, .button),
+.app-header :is(.app-header-profile-popover, .app-header-character-popover, .app-header-social-popover, .app-header-mobile-menu > nav) :is(button, a),
+.notification-center .notification-panel button, .invite-friend-control .invite-friend-picker button,
+.system-member-search .system-member-search-results button { border: 0; box-shadow: none; }
 
 /* Menu surfaces share the same identity without modal focus behavior. */
 .app-header :is(.app-header-profile-popover, .app-header-character-popover, .app-header-social-popover, .app-header-mobile-menu > nav),
@@ -118,7 +125,7 @@ main.bifrost-workspace .chat-float-button { z-index: 31; min-height: 48px; borde
 }
 @media (max-width: 520px) {
   dialog.bifrost-modal .bifrost-modal-heading { padding: 20px; gap: 12px; }
-  dialog.bifrost-modal .bifrost-modal-heading h2 { font-size: 25px; }
+  dialog.bifrost-modal .bifrost-modal-heading h2 { font-size: 20px; }
   dialog.bifrost-modal .bifrost-modal-body { padding: 20px; }
   dialog.bifrost-modal .bifrost-modal-actions { padding: 20px; }
   dialog.bifrost-modal.profile-modal .profile-edit-form { grid-template-columns: minmax(0, 1fr); }

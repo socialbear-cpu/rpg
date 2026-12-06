@@ -630,12 +630,6 @@ body:has(.character-gallery-empty) { min-width: 0; }
 .character-home-page .store-offer-price { color: var(--lobby-accent-ink, var(--lobby-accent, #cbb2e8)); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .character-home-page .store-offer .button.primary { min-height: 29px; padding: 0 9px; border-radius: 7px; font-size: 10px; }
 .character-home-page .store-card :is(button, a):focus-visible { outline: 2px solid var(--lobby-accent-ink, #cbb2e8); outline-offset: 3px; }
-.character-home-page .daily-login-popup { border-color: var(--lobby-accent-line); color: var(--lobby-text-primary); }
-.character-home-page .daily-login-popup .eyebrow { color: var(--lobby-accent-ink); }
-.character-home-page .daily-login-popup .daily-reward { border-color: var(--lobby-accent-line); background: linear-gradient(145deg, var(--lobby-accent-soft), #1a1924); }
-.character-home-page .daily-login-popup .daily-reward strong { color: var(--lobby-accent-ink); }
-.character-home-page .daily-login-popup .daily-claim-form .button.primary { border-color: var(--lobby-accent); color: var(--lobby-accent-ink); background: color-mix(in srgb, var(--lobby-accent) 70%, #171521); }
-.character-home-page .daily-login-popup .daily-popup-close:focus-visible { outline-color: var(--lobby-accent-ink); }
 
 @media (max-width: 760px) {
   .character-home-page .lobby-welcome { align-items: flex-start; flex-direction: row; gap: 12px; }
