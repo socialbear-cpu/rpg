@@ -144,3 +144,9 @@
   .system-management-page > .worlds-login-bridge { opacity: .22; }
 }
 body:has(.system-management-page) { min-width: 0; }
+.system-localities { display: grid; gap: 16px; }
+.system-localities > button { justify-self: start; }
+.system-localities-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.system-localities-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; border-bottom: 1px solid #55436866; }
+.system-localities-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.system-localities-list p { margin: 4px 0 0; color: var(--management-muted); }

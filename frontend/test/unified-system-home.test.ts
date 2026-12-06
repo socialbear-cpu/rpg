@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('../src/features/system-lobby/use-system-lobby', () => ({ useSystemLobby: () => ({ data: { can_manage: true, rooms: [], messages: [] }, loading: false, error: null, busy: false, voiceData: null, clearMutationError: vi.fn() }) }));
 import { UnifiedSystemHome, LobbyChatFrame } from '../src/features/system-lobby/unified-system-home';
 
 const props = {
@@ -12,6 +13,12 @@ const props = {
 };
 
 describe('unified system home', () => {
+  it('keeps locality management in system settings and table creation in the lobby', () => {
+    const html = renderToStaticMarkup(createElement(UnifiedSystemHome, { ...props, isCreator: true }));
+    expect(html).not.toContain('Criar localidade');
+    expect(html).toContain('/dashboard/systems/system/manage#localities');
+    expect(html).toContain('Criar mesa');
+  });
   it('uses the real system header and character shortcuts without demo content or duplicate global chrome', () => {
     const html = renderToStaticMarkup(createElement(UnifiedSystemHome, props));
     for (const text of ['Mundo real', 'Descrição cadastrada.', 'Ayla', 'Abrir ficha', 'Abrir inventário', 'Abrir loja', 'Missões diárias', 'Em preparação']) expect(html).toContain(text);

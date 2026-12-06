@@ -34,14 +34,16 @@ import { addCustomExperienceSource } from '../experience/experience-model';
 import { SystemMembershipCard } from '../system-membership/system-membership-card';
 import { SystemSheetEditor } from '../system-creation/system-sheet-editor';
 import { SystemDetailsEditor } from './system-details-editor';
+import { SystemLocalities } from './system-localities';
 import '../system-creation/system-creation.css';
 import './system-management-page.css';
 
 type PageState = 'loading' | 'ready' | 'forbidden' | 'error';
-type ManagementCategory = 'overview' | 'people' | 'game' | 'store' | 'sheet' | 'events' | 'community' | 'settings';
+type ManagementCategory = 'overview' | 'people' | 'game' | 'store' | 'sheet' | 'events' | 'community' | 'settings' | 'localities';
 
 const managementSections: { id: ManagementCategory; label: string; icon: string }[] = [
   { id: 'overview', label: 'Visão geral', icon: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' },
+  { id: 'localities', label: 'Localidades', icon: 'M12 22s8-8 8-14a8 8 0 0 0-16 0c0 6 8 14 8 14 M12 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6' },
   { id: 'people', label: 'Pessoas', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 4a4 4 0 0 1 0 7 M22 21v-2a4 4 0 0 0-3-3.87' },
   { id: 'game', label: 'Jogo', icon: 'M12 3 3 8v9l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9 M7.5 5.5l9 5' },
   { id: 'store', label: 'Loja', icon: 'M3 3h2l3 13h11l3-9H6 M10 21h.01 M18 21h.01' },
@@ -96,7 +98,8 @@ export function SystemManagementPage() {
     context.current += 1;
     setSavedCalendar(''); setSavedExperience('');
     setCalendarSaving(false); setExperienceSaving(false);
-    setActiveCategory('overview');
+    const category = window.location.hash.slice(1);
+    setActiveCategory(managementSections.find(section => section.id === category)?.id ?? 'overview');
     setArchiveConfirmOpen(false);
     setPageState('loading');
     setPageError('');
@@ -321,6 +324,11 @@ export function SystemManagementPage() {
             <div className="system-management-sidebar-note"><LoginTabletopMark /><p>Uma ponte entre mestres, jogadores e histórias.</p></div>
           </aside>
           <div className="system-management-workspace">
+            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><header className="system-management-section-heading"><h2 id="management-heading-localities">Localidades</h2><p>Crie os espaços do mundo e escolha quais aparecem em destaque no saguão.</p></header>
+              {access?.memberships.some(member => member.game_system_id === systemId && member.role === 'owner')
+                ? (editorSystem?.play_mode?.includes('text') ?? true) ? <SystemLocalities key={systemId} systemId={systemId} /> : <p>Localidades estão disponíveis em sistemas com RPG de texto.</p>
+                : <p>Somente o dono do sistema pode gerenciar as localidades.</p>}
+            </section>}
             {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><header className="system-management-section-heading"><h2 id="management-heading-overview">Informações do sistema</h2><p>Personalize a identidade e a apresentação do seu universo.</p></header>
               <div className="system-management-sheet-editor">
                 <div><h3>Identidade e apresentação</h3><p>Estas informações ajudam os jogadores a conhecer o sistema.</p></div>
