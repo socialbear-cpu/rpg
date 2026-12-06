@@ -15,14 +15,17 @@ export function LobbyRoomEditor({ room, initialKind, allowText, allowVoice, busy
   const [capacity, setCapacity] = useState(5);
   const [voice, setVoice] = useState(!allowText && allowVoice);
   const [openToMembers, setOpenToMembers] = useState(false);
+  const creatingTable = !room && initialKind === 'table';
   function submit(event: FormEvent) {
     event.preventDefault();
     void onSave({ name: name.trim(), description: description.trim(), kind, featured: kind === 'locality' && featured, max_players: voice || kind === 'table' ? capacity : null, open_to_members: openToMembers }, voice);
   }
-  return <Modal open busy={busy} title={room ? `Organizar ${room.chat.name}` : 'Criar espaço no sistema'} onClose={onClose} className="unified-tool-modal">
+  return <Modal open busy={busy} title={room ? `Organizar ${room.chat.name}` : creatingTable ? 'Criar mesa' : 'Criar espaço no sistema'} onClose={onClose} className="unified-tool-modal">
     <form className="unified-editor" onSubmit={submit}>
       {!room && <><label>Nome<input data-modal-autofocus required maxLength={80} value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label><label>Descrição<textarea maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} disabled={busy} /></label></>}
-      {allowText && <label>Tipo<select value={voice ? 'voice' : kind} onChange={event => { setVoice(event.target.value === 'voice'); if (event.target.value !== 'voice') setKind(event.target.value as LobbyRoomInput['kind']); }} disabled={busy}>
+      {creatingTable ? <label>Tipo da mesa<select value={voice ? 'voice' : 'table'} onChange={event => setVoice(event.target.value === 'voice')} disabled={busy}>
+        {allowText && <option value="table">Texto</option>}{allowVoice && <option value="voice">Voz</option>}
+      </select></label> : allowText && <label>Tipo<select value={voice ? 'voice' : kind} onChange={event => { setVoice(event.target.value === 'voice'); if (event.target.value !== 'voice') setKind(event.target.value as LobbyRoomInput['kind']); }} disabled={busy}>
         <option value="locality">Localidade</option><option value="arena">Arena · Chat de combate</option><option value="table">Mesa · Texto</option>{!room && allowVoice && <option value="voice">Mesa · Voz</option>}
       </select></label>}
       {!voice && kind === 'locality' && <label className="unified-checkbox"><input type="checkbox" checked={featured} onChange={event => setFeatured(event.target.checked)} disabled={busy} />Destacar entre as primeiras localidades</label>}
