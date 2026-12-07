@@ -111,19 +111,25 @@ export function SystemManagementPage() {
         const [systems, memberships, allSystems] = await Promise.all([getMyDailyLoginSystems(), getMySystemMemberships(), getGameSystems({ includeArchived: true })]);
         if (!active) return;
         const view = systems.find((entry) => entry.system.id === systemId);
+        const selectedSystem = allSystems.systems.find((entry) => entry.id === systemId) ?? null;
+        const roomModerator = memberships.memberships.some(member => member.game_system_id === systemId && member.role === 'mod');
         setManageableSystems(systems.filter((entry) => entry.can_manage));
         setAccess(memberships);
-        if (!view?.can_manage) {
+        if (!view?.can_manage && !(roomModerator && selectedSystem)) {
           setSystemView(null);
           setPageState('forbidden');
           return;
         }
 
-        setSystemView(view);
-        const selectedSystem = allSystems.systems.find((entry) => entry.id === systemId) ?? null;
+        setSystemView(view ?? null);
         setGameSystem(selectedSystem);
         setSystemIsPublic(selectedSystem?.is_public ?? true);
         setPageState('ready');
+        if (!view?.can_manage && roomModerator) {
+          setActiveCategory('localities');
+          setCalendarLoading(false); setExperienceLoading(false);
+          return;
+        }
         setCalendarLoading(true);
         setExperienceLoading(true);
         void getOwnerDailyLoginCalendar(systemId).then((data) => {
@@ -262,6 +268,9 @@ export function SystemManagementPage() {
   const selectedManageable = manageableSystems.find((entry) => entry.system.id === systemId);
   const membershipsForSystem = access ? { ...access, memberships: access.memberships.filter((membership) => membership.game_system_id === systemId) } : null;
   const canEditOwnerSettings = Boolean(access?.is_platform_admin || access?.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner'));
+  const isRoomModerator = Boolean(access?.memberships.some(member => member.game_system_id === systemId && member.role === 'mod'));
+  const roomsOnly = isRoomModerator && !canEditOwnerSettings;
+  const displaySystem = systemView?.system ?? (roomsOnly ? gameSystem : null);
   const editorSystem: GameSystem | null = gameSystem ?? (systemView ? {
     id: systemId,
     slug: '',
@@ -289,7 +298,7 @@ export function SystemManagementPage() {
   }
 
   function isVisibleCategory(category: ManagementCategory) {
-    return category === activeCategory;
+    return roomsOnly ? category === 'localities' : category === activeCategory;
   }
 
   return <main className="system-management-page">
@@ -300,15 +309,15 @@ export function SystemManagementPage() {
       {pageState === 'loading' && <BifrostLoading variant="screen" label="Verificando acesso ao sistema…" />}
       {pageState === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><p role="alert">{pageError}</p><button className="button secondary" type="button" onClick={() => setReloadKey((key) => key + 1)}>Tentar novamente</button></section>}
       {pageState === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Somente o responsável pelo sistema ou um administrador da plataforma pode acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.push('/dashboard')}>Voltar aos sistemas</button></section>}
-      {pageState === 'ready' && systemView && <>
+      {pageState === 'ready' && displaySystem && <>
         <header className="system-management-header">
           <div>
             <p className="system-management-eyebrow">GERENCIAMENTO DO SISTEMA</p>
-            <h1>{systemView.system.name}</h1>
+            <h1>{displaySystem.name}</h1>
             <p>Organize seu universo e prepare a próxima aventura.</p>
           </div>
           <div className="system-management-statuses" aria-label="Status do sistema">
-            <span className={systemView.system.is_active ? 'system-management-status is-active' : 'system-management-status'}>{systemView.system.is_active ? 'Sistema ativo' : 'Sistema desativado'}</span>
+            <span className={displaySystem.is_active ? 'system-management-status is-active' : 'system-management-status'}>{displaySystem.is_active ? 'Sistema ativo' : 'Sistema desativado'}</span>
             <span className="system-management-status">{systemIsPublic ? 'Público' : 'Privado'}</span>
           </div>
         </header>
@@ -316,7 +325,7 @@ export function SystemManagementPage() {
           <aside className="system-management-sidebar">
             <p className="system-management-nav-label">ESPAÇO DO SISTEMA</p>
             <nav className="system-management-nav" aria-label="Seções de gerenciamento">
-              {managementSections.map(({ id, label, icon }) => <button key={id} className="system-management-nav-item" type="button" id={`management-tab-${id}`} aria-pressed={activeCategory === id} aria-controls={activeCategory === id ? id : undefined} onClick={() => selectCategory(id)}>
+              {managementSections.filter(section => !roomsOnly || section.id === 'localities').map(({ id, label, icon }) => <button key={id} className="system-management-nav-item" type="button" id={`management-tab-${id}`} aria-pressed={activeCategory === id} aria-controls={activeCategory === id ? id : undefined} onClick={() => selectCategory(id)}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
                 <span>{label}</span>
               </button>)}
@@ -324,9 +333,9 @@ export function SystemManagementPage() {
             <div className="system-management-sidebar-note"><LoginTabletopMark /><p>Uma ponte entre mestres, jogadores e histórias.</p></div>
           </aside>
           <div className="system-management-workspace">
-            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><header className="system-management-section-heading"><h2 id="management-heading-localities">Localidades</h2><p>Crie os espaços do mundo e escolha quais aparecem em destaque no saguão.</p></header>
-              {access?.memberships.some(member => member.game_system_id === systemId && member.role === 'owner')
-                ? (editorSystem?.play_mode?.includes('text') ?? true) ? <SystemLocalities key={systemId} systemId={systemId} /> : <p>Localidades estão disponíveis em sistemas com RPG de texto.</p>
+            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><header className="system-management-section-heading"><h2 id="management-heading-localities">Localidades</h2><p>Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão.</p></header>
+              {access?.memberships.some(member => member.game_system_id === systemId && member.role === 'owner') || isRoomModerator
+                ? <SystemLocalities key={systemId} systemId={systemId} allowOrganization={!roomsOnly && (editorSystem?.play_mode?.includes('text') ?? true)} />
                 : <p>Somente o dono do sistema pode gerenciar as localidades.</p>}
             </section>}
             {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><header className="system-management-section-heading"><h2 id="management-heading-overview">Informações do sistema</h2><p>Personalize a identidade e a apresentação do seu universo.</p></header>
@@ -341,14 +350,14 @@ export function SystemManagementPage() {
               {membershipsForSystem && <SystemMembershipCard access={membershipsForSystem} manageableSystems={selectedManageable ? [{ game_system_id: systemId, game_system_name: selectedManageable.system.name }] : []} busy={membershipBusy} message={membershipMessage} messageIsError={membershipMessageIsError} onAssign={(targetId, userId, isModerator) => void assignModerator(targetId, userId, isModerator)} />}
             </section>}
             {isVisibleCategory('game') && <section className="system-management-section" id="game" aria-labelledby="management-heading-game"><header className="system-management-section-heading"><h2 id="management-heading-game">Regras e progressão</h2><p>Configure a experiência e as recompensas dos jogadores.</p></header>
-              <ExperienceAdminCard systems={[systemView]} selectedSystemId={systemId} settings={experience} hasUnsavedChanges={Boolean(experience && JSON.stringify(experience) !== savedExperience)} loading={experienceLoading} saving={experienceSaving} message={experienceMessage} messageIsError={experienceMessageIsError} onSystemChange={() => undefined} onXpPerLevelChange={(amount) => setExperience((current) => current ? { ...current, xp_per_level: amount } : current)} onSourceChange={(index, field, value) => setExperience((current) => current ? { ...current, sources: current.sources.map((source, sourceIndex) => sourceIndex === index ? { ...source, [field]: value } : source) } : current)} onAddCustomSource={() => setExperience((current) => current ? { ...current, sources: addCustomExperienceSource(current.sources) } : current)} onRemoveCustomSource={(index) => setExperience((current) => current ? { ...current, sources: current.sources.filter((_, sourceIndex) => sourceIndex !== index) } : current)} onSave={(event) => void saveExperience(event)} />
-              <DailyLoginAdminCard systems={[systemView]} selectedSystemId={systemId} calendar={calendar} hasUnsavedChanges={Boolean(calendar && JSON.stringify(calendar) !== savedCalendar)} loading={calendarLoading} saving={calendarSaving} message={calendarMessage} messageIsError={calendarMessageIsError} onSystemChange={() => undefined} onRewardChange={changeReward} onActiveChange={(isActive) => setCalendar((current) => current ? { ...current, is_active: isActive } : current)} onSave={(event) => void saveCalendar(event)} />
+              <ExperienceAdminCard systems={systemView ? [systemView] : []} selectedSystemId={systemId} settings={experience} hasUnsavedChanges={Boolean(experience && JSON.stringify(experience) !== savedExperience)} loading={experienceLoading} saving={experienceSaving} message={experienceMessage} messageIsError={experienceMessageIsError} onSystemChange={() => undefined} onXpPerLevelChange={(amount) => setExperience((current) => current ? { ...current, xp_per_level: amount } : current)} onSourceChange={(index, field, value) => setExperience((current) => current ? { ...current, sources: current.sources.map((source, sourceIndex) => sourceIndex === index ? { ...source, [field]: value } : source) } : current)} onAddCustomSource={() => setExperience((current) => current ? { ...current, sources: addCustomExperienceSource(current.sources) } : current)} onRemoveCustomSource={(index) => setExperience((current) => current ? { ...current, sources: current.sources.filter((_, sourceIndex) => sourceIndex !== index) } : current)} onSave={(event) => void saveExperience(event)} />
+              <DailyLoginAdminCard systems={systemView ? [systemView] : []} selectedSystemId={systemId} calendar={calendar} hasUnsavedChanges={Boolean(calendar && JSON.stringify(calendar) !== savedCalendar)} loading={calendarLoading} saving={calendarSaving} message={calendarMessage} messageIsError={calendarMessageIsError} onSystemChange={() => undefined} onRewardChange={changeReward} onActiveChange={(isActive) => setCalendar((current) => current ? { ...current, is_active: isActive } : current)} onSave={(event) => void saveCalendar(event)} />
             </section>}
             {isVisibleCategory('store') && <section className="system-management-section" id="store" aria-labelledby="management-heading-store"><header className="system-management-section-heading"><h2 id="management-heading-store">Loja do sistema</h2><p>Gerencie o catálogo, os itens e as ofertas da sua loja.</p></header>
               <SystemStoreAdmin key={systemId} systemId={systemId} />
             </section>}
             {isVisibleCategory('sheet') && <section className="system-management-section" id="sheet" aria-labelledby="management-heading-sheet"><header className="system-management-section-heading"><h2 id="management-heading-sheet">Ficha de personagem</h2><p>Defina os campos e a estrutura das fichas do sistema.</p></header>
-              <div className="system-management-sheet-editor">{canEditOwnerSettings ? <SystemSheetEditor systemId={systemId} systemName={systemView.system.name} /> : <p>Somente o Owner do sistema pode editar a ficha de personagem.</p>}</div>
+              <div className="system-management-sheet-editor">{canEditOwnerSettings ? <SystemSheetEditor systemId={systemId} systemName={displaySystem.name} /> : <p>Somente o Owner do sistema pode editar a ficha de personagem.</p>}</div>
             </section>}
             {isVisibleCategory('events') && <section className="system-management-section" id="events" aria-labelledby="management-heading-events"><header className="system-management-section-heading"><h2 id="management-heading-events">Eventos</h2><p>Prepare os próximos encontros e atividades do seu sistema.</p></header><SystemEventsCard systemId={systemId} canManage={canEditOwnerSettings} /></section>}
             {isVisibleCategory('community') && <section className="system-management-section system-management-future" id="community" aria-labelledby="management-heading-community"><header className="system-management-section-heading"><h2 id="management-heading-community">Comunidade</h2><p>Um espaço para as próximas ferramentas do seu grupo.</p></header><p>Anúncios e ferramentas para o grupo poderão ser organizados aqui quando estiverem disponíveis para gerenciamento.</p></section>}
@@ -361,10 +370,10 @@ export function SystemManagementPage() {
               </div>
               <section className="system-management-lifecycle" aria-label="Disponibilidade do sistema">
                 <div>
-                  <h3>{systemView.system.is_active ? 'Sistema ativo' : 'Sistema desativado'}</h3>
+                  <h3>{displaySystem.is_active ? 'Sistema ativo' : 'Sistema desativado'}</h3>
                 </div>
                 {canEditOwnerSettings && <button className="button secondary" type="button" disabled={lifecycleBusy} onClick={() => void changeSystemAvailability()}>
-                  {lifecycleBusy ? <BifrostLoading variant="inline" label="Salvando..." /> : systemView.system.is_active ? 'Desativar sistema' : 'Reativar sistema'}
+                  {lifecycleBusy ? <BifrostLoading variant="inline" label="Salvando..." /> : displaySystem.is_active ? 'Desativar sistema' : 'Reativar sistema'}
                 </button>}
               </section>
               <section className="system-management-danger-zone" aria-label="Excluir sistema permanentemente">
@@ -375,9 +384,9 @@ export function SystemManagementPage() {
                   ? deleteEmailLinkSent
                     ? <p role="status">O link foi enviado. Conclua a confirmação pelo e-mail para excluir o sistema.</p>
                     : <form onSubmit={(event) => void permanentlyDeleteSystem(event)}>
-                      <label htmlFor="delete-system-confirmation">Digite <strong>{systemView.system.name}</strong> para enviar um link de confirmação por e-mail</label>
+                      <label htmlFor="delete-system-confirmation">Digite <strong>{displaySystem.name}</strong> para enviar um link de confirmação por e-mail</label>
                       <input id="delete-system-confirmation" value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" required disabled={lifecycleBusy} />
-                      <button className="system-management-delete-button" type="submit" disabled={lifecycleBusy || deleteConfirmation.trim() !== systemView.system.name}>
+                      <button className="system-management-delete-button" type="submit" disabled={lifecycleBusy || deleteConfirmation.trim() !== displaySystem.name}>
                         {lifecycleBusy ? <BifrostLoading variant="inline" label="Enviando..." /> : 'Enviar link de confirmação'}
                       </button>
                     </form>

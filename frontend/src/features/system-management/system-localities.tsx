@@ -6,9 +6,18 @@ import { configureLobbyRoom, createLobbyRoom, getSystemCharacters, type LobbyRoo
 import { BifrostLoading } from '../loading/bifrost-loading';
 import { LobbyRoomEditor } from '../system-lobby/lobby-room-editor';
 import { useSystemLobby } from '../system-lobby/use-system-lobby';
+import { SystemRoomsSettings } from './system-rooms-settings';
 import '../system-lobby/unified-lobby.css';
 
-export function SystemLocalities({ systemId }: { systemId: string }) {
+export function SystemLocalities({ systemId, allowOrganization = true }: { systemId: string; allowOrganization?: boolean }) {
+  const [roomsRevision, setRoomsRevision] = useState(0);
+  return <div className="system-localities">
+    <SystemRoomsSettings key={systemId} systemId={systemId} reloadToken={roomsRevision} />
+    {allowOrganization && <section aria-label="Organização no saguão"><h3>Organização no saguão</h3><LocalitiesOrganization key={systemId} systemId={systemId} onSaved={() => setRoomsRevision(value => value + 1)} /></section>}
+  </div>;
+}
+
+function LocalitiesOrganization({ systemId, onSaved }: { systemId: string; onSaved: () => void }) {
   const [characterId, setCharacterId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,10 +36,10 @@ export function SystemLocalities({ systemId }: { systemId: string }) {
   if (loading) return <BifrostLoading variant="panel" label="Carregando localidades…" />;
   if (error) return <div><p role="alert">{error}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></div>;
   if (!characterId) return <p>Crie um personagem neste sistema para gerenciar as localidades. <Link href={`/systems/${encodeURIComponent(systemId)}/characters`}>Ir para personagens</Link></p>;
-  return <LocalitiesEditor key={`${systemId}:${characterId}`} systemId={systemId} characterId={characterId} />;
+  return <LocalitiesEditor key={`${systemId}:${characterId}`} systemId={systemId} characterId={characterId} onSaved={onSaved} />;
 }
 
-function LocalitiesEditor({ systemId, characterId }: { systemId: string; characterId: string }) {
+function LocalitiesEditor({ systemId, characterId, onSaved }: { systemId: string; characterId: string; onSaved: () => void }) {
   const lobby = useSystemLobby(systemId, characterId, false);
   const [editor, setEditor] = useState<{ room: LobbyRoom | null } | null>(null);
   const [message, setMessage] = useState('');
@@ -42,7 +51,7 @@ function LocalitiesEditor({ systemId, characterId }: { systemId: string; charact
     const success = await lobby.mutate(() => editor?.room
       ? configureLobbyRoom(systemId, characterId, editor.room.chat.id, { kind: input.kind, featured: input.featured })
       : createLobbyRoom(systemId, characterId, input));
-    if (success) { setMessage(editor?.room ? 'Organização salva.' : 'Localidade criada.'); setEditor(null); }
+    if (success) { setMessage(editor?.room ? 'Organização salva.' : 'Localidade criada.'); setEditor(null); onSaved(); }
   }
   return <div className="system-localities">
     {lobby.error && <p role="alert">{lobby.error}<button type="button" onClick={lobby.reload}>Tentar novamente</button></p>}
@@ -53,7 +62,6 @@ function LocalitiesEditor({ systemId, characterId }: { systemId: string; charact
         <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(room)}>Organizar {room.chat.name}</button>
       </li>)}</ul>
       {rooms.length === 0 && <p>Nenhuma localidade cadastrada.</p>}
-      <Link href={`/systems/${encodeURIComponent(systemId)}/rooms`}>Gerenciar permissões e vagas das salas</Link>
     </> : !lobby.error && <p>Somente o dono do sistema pode gerenciar as localidades.</p>}
     {message && <p role="status">{message}</p>}
     {editor && canManage && <LobbyRoomEditor key={editor.room?.chat.id ?? 'new'} room={editor.room} initialKind={editor.room?.kind ?? 'locality'} allowText allowVoice={false} busy={lobby.busy} error={lobby.error} onSave={save} onClose={() => { if (!lobby.busy) setEditor(null); }} />}

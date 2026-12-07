@@ -33,7 +33,7 @@ export function LobbyCreatorTools({ system, onChatCreated, canCreateRooms = true
 
   return <section className="lobby-creator-tools" aria-labelledby="lobby-creator-tools-heading">
     <header><p className="character-entry-eyebrow">ÁREA DO OWNER</p><h2 id="lobby-creator-tools-heading">Ferramentas do criador</h2></header>
-    <Link href={`/systems/${encodeURIComponent(system.id)}/rooms`}>Gerenciar salas e permissões</Link>
+    <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar salas e permissões</Link>
     {canCreateRooms && <form className="lobby-creator-chat-form" onSubmit={(event) => void submitChat(event)}>
         <h3>Criar chat</h3>
         <label>Nome do chat<input required minLength={1} maxLength={80} value={chatName} onChange={(event) => setChatName(event.target.value)} /></label>
