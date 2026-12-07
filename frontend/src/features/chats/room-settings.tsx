@@ -23,16 +23,16 @@ export function RoomSettingsForm({ settings, busy, onSave }: { settings: RoomSet
     <h3>Permissões de {settings.chat.name}</h3>
     <label>Máximo de jogadores<input type="number" min={1} max={2147483647} step={1} value={limit} onChange={event => setLimit(event.target.value)} placeholder="Sem limite" /></label>
     <p>Deixe vazio para não limitar. Cada jogador ocupa uma vaga, mesmo usando mais de um personagem.</p>
-    <fieldset disabled={busy}><legend>Permissões por cargo</legend>
-      {roles.map(([role, label]) => <fieldset key={role}><legend>{label}</legend>{actions.map(([action, text]) => <label key={action}>
+    <fieldset className="room-permission-group" disabled={busy}><legend>Permissões por cargo</legend>
+      {roles.map(([role, label]) => <fieldset className="room-permission-rule" key={role}><legend>{label}</legend>{actions.map(([action, text]) => <label key={action}>
         <input type="checkbox" checked={roleRules.find(item => item.role === role)?.[action] ?? false} onChange={event => setRoleRules(current => {
           const rule = { role, view: false, enter: false, write: false, ...current.find(item => item.role === role), [action]: event.target.checked };
           return [...current.filter(item => item.role !== role), rule];
         })} />{text}
       </label>)}</fieldset>)}
     </fieldset>
-    <fieldset disabled={busy}><legend>Exceções por jogador</legend><p>A exceção individual prevalece sobre o cargo. Herdar usa a permissão do cargo.</p>
-      {settings.members.map(member => <fieldset key={member.user_id}><legend>{member.display_name}</legend>{actions.map(([action, text]) => {
+    <fieldset className="room-permission-group room-permission-users" disabled={busy}><legend>Exceções por jogador</legend><p>A exceção individual prevalece sobre o cargo. Herdar usa a permissão do cargo.</p>
+      {settings.members.map(member => <fieldset className="room-permission-rule" key={member.user_id}><legend>{member.display_name}</legend>{actions.map(([action, text]) => {
         const value = userRules.find(item => item.user_id === member.user_id)?.[action];
         return <label key={action}>{text}<select value={value == null ? 'inherit' : value ? 'allow' : 'deny'} onChange={event => updateUser(member.user_id, action, event.target.value)}>
           <option value="inherit">Herdar do cargo</option><option value="allow">Permitir</option><option value="deny">Negar</option>

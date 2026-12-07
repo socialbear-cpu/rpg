@@ -1,0 +1,86 @@
+.system-localities-settings,
+.locality-rooms {
+  --locality-text: var(--bifrost-rpg-text, #f3efff);
+  --locality-muted: var(--bifrost-rpg-muted, #b8b1c9);
+  --locality-accent: var(--bifrost-rpg-accent, #ceb4ff);
+  --locality-surface: var(--bifrost-rpg-surface, #14111f);
+  --locality-line: var(--bifrost-rpg-divider, #352c43);
+  color: var(--locality-text);
+  font-family: var(--bifrost-font-body, 'DM Sans', sans-serif);
+}
+.system-localities-settings { gap: 32px; }
+.locality-rooms { display: grid; gap: 20px; min-width: 0; }
+.locality-rooms *, .locality-organization * { box-sizing: border-box; }
+.locality-section-heading { display: flex; align-items: flex-start; gap: 12px; }
+.locality-section-heading h3,
+.locality-form-heading h4,
+.locality-directory-heading h4 { margin: 0; font: 500 19px/1.35 var(--bifrost-font-heading, 'Outfit', sans-serif); letter-spacing: -.02em; }
+.locality-section-heading p,
+.locality-form-heading p { margin: 5px 0 0; color: var(--locality-muted); font-size: 14px; line-height: 1.6; }
+.locality-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 38px; width: 38px; height: 38px; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); color: var(--locality-accent); background: var(--locality-surface); }
+.locality-rooms .room-settings-form { gap: 16px; padding: 22px; margin: 0; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); background: var(--locality-surface); }
+.locality-form-heading { display: flex; align-items: flex-start; gap: 10px; }
+.locality-form-heading > svg { margin-top: 3px; color: var(--locality-accent); flex-shrink: 0; }
+.locality-form-heading h4 { font-size: 18px; }
+.locality-create-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 18px; align-items: start; }
+.locality-rooms .room-settings-form label { display: flex; flex-direction: column; align-items: stretch; gap: 8px; position: relative; margin: 0; color: var(--locality-text); font-size: 14px; line-height: 1.5; }
+.locality-rooms .room-settings-form :is(input:not([type='checkbox']), textarea, select) { width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid var(--bifrost-rpg-border, #78688f); border-radius: var(--bifrost-control-radius, 5px); color: var(--locality-text); background: var(--bifrost-rpg-bg, #0c0a14); font: 400 15px/1.5 var(--bifrost-font-body, 'DM Sans', sans-serif); }
+.locality-rooms .room-settings-form textarea { min-height: 82px; resize: vertical; }
+.locality-rooms :is(input, textarea)::placeholder { color: var(--locality-muted); opacity: .8; }
+.locality-optional { position: absolute; right: 0; top: 1px; color: var(--locality-muted); font-size: 12px; }
+.locality-form-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 16px; border-top: 1px solid var(--locality-line); }
+.locality-form-actions > span { display: inline-flex; align-items: center; gap: 7px; color: var(--locality-muted); font-size: 12px; line-height: 1.5; }
+.locality-form-actions > span svg { width: 15px; height: 15px; }
+.locality-rooms button,
+.locality-organization button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); color: var(--locality-text); background: transparent; font: 500 14px/1.4 var(--bifrost-font-body, 'DM Sans', sans-serif); cursor: pointer; }
+.locality-rooms button:hover:not(:disabled),
+.locality-organization button:hover:not(:disabled) { border-color: var(--locality-accent); background: var(--locality-surface); }
+.locality-rooms :is(button.primary, .room-settings-form > button[type='submit']) { justify-self: end; border-color: transparent; color: var(--bifrost-rpg-bg, #0c0a14); background: var(--locality-accent); font-weight: 600; }
+.locality-rooms :is(button.primary, .room-settings-form > button[type='submit']):hover:not(:disabled) { background: var(--locality-text); }
+.locality-rooms button:disabled,
+.locality-organization button:disabled { opacity: .6; cursor: not-allowed; }
+.locality-rooms :is(button, input, textarea, select):focus-visible,
+.locality-organization button:focus-visible { outline: 2px solid var(--locality-accent); outline-offset: 3px; }
+.locality-directory-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.locality-directory-heading h4 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.locality-directory-heading h4 svg { color: var(--locality-accent); width: 18px; height: 18px; }
+.locality-count { padding: 4px 9px; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); color: var(--locality-muted); font-size: 12px; white-space: nowrap; }
+.locality-rooms .locality-room-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.locality-rooms .locality-room-list:empty { display: none; }
+.locality-rooms .locality-room-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); background: var(--locality-surface); }
+.locality-rooms .locality-room-list li.is-selected { border-color: var(--locality-accent); }
+.locality-room-identity { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.locality-room-identity strong { font-size: 15px; font-weight: 600; }
+.locality-room-identity p { margin: 4px 0 0; color: var(--locality-muted); font-size: 13px; line-height: 1.5; }
+.locality-occupancy { display: inline-flex; align-items: center; gap: 6px; color: var(--locality-muted); font-size: 13px; }
+.locality-occupancy svg { width: 16px; height: 16px; }
+.locality-rooms .locality-configure { max-width: 100%; color: var(--locality-accent); overflow-wrap: anywhere; text-align: left; }
+.locality-empty { display: flex; align-items: center; gap: 14px; padding: 24px; border: 1px dashed var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); }
+.locality-empty strong { font-size: 14px; font-weight: 500; }
+.locality-empty p { max-width: 470px; margin: 5px 0 0; color: var(--locality-muted); font-size: 13px; line-height: 1.6; }
+.locality-organization { display: grid; gap: 20px; padding-top: 28px; border-top: 1px solid var(--locality-line); }
+.locality-organization .system-localities-list { gap: 0; }
+.locality-organization .system-localities-list li { justify-content: flex-start; }
+.locality-featured { display: inline-block; margin-left: 8px; color: var(--locality-accent); font-size: 12px; }
+.locality-rooms .room-settings { padding: 20px; gap: 16px; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); background: transparent; }
+.locality-rooms .room-settings > button { justify-self: end; }
+.locality-rooms .room-settings-form h3 { margin: 0; font: 500 20px/1.3 var(--bifrost-font-heading, 'Outfit', sans-serif); }
+.locality-rooms .room-settings-form > p,
+.locality-rooms .room-permission-group > p { margin: 0; color: var(--locality-muted); font-size: 13px; line-height: 1.6; }
+.locality-rooms .room-settings-form fieldset { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--locality-line); border-radius: var(--bifrost-control-radius, 5px); }
+.locality-rooms .room-settings-form legend { padding: 0 6px; color: var(--locality-accent); font-size: 14px; }
+.locality-rooms .room-permission-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; }
+.locality-rooms .room-permission-group > p { grid-column: 1 / -1; }
+.locality-rooms .room-permission-rule { display: grid; gap: 8px; align-content: start; }
+.locality-rooms .room-permission-rule label:has(input[type='checkbox']) { flex-direction: row; align-items: center; min-height: 32px; }
+.locality-rooms .room-permission-rule input[type='checkbox'] { width: 17px; height: 17px; margin: 0; accent-color: var(--locality-accent); }
+@media (max-width: 680px) {
+  .locality-create-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .locality-rooms .room-settings-form, .locality-rooms .room-settings { padding: 16px; }
+  .locality-form-actions > button { width: 100%; }
+  .locality-rooms .locality-room-list li { gap: 10px; padding: 14px; }
+  .locality-rooms .locality-configure { width: 100%; }
+  .locality-occupancy { flex-basis: 100%; padding-left: 48px; }
+  .locality-empty { align-items: flex-start; padding: 18px; }
+  .locality-organization .system-localities-list button { width: 100%; }
+}

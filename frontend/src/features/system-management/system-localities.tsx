@@ -7,13 +7,14 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { LobbyRoomEditor } from '../system-lobby/lobby-room-editor';
 import { useSystemLobby } from '../system-lobby/use-system-lobby';
 import { SystemRoomsSettings } from './system-rooms-settings';
+import { UiIcon } from '../shell/ui-icon';
 import '../system-lobby/unified-lobby.css';
 
 export function SystemLocalities({ systemId, allowOrganization = true }: { systemId: string; allowOrganization?: boolean }) {
   const [roomsRevision, setRoomsRevision] = useState(0);
-  return <div className="system-localities">
+  return <div className="system-localities system-localities-settings">
     <SystemRoomsSettings key={systemId} systemId={systemId} reloadToken={roomsRevision} />
-    {allowOrganization && <section aria-label="Organização no saguão"><h3>Organização no saguão</h3><LocalitiesOrganization key={systemId} systemId={systemId} onSaved={() => setRoomsRevision(value => value + 1)} /></section>}
+    {allowOrganization && <section className="locality-organization" aria-label="Organização no saguão"><header className="locality-section-heading"><span className="locality-icon"><UiIcon name="location" /></span><div><h3>Organização no saguão</h3><p>Escolha o tipo de cada espaço e quais localidades ficam em destaque.</p></div></header><LocalitiesOrganization key={systemId} systemId={systemId} onSaved={() => setRoomsRevision(value => value + 1)} /></section>}
   </div>;
 }
 
@@ -56,10 +57,10 @@ function LocalitiesEditor({ systemId, characterId, onSaved }: { systemId: string
   return <div className="system-localities">
     {lobby.error && <p role="alert">{lobby.error}<button type="button" onClick={lobby.reload}>Tentar novamente</button></p>}
     {lobby.loading ? <BifrostLoading variant="panel" label="Carregando localidades…" /> : canManage ? <>
-      <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(null)}>Criar localidade</button>
+      <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(null)}><UiIcon name="plus" />Criar localidade</button>
       <ul className="system-localities-list">{rooms.map(room => <li key={room.chat.id}>
-        <div><strong>{room.chat.name}</strong><p>{room.kind === 'arena' ? 'Arena' : 'Localidade'}{room.featured ? ' · Em destaque' : ''}</p></div>
-        <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(room)}>Organizar {room.chat.name}</button>
+        <span className="locality-icon"><UiIcon name={room.kind === 'arena' ? 'swords' : 'location'} /></span><div className="locality-room-identity"><strong>{room.chat.name}</strong><p>{room.kind === 'arena' ? 'Arena' : 'Localidade'}{room.featured && <span className="locality-featured">Em destaque</span>}</p></div>
+        <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(room)}><UiIcon name="filter" />Organizar {room.chat.name}</button>
       </li>)}</ul>
       {rooms.length === 0 && <p>Nenhuma localidade cadastrada.</p>}
     </> : !lobby.error && <p>Somente o dono do sistema pode gerenciar as localidades.</p>}

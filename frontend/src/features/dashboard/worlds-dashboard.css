@@ -142,7 +142,17 @@ html:has(.worlds-filter-panel[open]) { overflow: hidden; scrollbar-gutter: stabl
 .worlds-dashboard .worlds-signoff { margin: 32px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; letter-spacing: .02em; text-align: center; }
 .worlds-dashboard .worlds-status { color: var(--muted); font-size: 13px; }
 .worlds-dashboard .worlds-error { padding: 14px; border: 1px solid #c58199; border-radius: 5px; color: #ffe1eb; background: #361c2c; font-size: 14px; line-height: 1.6; }
-.worlds-dashboard .worlds-skeleton { height: 250px; border-top: 88px solid #14111f; border-bottom: 1px solid #554368; }
+.worlds-dashboard .loading-status--panel:has(> .worlds-skeletons) { padding-block: 0; }
+.worlds-dashboard .worlds-skeletons .worlds-cover { flex-shrink: 0; }
+.worlds-dashboard .worlds-placeholder-title { width: 65%; height: 25px; margin-bottom: 7px; }
+.worlds-dashboard .worlds-placeholder-role { width: 40%; height: 12px; margin-block: 3px; }
+.worlds-dashboard .worlds-placeholder-description { display: grid; gap: 8px; margin-bottom: 16px; }
+.worlds-dashboard .worlds-placeholder-description > span { height: 12px; }
+.worlds-dashboard .worlds-placeholder-tags { width: 45%; height: 16px; }
+.worlds-dashboard .worlds-placeholder-button { height: 48px; }
+.worlds-dashboard .worlds-placeholder-query { width: min(55%, 240px); height: 16px; }
+.worlds-dashboard .worlds-placeholder-filter { width: 20px; height: 20px; margin: 12px 12px 12px auto; }
+.worlds-dashboard .worlds-greeting .loading-inline-placeholder { width: 120px; height: 13px; }
 
 @media (max-width: 650px) {
   .worlds-dashboard .worlds-content { padding: 22px 24px 28px; }

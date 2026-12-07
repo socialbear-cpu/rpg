@@ -1,4 +1,5 @@
 const paths = {
+  plus: 'M12 5v14 M5 12h14',
   bridge: 'm3 13 9-9 9 9 M3 20l9-9 9 9',
   back: 'M19 12H5 M12 5l-7 7 7 7',
   send: 'M12 20V4 M5 11l7-7 7 7',

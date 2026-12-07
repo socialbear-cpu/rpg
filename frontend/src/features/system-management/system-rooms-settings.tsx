@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { ApiError, createSystemChat, getMySystemMemberships, getSystemChats, type Chat } from '../../api';
 import { getValidAccessToken } from '../../supabase-auth';
 import { RoomSettingsEditor } from '../chats/room-settings';
+import { UiIcon } from '../shell/ui-icon';
 import '../chats/chat.css';
+import './system-localities.css';
 
 export function SystemRoomsSettings({ systemId, reloadToken = 0 }: { systemId: string; reloadToken?: number }) {
   const router = useRouter();
@@ -33,18 +35,25 @@ export function SystemRoomsSettings({ systemId, reloadToken = 0 }: { systemId: s
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível criar a sala.'); }
     finally { setBusy(false); }
   }
-  return <section className="system-localities" aria-label="Salas e permissões">
-    <h3>Salas e permissões</h3><p>Crie salas e configure o acesso e as vagas de cada espaço do sistema.</p>
+  return <section className="system-localities locality-rooms" aria-label="Salas e permissões">
+    <header className="locality-section-heading"><span className="locality-icon"><UiIcon name="lock" /></span><div><h3>Salas e permissões</h3><p>Defina os espaços, quem pode entrar e quantas vagas estão disponíveis.</p></div></header>
     {error && <p role="alert">{error}<button onClick={() => setReload(value => value + 1)}>Tentar novamente</button></p>}
     {loading ? <BifrostLoading variant="panel" label="Carregando salas…" /> : <>
-      {canCreateRooms && <form className="room-settings-form" onSubmit={create}><h4>Criar sala</h4>
-        <label>Nome<input required maxLength={80} value={name} onChange={event => setName(event.target.value)} /></label>
-        <label>Descrição<textarea maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} /></label>
-        <button disabled={busy || !name.trim()}>{busy ? <BifrostLoading variant="inline" label="Criando…" /> : 'Criar sala'}</button>
+      {canCreateRooms && <form className="room-settings-form locality-create-form" onSubmit={create}>
+        <header className="locality-form-heading"><UiIcon name="location" /><div><h4>Criar sala</h4><p>Um novo espaço para as histórias do seu sistema.</p></div></header>
+        <div className="locality-create-fields">
+          <label>Nome<input required maxLength={80} placeholder="Ex.: Taverna da Aurora" value={name} onChange={event => setName(event.target.value)} /></label>
+          <label>Descrição <span className="locality-optional">Opcional</span><textarea maxLength={2000} rows={2} placeholder="Conte um pouco sobre este espaço…" value={description} onChange={event => setDescription(event.target.value)} /></label>
+        </div>
+        <footer className="locality-form-actions"><span><UiIcon name="lock" />Configure as permissões após criar.</span><button className="primary" disabled={busy || !name.trim()}>{busy ? <BifrostLoading variant="inline" label="Criando…" /> : <><UiIcon name="plus" />Criar sala</>}</button></footer>
       </form>}
-      <ul className="room-directory">{visibleRooms.map(room => <li key={room.id}><strong>{room.name}</strong><span>{room.player_count} / {room.max_players ?? 'sem limite'} jogadores</span>
-        {room.can_manage && <button type="button" onClick={() => setSelected(room.id)}>Configurar sala {room.name}</button>}</li>)}</ul>
-      {!error && visibleRooms.length === 0 && <p>Nenhuma sala disponível.</p>}
+      <div className="locality-directory-heading"><h4><UiIcon name="location" />Salas do sistema</h4><span className="locality-count">{visibleRooms.length} {visibleRooms.length === 1 ? 'sala' : 'salas'}</span></div>
+      <ul className="room-directory locality-room-list">{visibleRooms.map(room => <li key={room.id} className={selected === room.id ? 'is-selected' : undefined}>
+        <span className="locality-icon"><UiIcon name="message" /></span>
+        <div className="locality-room-identity"><strong>{room.name}</strong>{room.description && <p>{room.description}</p>}</div>
+        <span className="locality-occupancy"><UiIcon name="users" />{room.player_count} / {room.max_players ?? 'sem limite'} jogadores</span>
+        {room.can_manage && <button className="secondary locality-configure" type="button" aria-pressed={selected === room.id} onClick={() => setSelected(room.id)}><UiIcon name="settings" />Configurar sala {room.name}</button>}</li>)}</ul>
+      {!error && visibleRooms.length === 0 && <div className="locality-empty"><span className="locality-icon"><UiIcon name="location" /></span><div><strong>Nenhuma sala disponível.</strong><p>As salas do sistema aparecerão aqui para você acompanhar o acesso e as vagas.</p></div></div>}
     </>}
     {selected && roomsSystemId === systemId && <RoomSettingsEditor key={selected} chatId={selected} onSaved={() => setReload(value => value + 1)} onClose={() => setSelected(null)} />}
   </section>;

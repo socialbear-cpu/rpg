@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { getGameSystemCoverUrl, type GameSystem, type SystemRole } from '../../api';
 import { filterDashboardSystems, type SystemFilters } from './system-filters';
-import { BifrostLoading } from '../loading/bifrost-loading';
+import { SystemsSkeleton } from './systems-skeleton';
 import { UiIcon } from '../shell/ui-icon';
 
 interface SystemsSectionProps {
@@ -100,7 +100,12 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
         </div>}
       </div>}
       {loading && (
-        <BifrostLoading variant="panel" skeleton="systems" label="Preparando seus mundos..." />
+        <>
+          <div className="worlds-search-area" aria-hidden="true">
+            <div className="worlds-search-bar"><span className="loading-skeleton-block worlds-placeholder-query" /><span className="loading-skeleton-block worlds-placeholder-filter" /></div>
+          </div>
+          <SystemsSkeleton />
+        </>
       )}
       {error && <p className="worlds-error" role="alert">{error}</p>}
       {(loading || error) && <div className="worlds-load-actions"><button type="button" className="worlds-primary" onClick={onCreate}>Criar sistema</button></div>}
