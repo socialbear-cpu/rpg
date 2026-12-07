@@ -1,3 +1,11 @@
-.daily-login-admin-card .daily-week-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.daily-login-admin-card .daily-week-row > label:first-child,
-.daily-login-admin-card .daily-week-row > select { grid-column: 1 / -1; }
+.daily-login-admin-card .daily-week-grid { display: grid; grid-template-columns: repeat(7, minmax(112px, 1fr)); gap: 12px; overflow-x: auto; padding: 4px 4px 12px; }
+.daily-login-admin-card button.daily-day-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-width: 0; aspect-ratio: 1; padding: 12px 8px; border: 1px solid #554368; border-radius: 8px; background: #171320; color: #f0eaf8; text-align: center; cursor: pointer; }
+.daily-login-admin-card button.daily-day-tile:hover:not(:disabled) { border-color: #ceb4ff; background: #292036; }
+.daily-login-admin-card button.daily-day-tile:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 2px; }
+.daily-day-name { font-size: 12px; font-weight: 600; }
+.daily-day-tile strong { max-width: 100%; font-size: 13px; overflow-wrap: anywhere; }
+.daily-day-currency { color: #ceb4ff; font-size: 11px; }
+.daily-day-edit { color: #b0a5bf; font-size: 11px; }
+.daily-day-tile:disabled { opacity: .5; cursor: wait; }
+.daily-day-modal { width: min(460px, calc(100vw - 32px)); }
+.daily-day-form { margin-top: 0; }

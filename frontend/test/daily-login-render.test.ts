@@ -98,6 +98,8 @@ describe('daily login owner card', () => {
     expect(html).toContain('Domingo');
     expect(html).toContain('Poção');
     expect(html).toContain('Salvar calendário');
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(7);
+    expect(html).not.toContain('<select');
   });
 });
 
@@ -107,9 +109,10 @@ describe('optional daily currency', () => {
   const html = renderToStaticMarkup(createElement(DailyLoginCard, { systems: [view], loading: false, claimingSystemId: null, message: null, messageIsError: false, onClaim: vi.fn() }));
   expect(html.includes('Cristais')).toBe(amount > 0); expect(html).toContain('Poção');
  });
- it('offers seven optional currency fields', () => {
-  const html = renderToStaticMarkup(createElement(DailyLoginAdminCard, { systems: [systemView], selectedSystemId: systemId, calendar: ownerCalendar, loading: false, saving: false, message: null, messageIsError: false, onSystemChange: vi.fn(), onRewardChange: vi.fn(), onActiveChange: vi.fn(), onSave: vi.fn() }));
-  expect(html.match(/Moedas \(opcional\)/g)).toHaveLength(7);
+ it('summarizes optional currency on the corresponding day', () => {
+  const calendar = { ...ownerCalendar, rewards: ownerCalendar.rewards.map((reward) => ({ ...reward, currency_amount: reward.weekday === 2 ? 5 : 0 })) };
+  const html = renderToStaticMarkup(createElement(DailyLoginAdminCard, { systems: [systemView], selectedSystemId: systemId, calendar, loading: false, saving: false, message: null, messageIsError: false, onSystemChange: vi.fn(), onRewardChange: vi.fn(), onActiveChange: vi.fn(), onSave: vi.fn() }));
+  expect(html.match(/\+5 Cristais/g)).toHaveLength(1);
  });
 });
 
