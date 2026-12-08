@@ -5,6 +5,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { useEffect, useRef, useState } from 'react';
 import { defaultSystemLobbySettings, getCharacterExperience, getCharacterSheet, getGameSystems, getMyCharacterInventory, getMySystemMemberships, getSystemLobbySettings, getSystemCharacters, type CharacterExperienceSummary, type CharacterInventory, type CharacterSheetDefinition, type CharacterSheetField, type GameSystem, type SystemCharacter, type SystemLobbySettings } from '../../api';
 import { CharacterHome } from './character-home';
+import { VoiceSystemHome } from '../voice-lobby/voice-system-home';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
 import { definitionToLegacyFields } from '../system-creation/sheet-model';
@@ -30,7 +31,7 @@ export async function loadCharacterHomePageData(systemId: string, characterId: s
   };
 }
 
-export function CharacterHomePage({ systemId, characterId, preferredChatId = null, push }: { systemId: string; characterId: string; preferredChatId?: string | null; push: (path: string) => void }) {
+export function CharacterHomePage({ systemId, characterId, preferredChatId = null, voiceMode = false, tableId = null, push }: { systemId: string; characterId: string; preferredChatId?: string | null; voiceMode?: boolean; tableId?: string | null; push: (path: string) => void }) {
   const [system, setSystem] = useState<GameSystem | null>(null);
   const [character, setCharacter] = useState<SystemCharacter | null>(null);
   const [fields, setFields] = useState<CharacterSheetField[]>([]);
@@ -124,6 +125,15 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
   if (loading) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" transition="character" label="Carregando personagem..." /></main>;
   if (loadError) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><section aria-labelledby="character-home-load-error"><h1 id="character-home-load-error">Não foi possível abrir o sistema</h1><p role="alert">{loadError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
   if (!system) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><h1>Sistema indisponível</h1></main>;
+  const baseHref = `/systems/${encodeURIComponent(systemId)}/home/${encodeURIComponent(characterId)}`;
+  if (system.play_mode?.includes('voice') && (system.play_mode.length === 1 || voiceMode || tableId)) return <VoiceSystemHome
+    key={`${systemId}:${characterId}`} system={system} character={character} sheetDefinition={sheetDefinition} inventory={inventory}
+    recordLoading={recordLoading} sheetError={sheetError} inventoryError={inventoryError} onRefreshRecord={() => { void refreshCharacterRecord(); }}
+    fields={fields} experience={experience} isCreator={isCreator} dailyRewardVersion={dailyRewardVersion} tableId={tableId}
+    onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(`${baseHref}?mode=voice`)}
+    onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
+    onOpenTextLobby={system.play_mode.includes('text') ? () => push(baseHref) : undefined}
+  />;
   return <CharacterHome
     system={system}
     character={character}
@@ -139,6 +149,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     isCreator={isCreator}
     lobbySettings={lobbySettings}
     preferredChatId={preferredChatId}
+    onOpenVoiceLobby={system.play_mode?.includes('voice') ? () => push(`${baseHref}?mode=voice`) : undefined}
     onDailyClaimed={() => setDailyRewardVersion((version) => version + 1)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
   />;

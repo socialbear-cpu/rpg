@@ -336,6 +336,24 @@ export interface ChatMessage {
   created_at: string;
 }
 
+export interface VoiceParticipant { character_id: string; character_name: string; x: number; y: number; }
+export interface VoiceTable {
+  chat: Chat; host_name: string; phase: 'waiting' | 'playing' | 'closed';
+  scene: 'ruins' | 'forest'; scene_image_url: string | null; participants: VoiceParticipant[];
+}
+export interface SystemLobbyMessage { id: string; character_id: string; character_name: string; content: string; created_at: string; }
+export interface VoiceLobbyData { can_manage: boolean; tables: VoiceTable[]; messages: SystemLobbyMessage[]; }
+export interface VoiceTableUpdate { phase?: VoiceTable['phase']; scene?: VoiceTable['scene']; scene_image_url?: string | null; tokens?: { character_id: string; x: number; y: number }[]; }
+function voiceLobbyPath(systemId: string, characterId: string) { return `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/voice-lobby`; }
+export function getVoiceLobby(systemId: string, characterId: string) { return authenticatedRequest<VoiceLobbyData>(voiceLobbyPath(systemId, characterId)); }
+export function createVoiceTable(systemId: string, characterId: string, input: { name: string; description: string; max_players: number }) { return jsonRequest<{ table: VoiceTable }>(voiceLobbyPath(systemId, characterId) + '/tables', 'POST', input); }
+export function sendSystemLobbyMessage(systemId: string, characterId: string, content: string) { return jsonRequest<{ message: SystemLobbyMessage }>(voiceLobbyPath(systemId, characterId) + '/messages', 'POST', { content }); }
+export function getVoiceTable(systemId: string, characterId: string, tableId: string) { return authenticatedRequest<{ table: VoiceTable }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}`); }
+export function joinVoiceTable(systemId: string, characterId: string, tableId: string) { return jsonRequest<{ table: VoiceTable }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}/membership`, 'POST', {}); }
+export function leaveVoiceTable(systemId: string, characterId: string, tableId: string) { return authenticatedRequest<{ status: string }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}/membership`, { method: 'DELETE' }); }
+export function updateVoiceTable(systemId: string, characterId: string, tableId: string, input: VoiceTableUpdate) { return jsonRequest<{ table: VoiceTable }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}`, 'PATCH', input); }
+export function rollVoiceTableDice(systemId: string, characterId: string, tableId: string, input: { faces: number; quantity: number; modifier: number }) { return jsonRequest<{ rolls: number[]; total: number }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}/rolls`, 'POST', input); }
+
 export function getCharacterChats(characterId: string) {
   return authenticatedRequest<{ chats: Chat[] }>(
     `/api/v1/me/characters/${encodeURIComponent(characterId)}/chats`,
