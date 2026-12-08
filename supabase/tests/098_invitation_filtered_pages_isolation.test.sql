@@ -37,4 +37,3 @@ SELECT pg_temp.require(public.manage_system_settings('invites','f4200000-0000-40
 RESET ROLE;
 SELECT pg_temp.require((SELECT status='pending_recipient' FROM public.rpg_invitations WHERE id='f4900000-0000-4000-8000-000000000007'),'denied mutation preserves foreign invite');
 ROLLBACK;
-
