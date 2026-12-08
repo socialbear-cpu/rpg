@@ -122,12 +122,13 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
   if (loadError) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><section aria-labelledby="character-home-load-error"><h1 id="character-home-load-error">Não foi possível abrir o sistema</h1><p role="alert">{loadError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
   if (!system) return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><h1>Sistema indisponível</h1></main>;
   const baseHref = `/systems/${encodeURIComponent(systemId)}/home/${encodeURIComponent(characterId)}`;
-  if (system.play_mode?.includes('voice') && tableId) return <VoiceSystemHome
+  if (system.play_mode?.includes('voice') && (system.play_mode.length === 1 || voiceMode || tableId)) return <VoiceSystemHome
     key={`${systemId}:${characterId}`} system={system} character={character} sheetDefinition={sheetDefinition} inventory={inventory}
     recordLoading={recordLoading} sheetError={sheetError} inventoryError={inventoryError} onRefreshRecord={() => { void refreshCharacterRecord(); }}
     fields={fields} experience={experience} isCreator={isCreator} dailyRewardVersion={dailyRewardVersion} tableId={tableId}
-    onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(baseHref)}
+    onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(`${baseHref}?mode=voice`)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
+    onOpenTextLobby={system.play_mode.includes('text') ? () => push(baseHref) : undefined}
   />;
   return <UnifiedSystemHome
     system={system}
@@ -144,6 +145,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     isCreator={isCreator}
     preferredChatId={preferredChatId}
     onOpenVoiceTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)}
+    onOpenVoiceLobby={system.play_mode?.includes('voice') ? () => push(`${baseHref}?mode=voice`) : undefined}
     onDailyClaimed={() => setDailyRewardVersion((version) => version + 1)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
   />;
