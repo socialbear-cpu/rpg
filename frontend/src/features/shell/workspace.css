@@ -126,7 +126,7 @@ main.bifrost-workspace .lobby-search-button small { color: var(--workspace-muted
 main.bifrost-workspace .lobby-matchmaking-caption { color: var(--workspace-muted); font-size: 13px; }
 main.bifrost-workspace .lobby-dashboard-heading h2 { font-size: 28px; font-weight: 500; }
 main.bifrost-workspace .lobby-rooms { gap: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-main.bifrost-workspace .lobby-rooms-default { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: 'chat events' 'recent events' 'store store'; align-items: start; }
+main.bifrost-workspace .lobby-rooms-default { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: 'chat chat chat chat chat chat chat chat events events events events' 'recent recent recent recent recent recent store store store store store store'; align-items: start; }
 main.bifrost-workspace .lobby-section-slot[data-section='chat'] :is(.chat, .chat-directory, .chat-recents),
 main.bifrost-workspace .store-card { padding: 24px; border: 1px solid var(--workspace-divider); border-radius: 5px; background: var(--workspace-surface); box-shadow: none; }
 main.bifrost-workspace .lobby-section-slot[data-section='events'] .system-events-card { padding: 24px 0 24px 24px; border: 0; border-left: 1px solid var(--workspace-divider); border-radius: 0; background: transparent; }
@@ -281,15 +281,17 @@ main.bifrost-workspace .trade-expiry { color: var(--workspace-muted); font-size:
   main.bifrost-workspace .player-hero { grid-template-columns: minmax(0, 1fr); }
   main.bifrost-workspace.public-profile .public-profile-content { width: calc(100% - 48px); }
 }
+@media (max-width: 650px) {
+  main.bifrost-workspace .lobby-stats { grid-template-columns: minmax(0, 1fr); }
+  main.bifrost-workspace .lobby-stat-card { min-height: 80px; padding: 16px 0; border-right: 0; border-bottom: 1px solid var(--workspace-divider); }
+  main.bifrost-workspace .lobby-stat-card:last-child { border-bottom: 0; }
+}
 @media (max-width: 520px) {
   main.shell.bifrost-workspace { padding-inline: 20px; }
   main.shell.bifrost-workspace > .app-header { width: calc(100% + 40px); margin-inline: -20px; }
   main.bifrost-workspace .workspace-heading { margin-bottom: 24px; padding-bottom: 24px; }
   main.bifrost-workspace .settings-content { gap: 32px; }
   main.bifrost-workspace :is(.account-settings-form, .lobby-creator-chat-form, .profile-card .form) { grid-template-columns: minmax(0, 1fr); }
-  main.bifrost-workspace .lobby-stats { grid-template-columns: minmax(0, 1fr); }
-  main.bifrost-workspace .lobby-stat-card { min-height: 80px; padding: 16px 0; border-right: 0; border-bottom: 1px solid var(--workspace-divider); }
-  main.bifrost-workspace .lobby-stat-card:last-child { border-bottom: 0; }
   main.bifrost-workspace :is(.player-overview-grid, .player-systems ul, .trade-composer-columns) { grid-template-columns: minmax(0, 1fr); }
   main.bifrost-workspace .lobby-character-record-actions { width: 100%; }
   main.bifrost-workspace .lobby-section-slot[data-section='chat'] :is(.chat, .chat-directory, .chat-recents), main.bifrost-workspace .store-card { padding: 20px; }

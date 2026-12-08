@@ -1,3 +1,4 @@
+import { resolveManagementCapabilities } from '@rpg/contracts/system-membership';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   systemMembershipsResponseSchema,
@@ -37,4 +38,8 @@ export async function searchSystemMembersByCharacterName(client: SupabaseClient,
   const result = systemMemberSearchResponseSchema.safeParse(data);
   if (!result.success) throw new Error('Invalid system member search response');
   return result.data;
+}
+
+export async function readManagementCapabilities(client: SupabaseClient, systemId: string) {
+ return resolveManagementCapabilities(await readMySystemMemberships(client), systemId);
 }

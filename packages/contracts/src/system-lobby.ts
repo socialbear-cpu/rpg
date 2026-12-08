@@ -13,5 +13,5 @@ export const createLobbyRoomSchema = z.strictObject({
   max_players: z.number().int().min(1).max(30).nullable().default(null),
   open_to_members: z.boolean().default(false),
 });
-export const lobbyRoomSchema = z.object({ chat: chatSchema, kind: lobbyRoomKindSchema, featured: z.boolean(), host_name: z.string() });
+export const lobbyRoomSchema = z.object({ chat: chatSchema, kind: lobbyRoomKindSchema, featured: z.boolean(), host_name: z.string(), image_path: z.string().nullable().optional(), sort_order: z.number().int().nonnegative().optional(), is_visible: z.boolean().optional() });
 export const systemLobbySchema = z.object({ can_manage: z.boolean(), rooms: z.array(lobbyRoomSchema), messages: z.array(lobbyMessageSchema) });

@@ -1,3 +1,4 @@
+import type{SystemModuleFlags}from'./system-modules.js';
 import type { CharacterSheetDefinition } from './sheets.js';
 export interface GameSystem {
   id: string;
@@ -6,6 +7,10 @@ export interface GameSystem {
   description: string | null;
   is_active?: boolean;
   is_public?: boolean;
+  access_mode?: 'public'|'password'|'invite_only'|'approval';
+  access_revision?: number;
+  modules?: SystemModuleFlags;
+  modules_revision?: number;
   cover_image_path?: string | null;
   cover_focus_x?: number;
   cover_focus_y?: number;
@@ -54,4 +59,16 @@ export interface SystemMemberCharacterSearchResult {
   user_id: string;
   character_name: string;
   display_name: string;
+}
+
+export interface SystemManagementContext {
+  system: GameSystem;
+  access: SystemMemberships;
+  capabilities: {
+    enter: boolean;
+    manageSettings: boolean;
+    configureRooms: boolean;
+    createRooms: boolean;
+    organizeLocalities: boolean;
+  };
 }

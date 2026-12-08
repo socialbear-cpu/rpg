@@ -1,0 +1,10 @@
+// @vitest-environment jsdom
+import {act,createElement as h} from 'react';import {createRoot} from 'react-dom/client';import {beforeEach,afterEach,it,expect,vi} from 'vitest';import {StoreOffers} from '../src/features/store/store-economy';
+const api=vi.hoisted(()=>({offers:vi.fn(),save:vi.fn(),adjust:vi.fn()}));
+vi.mock('../src/api/store-administration',()=>({getStoreOffers:api.offers,saveStoreOffer:api.save,adjustStoreStock:api.adjust,getStoreCatalog:vi.fn().mockResolvedValue({items:[],total:0}),getStoreCurrency:vi.fn(),getStoreTransactions:vi.fn()}));
+vi.mock('../src/features/shell/modal',()=>({Modal:({children,actions}:any)=>h('div',{role:'dialog'},children,actions),closeOnBackdrop:vi.fn(),trapDialogFocus:vi.fn()}));
+const offer={id:'o',item_id:'i',item_name:'Poção',price:10,is_available:true,stock_remaining:1,promotional_price:null,promotion_starts_at:null,promotion_ends_at:null,revision:1};let host:HTMLDivElement,root:ReturnType<typeof createRoot>;
+beforeEach(()=>{vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();api.offers.mockResolvedValue({offers:[offer],total:1,page:1,page_size:20});api.save.mockResolvedValue({status:'ok'});host=document.createElement('div');document.body.append(host);root=createRoot(host);});
+afterEach(async()=>{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();});
+async function click(text:string){await act(async()=>[...host.querySelectorAll('button')].find(b=>b.textContent===text)!.click());}
+it('shows finite stock and preserves promotion drafts when their save conflicts',async()=>{await act(async()=>root.render(h(StoreOffers,{systemId:'s'})));expect(host.textContent).toContain('1 em estoque');await click('Estoque e promoção de Poção');api.save.mockRejectedValueOnce(Error('Conflito'));await click('Salvar estoque e promoção');expect(host.textContent).toContain('Conflito');expect(host.querySelector('[role=dialog]')).not.toBeNull();expect(api.save).toHaveBeenCalledWith('s','o',expect.objectContaining({stock_remaining:1,expected_revision:1,price:10}));});

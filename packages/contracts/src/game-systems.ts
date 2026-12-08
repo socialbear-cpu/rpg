@@ -1,3 +1,5 @@
+import{systemModuleFlagsSchema}from'./system-modules.js';
+import {evaluateSheetFields,validateSheetExpression,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -6,6 +8,12 @@ const systemTagSlugsSchema = z.array(z.string().regex(/^[a-z][a-z0-9-]{0,39}$/))
   .max(5)
   .refine((tags) => new Set(tags).size === tags.length);
 const playModesSchema = z.array(z.enum(['text', 'voice'])).min(1).max(2).refine((modes) => new Set(modes).size === modes.length);
+const expressionSchema:z.ZodType<SheetExpression>=z.lazy(()=>z.discriminatedUnion('kind',[
+ z.strictObject({kind:z.literal('number'),value:z.number().finite().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)}),
+ z.strictObject({kind:z.literal('field'),key:keySchema}),
+ z.strictObject({kind:z.literal('binary'),operator:z.enum(['+','-','*','/']),left:expressionSchema,right:expressionSchema}),
+ z.strictObject({kind:z.literal('call'),name:z.enum(['min','max','floor','ceil']),args:z.array(expressionSchema).min(1).max(20)})]));
+const boundedExpressionSchema=z.unknown().superRefine((value,context)=>{try{validateSheetExpression(value);}catch(error){context.addIssue({code:'custom',message:String(error)});}}).pipe(expressionSchema);
 const componentBaseSchema = {
   key: keySchema,
   label: labelSchema,
@@ -13,6 +21,7 @@ const componentBaseSchema = {
   position: z.number().int().min(0).max(49),
   width: z.enum(['full', 'half', 'third']),
   show_on_card: z.boolean(),
+  default_value:z.union([z.string().max(10000),z.number().finite().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),z.array(z.string().max(80)).max(50)]).optional(),
 };
 
 const conditionSchema = z.strictObject({
@@ -49,7 +58,7 @@ const selectOptionsSchema = z.array(optionSchema).min(1).max(50)
 export const characterSheetComponentSchema = z.discriminatedUnion('type', [
   z.strictObject({ ...componentBaseSchema, type: z.literal('short_text') }),
   z.strictObject({ ...componentBaseSchema, type: z.literal('long_text') }),
-  z.strictObject({ ...componentBaseSchema, type: z.literal('number') }),
+  z.strictObject({ ...componentBaseSchema, type: z.literal('number'),formula:boundedExpressionSchema.optional() }),
   z.strictObject({ ...componentBaseSchema, type: z.literal('visual_composition'), composition_key: keySchema, condition: conditionSchema.optional() }),
   z.strictObject({
     ...componentBaseSchema,
@@ -178,6 +187,12 @@ export const characterSheetDefinitionSchema = z.strictObject({
 
   });
 
+  const fields=definition.steps.flatMap(step=>step.components);
+  for(const field of fields){
+   if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
+   if(field.type==='number'&&field.formula){try{validateSheetExpression(field.formula);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}}
+  }
+  try{evaluateSheetFields(fields,Object.fromEntries(fields.filter(f=>f.type==='number').map(f=>[f.key,f.default_value??1])));}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {
     context.addIssue({ code: 'custom', message: 'A character sheet cannot have more than 50 components', path: ['steps'] });
   }
@@ -279,6 +294,10 @@ export const storedGameSystemSchema = z.strictObject({
   description: z.string().nullable(),
   is_active: z.boolean().optional(),
   is_public: z.boolean().default(true),
+  access_mode:z.enum(['public','password','invite_only','approval']).optional(),
+  access_revision:z.number().int().positive().optional(),
+  modules:systemModuleFlagsSchema.optional(),
+  modules_revision:z.number().int().positive().optional(),
   cover_image_path: z.string().nullable().default(null),
   cover_focus_x: z.number().int().min(0).max(100).default(50),
   cover_focus_y: z.number().int().min(0).max(100).default(50),
@@ -292,7 +311,7 @@ export const gameSystemSchema = z.strictObject({
 });
 
 export const updateGameSystemResultSchema = z.strictObject({
-  status: z.enum(['updated', 'not_owner', 'not_found', 'password_required', 'password_too_short', 'password_too_long', 'invalid_details']),
+  status: z.enum(['updated', 'not_owner', 'not_found', 'password_required', 'password_too_short', 'password_too_long', 'invalid_details','conflict']),
   system: storedGameSystemSchema.nullable(),
 });
 
@@ -301,7 +320,7 @@ export const gameSystemLifecycleResultSchema = z.strictObject({
   is_active: z.boolean().optional(),
 });
 
-export const joinGameSystemResultSchema = z.strictObject({ status: z.enum(['ok', 'unauthorized', 'not_found', 'password_required', 'invalid_password', 'rate_limited']) });
+export const joinGameSystemResultSchema = z.strictObject({ status: z.enum(['ok', 'unauthorized', 'not_found', 'password_required', 'invalid_password', 'rate_limited','invitation_required','approval_required','forbidden']) });
 
 export const gameSystemsResponseSchema = z.strictObject({
   systems: z.array(gameSystemSchema),
@@ -370,7 +389,7 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
   const orderedSteps = [...definition.steps].sort((a, b) => a.position - b.position);
   const components = orderedSteps.flatMap((step) => step.components);
 
-  return z.record(z.string(), z.unknown()).superRefine((attributes, context) => {
+  return z.record(z.string(), z.unknown()).transform((attributes,context)=>{try{const resolved=evaluateSheetFields(components,attributes);for(const step of orderedSteps){for(const component of [...step.components].sort((a,b)=>a.position-b.position)){if(component.type!=='single_select'||Object.hasOwn(attributes,component.key))continue;const composition=component.presentation==='canvas'?compositionForCanvasChoice(step,component):undefined;if(composition&&!characterSheetConditionMatches(composition.condition,resolved)||!component.options.some(option=>characterSheetOptionIsAvailable(option,resolved)&&(Array.isArray(resolved[component.key])?(resolved[component.key] as unknown[]).includes(option.value??option.label):resolved[component.key]===(option.value??option.label))))delete resolved[component.key];}}return resolved;}catch(error){context.addIssue({code:'custom',message:String(error)});return z.NEVER;}}).superRefine((attributes, context) => {
     const componentKeys = new Set(components.map((component) => component.key));
     Object.keys(attributes).forEach((key) => {
       if (!componentKeys.has(key)) context.addIssue({ code: 'custom', message: 'Unknown character attribute', path: [key] });
@@ -406,7 +425,7 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
         }
 
         if (component.type === 'number') {
-          if (typeof value !== 'number' || !Number.isFinite(value)) {
+          if (typeof value !== 'number' || !Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER) {
             context.addIssue({ code: 'custom', message: 'Character attribute must be a finite number', path: [component.key] });
           }
           continue;

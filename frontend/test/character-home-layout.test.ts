@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const styles = readFileSync(new URL('../src/features/characters/characters.css', import.meta.url), 'utf8');
-const lobbyStyles = styles.split('/* Compact, configurable member lobby dashboard. */')[1] ?? '';
+const stylesheets = ['characters/characters.css', 'shell/workspace.css'].map(file => ({
+  file, css: readFileSync(new URL('../src/features/' + file, import.meta.url), 'utf8'),
+}));
 
-describe('character home responsive layout', () => {
+describe.each(stylesheets)('character home responsive layout ($file)', ({css:lobbyStyles}) => {
   it('places rooms with the next session, then recent conversations with the market', () => {
     const defaultLayout = lobbyStyles.match(/\.lobby-rooms-default\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(defaultLayout).toMatch(/grid-template-areas:\s*'chat chat chat chat chat chat chat chat events events events events'\s*'recent recent recent recent recent recent store store store store store store'/);

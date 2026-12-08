@@ -21,6 +21,13 @@ describe('daily login claim schema', () => {
 });
 
 describe('daily login schedule schema', () => {
+  it('accepts money without an item and incomplete inactive drafts',()=>{
+    const money=schedule.map(day=>({...day,item_id:null,quantity:0,currency_amount:5}));
+    expect(dailyLoginScheduleSchema.safeParse({rewards:money,is_active:true}).success).toBe(true);
+    expect(dailyLoginScheduleSchema.safeParse({rewards:[],is_active:false}).success).toBe(true);
+    expect(dailyLoginScheduleSchema.safeParse({rewards:[],is_active:true}).success).toBe(false);
+    expect(dailyLoginScheduleSchema.safeParse({rewards:money.map(day=>({...day,currency_amount:0})),is_active:true}).success).toBe(false);
+  });
   it('accepts exactly seven unique weekdays with existing-item IDs and positive quantities', () => {
     expect(dailyLoginScheduleSchema.parse({ rewards: schedule, is_active: true }))
       .toEqual({ rewards: schedule.map((r) => ({ ...r, currency_amount: 0 })), is_active: true });

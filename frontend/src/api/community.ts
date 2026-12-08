@@ -1,0 +1,7 @@
+import type{CommunityKind,CommunityPost,CommunitySave,CommunityPosts,CommunityHistory,CommunityListQuery}from'@rpg/contracts/http/community-publications';import{authenticatedRequest,jsonRequest}from'./client';export type{CommunityKind,CommunityPost,CommunitySave,CommunityPosts};
+const root=(system:string,owner=false)=>'/api/v1/'+(owner?'owner/':'')+'game-systems/'+encodeURIComponent(system)+'/community/posts';
+export function getCommunityPosts(system:string,input:CommunityListQuery={}){const query=new URLSearchParams();for(const[k,v]of Object.entries(input))if(v!==undefined)query.set(k,String(v));return authenticatedRequest<CommunityPosts>(root(system)+'?'+query);}
+export const saveCommunityPost=(system:string,id:string|null,input:CommunitySave)=>jsonRequest<{post:CommunityPost}>(root(system,true)+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',input);
+export const transitionCommunityPost=(system:string,id:string,action:'publish'|'archive',revision:number)=>jsonRequest<{post:CommunityPost}>(root(system,true)+'/'+encodeURIComponent(id)+'/actions/'+action,'POST',{expected_revision:revision});
+export const pinCommunityPost=(system:string,id:string,pinned:boolean,revision:number)=>jsonRequest<{post:CommunityPost}>(root(system,true)+'/'+encodeURIComponent(id)+'/pin','POST',{pinned,expected_revision:revision});
+export const getCommunityPostHistory=(system:string,id:string,page=1)=>authenticatedRequest<CommunityHistory>(root(system)+'/'+encodeURIComponent(id)+'/history?page='+page+'&page_size=20');

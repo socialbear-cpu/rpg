@@ -10,6 +10,7 @@ import './characters.css';
 interface CharacterGalleryProps {
   systemName: string;
   fields: CharacterSheetField[];
+  fieldsByCharacterId?:Record<string,CharacterSheetField[]>;
   characters: SystemCharacter[];
   selectedCharacterId?: string | null;
   experienceByCharacterId?: Record<string, number>;
@@ -25,7 +26,7 @@ function characterRune(characterId: string) {
   return characterRunes[runeIndex];
 }
 
-export function CharacterGallery({ systemName, fields, characters, selectedCharacterId = null, experienceByCharacterId = {}, onCreate, onEnter, headerAction }: CharacterGalleryProps) {
+export function CharacterGallery({ systemName, fields, fieldsByCharacterId, characters, selectedCharacterId = null, experienceByCharacterId = {}, onCreate, onEnter, headerAction }: CharacterGalleryProps) {
   const cardFields = [...fields].filter((field) => field.show_on_card).sort((a, b) => a.position - b.position);
   const [currentPage, setCurrentPage] = useState(0);
   const pageSize = 5;
@@ -51,7 +52,7 @@ export function CharacterGallery({ systemName, fields, characters, selectedChara
         {currentPage > 0 && <button className="character-carousel-control character-carousel-previous" type="button" aria-label="Mostrar personagens anteriores" aria-controls="character-gallery-cards" onClick={() => setCurrentPage((page) => page - 1)}>‹</button>}
         <div className="character-grid" id="character-gallery-cards" role="group" aria-live="polite" tabIndex={characters.length > 0 ? 0 : undefined} aria-label="Seleção de personagens">
           {characters.map((character, index) => {
-            const cardField = cardFields.find((field) => {
+            const cardField = (fieldsByCharacterId?(fieldsByCharacterId[character.id]??[]).filter(f=>f.show_on_card).sort((a,b)=>a.position-b.position):cardFields).find((field) => {
               const value = formatCharacterSheetValue(field, character.attributes[field.key]);
               return value !== '—' && value.trim() !== '';
             });

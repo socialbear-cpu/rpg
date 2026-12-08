@@ -13,6 +13,9 @@ type VisualDrag = (
   | { kind: 'element'; key: string }
   | { kind: 'option'; componentKey: string; optionIndex: number }
 ) & {
+  resize: boolean;
+  width:number;
+  height:number;
   pointerX: number;
   pointerY: number;
   x: number;
@@ -182,7 +185,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
       if (!item || !owner) return;
       setSelectedElement({ key: visualKey, stepKey: owner.key });
       setSelectedOptionKey(null);
-      drag.current = { kind: 'element', key: visualKey, pointerX: event.clientX, pointerY: event.clientY, x: item.x, y: item.y };
+      drag.current = { kind: 'element', key: visualKey, resize:(event.target as HTMLElement).dataset.resize==='true',width:item.width,height:item.height, pointerX: event.clientX, pointerY: event.clientY, x: item.x, y: item.y };
     } else {
       const componentKey = target.dataset.optionComponentKey;
       const optionIndex = Number(target.dataset.optionIndex);
@@ -193,7 +196,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
       const position = getCharacterSheetOptionLayout(option, optionIndex, component.options.length);
       setSelectedElement(null);
       setSelectedOptionKey({ componentKey, optionIndex });
-      drag.current = { kind: 'option', componentKey, optionIndex, pointerX: event.clientX, pointerY: event.clientY, x: position.x, y: position.y };
+      drag.current = { kind: 'option', componentKey, optionIndex,resize:(event.target as HTMLElement).dataset.resize==='true',width:position.width,height:position.height, pointerX: event.clientX, pointerY: event.clientY, x: position.x, y: position.y };
     }
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -205,6 +208,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
     if (bounds.width <= 0 || bounds.height <= 0) return;
     const x = activeDrag.x + ((event.clientX - activeDrag.pointerX) / bounds.width) * 100;
     const y = activeDrag.y + ((event.clientY - activeDrag.pointerY) / bounds.height) * 100;
+    if(activeDrag.resize){const width=Math.max(1,Math.min(100-activeDrag.x,activeDrag.width+((event.clientX-activeDrag.pointerX)/bounds.width)*100)),height=Math.max(1,Math.min(100-activeDrag.y,activeDrag.height+((event.clientY-activeDrag.pointerY)/bounds.height)*100));if(activeDrag.kind==='element')patchElement(activeDrag.key,{width,height});else patchOption(activeDrag.componentKey,activeDrag.optionIndex,{width,height});return;}
     if (activeDrag.kind === 'element') {
       const item = steps.flatMap((stepItem) => stepItem.elements ?? []).find((candidate) => candidate.key === activeDrag.key);
       if (!item) return;
@@ -301,7 +305,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           {compositionElements.map((element) => {
             const style: CSSProperties = { left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`, transform: `rotate(${element.rotation}deg)` };
             return <button key={element.key} type="button" aria-label={element.type === 'text' ? `Editar texto: ${element.text}` : `Editar imagem: ${element.description || 'Imagem da ficha'}`} aria-pressed={element.key === selectedElement?.key} data-visual-key={element.key} className={`sheet-visual-item ${element.key === selectedElement?.key ? 'selected' : ''}`} style={style} title={element.type === 'image' ? element.description : undefined} onClick={() => { setSelectedElement({ key: element.key, stepKey: step.key }); setSelectedOptionKey(null); }}>
-              {element.type === 'text' ? <span>{element.text}</span> : element.image_url ? <img src={element.image_url} alt={element.description || 'Imagem da ficha'} draggable={false} /> : <span>Adicione uma URL</span>}
+              <span data-resize="true" className="sheet-resize-handle" aria-hidden="true">↘</span>{element.type === 'text' ? <span>{element.text}</span> : element.image_url ? <img src={element.image_url} alt={element.description || 'Imagem da ficha'} draggable={false} /> : <span>Adicione uma URL</span>}
             </button>;
           })}
           {step.components.filter((component) => component.type === 'single_select' && component.presentation === 'canvas' && canvasChoiceCompositionKey(step, component) === activeComposition).flatMap((component) => component.type === 'single_select' ? component.options.map((option, optionIndex) => {
@@ -309,7 +313,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
             const style: CSSProperties = { left: `${position.x}%`, top: `${position.y}%`, width: `${position.width}%`, height: `${position.height}%`, transform: `rotate(${option.rotation ?? 0}deg)` };
             return <button key={`${component.key}:${option.value ?? option.label}`} type="button" aria-label={`Editar opção: ${option.label}`} aria-pressed={selectedOptionKey?.componentKey === component.key && selectedOptionKey.optionIndex === optionIndex} data-option-component-key={component.key} data-option-index={optionIndex} className={`sheet-option-canvas-item ${selectedOptionKey?.componentKey === component.key && selectedOptionKey.optionIndex === optionIndex ? 'selected' : ''}`} style={style} title={option.description} onClick={() => { setSelectedElement(null); setSelectedOptionKey({ componentKey: component.key, optionIndex }); }}>
               {option.image_url ? <img src={option.image_url} alt="" draggable={false} /> : null}
-              <strong>{option.label}</strong>
+              <strong>{option.label}</strong><span data-resize="true" className="sheet-resize-handle" aria-hidden="true">↘</span>
             </button>;
           }) : [])}
         </div>

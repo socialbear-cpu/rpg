@@ -48,3 +48,8 @@ body:has(.store-card) { min-width: 0; }
 .store-purchase-review > div { display: flex; flex-wrap: wrap; gap: 12px; }
 .store-purchase-review button { min-height: 44px; }
 .store-offer-status { color: #d6bbd1; font-size: 12px; }
+.store-catalog-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:1rem; }
+.store-catalog-grid article { min-width:0; }.store-catalog-grid .store-admin-slot { width:100%; }
+.store-catalog-grid .admin-actions { margin-top:.5rem; }.store-catalog-grid .admin-actions button { font-size:.75rem;min-height:38px;max-width:100%;overflow-wrap:anywhere; }
+.store-catalog-grid .store-admin-slot-name {font-size:.8rem;}.store-catalog-table {overflow:auto;}.store-catalog-table table {border-collapse:collapse;width:100%;}.store-catalog-table td,.store-catalog-table th {padding:.8rem;text-align:left;border-bottom:1px solid #bfa1f12b;}
+.store-currency-panel>.store-admin-slot {max-width:150px;width:100%;}

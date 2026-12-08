@@ -1,4 +1,5 @@
 'use client';
+import{useSystemModule}from'../system-management/system-modules-context';
 
 import { BifrostLoading, useBifrostScreenLoading } from '../loading/bifrost-loading';
 
@@ -10,7 +11,7 @@ import { closeOnBackdrop, trapDialogFocus } from '../shell/modal';
 import { UiIcon } from '../shell/ui-icon';
 import './daily-login-popup.css';
 
-export function DailyLoginPopup({ systemId, onClaimed }: { systemId: string; onClaimed?: () => void }) {
+function ActiveDailyLoginPopup({ systemId, onClaimed }: { systemId: string; onClaimed?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [systems, setSystems] = useState<DailyLoginSystemView[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -84,3 +85,5 @@ export function DailyLoginPopup({ systemId, onClaimed }: { systemId: string; onC
       message={message} messageIsError={error} onClaim={(systemId, characterId) => { void claim(systemId, characterId); }} />
   </dialog></>;
 }
+
+export function DailyLoginPopup(props:Parameters<typeof ActiveDailyLoginPopup>[0]){const enabled=useSystemModule('daily_rewards');return enabled?<ActiveDailyLoginPopup {...props}/>:null;}

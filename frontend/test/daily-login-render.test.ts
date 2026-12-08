@@ -99,7 +99,8 @@ describe('daily login owner card', () => {
     expect(html).toContain('Poção');
     expect(html).toContain('Salvar calendário');
     expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(7);
-    expect(html).not.toContain('<select');
+    expect(html).not.toContain('daily-login-owner-system');
+    expect(html).toContain('Copiar para dias selecionados');
   });
 });
 

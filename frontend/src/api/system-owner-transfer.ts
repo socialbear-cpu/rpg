@@ -1,0 +1,1 @@
+import{authenticatedRequest}from'./client';import type{SystemOwnerTransferSettings}from'@rpg/contracts/http/system-owner-transfer';export type{SystemOwnerTransferSettings};export const getSystemOwnerTransfer=(s:string)=>authenticatedRequest<SystemOwnerTransferSettings>('/api/v1/owner/game-systems/'+encodeURIComponent(s)+'/settings/owner-transfer');

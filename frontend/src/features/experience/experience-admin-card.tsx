@@ -8,12 +8,13 @@ import type { DailyLoginSystemView, ExperienceSettingsInput } from '../../api';
 import { experienceSettingsAreValid } from './experience-model';
 
 type Props = {
-  systems: DailyLoginSystemView[];
+  systems: Array<Pick<DailyLoginSystemView, 'can_manage' | 'is_owner'> & Partial<Pick<DailyLoginSystemView, 'characters' | 'today'>> & { system: Pick<DailyLoginSystemView['system'], 'id' | 'name'> & Partial<DailyLoginSystemView['system']> }>;
   selectedSystemId: string;
   settings: (ExperienceSettingsInput & { game_system_id: string }) | null;
   loading: boolean;
   saving: boolean;
   hasUnsavedChanges?: boolean;
+  showProgressionControl?: boolean;
   message: string | null;
   messageIsError: boolean;
   onSystemChange: (systemId: string) => void;
@@ -38,6 +39,7 @@ export function ExperienceAdminCard({
   loading,
   saving,
   hasUnsavedChanges = false,
+  showProgressionControl = true,
   message,
   messageIsError,
   onSystemChange,
@@ -68,7 +70,7 @@ export function ExperienceAdminCard({
     {loading && <BifrostLoading variant="panel" label="Carregando regras de XP…" />}
     {!loading && !current && <p className="daily-state" role="status">Não foi possível carregar as regras deste sistema.</p>}
     {!loading && current && <form className="experience-admin-form" onSubmit={onSave}>
-      <label className="daily-field" htmlFor="experience-xp-per-level">XP necessário por nível
+      {showProgressionControl&&<label className="daily-field" htmlFor="experience-xp-per-level">XP necessário por nível
         <input
           id="experience-xp-per-level"
           type="number"
@@ -79,7 +81,7 @@ export function ExperienceAdminCard({
           value={current.xp_per_level}
           onChange={(event) => onXpPerLevelChange(event.target.value === '' ? 0 : Number(event.target.value))}
         />
-      </label>
+      </label>}
       <div className="experience-source-list">
         {current.sources.map((source, index) => (
           <div className="experience-source-row" key={source.id ?? `${source.source_type}-${index}`}>

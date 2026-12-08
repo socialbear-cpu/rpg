@@ -1,4 +1,5 @@
 'use client';
+import{SystemModulesProvider,ModuleGate}from'../system-management/system-modules-context';
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { AppHeader } from '../shell/app-header';
 import { Modal } from '../shell/modal';
 import { UiIcon } from '../shell/ui-icon';
+import{CommunityLauncher}from'../system-community/community-launcher';
 import { SystemStore } from '../store/store-card';
 import { SystemEventsCard } from '../system-events/system-events-card';
 import { canReviewVoiceTable } from '../voice-lobby/voice-lobby-panel';
@@ -30,7 +32,7 @@ export function LobbyChatFrame({ title, subtitle, expanded, onToggle, onTool, on
   return <section className="unified-conversation" aria-labelledby="unified-chat-title">
     <header className="unified-chat-header"><div><h2 id="unified-chat-title">{title}</h2><p>{subtitle}</p></div>
       <div className="unified-chat-actions">{onGeneral && <button type="button" onClick={onGeneral}>Chat geral</button>}
-        <div className="unified-chat-shortcuts"><button type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => onTool('sheet')}><UiIcon name="sheet" /></button><button type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => onTool('inventory')}><UiIcon name="inventory" /></button><button type="button" aria-label="Abrir loja" title="Loja" onClick={() => onTool('store')}><UiIcon name="package" /></button></div>
+        <div className="unified-chat-shortcuts"><button type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => onTool('sheet')}><UiIcon name="sheet" /></button><ModuleGate module="inventory"><button type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => onTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate><ModuleGate module="store"><button type="button" aria-label="Abrir loja" title="Loja" onClick={() => onTool('store')}><UiIcon name="package" /></button></ModuleGate></div>
         <button type="button" className="unified-expand" aria-expanded={expanded} aria-controls="unified-chat-content" onClick={onToggle}><UiIcon name={expanded ? 'back' : 'expand'} />{expanded ? 'Voltar ao saguão' : 'Ampliar'}</button>
       </div>
     </header><div id="unified-chat-content" className="unified-chat-content">{children}</div>
@@ -39,7 +41,7 @@ export function LobbyChatFrame({ title, subtitle, expanded, onToggle, onTool, on
 
 export function UnifiedSystemHome(props: UnifiedSystemHomeProps) {
   if (!props.character) return <main className="unified-system-home bifrost-workspace"><AppHeader /><div className="unified-shell"><h1>Personagem indisponível</h1><button type="button" onClick={props.onSwitch}>Voltar aos personagens</button></div></main>;
-  return <ActiveSystemHome key={`${props.system.id}:${props.character.id}`} {...props} />;
+  return <SystemModulesProvider modules={props.system.modules}><ActiveSystemHome key={`${props.system.id}:${props.character.id}`} {...props} /></SystemModulesProvider>;
 }
 
 function ActiveSystemHome(props: UnifiedSystemHomeProps) {
@@ -101,7 +103,7 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
       <section className="unified-system-banner" aria-label="Sistema e personagem">
         <div className="unified-system-overview">{cover && <img src={cover} alt="" style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />}<div><span className="unified-eyebrow">SAGUÃO DO SISTEMA</span><h1>{system.name}</h1><SystemDescription key={system.id} description={system.description?.trim() || 'Encontre os personagens e as aventuras deste sistema.'} maxLines={4} /><div className="unified-modes">{textEnabled && <span><UiIcon name="text" />RPG de texto</span>}{voiceEnabled && <span><UiIcon name="microphone" />RPG de voz</span>}</div></div></div>
         <div className="unified-character-bar"><div className="unified-character"><span className="unified-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><div><small>JOGANDO COMO</small><strong>{character.character_name}</strong></div></div>
-          <div className="unified-character-actions"><button className="shell-icon-button" type="button" aria-label="Trocar personagem" title="Trocar personagem" onClick={props.onSwitch}><UiIcon name="users" /></button><button className="shell-icon-button" type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><button className="shell-icon-button" type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button><button className="shell-icon-button" type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button>{props.onDailyClaimed && <DailyLoginPopup systemId={system.id} onClaimed={props.onDailyClaimed} />}{props.isCreator && <Link className="shell-icon-button" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`} aria-label="Ajustes do sistema" title="Ajustes do sistema"><UiIcon name="settings" /></Link>}</div>
+          <div className="unified-character-actions"><CommunityLauncher systemId={system.id} onOpenLocality={selectRoom}/><button className="shell-icon-button" type="button" aria-label="Trocar personagem" title="Trocar personagem" onClick={props.onSwitch}><UiIcon name="users" /></button><button className="shell-icon-button" type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><ModuleGate module="inventory"><button className="shell-icon-button" type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate><ModuleGate module="store"><button className="shell-icon-button" type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button></ModuleGate>{props.onDailyClaimed && <DailyLoginPopup systemId={system.id} onClaimed={props.onDailyClaimed} />}{props.isCreator && <Link className="shell-icon-button" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`} aria-label="Ajustes do sistema" title="Ajustes do sistema"><UiIcon name="settings" /></Link>}</div>
         </div>
       </section>
       {lobby.error && <p className="unified-error" role="alert">{lobby.error}<button type="button" onClick={lobby.reload}>Tentar novamente</button></p>}
@@ -126,7 +128,7 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
           </LobbyChatFrame>
         </div>
       </div>
-      <div className="unified-events"><SystemEventsCard systemId={system.id} canManage={props.isCreator} presentation="lobby" /></div>
+      <ModuleGate module="events"><div className="unified-events"><SystemEventsCard systemId={system.id} presentation="lobby" />{props.isCreator&&<Link className="button secondary" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#events`}>Gerenciar agenda</Link>}</div></ModuleGate>
     </div>
     {tool && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="unified-tool-modal">{tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={recordTab} onTabChange={setRecordTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} />}</Modal>}
     {editor && <LobbyRoomEditor key={editor.room?.chat.id ?? editor.kind} room={editor.room} initialKind={editor.kind} allowText={canManageText} allowVoice={Boolean(lobby.voiceData?.can_manage)} busy={lobby.busy} error={lobby.error} onSave={saveRoom} onClose={() => { if (!lobby.busy) setEditor(null); }} />}

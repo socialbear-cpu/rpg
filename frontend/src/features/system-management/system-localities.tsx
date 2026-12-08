@@ -1,70 +1,37 @@
 'use client';
+import {useCallback,useRef,useState} from 'react';
+import {getAdministrativeLocations,reorderAdministrativeLocations,type AdministrativeListQuery,type AdministrativeLocation,type AdministrativeLocationKind} from '../../api/system-administration';
+import {useAdministrativeResource,useAdministrativeSearch} from './use-administrative-resource';
+import {useManagementDraft,useManagementDrafts} from './management-drafts-provider';
+import {ManagementState} from './management-state';
+import {AdministrativeLocalityEditor} from './administrative-locality-editor';
+import {LocalityImage} from '../system-lobby/locality-image';
+export const locationKinds:Record<AdministrativeLocationKind,string>={locality:'Localidade',arena:'Arena',table:'Mesa de texto',voice:'Mesa de voz'};
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { configureLobbyRoom, createLobbyRoom, getSystemCharacters, type LobbyRoom, type LobbyRoomInput } from '../../api';
-import { BifrostLoading } from '../loading/bifrost-loading';
-import { LobbyRoomEditor } from '../system-lobby/lobby-room-editor';
-import { useSystemLobby } from '../system-lobby/use-system-lobby';
-import { SystemRoomsSettings } from './system-rooms-settings';
-import { UiIcon } from '../shell/ui-icon';
-import '../system-lobby/unified-lobby.css';
-
-export function SystemLocalities({ systemId, allowOrganization = true }: { systemId: string; allowOrganization?: boolean }) {
-  const [roomsRevision, setRoomsRevision] = useState(0);
-  return <div className="system-localities system-localities-settings">
-    <SystemRoomsSettings key={systemId} systemId={systemId} reloadToken={roomsRevision} />
-    {allowOrganization && <section className="locality-organization" aria-label="Organização no saguão"><header className="locality-section-heading"><span className="locality-icon"><UiIcon name="location" /></span><div><h3>Organização no saguão</h3><p>Escolha o tipo de cada espaço e quais localidades ficam em destaque.</p></div></header><LocalitiesOrganization key={systemId} systemId={systemId} onSaved={() => setRoomsRevision(value => value + 1)} /></section>}
-  </div>;
-}
-
-function LocalitiesOrganization({ systemId, onSaved }: { systemId: string; onSaved: () => void }) {
-  const [characterId, setCharacterId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setLoading(true); setCharacterId(null); setError(null);
-    void getSystemCharacters(systemId).then(result => {
-      if (active) setCharacterId(result.characters[0]?.id ?? null);
-    }).catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : 'Não foi possível carregar os personagens.');
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [systemId, attempt]);
-
-  if (loading) return <BifrostLoading variant="panel" label="Carregando localidades…" />;
-  if (error) return <div><p role="alert">{error}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button></div>;
-  if (!characterId) return <p>Crie um personagem neste sistema para gerenciar as localidades. <Link href={`/systems/${encodeURIComponent(systemId)}/characters`}>Ir para personagens</Link></p>;
-  return <LocalitiesEditor key={`${systemId}:${characterId}`} systemId={systemId} characterId={characterId} onSaved={onSaved} />;
-}
-
-function LocalitiesEditor({ systemId, characterId, onSaved }: { systemId: string; characterId: string; onSaved: () => void }) {
-  const lobby = useSystemLobby(systemId, characterId, false);
-  const [editor, setEditor] = useState<{ room: LobbyRoom | null } | null>(null);
-  const [message, setMessage] = useState('');
-  const canManage = Boolean(lobby.data?.can_manage);
-  const rooms = (lobby.data?.rooms ?? []).filter(room => room.kind !== 'table');
-  function open(room: LobbyRoom | null) { lobby.clearMutationError(); setMessage(''); setEditor({ room }); }
-  async function save(input: LobbyRoomInput) {
-    if (!canManage || lobby.busy) return;
-    const success = await lobby.mutate(() => editor?.room
-      ? configureLobbyRoom(systemId, characterId, editor.room.chat.id, { kind: input.kind, featured: input.featured })
-      : createLobbyRoom(systemId, characterId, input));
-    if (success) { setMessage(editor?.room ? 'Organização salva.' : 'Localidade criada.'); setEditor(null); onSaved(); }
-  }
-  return <div className="system-localities">
-    {lobby.error && <p role="alert">{lobby.error}<button type="button" onClick={lobby.reload}>Tentar novamente</button></p>}
-    {lobby.loading ? <BifrostLoading variant="panel" label="Carregando localidades…" /> : canManage ? <>
-      <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(null)}><UiIcon name="plus" />Criar localidade</button>
-      <ul className="system-localities-list">{rooms.map(room => <li key={room.chat.id}>
-        <span className="locality-icon"><UiIcon name={room.kind === 'arena' ? 'swords' : 'location'} /></span><div className="locality-room-identity"><strong>{room.chat.name}</strong><p>{room.kind === 'arena' ? 'Arena' : 'Localidade'}{room.featured && <span className="locality-featured">Em destaque</span>}</p></div>
-        <button className="button secondary" type="button" disabled={lobby.busy} onClick={() => open(room)}><UiIcon name="filter" />Organizar {room.chat.name}</button>
-      </li>)}</ul>
-      {rooms.length === 0 && <p>Nenhuma localidade cadastrada.</p>}
-    </> : !lobby.error && <p>Somente o dono do sistema pode gerenciar as localidades.</p>}
-    {message && <p role="status">{message}</p>}
-    {editor && canManage && <LobbyRoomEditor key={editor.room?.chat.id ?? 'new'} room={editor.room} initialKind={editor.room?.kind ?? 'locality'} allowText allowVoice={false} busy={lobby.busy} error={lobby.error} onSave={save} onClose={() => { if (!lobby.busy) setEditor(null); }} />}
-  </div>;
+export function SystemLocalities({systemId,allowOrganization=true}:{systemId:string;allowOrganization?:boolean}){
+ const [query,setQuery]=useState(''),[kind,setKind]=useState<AdministrativeListQuery['kind']>(),[status,setStatus]=useState<AdministrativeListQuery['location_status']>(),[availability,setAvailability]=useState<AdministrativeListQuery['availability']>(),[page,setPage]=useState(1);
+ const search=useAdministrativeSearch(query),drafts=useManagementDrafts();
+ const load=useCallback(()=>getAdministrativeLocations(systemId,{query:search,kind,location_status:status,availability,page,page_size:20}),[systemId,search,kind,status,availability,page]);
+ const resource=useAdministrativeResource(load);
+ const [editor,setEditor]=useState<{id:string|null}|null>(null),[ordering,setOrdering]=useState(false),[order,setOrder]=useState<AdministrativeLocation[]>([]),[original,setOriginal]=useState<string[]>([]),[orderBusy,setOrderBusy]=useState(false),[orderError,setOrderError]=useState('');
+ const pending=useRef(false),dragged=useRef<string|null>(null);
+ async function saveOrder(){if(pending.current)return false;pending.current=true;setOrderBusy(true);setOrderError('');try{await reorderAdministrativeLocations(systemId,order.map(r=>r.id));setOriginal(order.map(r=>r.id));setOrdering(false);resource.refresh();return true;}catch(e){setOrderError(e instanceof Error?e.message:'Não foi possível salvar a ordem.');return false;}finally{pending.current=false;setOrderBusy(false);}}
+ const dirty=ordering&&JSON.stringify(order.map(r=>r.id))!==JSON.stringify(original);
+ useManagementDraft('locations-order',{dirty,saving:orderBusy,save:saveOrder,discard:()=>{setOrdering(false);setOrder([]);}});
+ function navigate(action:()=>void){if(drafts)drafts.requestNavigation(action,['locations-order']);else action();}
+ async function organize(){if(pending.current)return;pending.current=true;setOrderBusy(true);setOrderError('');try{const all:AdministrativeLocation[]=[];let next=1,total=0;do{const result=await getAdministrativeLocations(systemId,{page:next++,page_size:100});all.push(...result.locations);total=result.total;if(!result.locations.length&&all.length<total)throw Error('A lista mudou. Recarregue antes de ordenar.');}while(all.length<total);setOrder(all);setOriginal(all.map(r=>r.id));setOrdering(true);}catch(e){setOrderError(e instanceof Error?e.message:'Não foi possível carregar a ordem.');}finally{pending.current=false;setOrderBusy(false);}}
+ function move(id:string,target:number){setOrder(current=>{const from=current.findIndex(r=>r.id===id);if(from<0||target<0||target>=current.length)return current;const next=current.slice(),[room]=next.splice(from,1);next.splice(target,0,room!);return next;});}
+ const rooms=ordering?order:resource.loading||resource.error?[]:resource.data?.locations??[];
+ return <div className="admin-localities">
+  <div className="admin-toolbar">{allowOrganization&&!resource.loading&&!resource.error&&<><button className="button primary" disabled={orderBusy} onClick={()=>navigate(()=>setEditor({id:null}))}>Criar localidade</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>void organize()}>Organizar ordem</button></>}</div>
+  {!ordering&&<div className="admin-filters"><label>Buscar localidade<input type="search" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label><label>Tipo<select aria-label="Tipo" value={kind??''} onChange={e=>{setKind(e.target.value as typeof kind||undefined);setPage(1);}}><option value="">Todos</option>{Object.entries(locationKinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Situação<select aria-label="Situação" value={status??''} onChange={e=>{setStatus(e.target.value as typeof status||undefined);setPage(1);}}><option value="">Todas</option><option value="active">Ativas</option><option value="archived">Arquivadas</option></select></label><label>Vagas<select aria-label="Vagas" value={availability??''} onChange={e=>{setAvailability(e.target.value as typeof availability||undefined);setPage(1);}}><option value="">Todas</option><option value="available">Disponíveis</option><option value="full">Lotadas</option></select></label></div>}
+  <ManagementState loading={!ordering&&resource.loading} error={orderError||resource.error} onRetry={resource.refresh}/>
+  {ordering&&<><p>Arraste os espaços ou use os botões para alterar a ordem completa do saguão.</p><div className="admin-toolbar"><button disabled={orderBusy||!dirty} onClick={()=>void saveOrder()}>Salvar ordem</button><button disabled={orderBusy} onClick={()=>navigate(()=>setOrdering(false))}>Cancelar ordenação</button></div></>}
+  <ul className="admin-list">{rooms.map((room,index)=><li key={room.id} draggable={ordering&&!orderBusy} onDragStart={e=>{dragged.current=room.id;e.dataTransfer.setData('text/plain',room.id);}} onDragOver={e=>{if(ordering)e.preventDefault();}} onDrop={e=>{e.preventDefault();if(ordering&&dragged.current)move(dragged.current,index);dragged.current=null;}}>
+   {room.image_path&&<LocalityImage systemId={systemId} roomId={room.id} alt="" className="admin-locality-image"/>}<div className="admin-list-identity"><strong>{room.name}</strong><p>{locationKinds[room.kind]} · {room.player_count} / {room.max_players??'sem limite'} jogadores</p><small>{room.status==='archived'?'Arquivada':room.is_visible?'Visível no saguão':'Oculta no saguão'}{room.featured?' · Em destaque':''}</small></div>
+   {ordering?<div className="admin-actions"><button disabled={orderBusy||index===0} aria-label={`Mover ${room.name} para cima`} onClick={()=>move(room.id,index-1)}>↑</button><button disabled={orderBusy||index===rooms.length-1} aria-label={`Mover ${room.name} para baixo`} onClick={()=>move(room.id,index+1)}>↓</button></div>:<button className="button secondary" onClick={()=>setEditor({id:room.id})}>Editar {room.name}</button>}
+  </li>)}</ul>
+  {!ordering&&!resource.loading&&!resource.error&&<><ManagementState empty={!rooms.length?'Nenhuma localidade encontrada.':undefined}/><div className="admin-pagination"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {resource.data?.total??0} localidades</span><button disabled={page*20>=(resource.data?.total??0)} onClick={()=>setPage(p=>p+1)}>Próxima</button></div></>}
+  {editor&&<AdministrativeLocalityEditor key={editor.id??'new'} systemId={systemId} roomId={editor.id} canOrganize={allowOrganization} onSaved={resource.refresh} onClose={()=>setEditor(null)}/>}
+ </div>;
 }

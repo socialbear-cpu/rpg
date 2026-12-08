@@ -1,9 +1,11 @@
+import{tradeSystemsResponseSchema}from'@rpg/contracts/trading';
 import { errorSchema, authOptions, systemParamsSchema } from '../../http/route-options.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { authorizeSystemAccess } from '../game-systems/game-systems.repository.js';
 import { rejectSystemAccess } from '../game-systems/system-access.js';
 import {
+  listMyTradingSystems,
   cancelTradeOffer,
   counterTradeOffer,
   createTradeOffer,
@@ -89,6 +91,7 @@ function uuidParam<T extends { systemId?: string; characterId?: string; offerId?
 }
 
 export async function tradingRoutes(app: FastifyInstance) {
+  app.get('/api/v1/me/trading/systems',{...authOptions,schema:{...authOptions.schema,response:{200:z.toJSONSchema(tradeSystemsResponseSchema,{target:'draft-7'}),401:errorSchema,500:errorSchema}}},async(request,reply)=>{try{return reply.send(await listMyTradingSystems(request.supabase!,request.userId!));}catch{return reply.code(500).send({error:'Não foi possível carregar seus sistemas para troca.'});}});
   app.get('/api/v1/game-systems/:systemId/trading/characters', authOptions, async (request, reply) => {
     const params = uuidParam(systemParamsSchema, request.params);
     if (!params.success) return reply.code(400).send({ error: 'Invalid game system ID' });

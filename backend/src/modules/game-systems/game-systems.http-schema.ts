@@ -38,7 +38,9 @@ const fieldJsonSchema = {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select'] },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 },
-    show_on_card: { type: 'boolean' }, options: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'string', minLength: 1, maxLength: 80 } },
+    show_on_card: { type: 'boolean' },
+    default_value:{anyOf:[{type:'string'},{type:'number'},{type:'array',items:{type:'string'}}]},
+    formula:{$ref:'SheetExpression#'}, options: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'string', minLength: 1, maxLength: 80 } },
   },
 } as const;
 
@@ -59,7 +61,9 @@ const componentJsonSchema = {
   properties: {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
-    show_on_card: { type: 'boolean' }, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select', 'visual_composition'] },
+    show_on_card: { type: 'boolean' },
+    default_value:{anyOf:[{type:'string'},{type:'number'},{type:'array',items:{type:'string'}}]},
+    formula:{$ref:'SheetExpression#'}, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select', 'visual_composition'] },
     presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, condition: conditionJsonSchema,
     options: { type: 'array', minItems: 1, maxItems: 50, items: optionJsonSchema },
   },

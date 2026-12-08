@@ -18,16 +18,16 @@ export interface DailyLoginCharacter {
 export interface DailyLoginReward {
   currency_amount?: number;
   weekday: number;
-  item_id: string;
-  item_name: string;
+  item_id: string | null;
+  item_name: string | null;
   quantity: number;
 }
 
 export interface DailyLoginClaim {
   id: string;
   character_id: string;
-  item_id: string;
-  item_name_snapshot: string;
+  item_id: string | null;
+  item_name_snapshot: string | null;
   quantity: number;
   weekday: number;
   local_claim_date: string;
@@ -60,7 +60,7 @@ export interface DailyLoginOwnerCalendar {
 }
 
 export interface DailyLoginScheduleInput {
-  rewards: { weekday: number; item_id: string; quantity: number; currency_amount?: number }[];
+  rewards: { weekday: number; item_id: string | null; quantity: number; currency_amount?: number }[];
   is_active: boolean;
 }
 
@@ -69,8 +69,8 @@ export interface DailyLoginClaimResult {
   claim_id?: string;
   game_system_id?: string;
   character_id?: string;
-  item_id?: string;
-  item_name?: string;
+  item_id?: string | null;
+  item_name?: string | null;
   quantity?: number;
   weekday?: number;
   local_claim_date?: string;

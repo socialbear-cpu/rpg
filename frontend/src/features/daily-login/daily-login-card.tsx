@@ -50,8 +50,8 @@ export function DailyLoginCard({ systems, loading, claimingSystemId, message, me
       {today?.status === 'system_unavailable' && <p className="daily-state" role="status">Este sistema está indisponível para resgates.</p>}
       {reward && <section className="daily-reward" aria-label="Recompensa de hoje">
         <span className="label-muted">RECOMPENSA DE HOJE{today?.local_date ? ` · ${today.local_date.split('-').reverse().join('/')}` : ''}</span>
-        <strong>{reward.item_name}</strong>
-        <span>{reward.quantity} {reward.quantity === 1 ? 'unidade' : 'unidades'}</span>
+        <strong>{reward.item_name??'Recompensa monetária'}</strong>
+        {reward.item_id&&<span>{reward.quantity} {reward.quantity === 1 ? 'unidade' : 'unidades'}</span>}
         {(reward.currency_amount ?? 0) > 0 && <span>+{reward.currency_amount?.toLocaleString('pt-BR')} {selected.system.currency_name ?? 'moedas'}</span>}
       </section>}
       {alreadyClaimed && <p className="daily-state" role="status">

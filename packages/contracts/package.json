@@ -71,6 +71,70 @@
     "./http-schemas": {
       "types": "./dist/http-schemas.d.ts",
       "import": "./dist/http-schemas.js"
+    },
+    "./system-administration": {
+      "types": "./dist/system-administration.d.ts",
+      "import": "./dist/system-administration.js"
+    },
+    "./progression": {
+      "types": "./dist/progression.d.ts",
+      "import": "./dist/progression.js"
+    },
+    "./progression-model": {
+      "types": "./dist/progression-model.d.ts",
+      "import": "./dist/progression-model.js"
+    },
+    "./store-administration": {
+      "types": "./dist/store-administration.d.ts",
+      "import": "./dist/store-administration.js"
+    },
+    "./sheet-publishing": {
+      "types": "./dist/sheet-publishing.d.ts",
+      "import": "./dist/sheet-publishing.js"
+    },
+    "./sheet-expressions": {
+      "types": "./dist/sheet-expressions.d.ts",
+      "import": "./dist/sheet-expressions.js"
+    },
+    "./sheet-expression-json-schema": {
+      "types": "./dist/sheet-expression-json-schema.d.ts",
+      "import": "./dist/sheet-expression-json-schema.js"
+    },
+    "./event-administration": {
+      "types": "./dist/event-administration.d.ts",
+      "import": "./dist/event-administration.js"
+    },
+    "./event-participation": {
+      "types": "./dist/event-participation.d.ts",
+      "import": "./dist/event-participation.js"
+    },
+    "./event-rewards": {
+      "types": "./dist/event-rewards.d.ts",
+      "import": "./dist/event-rewards.js"
+    },
+    "./community-publications": {
+      "types": "./dist/community-publications.d.ts",
+      "import": "./dist/community-publications.js"
+    },
+    "./community-participation": {
+      "types": "./dist/community-participation.d.ts",
+      "import": "./dist/community-participation.js"
+    },
+    "./system-settings": {
+      "types": "./dist/system-settings.d.ts",
+      "import": "./dist/system-settings.js"
+    },
+    "./system-modules": {
+      "types": "./dist/system-modules.d.ts",
+      "import": "./dist/system-modules.js"
+    },
+    "./system-audit": {
+      "types": "./dist/system-audit.d.ts",
+      "import": "./dist/system-audit.js"
+    },
+    "./system-owner-transfer": {
+      "types": "./dist/system-owner-transfer.d.ts",
+      "import": "./dist/system-owner-transfer.js"
     }
   },
   "files": [

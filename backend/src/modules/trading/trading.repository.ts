@@ -1,3 +1,5 @@
+import{readMySystemMemberships}from'../system-membership/system-membership.repository.js';
+import type{DailyLoginSystemView}from'../daily-login/daily-login.repository.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   tradeCharactersRpcSchema,
@@ -127,3 +129,5 @@ export async function cancelTradeOffer(client: SupabaseClient, offerId: string) 
     p_offer_id: offerId,
   }));
 }
+
+export async function listMyTradingSystems(client:SupabaseClient,userId:string):Promise<DailyLoginSystemView[]>{const access=await readMySystemMemberships(client);const[charactersResult,systemsResult]=await Promise.all([client.from('characters').select('id,character_name,game_system_id').eq('user_id',userId).eq('status','active').order('character_name'),client.from('game_systems').select('id,name,description,is_active,daily_login_timezone,daily_login_rewards_enabled,currency_name,modules').eq('is_active',true).order('name')]);if(charactersResult.error)throw charactersResult.error;if(systemsResult.error)throw systemsResult.error;const memberships=new Map(access.memberships.map(m=>[m.game_system_id,m.role]));const characters=charactersResult.data??[];return(systemsResult.data??[]).filter(s=>s.is_active&&s.modules?.trading!==false&&s.modules?.inventory!==false&&memberships.has(s.id)&&characters.some(c=>c.game_system_id===s.id)).map(system=>({system,is_owner:memberships.get(system.id)==='owner',can_manage:access.is_platform_admin||memberships.get(system.id)==='owner',characters:characters.filter(c=>c.game_system_id===system.id),today:null}));}

@@ -1,3 +1,4 @@
+import { administrativeOverviewSchema, administrativeMemberPageSchema, administrativeActivityPageSchema, administrativeLocationPageSchema, administrativeLocationDetailSchema, administrativeMutationSchema, administrativeImageUrlSchema } from '@rpg/contracts/system-administration';
 import { httpSchemas } from '@rpg/contracts/http-schemas';
 import { z } from 'zod';
 import { tradeMutationResponseSchema } from '@rpg/contracts/trading';
@@ -13,6 +14,14 @@ const json=(schema:z.ZodType):Json=>z.toJSONSchema(schema,{target:'openapi-3.0'}
 const registry=new Map<string,{code:string;schema?:Json}>();
 function add(method:string,path:string,schema:Json|undefined,code=200){registry.set(`${method} ${path}`,{code:String(code),...(schema?{schema}:{})})}
 const root='/api/v1',system=`${root}/game-systems/{id}`,owner=`${root}/owner/game-systems/{id}`;
+add('get',`${system}/management`,wire('SystemManagementContext'));
+add('get',`${owner}/localities`,wire('SystemLobbyData'));
+add('post',`${owner}/localities`,object({room:wire('LobbyRoom')}),201);
+add('put',`${owner}/localities/{id}`,object({room:wire('LobbyRoom')}));
+const administration=`${owner}/administration`;
+for(const[suffix,schema]of [['overview',administrativeOverviewSchema],['members',administrativeMemberPageSchema],['activity',administrativeActivityPageSchema],['locations',administrativeLocationPageSchema],['locations/{id}',administrativeLocationDetailSchema]]as const)add('get',`${administration}/${suffix}`,json(schema));
+for(const[method,suffix]of [['post','locations'],['put','locations/{id}'],['put','locations/order'],['post','locations/{id}/archive'],['post','locations/{id}/restore'],['post','locations/{id}/delete'],['post','locations/{id}/participants/remove'],['put','members/{id}/status'],['put','members/{id}/role']]as const)add(method,`${administration}/${suffix}`,json(administrativeMutationSchema));
+add('get',`${system}/localities/{id}/image`,json(administrativeImageUrlSchema));
 add('get','/readyz',status);
 add('get',`${system}/store`,wire('CharacterStore'));
 add('post',`${system}/store/purchases`,json(storePurchaseResultSchema.options[0]),201);

@@ -52,7 +52,7 @@ describe('store routes', () => {
  });
  it('returns wallet and item offers with authenticated, scoped queries', async () => {
    const res = await request('GET', `${playerPath}?character_id=${character}`);
-   expect(res.statusCode).toBe(200); expect(res.json()).toEqual({ currency_name: 'Coins', character_id: character, balance: 15, offers: [{ store_product_id: listing, item_id: item, item_name: 'Potion', price: 1.5, is_available: true }] });
+   expect(res.statusCode).toBe(200); expect(res.json()).toEqual({ currency_name: 'Coins', character_id: character, balance: 15, offers: [{ store_product_id: listing, item_id: item, item_name: 'Potion', price: 1.5, is_available: true,item_archived:false,stock_remaining:null,promotional_price:null }] });
    const query = calls.find((c) => c.url.pathname.endsWith('/characters'))!;
    expect(query.url.searchParams.get('game_system_id')).toBe(`eq.${system}`);
    expect(query.url.searchParams.get('user_id')).toBe(`eq.${user}`);

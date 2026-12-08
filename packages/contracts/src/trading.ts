@@ -166,3 +166,5 @@ export type CreateTradeOfferInput = z.infer<typeof createTradeOfferSchema>;
 export type CounterTradeOfferInput = z.infer<typeof counterTradeOfferSchema>;
 export type TradeOfferResponseInput = z.infer<typeof tradeOfferResponseInputSchema>;
 export type TradeOffersQuery = z.infer<typeof tradeOffersQuerySchema>;
+
+export const tradeSystemsResponseSchema=z.array(z.strictObject({system:z.strictObject({id:z.uuid(),name:z.string(),description:z.string().nullable().optional(),currency_name:z.string().optional(),is_active:z.boolean(),daily_login_timezone:z.string(),daily_login_rewards_enabled:z.boolean()}),is_owner:z.boolean(),can_manage:z.boolean(),characters:z.array(z.strictObject({id:z.uuid(),character_name:z.string(),game_system_id:z.uuid()})),today:z.null()}));export type TradeSystemsResponse=z.infer<typeof tradeSystemsResponseSchema>;

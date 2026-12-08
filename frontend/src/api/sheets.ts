@@ -2,9 +2,9 @@ import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
 
-export function getCharacterSheet(systemId: string) {
+export function getCharacterSheet(systemId: string, characterId?:string) {
   return authenticatedRequest<{ game_system_id: string; definition: CharacterSheetDefinition }>(
-    `/api/v1/game-systems/${encodeURIComponent(systemId)}/character-sheet`,
+    `/api/v1/game-systems/${encodeURIComponent(systemId)}/character-sheet${characterId?`?character_id=${encodeURIComponent(characterId)}`:''}`,
   );
 }
 
@@ -14,3 +14,16 @@ export function updateGameSystemCharacterSheet(systemId: string, definition: Cha
     'PUT', { definition },
   );
 }
+
+export interface SheetDraft {definition:CharacterSheetDefinition;revision:number;published_id:string}
+export interface SheetImpact {compatible:boolean;existing_characters:number;issues:Array<{key:string;reason:string;character_id:string}>}
+export interface SheetVersions {versions:Array<{id:string;revision:number;created_at:string;active:boolean}>}
+const sheetPath=(id:string)=>'/api/v1/owner/game-systems/'+encodeURIComponent(id)+'/character-sheet';
+export const getSheetDraft=(id:string)=>authenticatedRequest<SheetDraft>(sheetPath(id)+'/draft');
+export const saveSheetDraft=(id:string,definition:CharacterSheetDefinition,expected_revision:number)=>jsonRequest<SheetDraft>(sheetPath(id)+'/draft','PUT',{definition,expected_revision});
+export const getSheetImpact=(id:string,definition:CharacterSheetDefinition)=>jsonRequest<SheetImpact>(sheetPath(id)+'/impact','POST',{definition});
+export const publishSheetDraft=(id:string,expected_revision:number)=>jsonRequest<SheetDraft>(sheetPath(id)+'/publish','POST',{expected_revision});
+export const getSheetVersions=(id:string)=>authenticatedRequest<SheetVersions>(sheetPath(id)+'/versions');
+export const restoreSheetVersion=(id:string,version:string,expected_revision:number)=>jsonRequest<SheetDraft>(sheetPath(id)+'/versions/'+encodeURIComponent(version)+'/restore','POST',{expected_revision});
+
+export const getSheetRestoreImpact=(id:string,version:string)=>jsonRequest<SheetImpact>(sheetPath(id)+'/versions/'+encodeURIComponent(version)+'/impact','POST',{});

@@ -57,7 +57,7 @@ export async function experienceRoutes(app: FastifyInstance) {
       summary: 'Update XP rules for your game system',
       response: {
         200: { type: 'object', required: ['status'], additionalProperties: false, properties: { status: { const: 'updated' } } },
-        400: errorSchema, 401: errorSchema, 403: errorSchema, 500: errorSchema,
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 409: errorSchema, 500: errorSchema,
       },
     },
     config: {
@@ -73,6 +73,7 @@ export async function experienceRoutes(app: FastifyInstance) {
       const result = await saveOwnerExperienceSettings(request.supabase!, systemId, parsed.data);
       switch (result.status) {
         case 'updated': return reply.send(result);
+        case 'conflict': return reply.code(409).send({error:'Use a publicação de progressão para alterar a curva dos novos personagens.'});
         case 'not_owner': return reply.code(403).send({ error: 'Only this system’s owner can change its XP settings.' });
         case 'invalid_settings': return reply.code(400).send({ error: 'Invalid XP settings' });
         case 'unauthorized': return reply.code(401).send({ error: 'Unauthorized' });

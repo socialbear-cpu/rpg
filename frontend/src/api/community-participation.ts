@@ -1,0 +1,15 @@
+import{authenticatedRequest,jsonRequest}from'./client';import type{CommunityPoll,PollSave,PollVote,PollsResult,CommunitySuggestion,SuggestionSave,SuggestionResponse,SuggestionsResult,SuggestionHistory,Admission,AdmissionsResult,AdmissionDecision}from'@rpg/contracts/http/community-participation';export type{CommunityPoll,PollSave,CommunitySuggestion,SuggestionResponse,Admission,AdmissionDecision};
+const root=(system:string,owner=false)=>'/api/v1/'+(owner?'owner/':'')+'game-systems/'+encodeURIComponent(system);
+const community=(s:string,o=false)=>root(s,o)+'/community';
+export const getCommunityPolls=(s:string,page=1)=>authenticatedRequest<PollsResult>(community(s)+'/polls?page='+page+'&page_size=20');
+export const saveCommunityPoll=(s:string,id:string|null,input:PollSave)=>jsonRequest<{poll:CommunityPoll}>(community(s,true)+'/polls'+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',input);
+export const transitionCommunityPoll=(s:string,id:string,action:'open_poll'|'close_poll',revision:number)=>jsonRequest<{poll:CommunityPoll}>(community(s,true)+'/polls/'+encodeURIComponent(id)+'/actions/'+action,'POST',{expected_revision:revision});
+export const voteCommunityPoll=(s:string,id:string,input:PollVote)=>jsonRequest<{poll:CommunityPoll}>(community(s)+'/polls/'+encodeURIComponent(id)+'/votes','POST',input);
+export const getCommunitySuggestions=(s:string,page=1)=>authenticatedRequest<SuggestionsResult>(community(s)+'/suggestions?page='+page+'&page_size=20');
+export const saveCommunitySuggestion=(s:string,id:string|null,input:SuggestionSave)=>jsonRequest<{suggestion:CommunitySuggestion}>(community(s)+'/suggestions'+(id?'/'+encodeURIComponent(id):''),id?'PUT':'POST',input);
+export const respondCommunitySuggestion=(s:string,id:string,input:SuggestionResponse)=>jsonRequest<{suggestion:CommunitySuggestion}>(community(s,true)+'/suggestions/'+encodeURIComponent(id)+'/response','POST',input);
+export const getSuggestionHistory=(s:string,id:string,page=1)=>authenticatedRequest<SuggestionHistory>(community(s)+'/suggestions/'+encodeURIComponent(id)+'/history?page='+page+'&page_size=20');
+export const getSystemAdmissions=(s:string,page=1,status?:Admission['status'])=>authenticatedRequest<AdmissionsResult>(root(s)+'/admission-requests?page='+page+'&page_size=20'+(status?'&status='+status:''));
+export const createSystemAdmission=(s:string,message:string|null,key:string)=>jsonRequest<{request:Admission}>(root(s)+'/admission-requests','POST',{message,idempotency_key:key});
+export const cancelSystemAdmission=(s:string,id:string,revision:number)=>jsonRequest<{request:Admission}>(root(s)+'/admission-requests/'+encodeURIComponent(id)+'/cancel','POST',{expected_revision:revision});
+export const decideSystemAdmission=(s:string,id:string,input:AdmissionDecision)=>jsonRequest<{request:Admission}>(root(s,true)+'/admission-requests/'+encodeURIComponent(id)+'/decision','POST',input);

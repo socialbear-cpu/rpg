@@ -589,6 +589,1328 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "CommunityPoll": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "game_system_id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "open",
+          "closed"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "opened_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "closed_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "own_choice": {
+        "type": "number",
+        "nullable": true
+      },
+      "own_vote_revision": {
+        "type": "number"
+      },
+      "total_votes": {
+        "type": "number",
+        "nullable": true
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "number"
+            },
+            "label": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number",
+              "nullable": true
+            }
+          },
+          "required": [
+            "index",
+            "label",
+            "count"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "id",
+      "game_system_id",
+      "title",
+      "description",
+      "state",
+      "revision",
+      "created_at",
+      "opened_at",
+      "closed_at",
+      "own_choice",
+      "own_vote_revision",
+      "total_votes",
+      "options"
+    ],
+    "additionalProperties": false
+  },
+  "PollSave": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "title",
+      "description",
+      "options",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "PollVote": {
+    "type": "object",
+    "properties": {
+      "option": {
+        "type": "number"
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "expected_vote_revision": {
+        "type": "number"
+      },
+      "idempotency_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "option",
+      "expected_revision",
+      "expected_vote_revision",
+      "idempotency_key"
+    ],
+    "additionalProperties": false
+  },
+  "PollsResult": {
+    "type": "object",
+    "properties": {
+      "polls": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "open",
+                "closed"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "opened_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "closed_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "own_choice": {
+              "type": "number",
+              "nullable": true
+            },
+            "own_vote_revision": {
+              "type": "number"
+            },
+            "total_votes": {
+              "type": "number",
+              "nullable": true
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "index": {
+                    "type": "number"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "index",
+                  "label",
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "title",
+            "description",
+            "state",
+            "revision",
+            "created_at",
+            "opened_at",
+            "closed_at",
+            "own_choice",
+            "own_vote_revision",
+            "total_votes",
+            "options"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "polls",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "CommunitySuggestion": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "game_system_id": {
+        "type": "string"
+      },
+      "author_user_id": {
+        "type": "string"
+      },
+      "can_edit": {
+        "type": "boolean"
+      },
+      "author_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "under_review",
+          "accepted",
+          "rejected"
+        ]
+      },
+      "response": {
+        "type": "string",
+        "nullable": true
+      },
+      "revision": {
+        "type": "number"
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "updated_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "game_system_id",
+      "author_user_id",
+      "can_edit",
+      "author_name",
+      "title",
+      "body",
+      "status",
+      "response",
+      "revision",
+      "created_at",
+      "updated_at"
+    ],
+    "additionalProperties": false
+  },
+  "SuggestionSave": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "idempotency_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "body",
+      "expected_revision",
+      "idempotency_key"
+    ],
+    "additionalProperties": false
+  },
+  "SuggestionResponse": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "closed",
+          "under_review",
+          "accepted",
+          "rejected"
+        ]
+      },
+      "response": {
+        "type": "string",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "status",
+      "response",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "SuggestionsResult": {
+    "type": "object",
+    "properties": {
+      "suggestions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "author_user_id": {
+              "type": "string"
+            },
+            "can_edit": {
+              "type": "boolean"
+            },
+            "author_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "title": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed",
+                "under_review",
+                "accepted",
+                "rejected"
+              ]
+            },
+            "response": {
+              "type": "string",
+              "nullable": true
+            },
+            "revision": {
+              "type": "number"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "author_user_id",
+            "can_edit",
+            "author_name",
+            "title",
+            "body",
+            "status",
+            "response",
+            "revision",
+            "created_at",
+            "updated_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "suggestions",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "SuggestionHistory": {
+    "type": "object",
+    "properties": {
+      "history": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "number"
+            },
+            "action": {
+              "type": "string"
+            },
+            "occurred_at": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "game_system_id": {
+                  "type": "string"
+                },
+                "author_user_id": {
+                  "type": "string"
+                },
+                "can_edit": {
+                  "type": "boolean"
+                },
+                "author_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "closed",
+                    "under_review",
+                    "accepted",
+                    "rejected"
+                  ]
+                },
+                "response": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "revision": {
+                  "type": "number"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "game_system_id",
+                "author_user_id",
+                "can_edit",
+                "author_name",
+                "title",
+                "body",
+                "status",
+                "response",
+                "revision",
+                "created_at",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "revision",
+            "action",
+            "occurred_at",
+            "suggestion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "history",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "Admission": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "game_system_id": {
+        "type": "string"
+      },
+      "user_id": {
+        "type": "string"
+      },
+      "user_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "message": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "rejected",
+          "pending",
+          "approved",
+          "cancelled"
+        ]
+      },
+      "response": {
+        "type": "string",
+        "nullable": true
+      },
+      "revision": {
+        "type": "number"
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "updated_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "game_system_id",
+      "user_id",
+      "user_name",
+      "message",
+      "status",
+      "response",
+      "revision",
+      "created_at",
+      "updated_at"
+    ],
+    "additionalProperties": false
+  },
+  "AdmissionsResult": {
+    "type": "object",
+    "properties": {
+      "requests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "user_id": {
+              "type": "string"
+            },
+            "user_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "message": {
+              "type": "string",
+              "nullable": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "rejected",
+                "pending",
+                "approved",
+                "cancelled"
+              ]
+            },
+            "response": {
+              "type": "string",
+              "nullable": true
+            },
+            "revision": {
+              "type": "number"
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "user_id",
+            "user_name",
+            "message",
+            "status",
+            "response",
+            "revision",
+            "created_at",
+            "updated_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "requests",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "AdmissionDecision": {
+    "type": "object",
+    "properties": {
+      "decision": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject"
+        ]
+      },
+      "response": {
+        "type": "string",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "idempotency_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "decision",
+      "response",
+      "expected_revision",
+      "idempotency_key"
+    ],
+    "additionalProperties": false
+  },
+  "CommunityKind": {
+    "type": "string",
+    "enum": [
+      "mural",
+      "rules",
+      "journal",
+      "chronicle"
+    ]
+  },
+  "CommunityPost": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "game_system_id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mural",
+          "rules",
+          "journal",
+          "chronicle"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      },
+      "draft": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurred_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "event_id",
+          "location_id",
+          "occurred_at"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "published": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurred_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "location_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "event_id",
+          "location_id",
+          "occurred_at"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "pinned": {
+        "type": "boolean"
+      },
+      "published_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "updated_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "game_system_id",
+      "kind",
+      "state",
+      "revision",
+      "draft",
+      "published",
+      "pinned",
+      "published_at",
+      "created_at",
+      "updated_at"
+    ],
+    "additionalProperties": false
+  },
+  "CommunityContent": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "event_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "occurred_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_name": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "title",
+      "body",
+      "event_id",
+      "location_id",
+      "occurred_at"
+    ],
+    "additionalProperties": false
+  },
+  "CommunitySave": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      },
+      "event_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "occurred_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mural",
+          "rules",
+          "journal",
+          "chronicle"
+        ]
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "title",
+      "body",
+      "event_id",
+      "location_id",
+      "occurred_at",
+      "kind",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CommunityPosts": {
+    "type": "object",
+    "properties": {
+      "posts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "mural",
+                "rules",
+                "journal",
+                "chronicle"
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published",
+                "archived"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            },
+            "draft": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "event_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "location_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "occurred_at": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "location_name": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "title",
+                "body",
+                "event_id",
+                "location_id",
+                "occurred_at"
+              ],
+              "additionalProperties": false,
+              "nullable": true
+            },
+            "published": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                },
+                "event_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "location_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "occurred_at": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "location_name": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "title",
+                "body",
+                "event_id",
+                "location_id",
+                "occurred_at"
+              ],
+              "additionalProperties": false,
+              "nullable": true
+            },
+            "pinned": {
+              "type": "boolean"
+            },
+            "published_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "kind",
+            "state",
+            "revision",
+            "draft",
+            "published",
+            "pinned",
+            "published_at",
+            "created_at",
+            "updated_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "posts",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "CommunityHistory": {
+    "type": "object",
+    "properties": {
+      "history": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "number"
+            },
+            "action": {
+              "type": "string"
+            },
+            "occurred_at": {
+              "type": "string"
+            },
+            "snapshot": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "game_system_id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "mural",
+                    "rules",
+                    "journal",
+                    "chronicle"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "published",
+                    "archived"
+                  ]
+                },
+                "revision": {
+                  "type": "number"
+                },
+                "draft": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "event_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "location_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "occurred_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "location_name": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "body",
+                    "event_id",
+                    "location_id",
+                    "occurred_at"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "published": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "event_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "location_id": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "occurred_at": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "location_name": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "body",
+                    "event_id",
+                    "location_id",
+                    "occurred_at"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "pinned": {
+                  "type": "boolean"
+                },
+                "published_at": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "game_system_id",
+                "kind",
+                "state",
+                "revision",
+                "draft",
+                "published",
+                "pinned",
+                "published_at",
+                "created_at",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "revision",
+            "action",
+            "occurred_at",
+            "snapshot"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "history",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "CommunityListQuery": {
+    "type": "object",
+    "properties": {
+      "page": {},
+      "page_size": {},
+      "kind": {
+        "type": "string",
+        "enum": [
+          "mural",
+          "rules",
+          "journal",
+          "chronicle",
+          "timeline"
+        ]
+      },
+      "event_id": {
+        "type": "string"
+      },
+      "location_id": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "all",
+          "draft",
+          "published",
+          "archived"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
   "DailyLoginSystem": {
     "type": "object",
     "properties": {
@@ -654,10 +1976,12 @@ export const httpSchemas = {
         "type": "number"
       },
       "item_id": {
-        "type": "string"
+        "type": "string",
+        "nullable": true
       },
       "item_name": {
-        "type": "string"
+        "type": "string",
+        "nullable": true
       },
       "quantity": {
         "type": "number"
@@ -681,10 +2005,12 @@ export const httpSchemas = {
         "type": "string"
       },
       "item_id": {
-        "type": "string"
+        "type": "string",
+        "nullable": true
       },
       "item_name_snapshot": {
-        "type": "string"
+        "type": "string",
+        "nullable": true
       },
       "quantity": {
         "type": "number"
@@ -749,10 +2075,12 @@ export const httpSchemas = {
             "type": "number"
           },
           "item_id": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "item_name": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "quantity": {
             "type": "number"
@@ -777,10 +2105,12 @@ export const httpSchemas = {
             "type": "string"
           },
           "item_id": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "item_name_snapshot": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "quantity": {
             "type": "number"
@@ -919,10 +2249,12 @@ export const httpSchemas = {
                 "type": "number"
               },
               "item_id": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               },
               "item_name": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               },
               "quantity": {
                 "type": "number"
@@ -947,10 +2279,12 @@ export const httpSchemas = {
                 "type": "string"
               },
               "item_id": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               },
               "item_name_snapshot": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               },
               "quantity": {
                 "type": "number"
@@ -1067,10 +2401,12 @@ export const httpSchemas = {
               "type": "number"
             },
             "item_id": {
-              "type": "string"
+              "type": "string",
+              "nullable": true
             },
             "item_name": {
-              "type": "string"
+              "type": "string",
+              "nullable": true
             },
             "quantity": {
               "type": "number"
@@ -1106,7 +2442,8 @@ export const httpSchemas = {
               "type": "number"
             },
             "item_id": {
-              "type": "string"
+              "type": "string",
+              "nullable": true
             },
             "quantity": {
               "type": "number"
@@ -1157,10 +2494,12 @@ export const httpSchemas = {
         "type": "string"
       },
       "item_id": {
-        "type": "string"
+        "type": "string",
+        "nullable": true
       },
       "item_name": {
-        "type": "string"
+        "type": "string",
+        "nullable": true
       },
       "quantity": {
         "type": "number"
@@ -1190,6 +2529,997 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "AdministrativeEvent": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "game_system_id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "starts_at": {
+        "type": "string"
+      },
+      "ends_at": {
+        "type": "string"
+      },
+      "started_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string"
+      },
+      "updated_at": {
+        "type": "string"
+      },
+      "timezone": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "cancelled",
+          "scheduled",
+          "in_progress",
+          "finished"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "registration_enabled": {
+        "type": "boolean"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      },
+      "finished_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "cancelled_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "registered_count": {
+        "type": "number"
+      },
+      "series_revision": {
+        "type": "number",
+        "nullable": true
+      },
+      "location_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "series_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "series_ordinal": {
+        "type": "number",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "game_system_id",
+      "title",
+      "description",
+      "starts_at",
+      "ends_at",
+      "started_at",
+      "created_at",
+      "updated_at",
+      "timezone",
+      "status",
+      "revision",
+      "location_id",
+      "registration_enabled",
+      "capacity",
+      "finished_at",
+      "cancelled_at",
+      "registered_count"
+    ],
+    "additionalProperties": false
+  },
+  "EventSaveInput": {
+    "type": "object",
+    "properties": {
+      "timezone": {
+        "type": "string"
+      },
+      "local_starts_at": {
+        "type": "string"
+      },
+      "local_ends_at": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "registration_enabled": {
+        "type": "boolean"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "start_offset_seconds": {
+        "type": "number"
+      },
+      "end_offset_seconds": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "timezone",
+      "local_starts_at",
+      "local_ends_at",
+      "title",
+      "description",
+      "location_id",
+      "registration_enabled",
+      "capacity",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "EventTimeInput": {
+    "type": "object",
+    "properties": {
+      "timezone": {
+        "type": "string"
+      },
+      "local_starts_at": {
+        "type": "string"
+      },
+      "local_ends_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "timezone",
+      "local_starts_at",
+      "local_ends_at"
+    ],
+    "additionalProperties": false
+  },
+  "EventTimePreview": {
+    "type": "object",
+    "properties": {
+      "start_options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "instant": {
+              "type": "string"
+            },
+            "offset_seconds": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "instant",
+            "offset_seconds"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "end_options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "instant": {
+              "type": "string"
+            },
+            "offset_seconds": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "instant",
+            "offset_seconds"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "start_options",
+      "end_options"
+    ],
+    "additionalProperties": false
+  },
+  "EventAgenda": {
+    "type": "object",
+    "properties": {
+      "days": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "date": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "date",
+            "count"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "starts_at": {
+              "type": "string"
+            },
+            "ends_at": {
+              "type": "string"
+            },
+            "started_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            },
+            "timezone": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "scheduled",
+                "in_progress",
+                "finished"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            },
+            "location_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "registration_enabled": {
+              "type": "boolean"
+            },
+            "capacity": {
+              "type": "number",
+              "nullable": true
+            },
+            "finished_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "cancelled_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "registered_count": {
+              "type": "number"
+            },
+            "series_revision": {
+              "type": "number",
+              "nullable": true
+            },
+            "location_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "series_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "series_ordinal": {
+              "type": "number",
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "title",
+            "description",
+            "starts_at",
+            "ends_at",
+            "started_at",
+            "created_at",
+            "updated_at",
+            "timezone",
+            "status",
+            "revision",
+            "location_id",
+            "registration_enabled",
+            "capacity",
+            "finished_at",
+            "cancelled_at",
+            "registered_count"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "days",
+      "events",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "EventHistory": {
+    "type": "object",
+    "properties": {
+      "history": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "occurred_at": {
+              "type": "string"
+            },
+            "actor_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "before": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {},
+              "nullable": true
+            },
+            "after": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {},
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "action",
+            "occurred_at",
+            "actor_name",
+            "before",
+            "after"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "history"
+    ],
+    "additionalProperties": false
+  },
+  "EventAgendaQuery": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "timezone": {
+        "type": "string"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "cancelled",
+          "scheduled",
+          "in_progress",
+          "finished"
+        ]
+      }
+    },
+    "required": [
+      "from",
+      "to",
+      "timezone",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "EventSeriesInput": {
+    "type": "object",
+    "properties": {
+      "timezone": {
+        "type": "string"
+      },
+      "local_starts_at": {
+        "type": "string"
+      },
+      "local_ends_at": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "registration_enabled": {
+        "type": "boolean"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "frequency": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekly",
+          "monthly"
+        ]
+      },
+      "count": {
+        "type": "number"
+      },
+      "choices": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "skip": {
+              "type": "boolean"
+            },
+            "start_offset_seconds": {
+              "type": "number"
+            },
+            "end_offset_seconds": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "timezone",
+      "local_starts_at",
+      "local_ends_at",
+      "title",
+      "description",
+      "location_id",
+      "registration_enabled",
+      "capacity",
+      "expected_revision",
+      "frequency",
+      "count",
+      "choices"
+    ],
+    "additionalProperties": false
+  },
+  "EventSeriesPreview": {
+    "type": "object",
+    "properties": {
+      "ready": {
+        "type": "boolean"
+      },
+      "occurrences": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "ordinal": {
+              "type": "number"
+            },
+            "local_starts_at": {
+              "type": "string"
+            },
+            "local_ends_at": {
+              "type": "string"
+            },
+            "start_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "instant": {
+                    "type": "string"
+                  },
+                  "offset_seconds": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "instant",
+                  "offset_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "end_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "instant": {
+                    "type": "string"
+                  },
+                  "offset_seconds": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "instant",
+                  "offset_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "skipped": {
+              "type": "boolean"
+            },
+            "starts_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "ends_at": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "required": [
+            "ordinal",
+            "local_starts_at",
+            "local_ends_at",
+            "start_options",
+            "end_options",
+            "skipped",
+            "starts_at",
+            "ends_at"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "ready",
+      "occurrences"
+    ],
+    "additionalProperties": false
+  },
+  "EventParticipants": {
+    "type": "object",
+    "properties": {
+      "mine": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          },
+          "character_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "registered"
+            ]
+          },
+          "attendance": {
+            "type": "string",
+            "enum": [
+              "unvalidated",
+              "present",
+              "absent"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "character_id",
+          "status",
+          "attendance",
+          "revision",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "registrations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string"
+            },
+            "character_id": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "registered"
+              ]
+            },
+            "attendance": {
+              "type": "string",
+              "enum": [
+                "unvalidated",
+                "present",
+                "absent"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            },
+            "updated_at": {
+              "type": "string"
+            },
+            "character_name": {
+              "type": "string"
+            },
+            "display_name": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "required": [
+            "user_id",
+            "character_id",
+            "status",
+            "attendance",
+            "revision",
+            "updated_at",
+            "character_name",
+            "display_name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      },
+      "registered_count": {
+        "type": "number"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      }
+    },
+    "required": [
+      "mine",
+      "registrations",
+      "total",
+      "page",
+      "page_size",
+      "registered_count",
+      "capacity"
+    ],
+    "additionalProperties": false
+  },
+  "EventRegistrationInput": {
+    "type": "object",
+    "properties": {
+      "character_id": {
+        "type": "string"
+      },
+      "idempotency_key": {
+        "type": "string"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "character_id",
+      "idempotency_key"
+    ],
+    "additionalProperties": false
+  },
+  "EventFutureSaveInput": {
+    "type": "object",
+    "properties": {
+      "timezone": {
+        "type": "string"
+      },
+      "local_starts_at": {
+        "type": "string"
+      },
+      "local_ends_at": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "registration_enabled": {
+        "type": "boolean"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "expected_series_revision": {
+        "type": "number"
+      },
+      "future_choices": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "skip": {
+              "type": "boolean"
+            },
+            "start_offset_seconds": {
+              "type": "number"
+            },
+            "end_offset_seconds": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "start_offset_seconds": {
+        "type": "number"
+      },
+      "end_offset_seconds": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "timezone",
+      "local_starts_at",
+      "local_ends_at",
+      "title",
+      "description",
+      "location_id",
+      "registration_enabled",
+      "capacity",
+      "expected_revision",
+      "expected_series_revision",
+      "future_choices"
+    ],
+    "additionalProperties": false
+  },
+  "EventRewardPlan": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "currency_amount": {
+        "type": "number"
+      },
+      "xp_source_id": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "item_id",
+      "quantity",
+      "currency_amount",
+      "xp_source_id"
+    ],
+    "additionalProperties": false
+  },
+  "EventRewardResult": {
+    "type": "object",
+    "properties": {
+      "event_revision": {
+        "type": "number"
+      },
+      "editable": {
+        "type": "boolean"
+      },
+      "plan": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "currency_amount": {
+            "type": "number"
+          },
+          "xp_source_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "item_id",
+          "quantity",
+          "currency_amount",
+          "xp_source_id"
+        ],
+        "additionalProperties": false
+      },
+      "snapshot": {
+        "type": "object",
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency_name": {
+            "type": "string"
+          },
+          "xp_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "xp_type": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "daily_login",
+              "mission",
+              "fight"
+            ],
+            "nullable": true
+          },
+          "xp_amount": {
+            "type": "number"
+          },
+          "item_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "currency_amount": {
+            "type": "number"
+          },
+          "xp_source_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "item_name",
+          "currency_name",
+          "xp_name",
+          "xp_type",
+          "xp_amount",
+          "item_id",
+          "quantity",
+          "currency_amount",
+          "xp_source_id"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "grants": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "event_revision",
+      "editable",
+      "plan",
+      "snapshot",
+      "grants"
+    ],
+    "additionalProperties": false
+  },
   "SystemEventInput": {
     "type": "object",
     "properties": {
@@ -1205,6 +3535,9 @@ export const httpSchemas = {
       },
       "ends_at": {
         "type": "string"
+      },
+      "expected_revision": {
+        "type": "number"
       }
     },
     "required": [
@@ -1246,6 +3579,59 @@ export const httpSchemas = {
       },
       "updated_at": {
         "type": "string"
+      },
+      "series_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "series_ordinal": {
+        "type": "number",
+        "nullable": true
+      },
+      "series_revision": {
+        "type": "number",
+        "nullable": true
+      },
+      "location_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "timezone": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "cancelled",
+          "scheduled",
+          "in_progress",
+          "finished"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "registration_enabled": {
+        "type": "boolean"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      },
+      "finished_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "cancelled_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "registered_count": {
+        "type": "number"
       }
     },
     "required": [
@@ -2101,6 +4487,426 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "ProgressionRule": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "cost": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "cost"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "progressive"
+            ]
+          },
+          "base": {
+            "type": "number"
+          },
+          "increment": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "base",
+          "increment"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "custom"
+            ]
+          },
+          "thresholds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "thresholds"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "ProgressionValues": {
+    "type": "object",
+    "properties": {
+      "level": {
+        "type": "number"
+      },
+      "xp_in_level": {
+        "type": "number"
+      },
+      "xp_to_next_level": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "level",
+      "xp_in_level",
+      "xp_to_next_level"
+    ],
+    "additionalProperties": false
+  },
+  "ProgressionVersion": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "rule": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              },
+              "cost": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "progressive"
+                ]
+              },
+              "base": {
+                "type": "number"
+              },
+              "increment": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "base",
+              "increment"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "custom"
+                ]
+              },
+              "thresholds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "thresholds"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "created_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "revision",
+      "rule",
+      "created_at"
+    ],
+    "additionalProperties": false
+  },
+  "ProgressionSettings": {
+    "type": "object",
+    "properties": {
+      "active_version": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "linear"
+                    ]
+                  },
+                  "cost": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "progressive"
+                    ]
+                  },
+                  "base": {
+                    "type": "number"
+                  },
+                  "increment": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "base",
+                  "increment"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "custom"
+                    ]
+                  },
+                  "thresholds": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "required": [
+                  "mode",
+                  "thresholds"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "rule",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "existing_characters": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "active_version",
+      "existing_characters"
+    ],
+    "additionalProperties": false
+  },
+  "ProgressionPreview": {
+    "type": "object",
+    "properties": {
+      "values": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number"
+          },
+          "xp_in_level": {
+            "type": "number"
+          },
+          "xp_to_next_level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "level",
+          "xp_in_level",
+          "xp_to_next_level"
+        ],
+        "additionalProperties": false
+      },
+      "levels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "number"
+            },
+            "total_xp": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "level",
+            "total_xp"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "preserved_characters": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "values",
+      "levels",
+      "preserved_characters"
+    ],
+    "additionalProperties": false
+  },
+  "ProgressionPublishInput": {
+    "type": "object",
+    "properties": {
+      "rule": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              },
+              "cost": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "progressive"
+                ]
+              },
+              "base": {
+                "type": "number"
+              },
+              "increment": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "base",
+              "increment"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "custom"
+                ]
+              },
+              "thresholds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "thresholds"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "application": {
+        "type": "string",
+        "enum": [
+          "new_characters"
+        ]
+      }
+    },
+    "required": [
+      "rule",
+      "expected_revision",
+      "application"
+    ],
+    "additionalProperties": false
+  },
   "CharacterSheetFieldType": {
     "type": "string",
     "enum": [
@@ -2136,6 +4942,22 @@ export const httpSchemas = {
       },
       "show_on_card": {
         "type": "boolean"
+      },
+      "default_value": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
       },
       "options": {
         "type": "array",
@@ -2450,6 +5272,22 @@ export const httpSchemas = {
       },
       "show_on_card": {
         "type": "boolean"
+      },
+      "default_value": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "required": [
@@ -2489,6 +5327,22 @@ export const httpSchemas = {
           },
           "show_on_card": {
             "type": "boolean"
+          },
+          "default_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -2534,6 +5388,22 @@ export const httpSchemas = {
           "show_on_card": {
             "type": "boolean"
           },
+          "default_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -2578,10 +5448,133 @@ export const httpSchemas = {
           "show_on_card": {
             "type": "boolean"
           },
+          "default_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
               "number"
+            ]
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "number"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "field"
+                    ]
+                  },
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "key"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "binary"
+                    ]
+                  },
+                  "operator": {
+                    "type": "string",
+                    "enum": [
+                      "+",
+                      "-",
+                      "*",
+                      "/"
+                    ]
+                  },
+                  "left": {
+                    "$ref": "SheetExpression#"
+                  },
+                  "right": {
+                    "$ref": "SheetExpression#"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "operator",
+                  "left",
+                  "right"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "call"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "min",
+                      "max",
+                      "floor",
+                      "ceil"
+                    ]
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "SheetExpression#"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name",
+                  "args"
+                ],
+                "additionalProperties": false
+              }
             ]
           }
         },
@@ -2621,6 +5614,22 @@ export const httpSchemas = {
           },
           "show_on_card": {
             "type": "boolean"
+          },
+          "default_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -2772,6 +5781,22 @@ export const httpSchemas = {
           "show_on_card": {
             "type": "boolean"
           },
+          "default_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -2885,6 +5910,22 @@ export const httpSchemas = {
                 "show_on_card": {
                   "type": "boolean"
                 },
+                "default_value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -2928,6 +5969,22 @@ export const httpSchemas = {
                 },
                 "show_on_card": {
                   "type": "boolean"
+                },
+                "default_value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
                 },
                 "type": {
                   "type": "string",
@@ -2973,10 +6030,133 @@ export const httpSchemas = {
                 "show_on_card": {
                   "type": "boolean"
                 },
+                "default_value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                },
                 "type": {
                   "type": "string",
                   "enum": [
                     "number"
+                  ]
+                },
+                "formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
                   ]
                 }
               },
@@ -3016,6 +6196,22 @@ export const httpSchemas = {
                 },
                 "show_on_card": {
                   "type": "boolean"
+                },
+                "default_value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
                 },
                 "type": {
                   "type": "string",
@@ -3166,6 +6362,22 @@ export const httpSchemas = {
                 },
                 "show_on_card": {
                   "type": "boolean"
+                },
+                "default_value": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
                 },
                 "type": {
                   "type": "string",
@@ -3417,6 +6629,22 @@ export const httpSchemas = {
                       "show_on_card": {
                         "type": "boolean"
                       },
+                      "default_value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -3460,6 +6688,22 @@ export const httpSchemas = {
                       },
                       "show_on_card": {
                         "type": "boolean"
+                      },
+                      "default_value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
                       },
                       "type": {
                         "type": "string",
@@ -3505,10 +6749,133 @@ export const httpSchemas = {
                       "show_on_card": {
                         "type": "boolean"
                       },
+                      "default_value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
                           "number"
+                        ]
+                      },
+                      "formula": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "number"
+                                ]
+                              },
+                              "value": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "field"
+                                ]
+                              },
+                              "key": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "key"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "binary"
+                                ]
+                              },
+                              "operator": {
+                                "type": "string",
+                                "enum": [
+                                  "+",
+                                  "-",
+                                  "*",
+                                  "/"
+                                ]
+                              },
+                              "left": {
+                                "$ref": "SheetExpression#"
+                              },
+                              "right": {
+                                "$ref": "SheetExpression#"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "operator",
+                              "left",
+                              "right"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "call"
+                                ]
+                              },
+                              "name": {
+                                "type": "string",
+                                "enum": [
+                                  "min",
+                                  "max",
+                                  "floor",
+                                  "ceil"
+                                ]
+                              },
+                              "args": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "SheetExpression#"
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "name",
+                              "args"
+                            ],
+                            "additionalProperties": false
+                          }
                         ]
                       }
                     },
@@ -3548,6 +6915,22 @@ export const httpSchemas = {
                       },
                       "show_on_card": {
                         "type": "boolean"
+                      },
+                      "default_value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
                       },
                       "type": {
                         "type": "string",
@@ -3698,6 +7081,22 @@ export const httpSchemas = {
                       },
                       "show_on_card": {
                         "type": "boolean"
+                      },
+                      "default_value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
                       },
                       "type": {
                         "type": "string",
@@ -4555,6 +7954,473 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "StoreTaxonomy": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "category",
+          "rarity"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "is_active": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "name",
+      "is_active"
+    ],
+    "additionalProperties": false
+  },
+  "StoreCatalogItem": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "item_type": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "category_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "rarity_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "description",
+      "item_type",
+      "image_url",
+      "image_path",
+      "category_id",
+      "rarity_id",
+      "status",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "StoreCatalogInput": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "item_type": {
+        "type": "string",
+        "enum": [
+          "consumable",
+          "equipment",
+          "misc"
+        ]
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "category_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "rarity_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "name",
+      "description",
+      "item_type",
+      "image_url",
+      "image_path",
+      "category_id",
+      "rarity_id",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "StoreCatalogPage": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "item_type": {
+              "type": "string"
+            },
+            "image_url": {
+              "type": "string",
+              "nullable": true
+            },
+            "image_path": {
+              "type": "string",
+              "nullable": true
+            },
+            "category_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "rarity_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "archived"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "description",
+            "item_type",
+            "image_url",
+            "image_path",
+            "category_id",
+            "rarity_id",
+            "status",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "taxonomy": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "category",
+                "rarity"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "is_active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "is_active"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "items",
+      "taxonomy",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "StoreCatalogQuery": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "category_id": {
+        "type": "string"
+      },
+      "rarity_id": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "name",
+          "newest"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "StoreAdministrativeOffer": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "item_id": {
+        "type": "string"
+      },
+      "item_name": {
+        "type": "string"
+      },
+      "price": {
+        "type": "number"
+      },
+      "is_available": {
+        "type": "boolean"
+      },
+      "stock_remaining": {
+        "type": "number",
+        "nullable": true
+      },
+      "promotional_price": {
+        "type": "number",
+        "nullable": true
+      },
+      "promotion_starts_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_ends_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "item_id",
+      "item_name",
+      "price",
+      "is_available",
+      "stock_remaining",
+      "promotional_price",
+      "promotion_starts_at",
+      "promotion_ends_at",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "StoreOfferAdministrationInput": {
+    "type": "object",
+    "properties": {
+      "price": {
+        "type": "number"
+      },
+      "is_available": {
+        "type": "boolean"
+      },
+      "stock_remaining": {
+        "type": "number",
+        "nullable": true
+      },
+      "promotional_price": {
+        "type": "number",
+        "nullable": true
+      },
+      "promotion_starts_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_ends_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "price",
+      "is_available",
+      "stock_remaining",
+      "promotional_price",
+      "promotion_starts_at",
+      "promotion_ends_at",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "StoreTransactions": {
+    "type": "object",
+    "properties": {
+      "transactions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "occurred_at": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "character_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "character_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "currency_name_snapshot": {
+              "type": "string",
+              "nullable": true
+            },
+            "amount": {
+              "type": "number",
+              "nullable": true
+            },
+            "item_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "quantity": {
+              "type": "number",
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "occurred_at",
+            "type",
+            "character_id",
+            "character_name",
+            "currency_name_snapshot",
+            "amount",
+            "item_name",
+            "quantity"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "transactions",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "StoreAdministrationMutation": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "item_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "additionalProperties": false
+  },
   "StoreOffer": {
     "type": "object",
     "properties": {
@@ -4572,6 +8438,29 @@ export const httpSchemas = {
         "nullable": true
       },
       "item_image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "item_image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "item_archived": {
+        "type": "boolean"
+      },
+      "stock_remaining": {
+        "type": "number",
+        "nullable": true
+      },
+      "promotional_price": {
+        "type": "number",
+        "nullable": true
+      },
+      "promotion_starts_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_ends_at": {
         "type": "string",
         "nullable": true
       },
@@ -4608,6 +8497,13 @@ export const httpSchemas = {
         "items": {
           "type": "object",
           "properties": {
+            "image_path": {
+              "type": "string",
+              "nullable": true
+            },
+            "is_archived": {
+              "type": "boolean"
+            },
             "id": {
               "type": "string"
             },
@@ -4652,6 +8548,29 @@ export const httpSchemas = {
               "nullable": true
             },
             "item_image_url": {
+              "type": "string",
+              "nullable": true
+            },
+            "item_image_path": {
+              "type": "string",
+              "nullable": true
+            },
+            "item_archived": {
+              "type": "boolean"
+            },
+            "stock_remaining": {
+              "type": "number",
+              "nullable": true
+            },
+            "promotional_price": {
+              "type": "number",
+              "nullable": true
+            },
+            "promotion_starts_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "promotion_ends_at": {
               "type": "string",
               "nullable": true
             },
@@ -4742,6 +8661,13 @@ export const httpSchemas = {
   "StoreItem": {
     "type": "object",
     "properties": {
+      "image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "is_archived": {
+        "type": "boolean"
+      },
       "id": {
         "type": "string"
       },
@@ -4797,6 +8723,29 @@ export const httpSchemas = {
               "nullable": true
             },
             "item_image_url": {
+              "type": "string",
+              "nullable": true
+            },
+            "item_image_path": {
+              "type": "string",
+              "nullable": true
+            },
+            "item_archived": {
+              "type": "boolean"
+            },
+            "stock_remaining": {
+              "type": "number",
+              "nullable": true
+            },
+            "promotional_price": {
+              "type": "number",
+              "nullable": true
+            },
+            "promotion_starts_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "promotion_ends_at": {
               "type": "string",
               "nullable": true
             },
@@ -4939,6 +8888,1286 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "MemberStatus": {
+    "type": "string",
+    "enum": [
+      "active",
+      "suspended",
+      "removed"
+    ]
+  },
+  "AdministrativeLocationKind": {
+    "type": "string",
+    "enum": [
+      "voice",
+      "locality",
+      "arena",
+      "table"
+    ]
+  },
+  "AdministrativeCharacter": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeMember": {
+    "type": "object",
+    "properties": {
+      "user_id": {
+        "type": "string"
+      },
+      "username": {
+        "type": "string",
+        "nullable": true
+      },
+      "display_name": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "mod",
+          "user"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "removed"
+        ]
+      },
+      "joined_at": {
+        "type": "string"
+      },
+      "characters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "user_id",
+      "username",
+      "display_name",
+      "role",
+      "status",
+      "joined_at",
+      "characters"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeActivity": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "actor_name": {
+        "type": "string"
+      },
+      "action": {
+        "type": "string"
+      },
+      "resource_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "occurred_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "actor_name",
+      "action",
+      "resource_id",
+      "occurred_at"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeLocation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "locality",
+          "arena",
+          "table"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "featured": {
+        "type": "boolean"
+      },
+      "sort_order": {
+        "type": "number"
+      },
+      "is_visible": {
+        "type": "boolean"
+      },
+      "image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "max_players": {
+        "type": "number",
+        "nullable": true
+      },
+      "player_count": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "description",
+      "kind",
+      "status",
+      "featured",
+      "sort_order",
+      "is_visible",
+      "image_path",
+      "max_players",
+      "player_count"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeLocationDetail": {
+    "type": "object",
+    "properties": {
+      "location": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "locality",
+              "arena",
+              "table"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "number"
+          },
+          "is_visible": {
+            "type": "boolean"
+          },
+          "image_path": {
+            "type": "string",
+            "nullable": true
+          },
+          "max_players": {
+            "type": "number",
+            "nullable": true
+          },
+          "player_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "kind",
+          "status",
+          "featured",
+          "sort_order",
+          "is_visible",
+          "image_path",
+          "max_players",
+          "player_count"
+        ],
+        "additionalProperties": false
+      },
+      "settings": {
+        "type": "object",
+        "properties": {
+          "max_players": {
+            "type": "number",
+            "nullable": true
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "mod",
+                    "user"
+                  ]
+                },
+                "view": {
+                  "type": "boolean"
+                },
+                "enter": {
+                  "type": "boolean"
+                },
+                "write": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "role",
+                "view",
+                "enter",
+                "write"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "user_id": {
+                  "type": "string"
+                },
+                "view": {
+                  "type": "boolean",
+                  "nullable": true
+                },
+                "enter": {
+                  "type": "boolean",
+                  "nullable": true
+                },
+                "write": {
+                  "type": "boolean",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "user_id",
+                "view",
+                "enter",
+                "write"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "max_players",
+          "roles",
+          "users"
+        ],
+        "additionalProperties": false
+      },
+      "members": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string"
+            },
+            "display_name": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "mod",
+                "user"
+              ]
+            }
+          },
+          "required": [
+            "user_id",
+            "display_name",
+            "role"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "participants": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string"
+            },
+            "display_name": {
+              "type": "string"
+            },
+            "characters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "user_id",
+            "display_name",
+            "characters"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "location",
+      "settings",
+      "members",
+      "participants"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeLocationInput": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "nullable": true
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "locality",
+          "arena",
+          "table"
+        ]
+      },
+      "featured": {
+        "type": "boolean"
+      },
+      "sort_order": {
+        "type": "number"
+      },
+      "is_visible": {
+        "type": "boolean"
+      },
+      "image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "max_players": {
+        "type": "number",
+        "nullable": true
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "mod",
+                "user"
+              ]
+            },
+            "view": {
+              "type": "boolean"
+            },
+            "enter": {
+              "type": "boolean"
+            },
+            "write": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "role",
+            "view",
+            "enter",
+            "write"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "users": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string"
+            },
+            "view": {
+              "type": "boolean",
+              "nullable": true
+            },
+            "enter": {
+              "type": "boolean",
+              "nullable": true
+            },
+            "write": {
+              "type": "boolean",
+              "nullable": true
+            }
+          },
+          "required": [
+            "user_id",
+            "view",
+            "enter",
+            "write"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "name",
+      "description",
+      "kind",
+      "featured",
+      "sort_order",
+      "is_visible",
+      "image_path",
+      "max_players",
+      "roles",
+      "users"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeOverview": {
+    "type": "object",
+    "properties": {
+      "counts": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "number"
+          },
+          "characters": {
+            "type": "number"
+          },
+          "localities": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "members",
+          "characters",
+          "localities"
+        ],
+        "additionalProperties": false
+      },
+      "upcoming_events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "starts_at": {
+              "type": "string"
+            },
+            "ends_at": {
+              "type": "string"
+            },
+            "started_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "updated_at": {
+              "type": "string"
+            },
+            "series_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "series_ordinal": {
+              "type": "number",
+              "nullable": true
+            },
+            "series_revision": {
+              "type": "number",
+              "nullable": true
+            },
+            "location_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "timezone": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "scheduled",
+                "in_progress",
+                "finished"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            },
+            "location_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "registration_enabled": {
+              "type": "boolean"
+            },
+            "capacity": {
+              "type": "number",
+              "nullable": true
+            },
+            "finished_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "cancelled_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "registered_count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "title",
+            "description",
+            "starts_at",
+            "ends_at",
+            "started_at",
+            "created_at",
+            "updated_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "activities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "number"
+            },
+            "actor_name": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "occurred_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "actor_name",
+            "action",
+            "resource_id",
+            "occurred_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "pending_configuration": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "counts",
+      "upcoming_events",
+      "activities",
+      "pending_configuration"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeMemberPage": {
+    "type": "object",
+    "properties": {
+      "members": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string",
+              "nullable": true
+            },
+            "display_name": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "mod",
+                "user"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "suspended",
+                "removed"
+              ]
+            },
+            "joined_at": {
+              "type": "string"
+            },
+            "characters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "user_id",
+            "username",
+            "display_name",
+            "role",
+            "status",
+            "joined_at",
+            "characters"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "members",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeLocationPage": {
+    "type": "object",
+    "properties": {
+      "locations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "voice",
+                "locality",
+                "arena",
+                "table"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "archived"
+              ]
+            },
+            "featured": {
+              "type": "boolean"
+            },
+            "sort_order": {
+              "type": "number"
+            },
+            "is_visible": {
+              "type": "boolean"
+            },
+            "image_path": {
+              "type": "string",
+              "nullable": true
+            },
+            "max_players": {
+              "type": "number",
+              "nullable": true
+            },
+            "player_count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "description",
+            "kind",
+            "status",
+            "featured",
+            "sort_order",
+            "is_visible",
+            "image_path",
+            "max_players",
+            "player_count"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "locations",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeActivityPage": {
+    "type": "object",
+    "properties": {
+      "activities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "number"
+            },
+            "actor_name": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "occurred_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "actor_name",
+            "action",
+            "resource_id",
+            "occurred_at"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "activities"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativeListQuery": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "mod",
+          "user"
+        ]
+      },
+      "member_status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "removed"
+        ]
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "locality",
+          "arena",
+          "table"
+        ]
+      },
+      "location_status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "availability": {
+        "type": "string",
+        "enum": [
+          "available",
+          "full"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "AdministrativeMutation": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "location_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "AdministrativePreview": {
+    "type": "object",
+    "properties": {
+      "system": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "is_public": {
+            "type": "boolean"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "public",
+              "password",
+              "invite_only",
+              "approval"
+            ]
+          },
+          "access_revision": {
+            "type": "number"
+          },
+          "modules": {
+            "type": "object",
+            "properties": {
+              "inventory": {
+                "type": "boolean"
+              },
+              "economy": {
+                "type": "boolean"
+              },
+              "store": {
+                "type": "boolean"
+              },
+              "trading": {
+                "type": "boolean"
+              },
+              "experience": {
+                "type": "boolean"
+              },
+              "daily_rewards": {
+                "type": "boolean"
+              },
+              "events": {
+                "type": "boolean"
+              },
+              "community": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "inventory",
+              "economy",
+              "store",
+              "trading",
+              "experience",
+              "daily_rewards",
+              "events",
+              "community"
+            ],
+            "additionalProperties": false
+          },
+          "modules_revision": {
+            "type": "number"
+          },
+          "cover_image_path": {
+            "type": "string",
+            "nullable": true
+          },
+          "cover_focus_x": {
+            "type": "number"
+          },
+          "cover_focus_y": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "play_mode": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "text",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "system"
+    ],
+    "additionalProperties": false
+  },
+  "SystemAudit": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "actor_user_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "actor_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "occurred_at": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource_type": {
+              "type": "string"
+            },
+            "resource_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "format_version": {
+              "type": "number"
+            },
+            "changes": {
+              "type": "object",
+              "properties": {
+                "before": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {},
+                  "nullable": true
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": {},
+                  "nullable": true
+                },
+                "fields_changed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "before",
+                "after",
+                "fields_changed"
+              ],
+              "additionalProperties": false,
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "actor_user_id",
+            "actor_name",
+            "occurred_at",
+            "action",
+            "resource_type",
+            "resource_id",
+            "format_version",
+            "changes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "entries",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "SystemAuditQuery": {
+    "type": "object",
+    "properties": {
+      "page": {},
+      "page_size": {},
+      "actor_user_id": {
+        "type": "string"
+      },
+      "resource_id": {
+        "type": "string"
+      },
+      "resource_type": {
+        "type": "string",
+        "enum": [
+          "poll",
+          "suggestion",
+          "event",
+          "experience",
+          "daily_rewards",
+          "locality",
+          "system",
+          "invitation",
+          "member",
+          "locality_permission",
+          "store_item",
+          "store_offer",
+          "store_taxonomy",
+          "stock",
+          "progression",
+          "sheet",
+          "publication",
+          "admission",
+          "administration"
+        ]
+      },
+      "action": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
   "LobbyRoomKind": {
     "type": "string",
     "enum": [
@@ -5038,6 +10267,16 @@ export const httpSchemas = {
       },
       "host_name": {
         "type": "string"
+      },
+      "image_path": {
+        "type": "string",
+        "nullable": true
+      },
+      "sort_order": {
+        "type": "number"
+      },
+      "is_visible": {
+        "type": "boolean"
       }
     },
     "required": [
@@ -5147,6 +10386,16 @@ export const httpSchemas = {
             },
             "host_name": {
               "type": "string"
+            },
+            "image_path": {
+              "type": "string",
+              "nullable": true
+            },
+            "sort_order": {
+              "type": "number"
+            },
+            "is_visible": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -5235,6 +10484,498 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SystemModuleFlags": {
+    "type": "object",
+    "properties": {
+      "inventory": {
+        "type": "boolean"
+      },
+      "economy": {
+        "type": "boolean"
+      },
+      "store": {
+        "type": "boolean"
+      },
+      "trading": {
+        "type": "boolean"
+      },
+      "experience": {
+        "type": "boolean"
+      },
+      "daily_rewards": {
+        "type": "boolean"
+      },
+      "events": {
+        "type": "boolean"
+      },
+      "community": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "inventory",
+      "economy",
+      "store",
+      "trading",
+      "experience",
+      "daily_rewards",
+      "events",
+      "community"
+    ],
+    "additionalProperties": false
+  },
+  "SystemModuleKey": {
+    "type": "string",
+    "enum": [
+      "events",
+      "inventory",
+      "economy",
+      "store",
+      "trading",
+      "experience",
+      "daily_rewards",
+      "community"
+    ]
+  },
+  "SystemModules": {
+    "type": "object",
+    "properties": {
+      "modules": {
+        "type": "object",
+        "properties": {
+          "inventory": {
+            "type": "boolean"
+          },
+          "economy": {
+            "type": "boolean"
+          },
+          "store": {
+            "type": "boolean"
+          },
+          "trading": {
+            "type": "boolean"
+          },
+          "experience": {
+            "type": "boolean"
+          },
+          "daily_rewards": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "boolean"
+          },
+          "community": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inventory",
+          "economy",
+          "store",
+          "trading",
+          "experience",
+          "daily_rewards",
+          "events",
+          "community"
+        ],
+        "additionalProperties": false
+      },
+      "revision": {
+        "type": "number"
+      },
+      "blocked": {
+        "type": "boolean"
+      },
+      "reasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "counts": {
+        "type": "object",
+        "properties": {
+          "pending_trades": {
+            "type": "number"
+          },
+          "active_events": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pending_trades",
+          "active_events"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "modules",
+      "revision",
+      "blocked",
+      "reasons",
+      "counts"
+    ],
+    "additionalProperties": false
+  },
+  "SystemModulesInput": {
+    "type": "object",
+    "properties": {
+      "modules": {
+        "type": "object",
+        "properties": {
+          "inventory": {
+            "type": "boolean"
+          },
+          "economy": {
+            "type": "boolean"
+          },
+          "store": {
+            "type": "boolean"
+          },
+          "trading": {
+            "type": "boolean"
+          },
+          "experience": {
+            "type": "boolean"
+          },
+          "daily_rewards": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "boolean"
+          },
+          "community": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inventory",
+          "economy",
+          "store",
+          "trading",
+          "experience",
+          "daily_rewards",
+          "events",
+          "community"
+        ],
+        "additionalProperties": false
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "modules",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "SystemOwnerTransferSettings": {
+    "type": "object",
+    "properties": {
+      "is_owner": {
+        "type": "boolean"
+      },
+      "pending": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target_user_id": {
+            "type": "string"
+          },
+          "target_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target_user_id",
+          "target_name",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string"
+            },
+            "display_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "user_id",
+            "display_name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "is_owner",
+      "pending",
+      "candidates"
+    ],
+    "additionalProperties": false
+  },
+  "SystemAccessMode": {
+    "type": "string",
+    "enum": [
+      "public",
+      "password",
+      "invite_only",
+      "approval"
+    ]
+  },
+  "SystemAccessSettings": {
+    "type": "object",
+    "properties": {
+      "access_mode": {
+        "type": "string",
+        "enum": [
+          "public",
+          "password",
+          "invite_only",
+          "approval"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      },
+      "pending_requests": {
+        "type": "number"
+      },
+      "password_configured": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "access_mode",
+      "revision",
+      "pending_requests",
+      "password_configured"
+    ],
+    "additionalProperties": false
+  },
+  "SystemAccessSave": {
+    "type": "object",
+    "properties": {
+      "access_mode": {
+        "type": "string",
+        "enum": [
+          "public",
+          "password",
+          "invite_only",
+          "approval"
+        ]
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "confirm_cancel_pending": {
+        "type": "boolean"
+      },
+      "password": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "access_mode",
+      "expected_revision",
+      "confirm_cancel_pending"
+    ],
+    "additionalProperties": false
+  },
+  "SystemInvitation": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "game_system_id": {
+        "type": "string"
+      },
+      "chat_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "inviter_user_id": {
+        "type": "string"
+      },
+      "invitee_user_id": {
+        "type": "string"
+      },
+      "invitee_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "cancelled",
+          "pending_owner_approval",
+          "pending_recipient",
+          "declined",
+          "expired",
+          "revoked"
+        ]
+      },
+      "expires_at": {
+        "type": "string"
+      },
+      "revoked_at": {
+        "type": "string",
+        "nullable": true
+      },
+      "revision": {
+        "type": "number"
+      },
+      "created_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "game_system_id",
+      "chat_id",
+      "inviter_user_id",
+      "invitee_user_id",
+      "invitee_name",
+      "status",
+      "expires_at",
+      "revoked_at",
+      "revision",
+      "created_at"
+    ],
+    "additionalProperties": false
+  },
+  "SystemInvitations": {
+    "type": "object",
+    "properties": {
+      "invitations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "game_system_id": {
+              "type": "string"
+            },
+            "chat_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "inviter_user_id": {
+              "type": "string"
+            },
+            "invitee_user_id": {
+              "type": "string"
+            },
+            "invitee_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "cancelled",
+                "pending_owner_approval",
+                "pending_recipient",
+                "declined",
+                "expired",
+                "revoked"
+              ]
+            },
+            "expires_at": {
+              "type": "string"
+            },
+            "revoked_at": {
+              "type": "string",
+              "nullable": true
+            },
+            "revision": {
+              "type": "number"
+            },
+            "created_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "game_system_id",
+            "chat_id",
+            "inviter_user_id",
+            "invitee_user_id",
+            "invitee_name",
+            "status",
+            "expires_at",
+            "revoked_at",
+            "revision",
+            "created_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "page": {
+        "type": "number"
+      },
+      "page_size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "invitations",
+      "total",
+      "page",
+      "page_size"
+    ],
+    "additionalProperties": false
+  },
+  "SystemInvitationsQuery": {
+    "type": "object",
+    "properties": {
+      "page": {},
+      "page_size": {},
+      "status": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "cancelled",
+          "pending_owner_approval",
+          "pending_recipient",
+          "declined",
+          "expired",
+          "revoked"
+        ]
+      },
+      "user_id": {
+        "type": "string"
+      },
+      "search": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
   "GameSystem": {
     "type": "object",
     "properties": {
@@ -5256,6 +10997,61 @@ export const httpSchemas = {
       },
       "is_public": {
         "type": "boolean"
+      },
+      "access_mode": {
+        "type": "string",
+        "enum": [
+          "public",
+          "password",
+          "invite_only",
+          "approval"
+        ]
+      },
+      "access_revision": {
+        "type": "number"
+      },
+      "modules": {
+        "type": "object",
+        "properties": {
+          "inventory": {
+            "type": "boolean"
+          },
+          "economy": {
+            "type": "boolean"
+          },
+          "store": {
+            "type": "boolean"
+          },
+          "trading": {
+            "type": "boolean"
+          },
+          "experience": {
+            "type": "boolean"
+          },
+          "daily_rewards": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "boolean"
+          },
+          "community": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inventory",
+          "economy",
+          "store",
+          "trading",
+          "experience",
+          "daily_rewards",
+          "events",
+          "community"
+        ],
+        "additionalProperties": false
+      },
+      "modules_revision": {
+        "type": "number"
       },
       "cover_image_path": {
         "type": "string",
@@ -5455,6 +11251,22 @@ export const httpSchemas = {
                           "show_on_card": {
                             "type": "boolean"
                           },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -5498,6 +11310,22 @@ export const httpSchemas = {
                           },
                           "show_on_card": {
                             "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",
@@ -5543,10 +11371,133 @@ export const httpSchemas = {
                           "show_on_card": {
                             "type": "boolean"
                           },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
                               "number"
+                            ]
+                          },
+                          "formula": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "number"
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "field"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "binary"
+                                    ]
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "enum": [
+                                      "+",
+                                      "-",
+                                      "*",
+                                      "/"
+                                    ]
+                                  },
+                                  "left": {
+                                    "$ref": "SheetExpression#"
+                                  },
+                                  "right": {
+                                    "$ref": "SheetExpression#"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "operator",
+                                  "left",
+                                  "right"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "call"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "enum": [
+                                      "min",
+                                      "max",
+                                      "floor",
+                                      "ceil"
+                                    ]
+                                  },
+                                  "args": {
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "SheetExpression#"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "name",
+                                  "args"
+                                ],
+                                "additionalProperties": false
+                              }
                             ]
                           }
                         },
@@ -5586,6 +11537,22 @@ export const httpSchemas = {
                           },
                           "show_on_card": {
                             "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",
@@ -5736,6 +11703,22 @@ export const httpSchemas = {
                           },
                           "show_on_card": {
                             "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",
@@ -6047,6 +12030,211 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SystemManagementContext": {
+    "type": "object",
+    "properties": {
+      "system": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "is_public": {
+            "type": "boolean"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "public",
+              "password",
+              "invite_only",
+              "approval"
+            ]
+          },
+          "access_revision": {
+            "type": "number"
+          },
+          "modules": {
+            "type": "object",
+            "properties": {
+              "inventory": {
+                "type": "boolean"
+              },
+              "economy": {
+                "type": "boolean"
+              },
+              "store": {
+                "type": "boolean"
+              },
+              "trading": {
+                "type": "boolean"
+              },
+              "experience": {
+                "type": "boolean"
+              },
+              "daily_rewards": {
+                "type": "boolean"
+              },
+              "events": {
+                "type": "boolean"
+              },
+              "community": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "inventory",
+              "economy",
+              "store",
+              "trading",
+              "experience",
+              "daily_rewards",
+              "events",
+              "community"
+            ],
+            "additionalProperties": false
+          },
+          "modules_revision": {
+            "type": "number"
+          },
+          "cover_image_path": {
+            "type": "string",
+            "nullable": true
+          },
+          "cover_focus_x": {
+            "type": "number"
+          },
+          "cover_focus_y": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "slug",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "play_mode": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "text",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "access": {
+        "type": "object",
+        "properties": {
+          "is_platform_admin": {
+            "type": "boolean"
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "game_system_id": {
+                  "type": "string"
+                },
+                "game_system_name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "mod",
+                    "user"
+                  ]
+                }
+              },
+              "required": [
+                "game_system_id",
+                "game_system_name",
+                "role"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "is_platform_admin",
+          "memberships"
+        ],
+        "additionalProperties": false
+      },
+      "capabilities": {
+        "type": "object",
+        "properties": {
+          "enter": {
+            "type": "boolean"
+          },
+          "manageSettings": {
+            "type": "boolean"
+          },
+          "configureRooms": {
+            "type": "boolean"
+          },
+          "createRooms": {
+            "type": "boolean"
+          },
+          "organizeLocalities": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enter",
+          "manageSettings",
+          "configureRooms",
+          "createRooms",
+          "organizeLocalities"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "system",
+      "access",
+      "capabilities"
+    ],
+    "additionalProperties": false
+  },
   "TradeCharacter": {
     "type": "object",
     "properties": {
@@ -6178,12 +12366,12 @@ export const httpSchemas = {
   "TradeOfferStatus": {
     "type": "string",
     "enum": [
-      "pending",
       "accepted",
-      "declined",
+      "pending",
       "cancelled",
-      "countered",
+      "declined",
       "expired",
+      "countered",
       "invalidated"
     ]
   },
@@ -6207,12 +12395,12 @@ export const httpSchemas = {
       "status": {
         "type": "string",
         "enum": [
-          "pending",
           "accepted",
-          "declined",
+          "pending",
           "cancelled",
-          "countered",
+          "declined",
           "expired",
+          "countered",
           "invalidated"
         ]
       },
@@ -6489,12 +12677,12 @@ export const httpSchemas = {
             "status": {
               "type": "string",
               "enum": [
-                "pending",
                 "accepted",
-                "declined",
+                "pending",
                 "cancelled",
-                "countered",
+                "declined",
                 "expired",
+                "countered",
                 "invalidated"
               ]
             },
@@ -6656,8 +12844,8 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "accepted",
-          "declined",
           "cancelled",
+          "declined",
           "created"
         ]
       },
@@ -6672,6 +12860,89 @@ export const httpSchemas = {
       "status"
     ],
     "additionalProperties": false
+  },
+  "TradeSystemsResponse": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "is_active": {
+              "type": "boolean"
+            },
+            "daily_login_timezone": {
+              "type": "string"
+            },
+            "daily_login_rewards_enabled": {
+              "type": "boolean"
+            },
+            "description": {
+              "type": "string",
+              "nullable": true
+            },
+            "currency_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "is_active",
+            "daily_login_timezone",
+            "daily_login_rewards_enabled"
+          ],
+          "additionalProperties": false
+        },
+        "is_owner": {
+          "type": "boolean"
+        },
+        "can_manage": {
+          "type": "boolean"
+        },
+        "characters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "character_name": {
+                "type": "string"
+              },
+              "game_system_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "character_name",
+              "game_system_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "today": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "system",
+        "is_owner",
+        "can_manage",
+        "characters",
+        "today"
+      ],
+      "additionalProperties": false
+    }
   },
   "VoiceParticipant": {
     "type": "object",
@@ -6781,9 +13052,9 @@ export const httpSchemas = {
       "phase": {
         "type": "string",
         "enum": [
+          "closed",
           "waiting",
-          "playing",
-          "closed"
+          "playing"
         ]
       },
       "scene": {
@@ -6955,9 +13226,9 @@ export const httpSchemas = {
             "phase": {
               "type": "string",
               "enum": [
+                "closed",
                 "waiting",
-                "playing",
-                "closed"
+                "playing"
               ]
             },
             "scene": {
@@ -7055,9 +13326,9 @@ export const httpSchemas = {
       "phase": {
         "type": "string",
         "enum": [
+          "closed",
           "waiting",
-          "playing",
-          "closed"
+          "playing"
         ]
       },
       "scene": {

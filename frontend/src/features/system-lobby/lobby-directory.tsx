@@ -4,12 +4,13 @@ import { useRef, useState } from 'react';
 import type { LobbyRoom, VoiceTable } from '../../api';
 import { UiIcon } from '../shell/ui-icon';
 import { canReviewVoiceTable } from '../voice-lobby/voice-lobby-panel';
+import { LocalityImage } from './locality-image';
 
 export function filterLocalities(rooms: LobbyRoom[], query = '') {
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
   const search = normalize(query);
-  return rooms.filter(room => room.kind === 'locality' && normalize(room.chat.name).includes(search))
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.chat.name.localeCompare(b.chat.name, 'pt-BR') || a.chat.id.localeCompare(b.chat.id));
+  return rooms.filter(room => room.kind === 'locality' && room.is_visible !== false && normalize(room.chat.name).includes(search))
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || Number(b.featured) - Number(a.featured) || a.chat.name.localeCompare(b.chat.name, 'pt-BR') || a.chat.id.localeCompare(b.chat.id));
 }
 
 export function resolveLobbyRoom(rooms: LobbyRoom[], selectedId: string | null) {
@@ -28,7 +29,7 @@ export function LobbyDirectory({ rooms, selectedId, onSelect, onCreate, onConfig
   function renderRoom(room: LobbyRoom) {
     return <div className="unified-locality" key={room.chat.id}>
       <button type="button" aria-pressed={selectedId === room.chat.id} onClick={() => choose(room.chat.id)}>
-        <UiIcon name={room.kind === 'arena' ? 'swords' : 'location'} /><span><strong>{room.chat.name}</strong><small>{room.kind === 'arena' ? 'Chat de combate · Jogador × jogador' : `${room.chat.player_count} personagens`}</small></span>
+        {room.image_path ? <LocalityImage systemId={room.chat.game_system_id} roomId={room.chat.id} alt="" className="admin-locality-image"/> : <UiIcon name={room.kind === 'arena' ? 'swords' : 'location'} />}<span><strong>{room.chat.name}</strong><small>{room.kind === 'arena' ? 'Chat de combate · Jogador × jogador' : `${room.chat.player_count} personagens`}</small></span>
       </button>
       {onConfigure && <button className="unified-room-settings" type="button" aria-label={`Organizar ${room.chat.name}`} onClick={() => onConfigure(room)}><UiIcon name="settings" /></button>}
     </div>;
@@ -44,7 +45,7 @@ export function LobbyDirectory({ rooms, selectedId, onSelect, onCreate, onConfig
         <p className="unified-caption" role="status">{results.length ? `${results.length} localidades encontradas` : 'Nenhuma localidade encontrada.'}</p>
       </div>
     </details>}
-    <div className="unified-arenas">{rooms.filter(room => room.kind === 'arena').map(renderRoom)}</div>
+    <div className="unified-arenas">{rooms.filter(room => room.kind === 'arena' && room.is_visible !== false).sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)).map(renderRoom)}</div>
   </section>;
 }
 
@@ -53,7 +54,7 @@ export function LobbyTables({ rooms, tables, busy, onSelectText, onSelectVoice, 
   onSelectText: (id: string) => void; onSelectVoice: (table: VoiceTable) => void;
   onConfigure?: (room: LobbyRoom) => void; onCreate?: () => void;
 }) {
-  const textTables = rooms.filter(room => room.kind === 'table');
+  const textTables = rooms.filter(room => room.kind === 'table' && room.is_visible !== false).sort((a,b)=>(a.sort_order??0)-(b.sort_order??0));
   return <section className="unified-tables" aria-labelledby="unified-tables-heading">
     <header className="unified-section-heading"><h2 id="unified-tables-heading">Mesas com mestre</h2>{onCreate && <button type="button" onClick={onCreate}>Criar mesa</button>}</header>
     <p className="unified-caption">Aventuras conduzidas por texto ou voz.</p>

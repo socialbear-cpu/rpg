@@ -4,7 +4,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getMyDailyLoginSystems, type DailyLoginSystemView } from '../../api';
+import { getMyTradingSystems, type DailyLoginSystemView } from '../../api';
 import { hasSession } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
@@ -28,7 +28,7 @@ export function TradingPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    void getMyDailyLoginSystems().then((value) => {
+    void getMyTradingSystems().then((value) => {
       if (active) setSystems(value);
     }).catch((cause) => {
       if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar seus sistemas para troca.');

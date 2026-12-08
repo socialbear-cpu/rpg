@@ -13,10 +13,12 @@ import { CharacterCreationPage } from './character-creation-page';
 import { definitionToLegacyFields } from '../system-creation/sheet-model';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import Link from 'next/link';
+import{AdmissionLauncher}from'../system-community/community-requests';
 
 export function CharacterEntry({ systemId, push, invitationId = null, invitationChatId = null }: { systemId: string; push: (path: string) => void; invitationId?: string | null; invitationChatId?: string | null }) {
   const [system, setSystem] = useState<GameSystem | null>(null);
   const [definition, setDefinition] = useState<CharacterSheetDefinition>({version:1,steps:[{key:'step_1',label:'Etapa 1',position:0,components:[]}]});
+  const [characterDefinitions,setCharacterDefinitions]=useState<Record<string,CharacterSheetDefinition>>({});
   const [characters, setCharacters] = useState<SystemCharacter[]>([]);
   const [experienceByCharacterId, setExperienceByCharacterId] = useState<Record<string, number>>({});
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
@@ -70,6 +72,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       const activeCharacters = characterResult.characters.filter((character) => character.status === 'active' && character.game_system_id === systemId);
       setDefinition(sheet.definition);
       setCharacters(activeCharacters);
+      setCharacterDefinitions({});
+      void Promise.allSettled(activeCharacters.map(c=>getCharacterSheet(systemId,c.id))).then(results=>{if(isCancelled())return;setCharacterDefinitions(Object.fromEntries(results.flatMap((result,index)=>result.status==='fulfilled'?[[activeCharacters[index]!.id,result.value.definition]]:[])));});
       setExperienceByCharacterId({});
       void Promise.allSettled(activeCharacters.map((character) => getCharacterExperience(character.id))).then((results) => {
         if (isCancelled()) return;
@@ -80,6 +84,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       });
     }
   }
+
+  async function acceptEntryInvitation(){if(!invitationId||accessSaving)return;setAccessSaving(true);setAccessError('');try{await respondToSocialInvitation(invitationId,'accept');await loadSystemContent();setAccessRequired(false);}catch(reason){setAccessError(reason instanceof Error?reason.message:'Não foi possível aceitar o convite.');}finally{setAccessSaving(false);}}
 
   async function submitAccess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -138,18 +144,18 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     <section className="character-access-card" aria-labelledby="character-access-title">
       <span className="character-entry-eyebrow">{system.name}</span>
       <h1 id="character-access-title">Acesso protegido</h1>
-      <p>Informe a senha deste sistema para entrar e participar.</p>
-      <form onSubmit={(event) => void submitAccess(event)}>
+      <p>{system.access_mode==='approval'?'Solicite aprovação da administração para participar.':system.access_mode==='invite_only'?'Aceite um convite válido enviado a você para participar.':'Informe a senha deste sistema para entrar e participar.'}</p>
+      {(!system.access_mode||system.access_mode==='password')&&<form onSubmit={(event) => void submitAccess(event)}>
         <label className="character-form-field"><span>Senha do sistema</span>
           <input type="password" autoComplete="current-password" maxLength={72} required value={accessPassword} onChange={(event) => setAccessPassword(event.target.value)} />
         </label>
         {accessError && <p role="alert" className="character-form-error">{accessError}</p>}
         <button type="submit" className="character-primary-button" disabled={accessSaving}>{accessSaving ? 'Validando...' : 'Entrar no sistema'}</button>
-      </form>
+      </form>}{invitationId&&<button type="button" disabled={accessSaving} onClick={()=>void acceptEntryInvitation()}>Aceitar convite</button>}{system.access_mode==='approval'&&<AdmissionLauncher systemId={systemId}/ >}{accessError&&system.access_mode!=='password'&&<p role="alert">{accessError}</p>}
     </section>
   </main>;
   if (creating) return <CharacterCreationPage systemName={system.name}>
     <CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} />
   </CharacterCreationPage>;
-  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<><Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de localidades</Link><InviteFriendControl systemId={systemId} /></>} />;
+  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<><Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de localidades</Link><InviteFriendControl systemId={systemId} /></>} />;
 }

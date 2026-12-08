@@ -1,0 +1,10 @@
+'use client';
+import {useState} from 'react';
+import {ProgressionEditor} from '../../experience/progression-editor';
+import {ManagementGameRules} from './management-game-rules';
+import {useManagementDrafts} from '../management-drafts-provider';
+const areas=[['progression','Progressão'],['experience','Experiência'],['rewards','Recompensas diárias']] as const;
+export function ManagementGameSection({systemId,name,isOwner}:{systemId:string;name:string;isOwner:boolean}){
+ const [area,setArea]=useState<'progression'|'experience'|'rewards'>('progression'),drafts=useManagementDrafts();
+ return <div className="admin-form"><nav className="admin-toolbar" aria-label="Áreas de Jogo">{areas.map(([id,label])=><button type="button" key={id} aria-pressed={area===id} onClick={()=>{if(area===id)return;if(drafts)drafts.requestNavigation(()=>setArea(id));else setArea(id);}}>{label}</button>)}</nav><div key={systemId+'-'+area}>{area==='progression'?<ProgressionEditor systemId={systemId}/>:<ManagementGameRules systemId={systemId} name={name} isOwner={isOwner} area={area}/>}</div></div>;
+}

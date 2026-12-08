@@ -1,4 +1,5 @@
 'use client';
+import{SystemModulesProvider,ModuleGate}from'../system-management/system-modules-context';
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { LoginBridge } from '../dashboard/login-identity';
 import { AppHeader } from '../shell/app-header';
 import { Modal } from '../shell/modal';
 import { UiIcon } from '../shell/ui-icon';
+import{CommunityLauncher}from'../system-community/community-launcher';
 import { SystemStore } from '../store/store-card';
 import { VoiceLobby } from './voice-lobby';
 import { VoiceTableView } from './voice-table-view';
@@ -16,14 +18,14 @@ import { SystemDescription } from '../characters/system-description';
 import './voice-lobby.css';
 
 export interface VoiceSystemHomeProps extends CharacterHomeProps { tableId?: string | null; onOpenTable: (tableId: string) => void; onBackToLobby: () => void; onOpenTextLobby?: () => void; }
-export function VoiceSystemHome(props: VoiceSystemHomeProps) {
+function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
   const { system, character, tableId, onOpenTable, onBackToLobby, onOpenTextLobby } = props;
   const [tool, setTool] = useState<'sheet' | 'inventory' | 'store' | null>(null);
   const [tab, setTab] = useState<'sheet' | 'inventory'>('sheet');
   if (!character) return <main className="voice-system-home bifrost-workspace"><AppHeader /><section className="voice-lobby-body"><h1>Personagem indisponível</h1><button type="button" onClick={props.onSwitch}>Voltar aos personagens</button></section></main>;
   const cover = getGameSystemCoverUrl(system.cover_image_path ?? null);
   function openTool(value: 'sheet' | 'inventory' | 'store') { setTool(value); if (value !== 'store') { setTab(value); props.onRefreshRecord(); } }
-  const shortcuts = <div className="voice-character-tools"><span className="voice-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><strong>{character.character_name}</strong><button type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><button type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button><button type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></div>;
+  const shortcuts = <div className="voice-character-tools"><CommunityLauncher systemId={system.id} onOpenLocality={id=>window.location.assign(`/systems/${encodeURIComponent(system.id)}/home/${encodeURIComponent(character.id)}?chatId=${encodeURIComponent(id)}`)}/><span className="voice-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><strong>{character.character_name}</strong><button type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><ModuleGate module="store"><button type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button></ModuleGate><ModuleGate module="inventory"><button type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate></div>;
   return <main className="voice-system-home bifrost-workspace">
     <AppHeader activeItem="Meus Sistemas" />
     <div className={`voice-lobby-body${tableId ? ' voice-session-body' : ''}`}>
@@ -38,3 +40,5 @@ export function VoiceSystemHome(props: VoiceSystemHomeProps) {
     </Modal>}
   </main>;
 }
+
+export function VoiceSystemHome(props:VoiceSystemHomeProps){return <SystemModulesProvider modules={props.system.modules}><ActiveVoiceSystemHome {...props}/></SystemModulesProvider>;}

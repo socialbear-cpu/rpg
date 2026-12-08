@@ -1,4 +1,5 @@
 'use client';
+import{SystemModulesProvider,ModuleGate}from'../system-management/system-modules-context';
 
 import { UiIcon } from '../shell/ui-icon';
 
@@ -12,6 +13,7 @@ import { LoginBridge } from '../dashboard/login-identity';
 import { DailyLoginPopup } from '../daily-login/daily-login-popup';
 import { CharacterRecord } from './character-record';
 import { Chats } from '../chats/chats';
+import{CommunityLauncher}from'../system-community/community-launcher';
 import { SystemEventsCard } from '../system-events/system-events-card';
 import { LobbyStats } from './lobby-stats';
 import { SystemDescription } from './system-description';
@@ -37,7 +39,7 @@ export interface CharacterHomeProps {
   onOpenVoiceLobby?: () => void;
 }
 
-export function CharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
+function ActiveCharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
   const [showCharacterRecord, setShowCharacterRecord] = useState(false);
   const [activeRecordTab, setActiveRecordTab] = useState<'sheet' | 'inventory'>('sheet');
   const [preferredChatId, setPreferredChatId] = useState<string | null>(initialPreferredChatId);
@@ -132,7 +134,7 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
           <header className="lobby-welcome">
             <LoginBridge />
             <div className="lobby-welcome-copy"><span className="character-entry-eyebrow">{system.name} · SAGUÃO</span><h1>Bem-vinda à campanha</h1><p>Veja as salas, conversas e próximos encontros do sistema.</p></div>
-            <div className="lobby-welcome-actions"><DailyLoginPopup systemId={character.game_system_id} onClaimed={onDailyClaimed} /></div>
+            <div className="lobby-welcome-actions"><CommunityLauncher systemId={character.game_system_id} onOpenLocality={id=>{setPreferredChatId(id);setChatPopupOpen(true);}}/><DailyLoginPopup systemId={character.game_system_id} onClaimed={onDailyClaimed} /></div>
           </header>
           <div className="lobby-section-slot lobby-section-slot-character-sheet" data-section="character-sheet">{sections['character-sheet']}</div>
           </div>
@@ -152,3 +154,5 @@ export function CharacterHome({ system, character, sheetDefinition, inventory, r
     </main>
   );
 }
+
+export function CharacterHome(props:CharacterHomeProps){return <SystemModulesProvider modules={props.system.modules}><ActiveCharacterHome {...props}/></SystemModulesProvider>;}

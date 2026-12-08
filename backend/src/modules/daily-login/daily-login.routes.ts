@@ -18,13 +18,13 @@ const claimOpenApiBody = {
 const scheduleOpenApiBody = {
   type: 'object', required: ['rewards', 'is_active'], additionalProperties: false,
   properties: {
-    rewards: { type: 'array', minItems: 7, maxItems: 7, items: {
+    rewards: { type: 'array', minItems: 0, maxItems: 7, items: {
       type: 'object', required: ['weekday', 'item_id', 'quantity'], additionalProperties: false,
       properties: {
         currency_amount: { type: 'number', minimum: 0, maximum: 9999999999.99, multipleOf: 0.01, default: 0 },
         weekday: { type: 'integer', minimum: 1, maximum: 7 },
-        item_id: { type: 'string', format: 'uuid' },
-        quantity: { type: 'integer', minimum: 1, maximum: 1000000 },
+        item_id: { anyOf:[{type:'string',format:'uuid'},{type:'null'}] },
+        quantity: { type: 'integer', minimum: 0, maximum: 1000000 },
       },
     } },
     is_active: { type: 'boolean' },

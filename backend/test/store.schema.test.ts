@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { storeScheduleSchema, storePurchaseSchema } from '../src/modules/store/store.schema.js';
 const id = '40000000-0000-4000-8000-000000000001';
 describe('store inputs', () => {
+  it('accepts idempotency and confirmed price without accepting invalid prices',()=>{
+    const input={character_id:id,store_product_id:id,quantity:1,idempotency_key:id,expected_unit_price:5};
+    expect(storePurchaseSchema.safeParse(input).success).toBe(true);
+    expect(storePurchaseSchema.safeParse({...input,expected_unit_price:1.001}).success).toBe(false);
+  });
   it('accepts item offers with optional existing listing IDs and zero prices', () => {
     expect(storeScheduleSchema.safeParse({ currency_name: 'Coins', offers: [{ item_id: id, price: 0, is_available: true }] }).success).toBe(true);
   });

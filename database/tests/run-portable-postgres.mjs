@@ -1,0 +1,28 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {resolve,isAbsolute} from 'node:path';import {pathToFileURL} from 'node:url';
+const source=process.env.RPG_TEST_PG_MODULE;if(!source)throw Error('Set RPG_TEST_PG_MODULE to the locally installed pg client (test tools only).');
+const module=await import(isAbsolute(source)?pathToFileURL(source).href:source),Client=module.default?.Client??module.Client;
+const database=process.env.RPG_TEST_DATABASE??'rpg_phase3_tests',port=55439;
+if(!/^rpg_phase[345]_tests(?:_[a-z0-9_]+)?$/.test(database))throw Error('Only disposable phase3/4/5 databases are allowed.');
+const setup=['setup','setup-before-phase3','setup-before-phase4','setup-before-phase5'].includes(process.argv[2]);
+const client=new Client({host:'127.0.0.1',port,user:'postgres',database:setup?'postgres':database});
+await client.connect();
+try{
+ if(setup){
+  if((await client.query('SELECT 1 FROM pg_database WHERE datname=$1',[database])).rowCount)throw Error('Test database already exists; refuse overwriting it.');
+  await client.query('CREATE DATABASE '+database);await client.end();
+  const target=new Client({host:'127.0.0.1',port,user:'postgres',database});await target.connect();
+  try{await target.query(readFileSync(resolve('database/tests/local-auth-storage-bootstrap.sql'),'utf8'));
+   for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')&&(process.argv[2]!=='setup-before-phase3'||n<'20261207131242')&&(process.argv[2]!=='setup-before-phase4'||n<'20261207170000')&&(process.argv[2]!=='setup-before-phase5'||n<'20261208030145')).sort()){
+    try{await target.query(readFileSync(resolve('supabase/migrations',name),'utf8'));}catch(error){throw Error(`Migration ${name}: ${error.message}`);}
+   }
+   console.log('Disposable local PostgreSQL schema initialized: '+database);
+  }finally{await target.end();}
+ }else{
+  for(const file of process.argv.slice(2)){
+   if(!/^(supabase\/tests|database\/migrations)\/[\w.-]+\.sql$/.test(file))throw Error('Expected a repository SQL test or migration path.');
+   const result=await client.query(readFileSync(resolve(file),'utf8'));
+   console.log(file+': '+JSON.stringify(Array.isArray(result)?result.at(-1)?.rows:result.rows));
+  }
+ }
+}finally{await client.end().catch(()=>{});}

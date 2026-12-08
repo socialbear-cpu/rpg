@@ -1,0 +1,5 @@
+import{it,expect}from'vitest';import{eventSeriesInputSchema,eventRegistrationInputSchema}from'@rpg/contracts/event-participation';
+const series={title:'Série',description:null,timezone:'UTC',local_starts_at:'2050-01-31T19:00',local_ends_at:'2050-01-31T21:00',location_id:null,registration_enabled:true,capacity:20,expected_revision:1,frequency:'monthly',count:4,choices:{}};
+it('accepts finite series and explicit offset/skip choices',()=>{expect(eventSeriesInputSchema.safeParse(series).success).toBe(true);expect(eventSeriesInputSchema.safeParse({...series,choices:{'0':{skip:true},'1':{start_offset_seconds:3600}}}).success).toBe(true);});
+it('rejects unbounded series and arbitrary choices',()=>{for(const patch of[{count:53},{frequency:'yearly'},{choices:{'0':{credit:20}}}])expect(eventSeriesInputSchema.safeParse({...series,...patch}).success).toBe(false);});
+it('registration requires owned-character reference and idempotency key',()=>{expect(eventRegistrationInputSchema.safeParse({character_id:'f4300000-0000-4000-8000-000000000001'}).success).toBe(false);});

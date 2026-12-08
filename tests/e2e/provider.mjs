@@ -1,8 +1,10 @@
+import{resetPhase5,phase5Rpc}from'./phase5-provider.mjs';
+import{resetPhase4,phase4Rpc,phase4Hero}from'./phase4-provider.mjs';
 import { createServer } from 'node:http';
 import { dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
-const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='navigation'?"export const usePathname=()=>'/editor'":`export async function getCharacterSheet(){return(await fetch('/__qa/sheet')).json()}export async function updateGameSystemCharacterSheet(id,definition){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(definition)});if(!response.ok)throw new Error('Invalid sheet');return response.json()}`}))}}]});
+const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
 const assets=new Map(bundle.outputFiles.map(f=>[f.path.endsWith('.css')?'/quality-editor.css':'/quality-editor.js',f.contents]));
 // Disposable local provider. Real application Auth/session/API code calls this server.
 const id='d1000000-0000-4000-8000-000000000001';
@@ -10,20 +12,99 @@ const user={id,aud:'authenticated',role:'authenticated',email:'qa@example.invali
 const profile={user_id:id,username:'qa_player',username_change_used:false,display_name:'QA Player',avatar_url:null,banner_url:null,bio:null,status:null,interests:[],phone:null};
 const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:id,exp:Math.floor(Date.now()/1000)+3600,aal:'aal1',role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
 const session={access_token:token,refresh_token:'synthetic-refresh',expires_in:3600,token_type:'bearer',user};
+const administrationSystem='d2000000-0000-4000-8000-000000000001';
+const administrationUser='d4000000-0000-4000-8000-000000000001';
+const administrationRoom='d3000000-0000-4000-8000-000000000001';
+const administrationTime='2026-12-07T12:00:00Z';
+const defaultRoles=['owner','mod','user'].map(role=>({role,view:true,enter:true,write:true}));
+let administration;
+function resetAdministration(){
+ administration={sequence:10,members:[
+  {user_id:id,username:'qa_player',display_name:'QA Player',role:'owner',status:'active',joined_at:administrationTime,characters:[]},
+  {user_id:administrationUser,username:'ayla',display_name:'Ayla',role:'user',status:'active',joined_at:administrationTime,characters:[{id:'d5000000-0000-4000-8000-000000000001',name:'Luna',status:'active'}]},
+ ],locations:[
+  {id:administrationRoom,name:'Bosque sintético',kind:'locality',player_count:1,max_players:4},
+  {id:'d3000000-0000-4000-8000-000000000002',name:'Arena sintética',kind:'arena',player_count:2,max_players:2},
+  {id:'d3000000-0000-4000-8000-000000000003',name:'Mesa de voz sintética',kind:'voice',player_count:0,max_players:null},
+ ].map((room,index)=>({description:'Espaço de teste local',status:'active',featured:false,sort_order:index,is_visible:true,image_path:null,...room})),settings:{},activities:[]};
+ for(const room of administration.locations)administration.settings[room.id]={max_players:room.max_players,roles:structuredClone(defaultRoles),users:[]};
+}
+resetAdministration();
+function administrationRpc(body){
+ const {p_action:action,p_system:system,p_resource:resource,p_payload:payload={}}=body;
+ if(system!==administrationSystem)return {status:'forbidden'};
+ const ok=data=>({status:'ok',data}),fail=status=>({status});
+ const page=(items,key)=>{const current=payload.page??1,size=payload.page_size??20;return ok({[key]:items.slice((current-1)*size,current*size),total:items.length,page:current,page_size:size});};
+ const record=(name,target)=>administration.activities.unshift({id:++administration.sequence,actor_name:'QA Player',action:name,resource_id:target,occurred_at:administrationTime});
+ const room=administration.locations.find(item=>item.id===resource),member=administration.members.find(item=>item.user_id===resource);
+ if(action==='overview')return ok({counts:{members:administration.members.filter(member=>member.status==='active').length,characters:administration.members.reduce((sum,member)=>sum+member.characters.length,0),localities:administration.locations.filter(room=>room.status==='active').length},upcoming_events:[],activities:administration.activities.slice(0,10),pending_configuration:['events']});
+ if(action==='members'){const search=(payload.query??'').trim().toLowerCase();return page(administration.members.filter(member=>(!payload.role||member.role===payload.role)&&(!payload.member_status||member.status===payload.member_status)&&(!search||[member.username,member.display_name,...member.characters.map(character=>character.name)].some(text=>text?.toLowerCase().includes(search)))),'members');}
+ if(action==='activity')return ok({activities:administration.activities.filter(activity=>!resource||activity.resource_id===resource)});
+ if(action==='locations'){const search=(payload.query??'').trim().toLowerCase();return page(administration.locations.filter(room=>(!search||room.name.toLowerCase().includes(search))&&(!payload.kind||room.kind===payload.kind)&&(!payload.location_status||room.status===payload.location_status)&&(!payload.availability||(payload.availability==='full'?(room.max_players!==null&&room.player_count>=room.max_players):(room.max_players===null||room.player_count<room.max_players)))).sort((a,b)=>a.sort_order-b.sort_order),'locations');}
+ if(action==='location'){if(!room)return fail('not_found');return ok({location:room,settings:administration.settings[room.id],members:administration.members.filter(member=>member.status==='active').map(({user_id,display_name,role})=>({user_id,display_name,role})),participants:room.id===administrationRoom?[{user_id:administrationUser,display_name:'Ayla',characters:administration.members[1].characters}]:[]});}
+ if(action==='image')return room?ok({image_path:room.image_path}):fail('not_found');
+ if(action==='save_location'){
+  if(resource&&!room)return fail('not_found');
+  const {roles,users,...identity}=payload;
+  const target=room??{id:`d3000000-0000-4000-8000-${String(++administration.sequence).padStart(12,'0')}`,status:'active',player_count:0};
+  Object.assign(target,identity);administration.settings[target.id]={max_players:target.max_players,roles,users};if(!room)administration.locations.push(target);
+  record(action,target.id);return ok({status:'ok',location_id:target.id});
+ }
+ if(action==='reorder_locations'){if(!Array.isArray(payload.ids)||payload.ids.length!==administration.locations.length||new Set(payload.ids).size!==payload.ids.length||payload.ids.some(roomId=>!administration.locations.some(room=>room.id===roomId)))return fail('invalid_input');payload.ids.forEach((roomId,index)=>{administration.locations.find(room=>room.id===roomId).sort_order=index;});record(action,null);return ok({status:'ok'});}
+ if(['archive_location','restore_location','delete_location','remove_participant'].includes(action)){
+  if(!room)return fail('not_found');
+  if(action==='delete_location'&&room.player_count>0)return fail('conflict');
+  if(action==='delete_location')administration.locations=administration.locations.filter(item=>item.id!==room.id);
+  if(action==='archive_location'||action==='restore_location')room.status=action==='archive_location'?'archived':'active';
+  if(action==='remove_participant')room.player_count=Math.max(0,room.player_count-1);
+  record(action,room.id);return ok({status:'ok',location_id:room.id});
+ }
+ if(action==='set_member_status'||action==='set_member_role'){
+  if(!member)return fail('not_found');if(member.role==='owner')return fail('forbidden');
+  if(action==='set_member_status')member.status=payload.status;else member.role=payload.role;
+  record(action+':'+(action==='set_member_status'?payload.status:payload.role),member.user_id);return ok({status:'ok'});
+ }
+ return fail('invalid_input');
+}
+
+let sheetState,publicationHistory,progressionState,catalog;
+function resetPhase3(){sheetState={definition:structuredClone(definition),revision:1,published_id:'d6000000-0000-4000-8000-000000000001'};publicationHistory=[{id:sheetState.published_id,revision:1,created_at:administrationTime,active:true,definition:structuredClone(definition)}];progressionState={active_version:{id:'d7000000-0000-4000-8000-000000000001',revision:1,rule:{mode:'linear',cost:100},created_at:administrationTime},existing_characters:2};catalog=[{id:'d8000000-0000-4000-8000-000000000001',name:'Poção sintética',description:'Item de teste',item_type:'consumable',image_url:null,image_path:null,category_id:null,rarity_id:null,status:'active',revision:1}];}
+resetPhase3();
+function sheetRpc({p_action:action,p_payload:payload={},p_resource:resource}){const ok=data=>({status:'ok',data});if(['save_draft','publish','restore'].includes(action)&&payload.expected_revision!==sheetState.revision)return {status:'conflict'};
+if(action==='restore_impact')payload.definition=publicationHistory.find(v=>v.id===resource)?.definition;
+if(action==='impact'||action==='restore_impact')return ok({compatible:payload.definition.steps.some(s=>s.components.some(f=>f.key==='history')),existing_characters:1,issues:payload.definition.steps.some(s=>s.components.some(f=>f.key==='history'))?[]:[{key:'history',reason:'used_field_removed',character_id:'d5000000-0000-4000-8000-000000000001'}]});
+if(action==='versions')return ok({versions:publicationHistory.map(({definition,...version})=>version)});
+if(action==='save_draft'){const result=characterSheetDefinitionSchema.safeParse(payload.definition);if(!result.success)return {status:'invalid_input'};sheetState={...sheetState,definition:result.data,revision:sheetState.revision+1};}
+if(action==='publish'||action==='restore'){const restored=action==='restore'?publicationHistory.find(v=>v.id===resource):null;if(action==='restore'&&!restored)return {status:'not_found'};if(restored)sheetState.definition=structuredClone(restored.definition);const n=publicationHistory.length+1,publication='d6000000-0000-4000-8000-'+String(n).padStart(12,'0');publicationHistory.forEach(v=>v.active=false);publicationHistory.push({id:publication,revision:n,created_at:administrationTime,active:true,definition:structuredClone(sheetState.definition)});sheetState={...sheetState,revision:sheetState.revision+1,published_id:publication};}
+return ok(structuredClone(sheetState));}
+function progressionRpc({p_action:action,p_payload:payload={}}){if(action==='preview'){const cost=payload.rule.cost??payload.rule.base??100,xp=payload.sample_xp;return {status:'ok',data:{values:{level:Math.floor(xp/cost)+1,xp_in_level:xp%cost,xp_to_next_level:cost-xp%cost},levels:[{level:1,total_xp:0},{level:2,total_xp:cost}],preserved_characters:2}};}if(action==='publish'){if(payload.expected_revision!==progressionState.active_version.revision)return {status:'conflict'};progressionState.active_version={...progressionState.active_version,rule:payload.rule,revision:payload.expected_revision+1};}return {status:'ok',data:progressionState};}
+function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){const ok=data=>({status:'ok',data});if(action==='catalog')return ok({items:catalog.filter(i=>(!payload.query||i.name.toLowerCase().includes(payload.query.toLowerCase()))&&(!payload.status||i.status===payload.status)),taxonomy:[],total:catalog.length,page:payload.page??1,page_size:payload.page_size??20});if(action==='item')return ok(catalog.find(i=>i.id===resource));if(action==='offers')return ok({currency_name:'Runas',offers:[],total:0,page:1,page_size:20});if(action==='currency')return ok({currency_name:'Runas',currency_image_url:null});if(action==='transactions')return ok({transactions:[],total:0,page:1,page_size:20});if(action==='duplicate_item'){const original=catalog.find(i=>i.id===resource),id='d8000000-0000-4000-8000-'+String(catalog.length+1).padStart(12,'0');catalog.push({...original,id,name:original.name+' (cópia)',revision:1});return ok({status:'ok',item_id:id});}if(action==='archive_item'||action==='restore_item'){catalog.find(i=>i.id===resource).status=action==='archive_item'?'archived':'active';return ok({status:'ok',item_id:resource});}return {status:'invalid_input'};}
 const server=createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','http://localhost:41900');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');res.setHeader('Content-Type','application/json');
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
  const url=new URL(req.url,'http://127.0.0.1:41901');let input='';for await(const chunk of req)input+=chunk;
  if(url.pathname==='/editor'){res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'");res.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/quality-editor.css"><body><div id="root"></div><script src="/quality-editor.js"></script></body></html>');return}
  if(assets.has(url.pathname)){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');res.end(assets.get(url.pathname));return}
- if(url.pathname==='/__qa/sheet'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
+ if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
+ if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
+ if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();res.end('{}');return}
  if(url.pathname==='/health'){res.end('{}');return}
  if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(body.email!=='qa@example.invalid'||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(session));return}
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
  if(url.pathname==='/auth/v1/logout'){res.writeHead(204);res.end();return}
- const rpc=url.pathname.split('/rpc/')[1];const replies={get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:profile,get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
+ const rpc=url.pathname.split('/rpc/')[1];const replies={join_game_system_with_password:{status:'ok'},get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:profile,get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
  if(rpc&&Object.hasOwn(replies,rpc)){res.end(JSON.stringify(replies[rpc]));return}
  if(url.pathname==='/storage/v1/object/public/game-system-covers/synthetic/cover.svg'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300"><rect width="800" height="300" fill="#292039"/><circle cx="400" cy="150" r="100" fill="#78688f"/></svg>');return}
+ if(['manage_system_event','manage_event_participation','manage_event_rewards','manage_system_publications','manage_community_participation','manage_system_admission'].includes(rpc)){res.end(JSON.stringify(phase4Rpc(rpc,JSON.parse(input||'{}'))));return}
+ if(['manage_system_settings','manage_system_modules','manage_system_audit','read_system_owner_transfer'].includes(rpc)){res.end(JSON.stringify(phase5Rpc(rpc,JSON.parse(input||'{}'))));return}
+ if(rpc==='get_game_system_xp_settings'){res.end(JSON.stringify({game_system_id:administrationSystem,xp_per_level:100,sources:[{id:'da000000-0000-4000-8000-000000000009',name:'Missão sintética',source_type:'mission',award_amount:10,is_enabled:true}]}));return}
+ if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){res.end(JSON.stringify([phase4Hero]));return}
+ if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='system_administration'){res.end(JSON.stringify(administrationRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='list_system_chats'){res.end(JSON.stringify({status:'ok',chats:[]}));return}
+ if(rpc==='manage_system_localities'){res.end(JSON.stringify({status:'ok',can_manage:true,rooms:[],messages:[]}));return}
  if(url.pathname==='/rest/v1/game_systems'){const items=dashboardSystems.filter(system=>system.is_active===(url.searchParams.get('is_active')!=='eq.false'));res.end(JSON.stringify(items));return}
  if(url.pathname==='/rest/v1/game_system_tag_catalog'){res.end(JSON.stringify(dashboardThemes));return}
  if(['/rest/v1/game_system_memberships','/rest/v1/characters'].includes(url.pathname)){res.end('[]');return}

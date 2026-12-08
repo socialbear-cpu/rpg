@@ -15,7 +15,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', withActiveAccount(async (input, init) => {
     const url = new URL(String(input));
     if (url.pathname === '/auth/v1/user') return Response.json({ id: 'a4000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
-    if (url.pathname === '/rest/v1/rpc/system_lobby') { calls.push(JSON.parse(String(init?.body))); return Response.json(result); }
+    if (['/rest/v1/rpc/system_lobby', '/rest/v1/rpc/manage_system_localities'].includes(url.pathname)) { calls.push(JSON.parse(String(init?.body))); return Response.json(result); }
     throw Error(`Unexpected ${url}`);
   }));
 });
@@ -29,6 +29,19 @@ async function request(method: 'GET' | 'POST' | 'PUT', suffix = '', payload?: un
 }
 
 describe('unified system lobby', () => {
+  it('supports owner administration without a character and keeps DB authorization', async () => {
+    const app = buildApp({ nodeEnv: 'test' });
+    try {
+      const url = `/api/v1/owner/game-systems/${systemId}/localities`;
+      const headers = { authorization: 'Bearer test' };
+      expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'GET', url, headers })).statusCode).toBe(200);
+      expect(calls[0]).toEqual({ p_action: 'list', p_system: systemId, p_room: null, p_payload: {} });
+      result = { status: 'forbidden' };
+      expect((await app.inject({ method: 'POST', url, headers, payload: { name: 'Bosque', kind: 'locality' } })).statusCode).toBe(403);
+      expect((await app.inject({ method: 'PUT', url: url + '/' + roomId, headers, payload: { kind: 'arena', featured: false } })).statusCode).toBe(403);
+    } finally { await app.close(); }
+  });
   it('lists rooms and the general chat within the selected character/system', async () => {
     const response = await request('GET');
     expect(response.statusCode).toBe(200);

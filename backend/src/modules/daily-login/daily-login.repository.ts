@@ -26,7 +26,7 @@ export interface DailyLoginOwnerCalendar {
   rewards: DailyLoginReward[];
 }
 
-const systemColumns = 'id,name,description,is_active,daily_login_timezone,daily_login_rewards_enabled,currency_name';
+const systemColumns = 'id,name,description,is_active,daily_login_timezone,daily_login_rewards_enabled,currency_name,modules';
 const characterColumns = 'id,character_name,game_system_id';
 
 async function readActiveCharacters(client: SupabaseClient, userId: string, systemId?: string) {
@@ -66,8 +66,8 @@ export async function listMyDailyLoginSystems(
   if (systemsResult.error) throw systemsResult.error;
   if (ownerResult.error) throw ownerResult.error;
 
-  const systems = new Map<string, DailyLoginSystem>();
-  for (const system of [...(systemsResult.data ?? []), ...(ownerResult.data ?? [])] as DailyLoginSystem[]) {
+  const systems = new Map<string, DailyLoginSystem & {modules?:{daily_rewards?:boolean}}>();
+  for (const system of [...(systemsResult.data ?? []), ...(ownerResult.data ?? [])] as (DailyLoginSystem & {modules?:{daily_rewards?:boolean}})[]) {
     systems.set(system.id, system);
   }
   const ownerIds = new Set(ownerSystemIds);
@@ -79,7 +79,7 @@ export async function listMyDailyLoginSystems(
   }
 
   const visible = [...systems.values()].filter((system) =>
-    access.is_platform_admin || ownerIds.has(system.id) || (system.is_active && (bySystem.get(system.id)?.length ?? 0) > 0));
+    access.is_platform_admin || ownerIds.has(system.id) || (system.modules?.daily_rewards!==false && system.is_active && (bySystem.get(system.id)?.length ?? 0) > 0));
   return Promise.all(visible.map(async (system) => {
     const eligibleCharacters = bySystem.get(system.id) ?? [];
     return {
@@ -87,7 +87,7 @@ export async function listMyDailyLoginSystems(
       is_owner: ownerIds.has(system.id),
       can_manage: access.is_platform_admin || ownerIds.has(system.id),
       characters: eligibleCharacters,
-      today: system.is_active && eligibleCharacters.length > 0
+      today: system.modules?.daily_rewards!==false && system.is_active && eligibleCharacters.length > 0
         ? await readState(client, system.id)
         : null,
     };
@@ -105,7 +105,7 @@ export async function readPlayerDailyLoginSystem(
       .eq('id', systemId).eq('is_active', true).maybeSingle(),
   ]);
   if (systemResult.error) throw systemResult.error;
-  if (!systemResult.data || characters.length === 0) return null;
+  if (!systemResult.data || systemResult.data.modules?.daily_rewards===false || characters.length === 0) return null;
   return {
     system: systemResult.data as DailyLoginSystem,
     is_owner: false,
@@ -140,7 +140,7 @@ export async function readOwnerDailyLoginCalendar(
   const items = (itemsResult.data ?? []) as { id: string; name: string }[];
   const itemNames = new Map(items.map((item) => [item.id, item.name]));
   const rewards = ((rewardsResult.data ?? []) as Omit<DailyLoginReward, 'item_name'>[])
-    .map((reward) => ({ ...reward, item_name: itemNames.get(reward.item_id) ?? 'Item unavailable' }));
+    .map((reward) => ({ ...reward, item_name: reward.item_id ? itemNames.get(reward.item_id) ?? 'Item unavailable' : null }));
   return {
     system: system as DailyLoginSystem,
     is_active: system.daily_login_rewards_enabled,

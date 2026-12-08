@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, FastifySchema } fro
 import { authorizeSystemAccess } from '../game-systems/game-systems.repository.js';
 import { rejectSystemAccess } from '../game-systems/system-access.js';
 import {
+  SystemEventError,
   canManageSystemEvents,
   createSystemEvent,
   deleteSystemEvent,
@@ -13,6 +14,7 @@ import {
 } from './system-events.repository.js';
 import { systemEventInputSchema } from './system-events.schema.js';
 
+const revisionSchema=z.strictObject({expected_revision:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)});
 const eventParamsSchema = z.strictObject({ systemId: z.uuid(), eventId: z.uuid() });
 
 async function checkEventAccess(client: NonNullable<FastifyRequest['supabase']>, reply: FastifyReply, systemId: string) {
@@ -29,6 +31,7 @@ const systemEventInputOpenApiSchema = {
     description: { type: ['string', 'null'], maxLength: 2000 },
     starts_at: { type: 'string', format: 'date-time' },
     ends_at: { type: 'string', format: 'date-time' },
+    expected_revision:{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER},
   },
 } as const;
 
@@ -49,11 +52,11 @@ export async function systemEventsRoutes(app: FastifyInstance) {
       const access = await checkEventAccess(request.supabase!, reply, params.data.systemId);
       if (access.error) return access.error;
       if (!access.canManage) return reply.code(403).send({ error: 'Only the system owner or Admin can start events.' });
-      const result = await startSystemEvent(request.supabase!, params.data.systemId, params.data.eventId);
-      if (result.status === 'not_found') return reply.code(404).send({ error: 'System event not found' });
-      if (result.status === 'already_started') return reply.code(409).send({ error: 'System event has already started' });
+      const revision=revisionSchema.safeParse(request.body??{});
+      if(!revision.success)return reply.code(409).send({error:'Recarregue o evento antes de alterá-lo.'});
+      const result = await startSystemEvent(request.supabase!, params.data.systemId, params.data.eventId,revision.data.expected_revision);
       return reply.send({ event: result.event });
-    } catch { return reply.code(500).send({ error: 'Unable to start system event' }); }
+    } catch (error) { if(error instanceof SystemEventError)return reply.code(error.status).send({error:error.message});return reply.code(500).send({ error: 'Unable to start system event' }); }
   });
 
   app.get('/api/v1/game-systems/:systemId/events', auth, async (request, reply) => {
@@ -63,12 +66,12 @@ export async function systemEventsRoutes(app: FastifyInstance) {
       const access = await checkEventAccess(request.supabase!, reply, params.data.systemId);
       if (access.error) return access.error;
       return reply.send({ events: await listSystemEvents(request.supabase!, params.data.systemId) });
-    } catch { return reply.code(500).send({ error: 'Unable to access system events' }); }
+    } catch (error) { if(error instanceof SystemEventError)return reply.code(error.status).send({error:error.message});return reply.code(500).send({ error: 'Unable to access system events' }); }
   });
 
   app.post('/api/v1/owner/game-systems/:systemId/events', {
     ...auth,
-    schema: { ...auth.schema, summary: 'Create a system event', response: { 201: { type: 'object', additionalProperties: true }, 400: errorSchema, 403: errorSchema, 500: errorSchema } },
+    schema: { ...auth.schema, summary: 'Create a system event', response: { 201: { type: 'object', additionalProperties: true }, 400: errorSchema, 403: errorSchema, 404:errorSchema,409:errorSchema,500: errorSchema } },
     config: documentedBody(),
   }, async (request, reply) => {
     const params = systemParamsSchema.safeParse(request.params);
@@ -80,12 +83,12 @@ export async function systemEventsRoutes(app: FastifyInstance) {
       if (access.error) return access.error;
       if (!access.canManage) return reply.code(403).send({ error: 'Only the system owner or Admin can manage events.' });
       return reply.code(201).send({ event: await createSystemEvent(request.supabase!, params.data.systemId, input.data) });
-    } catch { return reply.code(500).send({ error: 'Unable to create system event' }); }
+    } catch (error) { if(error instanceof SystemEventError)return reply.code(error.status).send({error:error.message});return reply.code(500).send({ error: 'Unable to create system event' }); }
   });
 
   app.put('/api/v1/owner/game-systems/:systemId/events/:eventId', {
     ...auth,
-    schema: { ...auth.schema, summary: 'Update a system event', response: { 200: { type: 'object', additionalProperties: true }, 400: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema } },
+    schema: { ...auth.schema, summary: 'Update a system event', response: { 200: { type: 'object', additionalProperties: true }, 400: errorSchema, 403: errorSchema, 404: errorSchema, 409:errorSchema, 500: errorSchema } },
     config: documentedBody(),
   }, async (request, reply) => {
     const params = eventParamsSchema.safeParse(request.params);
@@ -96,9 +99,10 @@ export async function systemEventsRoutes(app: FastifyInstance) {
       const access = await checkEventAccess(request.supabase!, reply, params.data.systemId);
       if (access.error) return access.error;
       if (!access.canManage) return reply.code(403).send({ error: 'Only the system owner or Admin can manage events.' });
+      if(input.data.expected_revision===undefined)return reply.code(409).send({error:'Recarregue o evento antes de alterá-lo.'});
       const event = await updateSystemEvent(request.supabase!, params.data.systemId, params.data.eventId, input.data);
       return event ? reply.send({ event }) : reply.code(404).send({ error: 'System event not found' });
-    } catch { return reply.code(500).send({ error: 'Unable to update system event' }); }
+    } catch (error) { if(error instanceof SystemEventError)return reply.code(error.status).send({error:error.message});return reply.code(500).send({ error: 'Unable to update system event' }); }
   });
 
   app.delete('/api/v1/owner/game-systems/:systemId/events/:eventId', auth, async (request, reply) => {
@@ -108,8 +112,10 @@ export async function systemEventsRoutes(app: FastifyInstance) {
       const access = await checkEventAccess(request.supabase!, reply, params.data.systemId);
       if (access.error) return access.error;
       if (!access.canManage) return reply.code(403).send({ error: 'Only the system owner or Admin can manage events.' });
-      const deleted = await deleteSystemEvent(request.supabase!, params.data.systemId, params.data.eventId);
+      const revision=revisionSchema.safeParse(request.body??{});
+      if(!revision.success)return reply.code(409).send({error:'Recarregue o evento antes de alterá-lo.'});
+      const deleted = await deleteSystemEvent(request.supabase!, params.data.systemId, params.data.eventId,revision.data.expected_revision);
       return deleted ? reply.code(204).send() : reply.code(404).send({ error: 'System event not found' });
-    } catch { return reply.code(500).send({ error: 'Unable to delete system event' }); }
+    } catch (error) { if(error instanceof SystemEventError)return reply.code(error.status).send({error:error.message});return reply.code(500).send({ error: 'Unable to delete system event' }); }
   });
 }

@@ -17,6 +17,7 @@ import {
   manageGameSystemLifecycle,
   readGameSystemCharacterSheet,
   updateGameSystem,
+  readSystemManagementContext,
 } from './game-systems.repository.js';
 import { characterSheetDefinitionSchema } from './game-systems.schema.js';
 import { rejectSystemAccess } from './system-access.js';
@@ -39,6 +40,24 @@ function gameSystemLifecycleDatabaseError(reply: FastifyReply, action: 'update' 
 }
 
 export async function gameSystemsRoutes(app: FastifyInstance) {
+  app.get('/api/v1/game-systems/:systemId/management', {
+    ...authOptions,
+    schema: { ...authOptions.schema, summary: 'Read the selected system management context', response: {
+      200: { type: 'object', required: ['system', 'access', 'capabilities'], properties: {
+        system: systemJsonSchema,
+        access: { type: 'object', additionalProperties: true },
+        capabilities: { type: 'object', additionalProperties: { type: 'boolean' } },
+      } }, 400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+    } },
+  }, async (request, reply) => {
+    const id = systemIdFromParams(request.params);
+    if (!id) return reply.code(400).send({ error: 'Invalid system ID' });
+    try {
+      const result = await readSystemManagementContext(request.supabase!, id);
+      if (result.status !== 'ok') return reply.code(result.status === 'forbidden' ? 403 : 404).send({ error: 'Gerenciamento indisponível para esta conta.' });
+      return reply.send(result.context);
+    } catch { return databaseError(reply); }
+  });
   app.get('/api/v1/game-system-tags', {
     ...authOptions,
     schema: {
@@ -184,7 +203,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
     ...authOptions,
     schema: { ...authOptions.schema, summary: 'Update an owned game system settings', response: {
       200: { type: 'object', required: ['system'], additionalProperties: false, properties: { system: systemJsonSchema } },
-      400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+      400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 500: errorSchema,
     } },
     config: { swaggerTransform: ({ schema, url }) => ({ url, schema: { ...schema, body: {
       type: 'object', required: ['name', 'description', 'is_public', 'play_mode', 'tags', 'cover_image_path', 'cover_focus_x', 'cover_focus_y'], additionalProperties: false,
@@ -212,6 +231,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       if (result.status === 'password_required') return reply.code(400).send({ error: 'A password is required to make this system private' });
       if (result.status === 'password_too_short') return reply.code(400).send({ error: 'The password must contain at least eight characters' });
       if (result.status === 'password_too_long') return reply.code(400).send({ error: 'The password cannot exceed 72 characters' });
+      if (result.status === 'conflict') return reply.code(409).send({error:'Atualize o modo de acesso na seção Configurações.'});
       if (result.status === 'invalid_details') return reply.code(400).send({ error: 'Invalid system tags, modality, or image settings' });
       if (!result.system) return databaseError(reply);
       return reply.send({ system: result.system });
@@ -269,6 +289,9 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       const accessStatus = await authorizeSystemAccess(request.supabase!, systemId);
       const accessError = rejectSystemAccess(reply, accessStatus);
       if (accessError) return accessError;
+      const query=z.strictObject({character_id:z.uuid().optional()}).safeParse(request.query);
+      if(!query.success)return reply.code(400).send({error:'Invalid character ID'});
+      if(query.data.character_id){const {data,error}=await request.supabase!.rpc('get_character_sheet_version',{p_system:systemId,p_character:query.data.character_id});if(error){if(error.code==='42501')return reply.code(403).send({error:'Forbidden'});if(error.code==='P0002')return reply.code(404).send({error:'Character not found'});throw error;}const result=z.strictObject({game_system_id:z.uuid(),definition:characterSheetDefinitionSchema}).parse(data);return reply.send(result);}
       const sheet = await readGameSystemCharacterSheet(request.supabase!, systemId);
       if (!sheet) return reply.code(404).send({ error: 'Game system character sheet not found' });
       return reply.send(sheet);
@@ -281,7 +304,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
     ...authOptions,
     schema: { ...authOptions.schema, summary: 'Update the character sheet definition for an owned game system', response: {
       200: { type: 'object', required: ['definition'], additionalProperties: false, properties: { definition: definitionJsonSchema } },
-      400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+      400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409:errorSchema, 500: errorSchema,
     } },
     config: { swaggerTransform: ({ schema, url }) => ({ url, schema: { ...schema, body: { type: 'object', required: ['definition'], additionalProperties: false, properties: { definition: definitionJsonSchema } } } }) },
   }, async (request, reply) => {
@@ -290,11 +313,12 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
     const body = z.strictObject({ definition: characterSheetDefinitionSchema }).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Invalid character sheet definition' });
     try {
-      const databaseDefinition = { version: body.data.definition.version, steps: body.data.definition.steps };
+      const databaseDefinition = body.data.definition;
       const { data, error } = await request.supabase!.rpc('update_game_system_character_sheet', { p_system_id: systemId, p_definition: databaseDefinition });
       if (error) {
         if (error.code === '42501') return reply.code(403).send({ error: 'Only the system owner can update its character sheet' });
         if (error.code === 'P0002') return reply.code(404).send({ error: 'Game system character sheet not found' });
+        if (error.code === '40001') return reply.code(409).send({error:'Use o editor de rascunho e publicação com revisão.'});
         if (error.code === '22023') return reply.code(400).send({ error: 'Invalid character sheet definition' });
         return databaseError(reply);
       }

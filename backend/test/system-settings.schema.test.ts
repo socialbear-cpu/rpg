@@ -1,0 +1,1 @@
+import{it,expect}from'vitest';import{notificationPayloadSchemas}from'@rpg/contracts/notifications';it('accepts an audited admission cancellation notification after access mode changes',()=>{expect(notificationPayloadSchemas.system_admission.safeParse({request_id:'e3600000-0000-4000-8000-000000000001',status:'cancelled',response:'Modo de acesso alterado.'}).success).toBe(true);});

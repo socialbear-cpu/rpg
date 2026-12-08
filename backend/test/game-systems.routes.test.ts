@@ -165,6 +165,33 @@ async function request(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url:
   }
 }
 
+describe('system management context', () => {
+  const url = `/api/v1/game-systems/${systemId}/management`;
+  it('requires authentication', async () => {
+    expect((await request('GET', url, undefined, false)).statusCode).toBe(401);
+  });
+  it('denies members and owners of a different system', async () => {
+    membershipsResult.memberships = [{ game_system_id: characterId, game_system_name: 'Other', role: 'owner' }];
+    expect((await request('GET', url)).statusCode).toBe(403);
+  });
+  it('reads only the selected system without character or reward queries', async () => {
+    membershipsResult.memberships = [{ game_system_id: systemId, game_system_name: system.name, role: 'owner' }];
+    const response = await request('GET', url);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ system: { id: systemId }, capabilities: { manageSettings: true, organizeLocalities: true } });
+    const reads = requests.filter(entry => entry.url.pathname === '/rest/v1/game_systems');
+    expect(reads).toHaveLength(1);
+    expect(reads[0]!.url.searchParams.get('id')).toBe(`eq.${systemId}`);
+    expect(requests.some(entry => /characters|daily_login/.test(entry.url.pathname))).toBe(false);
+  });
+  it('limits moderators to room settings and does not elevate global admins in localities', async () => {
+    membershipsResult.memberships = [{ game_system_id: systemId, game_system_name: system.name, role: 'mod' }];
+    expect((await request('GET', url)).json().capabilities).toMatchObject({ manageSettings: false, configureRooms: true, organizeLocalities: false });
+    membershipsResult = { is_platform_admin: true, memberships: [] };
+    expect((await request('GET', url)).json().capabilities).toMatchObject({ manageSettings: true, configureRooms: false, organizeLocalities: false });
+  });
+});
+
 describe('game system and character API', () => {
   const systemSettings = {
     name: 'Updated System',
@@ -324,7 +351,7 @@ describe('game system and character API', () => {
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual({ definition: editorDefinition });
     const updateRpc = requests.find(({ url }) => url.pathname.endsWith('/update_game_system_character_sheet'))!;
-    expect(updateRpc.body).toEqual({ p_system_id: systemId, p_definition: { version: 1, steps: conditionalDefinition.steps } });
+    expect(updateRpc.body).toEqual({ p_system_id: systemId, p_definition: editorDefinition });
   });
 
   it('reads a system sheet', async () => {

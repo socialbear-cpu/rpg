@@ -20,7 +20,7 @@ beforeEach(() => {
   isAdmin = false;
   accessStatus = 'ok';
   requests = [];
-  events = [{ id: eventId, game_system_id: systemId, title: 'Sessão zero', description: null, starts_at: startsAt, ends_at: endsAt, started_at: null, created_at: startsAt, updated_at: startsAt }];
+  events = [{ id: eventId, game_system_id: systemId, title: 'Sessão zero', description: null, starts_at: startsAt, ends_at: endsAt, started_at: null, created_at: startsAt, updated_at: startsAt, revision: 1 }];
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -29,6 +29,18 @@ beforeEach(() => {
     if (url.pathname === '/auth/v1/user') return Response.json({ id: userId, aud: 'authenticated', role: 'authenticated', email: 'event@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
     if (url.pathname === '/rest/v1/rpc/join_game_system_with_password') return Response.json({ status: accessStatus });
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') return Response.json({ is_platform_admin: isAdmin, memberships: [{ game_system_id: systemId, game_system_name: 'Sistema', role }] });
+    if (url.pathname === '/rest/v1/rpc/manage_system_event') {
+      const {p_action,p_system,p_event,p_payload}=body as {p_action:string;p_system:string;p_event:string|null;p_payload:Record<string,unknown>};
+      if(p_action==='legacy_list')return Response.json({status:'ok',data:{events}});
+      const event=events.find(e=>e.id===p_event&&e.game_system_id===p_system);
+      if(p_event&&!event)return Response.json({status:'not_found'});
+      if(p_event&&p_payload.expected_revision!==event!.revision)return Response.json({status:'conflict'});
+      if(p_action==='start'&&event!.started_at)return Response.json({status:'conflict'});
+      if(p_action==='start')Object.assign(event!,{started_at:startsAt,revision:Number(event!.revision)+1});
+      if(p_action==='save_legacy'&&event){const{expected_revision,...fields}=p_payload;Object.assign(event,fields,{revision:Number(event.revision)+1});}
+      const saved=event??{...events[0],...p_payload,game_system_id:p_system};
+      return Response.json({status:'ok',data:{event:saved}});
+    }
     if (url.pathname === '/rest/v1/game_system_events') {
       if (method === 'GET') return Response.json(url.searchParams.has('id') ? events.filter((event) => event.id === url.searchParams.get('id')?.slice(3)) : events);
       if (method === 'POST') return Response.json({ ...(body as object), id: eventId, created_at: startsAt, updated_at: startsAt });
@@ -72,9 +84,9 @@ describe('system events API', () => {
     const response = await request('GET', memberPath);
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ events });
-    const query = requests.find(({ url }) => url.pathname === '/rest/v1/game_system_events')!;
-    expect(query.url.searchParams.get('game_system_id')).toBe(`eq.${systemId}`);
-    expect(query.url.searchParams.get('order')).toBe('starts_at.asc,id.asc');
+    const query = requests.find(({ url }) => url.pathname === '/rest/v1/rpc/manage_system_event')!;
+    expect(query.body).toEqual({p_action:'legacy_list',p_system:systemId,p_event:null,p_payload:{}});
+    expect(requests.some(({url})=>url.pathname==='/rest/v1/game_system_events')).toBe(false);
   });
 
   it.each(['owner', 'admin'])('allows %s to create a system event', async (who) => {
@@ -83,9 +95,9 @@ describe('system events API', () => {
     const response = await request('POST', ownerPath, input);
     expect(response.statusCode).toBe(201);
     expect(response.json().event).toMatchObject({ game_system_id: systemId, title: 'Sessão zero', description: null, starts_at: startsAt, ends_at: endsAt });
-    const write = requests.find(({ method, url }) => method === 'POST' && url.pathname === '/rest/v1/game_system_events')!;
-    expect(write.url.pathname).toBe('/rest/v1/game_system_events');
-    expect(write.body).toEqual({ game_system_id: systemId, title: 'Sessão zero', description: null, starts_at: startsAt, ends_at: endsAt });
+    const write = requests.find(({url})=>url.pathname==='/rest/v1/rpc/manage_system_event')!;
+    expect(write.body).toMatchObject({p_action:'save_legacy',p_system:systemId,p_event:null,p_payload:{title:'Sessão zero',description:null,starts_at:startsAt,ends_at:endsAt}});
+    expect(requests.some(({method,url})=>method!=='GET'&&url.pathname==='/rest/v1/game_system_events')).toBe(false);
   });
 
   it('lets a platform Admin manage events in a private system without joining it', async () => {
@@ -105,18 +117,15 @@ describe('system events API', () => {
   it.each(['owner', 'admin'])('lets a system %s start an event once and returns the persisted timestamp', async (who) => {
     if (who === 'owner') role = 'owner';
     else isAdmin = true;
-    const response = await request('POST', `${ownerPath}/${eventId}/start`);
+    const response = await request('POST', `${ownerPath}/${eventId}/start`, {expected_revision:1});
     expect(response.statusCode).toBe(200);
     expect(response.json().event.started_at).toEqual(expect.any(String));
-    const update = requests.find(({ method, url }) => method === 'PATCH' && url.pathname === '/rest/v1/game_system_events');
-    expect(update?.body).toMatchObject({ started_at: expect.any(String) });
-    expect(update?.url.searchParams.get('id')).toBe(`eq.${eventId}`);
-    expect(update?.url.searchParams.get('started_at')).toBe('is.null');
+    expect(requests.find(({url})=>url.pathname==='/rest/v1/rpc/manage_system_event')?.body).toMatchObject({p_action:'start',p_event:eventId,p_system:systemId,p_payload:{expected_revision:1}});
   });
 
   it('blocks a non-owner from starting an event before writing', async () => {
     role = 'user';
-    const response = await request('POST', `${ownerPath}/${eventId}/start`);
+    const response = await request('POST', `${ownerPath}/${eventId}/start`, {expected_revision:1});
     expect(response.statusCode).toBe(403);
     expect(requests.some(({ method }) => method === 'PATCH')).toBe(false);
   });
@@ -124,41 +133,39 @@ describe('system events API', () => {
   it('does not overwrite or restart an event that already started', async () => {
     role = 'owner';
     events[0]!.started_at = startsAt;
-    const response = await request('POST', `${ownerPath}/${eventId}/start`);
+    const response = await request('POST', `${ownerPath}/${eventId}/start`, {expected_revision:1});
     expect(response.statusCode).toBe(409);
-    const attemptedStart = requests.find(({ method, url }) => method === 'PATCH' && url.pathname === '/rest/v1/game_system_events');
-    expect(attemptedStart?.url.searchParams.get('started_at')).toBe('is.null');
+
     expect(events[0]!.started_at).toBe(startsAt);
   });
 
   it('returns not found when asked to start an event outside the selected system', async () => {
     role = 'owner';
     events = [];
-    const response = await request('POST', `${ownerPath}/${eventId}/start`);
+    const response = await request('POST', `${ownerPath}/${eventId}/start`, {expected_revision:1});
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ error: 'System event not found' });
-    expect(requests.some(({ method, url }) => method === 'PATCH' && url.pathname === '/rest/v1/game_system_events'
-      && url.searchParams.get('id') === `eq.${eventId}`
-      && url.searchParams.get('game_system_id') === `eq.${systemId}`
-      && url.searchParams.get('started_at') === 'is.null')).toBe(true);
+    expect(requests.some(({url})=>url.pathname==='/rest/v1/rpc/manage_system_event')).toBe(true);
   });
 
   it('updates and deletes only events in the selected system', async () => {
     role = 'owner';
-    const updated = await request('PUT', `${ownerPath}/${eventId}`, { ...input, title: 'Sessão inicial' });
+    const updated = await request('PUT', `${ownerPath}/${eventId}`, { ...input, title: 'Sessão inicial', expected_revision:1 });
     expect(updated.statusCode).toBe(200);
-    const patch = requests.find(({ method }) => method === 'PATCH')!;
-    expect(patch.url.searchParams.get('id')).toBe(`eq.${eventId}`);
-    expect(patch.url.searchParams.get('game_system_id')).toBe(`eq.${systemId}`);
-    expect(patch.body).toMatchObject({ title: 'Sessão inicial' });
+    expect(requests.find(({url})=>url.pathname==='/rest/v1/rpc/manage_system_event')?.body).toMatchObject({p_action:'save_legacy',p_system:systemId,p_event:eventId,p_payload:{title:'Sessão inicial',expected_revision:1}});
 
-    const removed = await request('DELETE', `${ownerPath}/${eventId}`);
+    const removed = await request('DELETE', `${ownerPath}/${eventId}`, {expected_revision:2});
     expect(removed.statusCode).toBe(204);
-    const deletion = requests.find(({ method }) => method === 'DELETE')!;
-    expect(deletion.url.searchParams.get('id')).toBe(`eq.${eventId}`);
-    expect(deletion.url.searchParams.get('game_system_id')).toBe(`eq.${systemId}`);
+    expect(requests.filter(({url})=>url.pathname==='/rest/v1/rpc/manage_system_event').at(-1)?.body).toMatchObject({p_action:'delete',p_system:systemId,p_event:eventId,p_payload:{expected_revision:2}});
   });
 
+  it('rejects missing revisions on existing events without database writes',async()=>{
+    role='owner';
+    expect((await request('PUT',ownerPath+'/'+eventId,input)).statusCode).toBe(409);
+    expect((await request('POST',ownerPath+'/'+eventId+'/start')).statusCode).toBe(409);
+    expect((await request('DELETE',ownerPath+'/'+eventId)).statusCode).toBe(409);
+    expect(requests.some(({url})=>url.pathname==='/rest/v1/rpc/manage_system_event')).toBe(false);
+  });
   it('rejects empty titles and end times that do not follow the start before database writes', async () => {
     role = 'owner';
     expect((await request('POST', ownerPath, { ...input, title: '  ' })).statusCode).toBe(400);

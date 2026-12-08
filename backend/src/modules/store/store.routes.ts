@@ -44,6 +44,8 @@ export async function storeRoutes(app: FastifyInstance) {
         case 'invalid_quantity': case 'invalid_character': case 'system_mismatch': return reply.code(400).send({ error: 'Invalid character, quantity, or system.' });
         case 'system_unavailable': case 'offer_unavailable': return reply.code(404).send({ error: 'Store offer unavailable' });
         case 'insufficient_funds': return reply.code(409).send({ error: 'Insufficient balance' });
+        case 'idempotency_conflict': return reply.code(409).send({error:'This purchase request changed. Refresh before trying again.'});
+        case 'price_changed': return reply.code(409).send({error:'The price changed. Review the current offer before buying.'});
       }
     } catch { return reply.code(500).send({ error: 'Unable to complete purchase' }); }
   });

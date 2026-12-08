@@ -5,6 +5,12 @@ export interface StoreOffer {
   item_name: string;
   item_description?: string | null;
   item_image_url?: string | null;
+  item_image_path?: string | null;
+  item_archived?: boolean;
+  stock_remaining?: number | null;
+  promotional_price?: number | null;
+  promotion_starts_at?: string | null;
+  promotion_ends_at?: string | null;
   item_type?: 'consumable' | 'equipment' | 'misc' | string;
   price: number;
   is_available: boolean;
@@ -22,6 +28,8 @@ export type StoreCurrencyFieldUpdate = { currency_name: string } | { currency_im
 export type StoreOfferFieldUpdate = { price: number } | { is_available: boolean };
 
 export interface StoreItem {
+  image_path?: string | null;
+  is_archived?: boolean;
   id: string;
   name: string;
   description?: string | null;

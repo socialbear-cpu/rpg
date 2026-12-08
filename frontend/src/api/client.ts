@@ -23,11 +23,11 @@ export async function authenticatedRequest<T>(path: string, init: RequestInit = 
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = data as { error?: string };
-    throw new ApiError(response.status, error.error || `API respondeu ${response.status}`);
+    throw new ApiError(response.status, error.error || `API respondeu ${response.status}`,data);
   }
   return data as T;
 }
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) { super(message); this.name = 'ApiError'; }
+  constructor(public readonly status: number, message: string,public readonly details?:unknown) { super(message); this.name = 'ApiError'; }
 }

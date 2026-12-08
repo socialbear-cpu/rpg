@@ -35,3 +35,16 @@ export const systemMembershipsResponseSchema = z.strictObject({
 
 export type SystemMembershipsResponse = z.infer<typeof systemMembershipsResponseSchema>;
 export type SystemMembership = z.infer<typeof systemMembershipSchema>;
+
+/** Existing permissions: platform administration does not imply room ownership. */
+export function resolveManagementCapabilities(access: SystemMembershipsResponse, systemId: string) {
+  const role = access.memberships.find(member => member.game_system_id === systemId)?.role;
+  const owner = role === 'owner';
+  return {
+    enter: access.is_platform_admin || owner || role === 'mod',
+    manageSettings: access.is_platform_admin || owner,
+    configureRooms: owner || role === 'mod',
+    createRooms: owner,
+    organizeLocalities: owner,
+  };
+}

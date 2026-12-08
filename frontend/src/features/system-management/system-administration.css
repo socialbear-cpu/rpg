@@ -1,0 +1,22 @@
+.admin-overview,.admin-localities,.admin-people,.admin-form{display:grid;gap:1.25rem;min-width:0}
+.admin-toolbar,.admin-actions,.admin-shortcuts,.admin-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.admin-shortcuts button,.admin-toolbar button,.admin-actions button,.admin-pagination button,.admin-editor button{min-height:42px}
+.admin-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:0}
+.admin-counts>div{padding:1.2rem;border:1px solid #bfa1f12b;border-radius:14px;background:#21183166}
+.admin-counts dt{color:#c9bfd7;font-size:.85rem}.admin-counts dd{font-size:2rem;font-weight:700;margin:.4rem 0 0;color:#f0e5ff}
+.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.admin-panel{padding:1.1rem;border:1px solid #bfa1f12b;border-radius:14px;min-width:0;background:#21183133}
+.admin-panel h3,.admin-panel h4{margin-top:0}.admin-panel p,.admin-panel li,.admin-preview p{color:#c9bfd7;line-height:1.65}.admin-panel ul{padding-left:1.2rem}.admin-panel li+li{margin-top:.7rem}
+.admin-panel time{display:block;color:#a99ab9;font-size:.8rem}.admin-preview{display:flex;gap:1rem;align-items:flex-start}.admin-preview img{width:128px;max-height:160px;object-fit:cover;border-radius:10px}.admin-preview>div{min-width:0;overflow-wrap:anywhere}
+.admin-identity{border-top:1px solid #bfa1f12b;padding-top:1.25rem}.admin-identity summary{cursor:pointer;font-weight:600;min-height:44px;color:#e6d3ff}.admin-identity[open] summary{margin-bottom:1rem}
+.admin-filters{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:.85rem;align-items:end}
+.admin-filters label,.admin-form label{display:grid;gap:.45rem;font-size:.85rem;min-width:0;color:#d9cce8}
+.admin-filters input,.admin-filters select,.admin-form input:not([type=checkbox]),.admin-form select,.admin-form textarea{width:100%;min-width:0;min-height:42px;background:#171020;color:#f0e5ff;border:1px solid #bfa1f144;border-radius:8px;padding:.65rem;font:inherit}
+.admin-form input[type=checkbox]{width:18px;height:18px;accent-color:#aa77e5}.admin-form label:has(>input[type=checkbox]){display:flex;align-items:center;gap:.5rem}
+.admin-form fieldset{display:grid;gap:.85rem;min-width:0;border:1px solid #bfa1f12b;padding:1rem;border-radius:10px}.admin-form legend{padding:0 .4rem;color:#e6d3ff;font-weight:600}.admin-form .admin-permission{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-form small{color:#ad9dbd;line-height:1.5}
+.admin-list,.admin-people-list{padding:0;list-style:none;margin:0;display:grid}.admin-list>li,.admin-person{display:flex;align-items:center;flex-wrap:wrap;gap:1rem;padding:1.1rem 0;border-bottom:1px solid #bfa1f124;min-width:0}.admin-list-identity,.admin-person>div:first-child{flex:1;min-width:150px;overflow-wrap:anywhere}.admin-list-identity p,.admin-person p{margin:.4rem 0;color:#c9bfd7;font-size:.85rem}.admin-list small,.admin-person small{color:#b5a5c4}.admin-badge{font-size:.78rem;display:inline-block;padding:.25rem .55rem;border:1px solid #ba96df44;border-radius:7px;margin:.2rem}
+.admin-characters{padding-left:1.2rem;font-size:.85rem;color:#c9bfd7}.admin-pagination{justify-content:space-between;color:#b5a5c4;font-size:.85rem}.admin-results{color:#b5a5c4}
+.admin-editor{width:min(780px,calc(100vw - 2rem));max-height:90dvh}.admin-editor .bifrost-modal-body{display:grid;gap:1.5rem}.admin-locality-image{width:72px;height:64px;object-fit:cover;border-radius:8px}.admin-preview-image{max-width:100%;width:240px;height:140px;object-fit:cover;border-radius:10px}.admin-confirmation{border:1px solid #e3ac8255;padding:1rem;border-radius:10px}.admin-confirmation button+button{margin-left:.5rem}
+.admin-list [draggable=true]{cursor:grab}.admin-list [draggable=true]:active{cursor:grabbing}
+@media(max-width:800px){.admin-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.admin-counts{gap:.5rem}.admin-counts>div{padding:.8rem}.admin-counts dt{font-size:.72rem}.admin-counts dd{font-size:1.5rem}.admin-filters{grid-template-columns:1fr}.admin-list>li{align-items:flex-start}.admin-list>li>button{width:100%}.admin-form .admin-permission{grid-template-columns:1fr}.admin-preview{flex-direction:column}.admin-actions{width:100%}.admin-actions button{flex:1}.admin-pagination span{width:100%;text-align:center;order:3}}

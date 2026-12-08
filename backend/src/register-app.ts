@@ -1,3 +1,16 @@
+import{systemOwnerTransferRoutes}from'./modules/system-owner-transfer/system-owner-transfer.routes.js';
+import{systemAuditRoutes}from'./modules/system-audit/system-audit.routes.js';
+import{systemModulesRoutes}from'./modules/system-modules/system-modules.routes.js';
+import{systemSettingsRoutes}from'./modules/system-settings/system-settings.routes.js';
+import{eventParticipationRoutes}from'./modules/system-events/event-participation.routes.js';
+import{eventRewardsRoutes}from'./modules/system-events/event-rewards.routes.js';
+import{communityPublicationsRoutes}from'./modules/system-community/community-publications.routes.js';
+import{communityParticipationRoutes}from'./modules/system-community/community-participation.routes.js';
+import{systemAdmissionRoutes}from'./modules/system-community/system-admission.routes.js';
+import {eventsAdministrationRoutes} from './modules/system-events/events-administration.routes.js';
+import {sheetExpressionJsonSchema} from '@rpg/contracts/sheet-expression-json-schema';
+import {characterSheetPublishingRoutes} from './modules/character-sheets/character-sheets.routes.js';
+import { systemAdministrationRoutes } from './modules/system-administration/system-administration.routes.js';
 import { storeRoutes } from './modules/store/store.routes.js';
 import { completeResponseDocumentation } from './http/response-documentation.js';
 import type { FastifyInstance } from 'fastify';
@@ -23,9 +36,10 @@ import { directMessagesRoutes } from './modules/direct-messages/direct-messages.
 import { socialGroupsRoutes } from './modules/social-groups/social-groups.routes.js';
 import type { Config } from './config.js';
 import { registerRequestLimits } from './plugins/request-limits.js';
-import { databaseQuotaRetryAfter } from './clients/supabase.js';
+import { databaseQuotaRetryAfter,databaseModuleDisabled } from './clients/supabase.js';
 
 export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
+  app.addSchema(sheetExpressionJsonSchema);
   registerRequestLimits(app);
   app.addHook('onSend', async (_request, reply) => { reply.header('Cache-Control', 'private, no-store'); });
   app.decorateRequest('userId', null);
@@ -37,6 +51,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
       reply.code(429).header('Retry-After', retry).type('application/json');
       return JSON.stringify({ error: 'Too many operations. Try again shortly.' });
     }
+    if(request.supabase&&databaseModuleDisabled(request.supabase)){reply.code(403).type('application/json');return JSON.stringify({error:'Esta funcionalidade está desativada neste sistema.'});}
     return payload;
   });
   app.addHook('onResponse', async (request, reply) => {
@@ -62,8 +77,10 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
     app.register(swaggerUi, { routePrefix: '/docs' });
   }
 
+  app.register(characterSheetPublishingRoutes);
   app.register(healthRoutes);
   app.register(storeRoutes);
+  app.register(storeAdministrationRoutes);
   app.register(profileRoutes);
   app.register(accountRoutes);
   app.register(socialRoutes);
@@ -74,11 +91,25 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(systemMembershipRoutes);
   app.register(notificationsRoutes);
   app.register(experienceRoutes);
+  app.register(progressionRoutes);
   app.register(tradingRoutes);
   app.register(gameSystemsRoutes);
+  app.register(eventsAdministrationRoutes);
+  app.register(eventParticipationRoutes);
+  app.register(eventRewardsRoutes);
+  app.register(communityPublicationsRoutes);
+  app.register(communityParticipationRoutes);
+  app.register(systemAdmissionRoutes);
   app.register(systemEventsRoutes);
   app.register(chatsRoutes);
   app.register(lobbyPresenceRoutes);
   app.register(voiceLobbyRoutes);
   app.register(systemLobbyRoutes);
+  app.register(systemAdministrationRoutes);
+  app.register(systemSettingsRoutes);
+  app.register(systemModulesRoutes);
+  app.register(systemAuditRoutes);
+  app.register(systemOwnerTransferRoutes);
 }
+import {progressionRoutes} from './modules/experience/progression.routes.js';
+import {storeAdministrationRoutes} from './modules/store/store-administration.routes.js';

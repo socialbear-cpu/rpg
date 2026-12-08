@@ -16,9 +16,22 @@ import {
   type UpdateGameSystemInput,
 } from './game-systems.schema.js';
 import { readMySystemMemberships } from '../system-membership/system-membership.repository.js';
+import { resolveManagementCapabilities } from '@rpg/contracts/system-membership';
 
-const systemColumns = 'id,slug,name,description,is_active,is_public,cover_image_path,cover_focus_x,cover_focus_y,tags,play_mode';
+const systemColumns = 'id,slug,name,description,is_active,is_public,access_mode,access_revision,modules,modules_revision,cover_image_path,cover_focus_x,cover_focus_y,tags,play_mode';
 const characterColumns = 'id,game_system_id,character_name,attributes,status';
+
+export async function readSystemManagementContext(client: SupabaseClient, systemId: string) {
+  const access = await readMySystemMemberships(client);
+  const capabilities = resolveManagementCapabilities(access, systemId);
+  if (!capabilities.enter) return { status: 'forbidden' } as const;
+  const { data, error } = await client.from('game_systems').select(systemColumns).eq('id', systemId);
+  if (error) throw error;
+  const row = data?.find(system => system.id === systemId);
+  if (!row) return { status: 'not_found' } as const;
+  return { status: 'ok', context: { system: await parseGameSystem(client, row), capabilities,
+    access: { ...access, memberships: access.memberships.filter(member => member.game_system_id === systemId) } } } as const;
+}
 
 async function getTagOptions(client: SupabaseClient, activeOnly = false) {
   let query = client.from('game_system_tag_catalog').select('slug,label');

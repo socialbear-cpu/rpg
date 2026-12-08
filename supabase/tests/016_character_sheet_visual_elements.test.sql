@@ -40,12 +40,14 @@ SELECT is(
 );
 
 SELECT ok(
-  public.update_game_system_character_sheet(
-    (SELECT id FROM public.game_systems WHERE name = 'Visual Sheet Test'),
+  public.manage_character_sheet('save_draft',
+    (SELECT id FROM public.game_systems WHERE name = 'Visual Sheet Test'),NULL,jsonb_build_object('expected_revision',1,'definition',
     '{"version":1,"steps":[{"key":"identity","label":"Identidade","position":0,"components":[],"elements":[{"key":"heading","type":"text","text":"Ficha atualizada","x":5,"y":5,"width":30,"height":15,"rotation":0}]}]}'::jsonb
-  )->'definition' @> '{"steps":[{"elements":[{"key":"heading","type":"text","text":"Ficha atualizada"}]}]}'::jsonb,
-  'allows the system owner to update positioned visual elements'
+  ))->'data'->'definition' @> '{"steps":[{"elements":[{"key":"heading","type":"text","text":"Ficha atualizada"}]}]}'::jsonb,
+  'allows the system owner to draft positioned visual elements with a revision'
 );
 
+SELECT is(public.manage_character_sheet('publish',(SELECT id FROM public.game_systems WHERE name='Visual Sheet Test'),NULL,'{"expected_revision":2}')->>'status','ok','publishes the reviewed visual definition');
+SELECT throws_ok($legacy$SELECT public.update_game_system_character_sheet((SELECT id FROM public.game_systems WHERE name='Visual Sheet Test'),'{}')$legacy$,'40001',NULL,'legacy revisionless update cannot bypass publication');
 SELECT * FROM finish();
 ROLLBACK;

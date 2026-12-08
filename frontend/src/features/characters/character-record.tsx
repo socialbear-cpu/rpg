@@ -1,4 +1,5 @@
 'use client';
+import{useSystemModule}from'../system-management/system-modules-context';
 
 import { UiIcon } from '../shell/ui-icon';
 
@@ -182,7 +183,7 @@ export function CharacterInventoryView({ inventory, selectedStackId, onSelect }:
   </>;
 }
 
-export function CharacterRecord({ character, definition, experience, inventory, activeTab, onTabChange, loading, sheetError, inventoryError, onRefresh, onClose, embedded = false }: {
+export function CharacterRecord({ character, definition, experience, inventory, activeTab:requestedTab, onTabChange, loading, sheetError, inventoryError, onRefresh, onClose, embedded = false }: {
   character: SystemCharacter;
   definition: CharacterSheetDefinition | null;
   experience: CharacterSheetViewExperience;
@@ -196,10 +197,12 @@ export function CharacterRecord({ character, definition, experience, inventory, 
   onClose: () => void;
   embedded?: boolean;
 }) {
+  const inventoryEnabled=useSystemModule('inventory'),experienceEnabled=useSystemModule('experience'),activeTab=requestedTab==='inventory'&&!inventoryEnabled?'sheet':requestedTab;
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
   const tabButtons = useRef<Partial<Record<'sheet' | 'inventory', HTMLButtonElement>>>({});
   const tabPanelNeedsTabStop = activeTab === 'sheet' || inventoryError !== null || (inventory?.stacks.length ?? 0) === 0;
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if(!inventoryEnabled)return;
     const nextTab = event.key === 'ArrowRight' ? (activeTab === 'sheet' ? 'inventory' : 'sheet')
       : event.key === 'ArrowLeft' ? (activeTab === 'sheet' ? 'inventory' : 'sheet')
         : event.key === 'Home' ? 'sheet'
@@ -221,11 +224,11 @@ export function CharacterRecord({ character, definition, experience, inventory, 
     </header>
     <div className="character-record-tabs bifrost-tab-list--segment" role="tablist" aria-label="Dados do personagem">
       <button ref={(element) => { tabButtons.current.sheet = element ?? undefined; }} id="character-record-tab-sheet" type="button" role="tab" aria-selected={activeTab === 'sheet'} aria-controls="character-record-panel" tabIndex={activeTab === 'sheet' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('sheet')}>Ficha</button>
-      <button ref={(element) => { tabButtons.current.inventory = element ?? undefined; }} id="character-record-tab-inventory" type="button" role="tab" aria-selected={activeTab === 'inventory'} aria-controls="character-record-panel" tabIndex={activeTab === 'inventory' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('inventory')}>Inventário <span>{inventory?.stacks.length ?? 0}</span></button>
+      {inventoryEnabled&&<button ref={(element) => { tabButtons.current.inventory = element ?? undefined; }} id="character-record-tab-inventory" type="button" role="tab" aria-selected={activeTab === 'inventory'} aria-controls="character-record-panel" tabIndex={activeTab === 'inventory' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('inventory')}>Inventário <span>{inventory?.stacks.length ?? 0}</span></button>}
     </div>
     <div id="character-record-panel" role="tabpanel" aria-labelledby={activeTab === 'sheet' ? 'character-record-tab-sheet' : 'character-record-tab-inventory'} className="character-record-panel" tabIndex={tabPanelNeedsTabStop ? 0 : undefined}>
       {activeTab === 'sheet'
-        ? <CharacterSheetView character={character} definition={definition} experience={experience} error={sheetError} />
+        ? <CharacterSheetView character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} />
         : inventoryError
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
           : <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}

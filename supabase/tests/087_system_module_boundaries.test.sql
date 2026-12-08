@@ -1,0 +1,26 @@
+BEGIN;
+CREATE FUNCTION pg_temp.require(v BOOLEAN,label TEXT) RETURNS VOID LANGUAGE plpgsql AS $$ BEGIN IF v IS NOT TRUE THEN RAISE EXCEPTION 'Phase 4: %',label;END IF;END $$;
+
+INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES('f4100000-0000-4000-8000-000000000001','p4-agenda-owner@test.invalid','{}'),('f4100000-0000-4000-8000-000000000002','p4-agenda-player@test.invalid','{}');
+INSERT INTO public.game_systems(id,slug,name,owner_user_id) VALUES('f4200000-0000-4000-8000-000000000001','p4-agenda','P4 Agenda','f4100000-0000-4000-8000-000000000001');
+INSERT INTO public.game_system_memberships(user_id,game_system_id,role) VALUES('f4100000-0000-4000-8000-000000000001','f4200000-0000-4000-8000-000000000001','owner'),('f4100000-0000-4000-8000-000000000002','f4200000-0000-4000-8000-000000000001','user') ON CONFLICT DO NOTHING;
+INSERT INTO public.characters(id,user_id,game_system_id,character_name) VALUES('f4300000-0000-4000-8000-000000000001','f4100000-0000-4000-8000-000000000002','f4200000-0000-4000-8000-000000000001','P3 Buyer');
+
+SELECT set_config('request.jwt.claim.sub','f4100000-0000-4000-8000-000000000001',true);SET LOCAL ROLE authenticated;
+
+
+RESET ROLE;INSERT INTO public.items(id,game_system_id,slug,name) VALUES('f4600000-0000-4000-8000-000000000001','f4200000-0000-4000-8000-000000000001','module-item','Module item');INSERT INTO public.character_inventory(character_id,item_id,quantity) VALUES('f4300000-0000-4000-8000-000000000001','f4600000-0000-4000-8000-000000000001',2);UPDATE public.character_wallets SET balance=10 WHERE character_id='f4300000-0000-4000-8000-000000000001';INSERT INTO public.game_system_events(id,game_system_id,title,starts_at,ends_at) VALUES('f4700000-0000-4000-8000-000000000001','f4200000-0000-4000-8000-000000000001','Saved event','2050-01-01T19:00Z','2050-01-01T21:00Z');SET LOCAL ROLE authenticated;
+CREATE TEMP TABLE disabled AS SELECT '{"inventory":false,"economy":false,"store":false,"trading":false,"experience":false,"daily_rewards":false,"events":false,"community":false}'::jsonb modules;
+SELECT pg_temp.require(public.manage_system_modules('save','f4200000-0000-4000-8000-000000000001',(SELECT jsonb_build_object('modules',modules,'expected_revision',1) FROM disabled))->>'status'='ok','all optional modules disabled');
+SELECT pg_temp.require(public.manage_system_event('details','f4200000-0000-4000-8000-000000000001','f4700000-0000-4000-8000-000000000001','{}')->>'status'='ok','Owner retains administrative read');
+SELECT pg_temp.require(public.manage_event_rewards('get','f4200000-0000-4000-8000-000000000001','f4700000-0000-4000-8000-000000000001','{}')->>'status'='ok','Owner can inspect preserved reward configuration');
+DO $$ BEGIN BEGIN PERFORM public.purchase_store_product('f4300000-0000-4000-8000-000000000001','f4800000-0000-4000-8000-000000000001',1);RAISE EXCEPTION 'Owner bypassed disabled store';EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'SYSTEM_MODULE_DISABLED' THEN RAISE;END IF;END;END $$;
+SELECT set_config('request.jwt.claim.sub','f4100000-0000-4000-8000-000000000002',true);
+DO $$ BEGIN BEGIN PERFORM public.manage_system_event('agenda','f4200000-0000-4000-8000-000000000001',NULL,'{"from":"2050-01-01","to":"2050-02-01","timezone":"UTC"}');RAISE EXCEPTION 'Event RPC bypassed flag';EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'SYSTEM_MODULE_DISABLED' THEN RAISE;END IF;END;END $$;
+DO $$ BEGIN BEGIN PERFORM public.manage_system_publications('list','f4200000-0000-4000-8000-000000000001',NULL,'{}');RAISE EXCEPTION 'Community RPC bypassed flag';EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'SYSTEM_MODULE_DISABLED' THEN RAISE;END IF;END;END $$;
+DO $$ BEGIN BEGIN PERFORM public.claim_daily_login_reward('f4200000-0000-4000-8000-000000000001','f4300000-0000-4000-8000-000000000001');RAISE EXCEPTION 'Daily claim bypassed flag';EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'SYSTEM_MODULE_DISABLED' THEN RAISE;END IF;END;END $$;
+DO $$ BEGIN BEGIN PERFORM public.get_character_xp_summary('f4300000-0000-4000-8000-000000000001');RAISE EXCEPTION 'XP summary bypassed flag';EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'SYSTEM_MODULE_DISABLED' THEN RAISE;END IF;END;END $$;
+SELECT pg_temp.require((SELECT count(*) FROM public.game_system_events WHERE game_system_id='f4200000-0000-4000-8000-000000000001')=0,'REST table hides event data');
+SELECT pg_temp.require((SELECT count(*) FROM public.character_inventory WHERE character_id='f4300000-0000-4000-8000-000000000001')=0,'REST table hides inventory data');
+INSERT INTO public.characters(id,user_id,game_system_id,character_name) VALUES('f4300000-0000-4000-8000-000000000002','f4100000-0000-4000-8000-000000000002','f4200000-0000-4000-8000-000000000001','Core character');
+RESET ROLE;SELECT pg_temp.require((SELECT quantity FROM public.character_inventory WHERE character_id='f4300000-0000-4000-8000-000000000001')=2,'inventory preserved');SELECT pg_temp.require((SELECT balance FROM public.character_wallets WHERE character_id='f4300000-0000-4000-8000-000000000001')=10,'balance preserved');SELECT pg_temp.require((SELECT count(*) FROM public.characters WHERE game_system_id='f4200000-0000-4000-8000-000000000001')=2,'essential character creation works with modules off');ROLLBACK;SELECT 'SYSTEM_MODULE_BOUNDARIES_PASSED_ROLLED_BACK' verification;

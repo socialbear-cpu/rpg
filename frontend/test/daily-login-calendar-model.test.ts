@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyLoginOwnerCalendar } from '../src/api';
-import { buildDailyLoginSchedule, changeDailyLoginReward } from '../src/features/daily-login/daily-login-calendar-model';
+import { buildDailyLoginSchedule, changeDailyLoginReward, copyDailyLoginReward } from '../src/features/daily-login/daily-login-calendar-model';
 
 function calendar(): DailyLoginOwnerCalendar {
   return {
@@ -56,6 +56,18 @@ describe('daily calendar reward editing', () => {
 });
 
 describe('daily calendar submission', () => {
+  it('builds a money-only week and copies a day without mutating source or weekday',()=>{
+    const original=calendar();original.rewards=original.rewards.map(day=>({...day,item_id:null,item_name:'',quantity:0,currency_amount:5}));
+    expect(buildDailyLoginSchedule(original)?.rewards).toHaveLength(7);
+    const copied=copyDailyLoginReward({...original,rewards:[{...original.rewards[0]!,currency_amount:8}]},1,[2,3]);
+    expect(copied.rewards.map(day=>[day.weekday,day.currency_amount])).toEqual([[1,8],[2,8],[3,8]]);
+    expect(original.rewards[1]?.currency_amount).toBe(5);
+  });
+  it('saves an incomplete inactive draft but refuses activating it',()=>{
+    const draft={...calendar(),rewards:[]};
+    expect(buildDailyLoginSchedule(draft)?.rewards).toEqual([]);
+    expect(buildDailyLoginSchedule({...draft,is_active:true})).toBeNull();
+  });
   it('orders all seven days and sends only payload fields with currency defaulting to zero', () => {
     const original = calendar();
     original.rewards.reverse();
@@ -71,6 +83,7 @@ describe('daily calendar submission', () => {
 
   it('rejects an incomplete week and an empty item', () => {
     const original = calendar();
+    original.is_active=true;
     original.rewards.pop();
     expect(buildDailyLoginSchedule(original)).toBeNull();
     const emptyItem = calendar();

@@ -1,0 +1,13 @@
+import{z}from'zod';
+export const communityKindSchema=z.enum(['mural','rules','journal','chronicle']);
+export const communityContentSchema=z.strictObject({title:z.string().trim().min(1).max(120),body:z.string().trim().min(1).max(10000),event_id:z.uuid().nullable(),location_id:z.uuid().nullable(),location_name:z.string().nullable().optional(),occurred_at:z.iso.datetime({offset:true}).nullable()});
+export const communitySaveSchema=communityContentSchema.omit({location_name:true}).extend({kind:communityKindSchema,expected_revision:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)});
+export const communityActionSchema=z.strictObject({expected_revision:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)});
+export const communityPinSchema=communityActionSchema.extend({pinned:z.boolean()});
+export const communityPageQuerySchema=z.strictObject({page:z.coerce.number().int().min(1).max(100000).default(1),page_size:z.coerce.number().int().min(1).max(100).default(20)});
+export const communityListQuerySchema=communityPageQuerySchema.extend({kind:z.enum([...communityKindSchema.options,'timeline']).optional(),event_id:z.uuid().optional(),location_id:z.uuid().optional(),state:z.enum(['all','draft','published','archived']).default('published')});
+export const communityPostSchema=z.strictObject({id:z.uuid(),game_system_id:z.uuid(),kind:communityKindSchema,state:z.enum(['draft','published','archived']),revision:z.number().int().positive(),draft:communityContentSchema.nullable(),published:communityContentSchema.nullable(),pinned:z.boolean(),published_at:z.iso.datetime({offset:true}).nullable(),created_at:z.iso.datetime({offset:true}),updated_at:z.iso.datetime({offset:true})});
+export const communityPostResultSchema=z.strictObject({post:communityPostSchema});
+export const communityPostsSchema=z.strictObject({posts:z.array(communityPostSchema),total:z.number().int().nonnegative(),page:z.number().int().positive(),page_size:z.number().int().positive()});
+export const communityHistorySchema=z.strictObject({history:z.array(z.strictObject({revision:z.number().int().positive(),action:z.string(),occurred_at:z.iso.datetime({offset:true}),snapshot:communityPostSchema})),total:z.number().int().nonnegative(),page:z.number().int().positive(),page_size:z.number().int().positive()});
+export type CommunityKind=z.infer<typeof communityKindSchema>;export type CommunityPost=z.infer<typeof communityPostSchema>;export type CommunityContent=z.infer<typeof communityContentSchema>;export type CommunitySave=z.infer<typeof communitySaveSchema>;export type CommunityPosts=z.infer<typeof communityPostsSchema>;export type CommunityHistory=z.infer<typeof communityHistorySchema>;export type CommunityListQuery=z.input<typeof communityListQuerySchema>;

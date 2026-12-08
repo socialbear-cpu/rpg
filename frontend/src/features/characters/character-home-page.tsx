@@ -12,7 +12,7 @@ import { definitionToLegacyFields } from '../system-creation/sheet-model';
 
 export async function loadCharacterHomePageData(systemId: string, characterId: string) {
   const [systemsResult, charactersResult, sheetResult, experienceResult] = await Promise.allSettled([
-    getGameSystems(), getSystemCharacters(systemId), getCharacterSheet(systemId), getCharacterExperience(characterId),
+    getGameSystems(), getSystemCharacters(systemId), getCharacterSheet(systemId,characterId), getCharacterExperience(characterId),
   ]);
   if (systemsResult.status === 'rejected') throw systemsResult.reason;
   if (charactersResult.status === 'rejected') throw charactersResult.reason;
@@ -90,7 +90,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     setSheetError(null);
     setInventoryError(null);
     const [sheetResult, inventoryResult, charactersResult] = await Promise.allSettled([
-      getCharacterSheet(selectedSystemId),
+      getCharacterSheet(selectedSystemId,selectedCharacterId),
       getMyCharacterInventory(selectedCharacterId),
       getSystemCharacters(selectedSystemId),
     ]);

@@ -4,6 +4,12 @@ import type { CharacterSheetDefinition } from './sheets';
 import { authenticatedRequest, jsonRequest } from './client';
 import { config } from '../config';
 import { getValidAccessToken } from '../supabase-auth';
+import type { SystemManagementContext } from '@rpg/contracts/http/systems';
+export type { SystemManagementContext };
+
+export function getSystemManagementContext(systemId: string) {
+  return authenticatedRequest<SystemManagementContext>(`/api/v1/game-systems/${encodeURIComponent(systemId)}/management`);
+}
 
 export async function getMySystemMemberships() {
   return authenticatedRequest<SystemMemberships>('/api/v1/me/system-memberships');

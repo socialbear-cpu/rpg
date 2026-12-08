@@ -75,3 +75,5 @@ export interface TradeMutationResult {
   offer_id?: string;
   countered_offer_id?: string;
 }
+
+export type{TradeSystemsResponse}from'../trading.js';

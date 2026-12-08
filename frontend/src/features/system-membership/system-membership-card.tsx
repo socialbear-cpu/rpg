@@ -1,5 +1,6 @@
 'use client';
 
+import { useManagementDraft } from '../system-management/management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import { StatusNotice } from '../shell/status-notice';
 
@@ -12,7 +13,7 @@ type Props = {
   busy: boolean;
   message: string | null;
   messageIsError: boolean;
-  onAssign: (systemId: string, userId: string, isModerator: boolean) => void;
+  onAssign: (systemId: string, userId: string, isModerator: boolean) => void | Promise<boolean>;
 };
 
 export function SystemMembershipError({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -67,10 +68,11 @@ export function SystemMembershipCard({ access, manageableSystems = [], busy, mes
     return () => { active = false; window.clearTimeout(timeout); };
   }, [memberQuery, selectedMember, selectedSystem?.game_system_id]);
 
+  useManagementDraft('member-role',{dirty:Boolean(selectedMember),saving:busy,save:async()=>{if(!selectedSystem||!selectedMember||busy)return false;const success=await onAssign(selectedSystem.game_system_id,selectedMember.user_id,isModerator);if(success){setSelectedMember(null);setMemberQuery('');}return Boolean(success);},discard:()=>{setSelectedMember(null);setMemberQuery('');}});
   const submit: FormEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     if (!selectedSystem || !selectedMember) return;
-    onAssign(selectedSystem.game_system_id, selectedMember.user_id, isModerator);
+    void Promise.resolve(onAssign(selectedSystem.game_system_id, selectedMember.user_id, isModerator)).then(success=>{if(success){setSelectedMember(null);setMemberQuery('');}});
   };
 
   return <article className="card system-membership-card">

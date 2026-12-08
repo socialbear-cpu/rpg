@@ -39,7 +39,7 @@ export const storeItemSchema = z.strictObject({
   id: z.uuid(), name: z.string(), description: z.string().nullable(), item_type: z.string(), image_url: z.string().nullable(),
 });
 export const storePurchaseSchema = z.strictObject({
-  character_id: z.uuid(), store_product_id: z.uuid(), quantity: z.number().int().min(1).max(1_000_000),
+  character_id: z.uuid(), store_product_id: z.uuid(), quantity: z.number().int().min(1).max(1_000_000),idempotency_key:z.uuid().optional(),expected_unit_price:storeMoneySchema.optional(),
 });
 export const storeCharacterQuerySchema = z.strictObject({ character_id: z.uuid() });
 export const storeParamsSchema = z.strictObject({ systemId: z.uuid() });
@@ -49,7 +49,7 @@ export type StoreCurrencyField = z.infer<typeof storeCurrencyFieldSchema>;
 export type StoreOfferField = z.infer<typeof storeOfferFieldSchema>;
 export type StoreItemCreate = z.infer<typeof storeItemCreateSchema>;
 export type StorePurchase = z.infer<typeof storePurchaseSchema>;
-const failureStatus = z.enum(['unauthorized', 'invalid_quantity', 'invalid_character', 'system_unavailable', 'offer_unavailable', 'system_mismatch', 'insufficient_funds']);
+const failureStatus = z.enum(['unauthorized', 'invalid_quantity', 'invalid_character', 'system_unavailable', 'offer_unavailable', 'system_mismatch', 'insufficient_funds','idempotency_conflict','price_changed']);
 export const storePurchaseResultSchema = z.union([
   z.strictObject({ status: z.literal('purchased'), balance: z.number().nonnegative(), purchase_id: z.uuid(), item_id: z.uuid(), item_name: z.string(), quantity: z.number().int().positive(), amount_charged: storeMoneySchema, currency_name: z.string() }),
   z.strictObject({ status: failureStatus, balance: z.number().nonnegative().optional() }),

@@ -3,8 +3,9 @@ const dir=resolve('packages/contracts/src/http');const files=readdirSync(dir).fi
 const program=ts.createProgram(files,{strict:true,skipLibCheck:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.NodeNext,moduleResolution:ts.ModuleResolutionKind.NodeNext});const checker=program.getTypeChecker();
 const errors=ts.getPreEmitDiagnostics(program);if(errors.length)throw new Error(ts.formatDiagnosticsWithColorAndContext(errors,{getCanonicalFileName:f=>f,getCurrentDirectory:()=>process.cwd(),getNewLine:()=> '\n'}));
 function schema(type,depth=0){
+ if(type.aliasSymbol?.name==='SheetExpression')return {$ref:'SheetExpression#'};
  if(depth>25)throw new Error('Recursive HTTP type requires an explicit contract');
- const f=type.flags;if(f&ts.TypeFlags.Any||f&ts.TypeFlags.Unknown)return{};
+ const f=type.flags;if(f&ts.TypeFlags.Any||f&ts.TypeFlags.Unknown)return{};if(f&ts.TypeFlags.Null)return{type:'null'};
  if(type.isUnion()){
   const members=type.types.filter(t=>!(t.flags&ts.TypeFlags.Undefined));const nullable=members.some(t=>t.flags&ts.TypeFlags.Null);const nonnull=members.filter(t=>!(t.flags&ts.TypeFlags.Null));
   let result;if(nonnull.length===1)result=schema(nonnull[0],depth+1);

@@ -1,3 +1,4 @@
+import type {SheetExpression} from '../sheet-expressions.js';
 
 export type CharacterSheetFieldType = 'short_text' | 'long_text' | 'number' | 'single_select';
 
@@ -8,6 +9,7 @@ export interface CharacterSheetField {
   required: boolean;
   position: number;
   show_on_card: boolean;
+  default_value?:string|number|string[]|undefined;
   options?: string[];
   option_labels?: Record<string, string>;
 }
@@ -51,12 +53,13 @@ export interface CharacterSheetComponentBase {
   position: number;
   width: 'full' | 'half' | 'third';
   show_on_card: boolean;
+  default_value?:string|number|string[]|undefined;
 }
 
 export type CharacterSheetComponent =
   | (CharacterSheetComponentBase & { type: 'short_text' })
   | (CharacterSheetComponentBase & { type: 'long_text' })
-  | (CharacterSheetComponentBase & { type: 'number' })
+  | (CharacterSheetComponentBase & { type: 'number';formula?:SheetExpression|undefined })
   | (CharacterSheetComponentBase & { type: 'single_select'; presentation: 'select' | 'cards' | 'canvas'; selection_mode?: 'single' | 'multiple'; composition_key?: string; options: CharacterSheetOption[] })
   | (CharacterSheetComponentBase & { type: 'visual_composition'; composition_key: string; condition?: CharacterSheetCondition });
 

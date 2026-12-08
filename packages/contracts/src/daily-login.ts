@@ -6,22 +6,11 @@ export const dailyLoginClaimSchema = z.strictObject({
 });
 
 export const dailyLoginRewardSchema = z.strictObject({
-  currency_amount: storeMoneySchema.default(0),
-  weekday: z.number().int().min(1).max(7),
-  item_id: z.uuid(),
-  quantity: z.number().int().min(1).max(1_000_000),
-});
-
-export const dailyLoginScheduleSchema = z.strictObject({
-  rewards: z.array(dailyLoginRewardSchema).length(7)
-    .refine((rewards) => new Set(rewards.map((reward) => reward.weekday)).size === 7,
-      'Each weekday must be configured exactly once'),
-  is_active: z.boolean(),
-});
-
-export type DailyLoginClaimInput = z.infer<typeof dailyLoginClaimSchema>;
-export type DailyLoginRewardInput = z.infer<typeof dailyLoginRewardSchema>;
-export type DailyLoginScheduleInput = z.infer<typeof dailyLoginScheduleSchema>;
+ currency_amount:storeMoneySchema.default(0),weekday:z.number().int().min(1).max(7),item_id:z.uuid().nullable(),quantity:z.number().int().min(0).max(1_000_000),
+}).refine(reward=>reward.item_id!==null?reward.quantity>=1:reward.quantity===0&&reward.currency_amount>0,'Configure item ou moeda positiva.');
+export const dailyLoginScheduleSchema=z.strictObject({rewards:z.array(dailyLoginRewardSchema).max(7).refine(rewards=>new Set(rewards.map(r=>r.weekday)).size===rewards.length,'Dias repetidos.'),is_active:z.boolean()}).refine(calendar=>!calendar.is_active||calendar.rewards.length===7,'Ativação exige sete dias completos.');
+export type DailyLoginClaimInput=z.infer<typeof dailyLoginClaimSchema>;
+export type DailyLoginScheduleInput=z.infer<typeof dailyLoginScheduleSchema>;
 
 export interface DailyLoginSystem {
   id: string;
@@ -42,16 +31,16 @@ export interface DailyLoginCharacter {
 export interface DailyLoginReward {
   currency_amount: number;
   weekday: number;
-  item_id: string;
-  item_name: string;
+  item_id: string | null;
+  item_name: string | null;
   quantity: number;
 }
 
 export interface DailyLoginClaim {
   id: string;
   character_id: string;
-  item_id: string;
-  item_name_snapshot: string;
+  item_id: string | null;
+  item_name_snapshot: string | null;
   quantity: number;
   weekday: number;
   local_claim_date: string;
@@ -63,8 +52,8 @@ export interface DailyLoginClaimResult {
   claim_id?: string;
   game_system_id?: string;
   character_id?: string;
-  item_id?: string;
-  item_name?: string;
+  item_id?: string | null;
+  item_name?: string | null;
   quantity?: number;
   weekday?: number;
   local_claim_date?: string;

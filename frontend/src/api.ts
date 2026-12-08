@@ -1,4 +1,7 @@
 // Compatibility entry point: existing consumers can migrate by domain incrementally.
+export { getAdministrativeLocalities, createAdministrativeLocality, configureAdministrativeLocality } from './api/system-lobby';
+export { getSystemManagementContext } from './api/systems';
+export type { SystemManagementContext } from './api/systems';
 export { getMyProfile, updateMyProfile } from './api/profile';
 export type { Profile, ProfilePatch } from './api/profile';
 export {
@@ -149,6 +152,7 @@ export type {
 export { getMyCharacterInventory } from './api/inventory';
 export type { CharacterInventoryStack, CharacterInventory } from './api/inventory';
 export {
+  getMyTradingSystems,
   getTradeCharacters,
   getTradeCharacterInventory,
   getTradeOffers,

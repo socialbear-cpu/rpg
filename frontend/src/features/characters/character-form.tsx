@@ -1,4 +1,5 @@
 'use client';
+import {resolveSheetPreview} from '../character-sheet/expressions';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
@@ -52,7 +53,8 @@ function validComponentValue(component: CharacterSheetComponent, value: unknown,
 
 export function CharacterForm({ definition, initialName = '', initialAttributes = {}, submitLabel = 'Criar personagem', error = null, saving = false, onSubmit, onCancel }: CharacterFormProps) {
   const [name, setName] = useState(initialName);
-  const [values, setValues] = useState<Record<string, unknown>>(() => pruneCharacterSheetValues(definition, { ...initialAttributes }));
+  const [rawValues, setValues] = useState<Record<string, unknown>>(() => pruneCharacterSheetValues(definition, { ...initialAttributes }));
+  const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,rawValues);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
   const [nameError, setNameError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -112,6 +114,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       ? visibleComponents.filter(({ step }) => step.key === page.step.key) : [];
     const errors: Record<string, string> = {};
     for (const { step, component } of candidates) {
+      if(!validateAll&&component.type==='number'&&component.formula&&calculationErrors[component.key])continue;
       if (!characterSheetComponentIsVisible(step, component, values) || validComponentValue(component, values[component.key], values)) continue;
       errors[component.key] = !isFilled(values[component.key]) && component.required
         ? `Preencha a informação obrigatória: ${component.label}.`
@@ -126,6 +129,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       }
       return;
     }
+    if(validateAll&&calculationError){setNameError(calculationError);return;}
     if (validateAll) onSubmit(name.trim(), attributesForSubmit());
     else setActivePageKey(pages[activePageIndex + 1]!.key);
   }
@@ -136,7 +140,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   }
 
   if (layoutMode === 'single_page') {
-    return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>
+    return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>{calculationError&&<p role="alert">{calculationError}</p>}
       <section className="character-creation-section" aria-labelledby="character-identity-title">
         <div className="character-creation-section-heading"><span aria-hidden="true">ᛗ</span><h2 id="character-identity-title">Quem é você?</h2></div>
         <label className="character-form-field"><span>Nome do personagem <span className="character-creation-required">*</span></span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} placeholder="Como seu personagem se chama?" value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} /><small>O nome pelo qual sua história será lembrada.</small>{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>

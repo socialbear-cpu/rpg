@@ -1,5 +1,6 @@
 'use client';
 
+import { useManagementDraft } from './management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -39,23 +40,29 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     return () => URL.revokeObjectURL(url);
   }, [coverFile, coverImagePath]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving) return;
+  useManagementDraft('details-'+section, { dirty, saving, save: submit, discard: () => {
+    setName(system.name); setDescription(system.description ?? ''); setIsPublic(system.is_public ?? true);
+    setPlayMode(system.play_mode ?? ['text']); setTags((system.tags ?? []).map(tag => tag.slug));
+    setCoverImagePath(system.cover_image_path ?? null); setCoverFile(null); setPassword('');
+    setCoverFocusX(system.cover_focus_x ?? 50); setCoverFocusY(system.cover_focus_y ?? 50);
+  } });
+  async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    event?.preventDefault();
+    if (saving) return false;
     if (!name.trim()) {
       setMessage('Informe o nome do sistema.');
       setError(true);
-      return;
+      return false;
     }
     if (!playMode.length) {
       setMessage('Escolha ao menos uma modalidade.');
       setError(true);
-      return;
+      return false;
     }
     if (!isPublic && (system.is_public ?? true) && password.length < 8) {
       setMessage('Defina uma senha com pelo menos 8 caracteres para tornar o sistema privado.');
       setError(true);
-      return;
+      return false;
     }
     setSaving(true);
     setMessage('');
@@ -99,10 +106,11 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
         } catch {
           setMessage('Informações salvas, mas não foi possível remover a imagem substituída.');
           setError(true);
-          return;
+          return false;
         }
       }
       setMessage('Informações do sistema salvas.');
+      return true;
     } catch (saveError) {
       if (uploadedPath && !saved) {
         try {
@@ -110,11 +118,12 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
         } catch {
           setMessage('Não foi possível salvar as informações e também falhou a limpeza da imagem enviada.');
           setError(true);
-          return;
+          return false;
         }
       }
       setMessage(saveError instanceof Error ? saveError.message : 'Não foi possível salvar as informações do sistema.');
       setError(true);
+      return saved;
     } finally {
       setSaving(false);
     }
@@ -136,7 +145,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
           setCoverFile(null);
           setMessage('Escolha uma imagem JPEG, PNG, WebP ou AVIF de até 5 MB.');
           setError(true);
-          return;
+          return false;
         }
         setMessage('');
         setError(false);

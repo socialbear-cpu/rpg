@@ -49,7 +49,7 @@ export const experienceSettingsResultSchema = z.union([
 ]);
 
 export const experienceSettingsUpdateResultSchema = z.strictObject({
-  status: z.enum(['updated', 'not_owner', 'invalid_settings', 'unauthorized']),
+  status: z.enum(['updated', 'not_owner', 'invalid_settings', 'unauthorized', 'conflict']),
 });
 
 export const experienceHistoryItemSchema = z.strictObject({

@@ -356,6 +356,101 @@
       "supabase": "20261206133702_remove_lobby_customization.sql",
       "sha256": "3ef334487c625b4a642f280dcff2bafbc515987412c0126ca96701047f1a502f",
       "note": "Applied to production rpg_db (yuapdmkyixmhuhkoscbl) as 20261206133702; postflight confirmed customization table absent and chats/events preserved."
+    },
+    {
+      "canonical": "058_administrative_localities.sql",
+      "supabase": "20261207031037_administrative_localities.sql",
+      "sha256": "b135849deb1e63412715be621b6f51a25e1f3f5feea94429d7c54bb37232dff1"
+    },
+    {
+      "canonical": "059_system_administration.sql",
+      "supabase": "20261207044840_system_administration.sql",
+      "sha256": "42d4bcaab2418de82089c81e74a9df84ab81b85ed24bd3552c9dee25b76f0b12"
+    },
+    {
+      "canonical": "060_versioned_character_progression.sql",
+      "supabase": "20261207131242_versioned_character_progression.sql",
+      "sha256": "85a5921c0e5009434e75391c81563e471bdbbd55254853f3a95e3527883e6f51"
+    },
+    {
+      "canonical": "061_monetary_daily_rewards.sql",
+      "supabase": "20261207133552_monetary_daily_rewards.sql",
+      "sha256": "f5037a6e78d71d9fc36e3d2453ac7494da741b064b38eadd0106003841715f1e"
+    },
+    {
+      "canonical": "062_store_administration_and_stock.sql",
+      "supabase": "20261207150000_store_administration_and_stock.sql",
+      "sha256": "4e71065e8ee1d4aea50205f4fdc8436d3c151ae981a7a49f32d2084bf9506471"
+    },
+    {
+      "canonical": "063_character_sheet_publications.sql",
+      "supabase": "20261207160000_character_sheet_publications.sql",
+      "sha256": "ee132f8e824dad391d4236cb45240ce2c727e31d3ba310c938064d436483389a"
+    },
+    {
+      "canonical": "064_character_sheet_values.sql",
+      "supabase": "20261207163000_character_sheet_values.sql",
+      "sha256": "10086a6ef007a10525edf3de178dc6079ee2a2bcebe34bf0488a901034fb82a6"
+    },
+    {
+      "canonical": "065_system_event_agenda.sql",
+      "supabase": "20261207170000_system_event_agenda.sql",
+      "sha256": "e6395a0234b050c201fda36f077f9b1150543104dd1a3af6b3a0447721dae048"
+    },
+    {
+      "canonical": "066_system_event_participation.sql",
+      "supabase": "20261207173000_system_event_participation.sql",
+      "sha256": "734c9ba4755ef0e08d0a5c73c14329e6b2305da415e9e4ec958e809c3226b353"
+    },
+    {
+      "canonical": "067_system_event_rewards.sql",
+      "supabase": "20261207180000_system_event_rewards.sql",
+      "sha256": "1332b22c10b2b9fbbbda5ea7b3497dabd191cc0a2b5ab512a78d258b4c62b1aa"
+    },
+    {
+      "canonical": "068_system_community_publications.sql",
+      "supabase": "20261207183000_system_community_publications.sql",
+      "sha256": "57d6088d88a31283c1486a237b24a19cc8a5883502941d9f68e73a12b81c5bdc"
+    },
+    {
+      "canonical": "069_system_community_participation.sql",
+      "supabase": "20261207190000_system_community_participation.sql",
+      "sha256": "db47f30d71daf5059706f81cd5dbaea5c13dfc0b277e2adb779ceabb0e79a7ca"
+    },
+    {
+      "canonical": "070_system_admission_requests.sql",
+      "supabase": "20261207193000_system_admission_requests.sql",
+      "sha256": "fc120e5c7928c87ab756f0467ed04a1223d48ee391880b3487f33d8aa0b1f12c"
+    },
+    {
+      "canonical": "071_system_access_policy.sql",
+      "supabase": "20261208030145_system_access_policy.sql",
+      "sha256": "4f9217e36df84eaa52bec9cf28ba98cd882a93831a76f97adf53c309cbf962c7"
+    },
+    {
+      "canonical": "072_system_modules.sql",
+      "supabase": "20261208032503_system_modules.sql",
+      "sha256": "71ff56fdde2d876771320910e279fbe1ec6c94aac7c648bdd4ce29711eed0b95"
+    },
+    {
+      "canonical": "073_system_administrative_audit.sql",
+      "supabase": "20261208040308_system_administrative_audit.sql",
+      "sha256": "e83afcd62cb472933763497d20fab73d0f36875f300bf39b0a49c17e1c48d443"
+    },
+    {
+      "canonical": "074_system_owner_transfer_safety.sql",
+      "supabase": "20261208041809_system_owner_transfer_safety.sql",
+      "sha256": "d8f16e9f06bc6101e929b65e0ec9fa74857f5ce6ec1d5e2e9b2e9e2c206a04f1"
+    },
+    {
+      "canonical": "075_system_settings_integrity.sql",
+      "supabase": "20261208110000_system_settings_integrity.sql",
+      "sha256": "fb708e0d064178004767af225fba72f54ecaacf4cd8e0e387123b568c2a802ba"
+    },
+    {
+      "canonical": "076_system_settings_followup.sql",
+      "supabase": "20261208113500_system_settings_followup.sql",
+      "sha256": "233ee1fffebb40229d408006e67af2a7fdb47792b77e81b3ecc1e749cdcf2046"
     }
   ]
 }

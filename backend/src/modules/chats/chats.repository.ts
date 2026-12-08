@@ -1,11 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { readMySystemMemberships } from '../system-membership/system-membership.repository.js';
+import { readManagementCapabilities } from '../system-membership/system-membership.repository.js';
 import { chatsResponseSchema, createChatRpcResponseSchema, type CreateChatInput } from './chats.schema.js';
 
 export async function createSystemChat(client: SupabaseClient, _userId: string, systemId: string, input: CreateChatInput) {
-  const access = await readMySystemMemberships(client);
-  if (!access.memberships.some(member => member.game_system_id === systemId && member.role === 'owner')) return { status: 'forbidden' } as const;
+  if (!(await readManagementCapabilities(client, systemId)).createRooms) return { status: 'forbidden' } as const;
   const { data, error } = await client.rpc('create_system_chat', {
     p_game_system_id: systemId, p_character_id: null, p_name: input.name, p_description: input.description,
   });

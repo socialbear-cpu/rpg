@@ -1,0 +1,121 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useManagementDrafts } from './management-drafts-provider';
+import { managementSections, type ManagementCategory } from './management-sections';
+
+const indexKey = 'bifrostManagementIndex';
+type NavigationEvent = Event & { navigationType: string; hashChange?: boolean; destination: { key: string; url: string; sameDocument: boolean } };
+type BrowserNavigation = EventTarget & { currentEntry?: { index: number }; traverseTo: (key: string) => { finished: Promise<unknown> } };
+function browserNavigation() { return (window as Window & { navigation?: BrowserNavigation }).navigation; }
+function browserIndex(): number | undefined {
+  return browserNavigation()?.currentEntry?.index;
+}
+function readSection(roomsOnly: boolean): ManagementCategory {
+  const hash = window.location.hash.slice(1);
+  return roomsOnly ? 'localities' : managementSections.find(section => section.id === hash)?.id ?? 'overview';
+}
+
+export function useManagementNavigation(roomsOnly: boolean) {
+  const router = useRouter();
+  const drafts = useManagementDrafts();
+  const draftsRef = useRef(drafts);
+  draftsRef.current = drafts;
+  const [section, setSection] = useState<ManagementCategory>('overview');
+  const current = useRef({ href: '', index: 0 });
+  useEffect(() => {
+    const originalPush = history.pushState;
+    let restoring = false;
+    let resume: (() => void) | null = null;
+    let allowTraversal = false;
+    const managementPath = location.pathname;
+    current.current = { href: location.href, index: browserIndex() ?? Number(history.state?.[indexKey] ?? 0) };
+    history.replaceState({ ...history.state, [indexKey]: current.current.index }, '', location.href);
+    function sync() {
+      if (location.pathname !== managementPath) return;
+      const next = readSection(roomsOnly);
+      if (location.hash !== `#${next}`) history.replaceState(history.state, '', `#${next}`);
+      current.current = { href: location.href, index: browserIndex() ?? Number(history.state?.[indexKey] ?? current.current.index) };
+      setSection(next);
+    }
+    sync();
+    history.pushState = function (state, unused, url) {
+      const index = current.current.index + 1;
+      originalPush.call(history, { ...state, [indexKey]: index }, unused, url);
+      current.current = { href: location.href, index };
+    };
+    function pop(event: PopStateEvent) {
+      if (restoring) {
+        event.stopImmediatePropagation(); restoring = false;
+        const next = resume; resume = null; next?.(); return;
+      }
+      if (!allowTraversal && draftsRef.current?.isPending()) {
+        event.stopImmediatePropagation();
+        const targetIndex = browserIndex() ?? event.state?.[indexKey];
+        if (targetIndex === undefined || targetIndex === null) {
+          // Older browsers expose no traversal direction for unmarked entries.
+          // Keep the editor and explicitly recreate the requested destination.
+          const targetUrl = location.href;
+          history.replaceState({ ...history.state, [indexKey]: current.current.index }, '', current.current.href);
+          draftsRef.current.requestNavigation(() => {
+            const url = new URL(targetUrl);
+            if(url.pathname===managementPath){history.pushState(history.state,'',targetUrl);sync();}
+            else router.push(url.pathname+url.search+url.hash);
+          });
+          return;
+        }
+        const target = Number(targetIndex);
+        const delta = target - current.current.index;
+        if (!delta) { history.replaceState(history.state, '', current.current.href); sync(); return; }
+        restoring = true;
+        resume = () => draftsRef.current?.requestNavigation(() => { allowTraversal = true; history.go(delta); });
+        history.go(-delta);
+        return;
+      }
+      allowTraversal = false; sync();
+    }
+    function hash() { if (!restoring && !draftsRef.current?.isPending()) sync(); }
+    const navigation = browserNavigation();
+    function navigate(event: Event) {
+      const next = event as NavigationEvent;
+      if (!next.cancelable || !next.destination.sameDocument || restoring || allowTraversal || !draftsRef.current?.isPending()) return;
+      if (next.hashChange && next.navigationType === 'push') {
+        next.preventDefault();
+        draftsRef.current.requestNavigation(() => { history.pushState(history.state,'',next.destination.url); sync(); });
+        return;
+      }
+      if (next.navigationType !== 'traverse') return;
+      next.preventDefault();
+      draftsRef.current.requestNavigation(() => {
+        allowTraversal = true;
+        void navigation?.traverseTo(next.destination.key).finished.catch(() => { allowTraversal = false; });
+      });
+    }
+    function click(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+      const url = new URL(link.href, location.href);
+      if (!['http:', 'https:'].includes(url.protocol) || url.href === location.href || !draftsRef.current?.isPending()) return;
+      event.preventDefault(); event.stopPropagation();
+      draftsRef.current.requestNavigation(() => {
+        if (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search) { history.pushState(history.state, '', url); sync(); }
+        else if (url.origin === location.origin) router.push(url.pathname + url.search + url.hash);
+        else location.assign(url.href);
+      });
+    }
+    window.addEventListener('popstate', pop, true);
+    navigation?.addEventListener('navigate', navigate);
+    window.addEventListener('hashchange', hash);
+    document.addEventListener('click', click, true);
+    return () => { history.pushState = originalPush; navigation?.removeEventListener('navigate', navigate); window.removeEventListener('popstate', pop, true); window.removeEventListener('hashchange', hash); document.removeEventListener('click', click, true); };
+  }, [roomsOnly, router]);
+  function selectSection(next: ManagementCategory) {
+    if (roomsOnly) next = 'localities';
+    if (next === section) return;
+    const proceed = () => { history.pushState(history.state, '', `#${next}`); setSection(next); };
+    if (drafts) drafts.requestNavigation(proceed); else proceed();
+  }
+  return { section, selectSection };
+}

@@ -1,4 +1,5 @@
 'use client';
+import{AdmissionLauncher}from'../system-community/community-requests';
 
 import { useId, useRef, useState } from 'react';
 import { getGameSystemCoverUrl, type GameSystem, type SystemRole } from '../../api';
@@ -81,7 +82,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
             <div className="worlds-filter-options">{([['all', 'Todos'], ['public', 'Públicos'], ['private', 'Privados']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
               <input type="radio" name={`${id}-visibility`} value={value} checked={visibility === value} onChange={() => setVisibility(value)} /><UiIcon name={value === 'all' ? 'users' : value === 'public' ? 'unlock' : 'lock'} /><span>{label}</span>
             </label>)}</div>
-            <p className="worlds-filter-help">Privados exigem senha para entrar.</p>
+            <p className="worlds-filter-help">Sistemas privados podem exigir senha, convite ou aprovação.</p>
           </fieldset>
           <fieldset><legend><UiIcon name="message" /> Modalidade</legend>
             <div className="worlds-filter-options">{([['all', 'Todas'], ['text', 'Texto'], ['voice', 'Voz']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
@@ -156,7 +157,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                       : <button type="button" className="worlds-enter" aria-label={`Jogar no sistema ${system.name}`} onClick={() => onEnter(system.id)}>
                         Jogar
                       </button>}
-                  </div>
+                  </div>{rolesStatus==='ready'&&!role&&!isPlatformAdmin&&system.is_active!==false&&system.access_mode==='approval'&&<AdmissionLauncher systemId={system.id}/>}
                 </div>
               </article>
             </li>

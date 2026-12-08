@@ -23,9 +23,9 @@ VALUES ('a1000000-0000-4000-8000-000000000003');
 
 SELECT has_table('public', 'game_system_events', 'system events table exists');
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.game_system_events'::regclass), 'system events has RLS enabled');
-SELECT ok(has_table_privilege('authenticated', 'public.game_system_events', 'SELECT'), 'authenticated can read via RLS');
+SELECT ok(has_column_privilege('authenticated', 'public.game_system_events','title', 'SELECT') AND NOT has_column_privilege('authenticated','public.game_system_events','location_id','SELECT'), 'readable event columns retain RLS while locality identity is RPC-only');
 SELECT ok(NOT has_table_privilege('anon', 'public.game_system_events', 'SELECT'), 'anonymous cannot read events');
-SELECT ok(has_column_privilege('authenticated', 'public.game_system_events', 'title', 'UPDATE'), 'authenticated has event field update privilege');
+SELECT ok(NOT has_column_privilege('authenticated', 'public.game_system_events', 'title', 'UPDATE'), 'event writes are RPC-only');
 SELECT ok(NOT has_column_privilege('authenticated', 'public.game_system_events', 'game_system_id', 'UPDATE'), 'authenticated cannot move an event to another system');
 
 CREATE TEMP TABLE event_test_ids (id uuid);
@@ -33,31 +33,27 @@ GRANT SELECT, INSERT ON event_test_ids TO authenticated;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
-WITH created AS (
-  INSERT INTO public.game_system_events (game_system_id, title, description, starts_at, ends_at)
-  VALUES ('a2000000-0000-4000-8000-000000000001', 'Sessão zero', NULL, '2026-12-12 18:00:00+00', '2026-12-12 20:00:00+00')
-  RETURNING id
-)
-INSERT INTO event_test_ids SELECT id FROM created;
-SELECT lives_ok($$UPDATE public.game_system_events SET title = 'Sessão inicial' WHERE id = (SELECT id FROM event_test_ids)$$, 'Owner updates a system event');
+INSERT INTO event_test_ids SELECT(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',NULL,'{"title":"Sessão zero","description":null,"starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z"}')#>>'{data,event,id}')::uuid;
+SELECT is(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"title":"Sessão inicial","description":null,"starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z","expected_revision":1}')->>'status','ok','Owner updates event through revision-aware RPC');
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000002', true);
 SELECT is((SELECT count(*) FROM public.game_system_events WHERE game_system_id = 'a2000000-0000-4000-8000-000000000001'), 1::bigint, 'system member can read event');
 SELECT throws_ok($$INSERT INTO public.game_system_events (game_system_id, title, starts_at, ends_at) VALUES ('a2000000-0000-4000-8000-000000000001', 'Unauthorized', '2026-12-12 18:00:00+00', '2026-12-12 20:00:00+00')$$, '42501', NULL, 'system member cannot create events');
-UPDATE public.game_system_events SET title = 'Stolen' WHERE id = (SELECT id FROM event_test_ids);
-DELETE FROM public.game_system_events WHERE id = (SELECT id FROM event_test_ids);
+SELECT throws_ok($$UPDATE public.game_system_events SET title='Stolen' WHERE id=(SELECT id FROM event_test_ids)$$,'42501',NULL,'raw update denied');
+SELECT throws_ok($$DELETE FROM public.game_system_events WHERE id=(SELECT id FROM event_test_ids)$$,'42501',NULL,'raw delete denied');
 SELECT is((SELECT title FROM public.game_system_events WHERE id = (SELECT id FROM event_test_ids)), 'Sessão inicial', 'member cannot update or delete events');
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000003', true);
-SELECT lives_ok($$UPDATE public.game_system_events SET description = 'Admin edit' WHERE id = (SELECT id FROM event_test_ids)$$, 'global Admin can update system events');
-SELECT is((SELECT description FROM public.game_system_events WHERE id = (SELECT id FROM event_test_ids)), 'Admin edit', 'Admin update persists');
-DELETE FROM public.game_system_events WHERE id = (SELECT id FROM event_test_ids);
-SELECT is((SELECT count(*) FROM public.game_system_events), 0::bigint, 'global Admin can delete system events');
+SELECT is(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"title":"Sessão inicial","description":"Admin edit","starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z","expected_revision":2}')->>'status','ok','global Admin updates via RPC without joining');
+SELECT is((SELECT description FROM public.game_system_events WHERE id=(SELECT id FROM event_test_ids)),'Admin edit','Admin update persists');
+SELECT is(public.manage_system_event('delete','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"expected_revision":3}')->>'status','conflict','edited event history prevents physical deletion');
+SELECT is(public.manage_system_event('cancel','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"expected_revision":3}')->>'status','ok','Admin cancels preserving edited event');
+SELECT is((SELECT status FROM public.game_system_events WHERE id=(SELECT id FROM event_test_ids)),'cancelled','cancel preserves event identity');
+SELECT is(public.manage_system_event('delete','a2000000-0000-4000-8000-000000000001',(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',NULL,'{"title":"Sem vínculos","description":null,"starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z"}')#>>'{data,event,id}')::uuid,'{"expected_revision":1}')->>'status','ok','Admin can delete unused unedited occurrence');
 RESET ROLE;
-
 SELECT * FROM finish();
 ROLLBACK;

@@ -26,6 +26,6 @@ export function getCharacterStore(systemId: string, characterId: string) {
   return authenticatedRequest<CharacterStore>(`/api/v1/game-systems/${encodeURIComponent(systemId)}/store?character_id=${encodeURIComponent(characterId)}`);
 }
 
-export function purchaseStoreOffer(systemId: string, characterId: string, offerId: string) {
-  return jsonRequest<StorePurchaseResult>(`/api/v1/game-systems/${encodeURIComponent(systemId)}/store/purchases`, 'POST', { character_id: characterId, store_product_id: offerId, quantity: 1 });
+export function purchaseStoreOffer(systemId: string, characterId: string, offerId: string, options?:{idempotency_key?:string;expected_unit_price?:number}) {
+  return jsonRequest<StorePurchaseResult>(`/api/v1/game-systems/${encodeURIComponent(systemId)}/store/purchases`, 'POST', { character_id: characterId, store_product_id: offerId, quantity: 1,...options });
 }

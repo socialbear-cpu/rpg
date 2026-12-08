@@ -1,10 +1,12 @@
 'use client';
 
+import { useAutosaveField, type AutosaveStatus } from './use-autosave-field';
+import { useManagementDraft, useManagementDrafts } from '../system-management/management-drafts-provider';
 import { UiIcon } from '../shell/ui-icon';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type FormEventHandler } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   createOwnerStoreItem,
   getOwnerStore,
@@ -18,61 +20,6 @@ import {
 } from '../../api';
 import './store.css';
 import { closeOnBackdrop, trapDialogFocus } from '../shell/modal';
-
-type AutosaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'invalid' | 'error';
-const autosaveDelayMs = 500;
-
-function useAutosaveField<T>(initialValue: T, save: (value: T) => Promise<unknown>, isValid: (value: T) => boolean) {
-  const [value, setValue] = useState(initialValue);
-  const [revision, setRevision] = useState(0);
-  const [status, setStatus] = useState<AutosaveStatus>('idle');
-  const revisionRef = useRef(0);
-  const savedRevisionRef = useRef(0);
-  const inFlightRevisionRef = useRef(0);
-  const valueRef = useRef(initialValue);
-  const saveRef = useRef(save);
-  const isValidRef = useRef(isValid);
-
-  useEffect(() => { saveRef.current = save; }, [save]);
-  useEffect(() => { isValidRef.current = isValid; }, [isValid]);
-  useEffect(() => {
-    if (revision === 0) return;
-    const currentRevision = revision;
-    const currentValue = value;
-    if (!isValidRef.current(currentValue)) { setStatus('invalid'); return; }
-    const timer = window.setTimeout(() => {
-      inFlightRevisionRef.current = currentRevision;
-      setStatus('saving');
-      void saveRef.current(currentValue).then(() => {
-        savedRevisionRef.current = Math.max(savedRevisionRef.current, currentRevision);
-        if (revisionRef.current === currentRevision) setStatus('saved');
-      }).catch(() => {
-        if (revisionRef.current === currentRevision) setStatus('error');
-      }).finally(() => {
-        if (inFlightRevisionRef.current === currentRevision) inFlightRevisionRef.current = 0;
-      });
-    }, autosaveDelayMs);
-    return () => window.clearTimeout(timer);
-  }, [revision, value]);
-
-  useEffect(() => () => {
-    const pendingRevision = revisionRef.current;
-    const pendingValue = valueRef.current;
-    if (pendingRevision <= savedRevisionRef.current || pendingRevision === inFlightRevisionRef.current || !isValidRef.current(pendingValue)) return;
-    void saveRef.current(pendingValue).then(() => {
-      savedRevisionRef.current = Math.max(savedRevisionRef.current, pendingRevision);
-    }).catch(() => undefined);
-  }, []);
-
-  function updateValue(next: T) {
-    revisionRef.current += 1;
-    valueRef.current = next;
-    setRevision(revisionRef.current);
-    setValue(next);
-    setStatus(isValid(next) ? 'pending' : 'invalid');
-  }
-  return { value, onChange: updateValue, status };
-}
 
 function autosaveStatusText(status: AutosaveStatus, invalidMessage: string) {
   switch (status) {
@@ -110,7 +57,7 @@ function SaveStatus({ status, invalidMessage }: { status: AutosaveStatus; invali
   </span>;
 }
 
-function CurrencySlot({ store, onSaveField }: {
+export function CurrencySlot({ store, onSaveField }: {
   store: OwnerStore;
   onSaveField: (input: StoreCurrencyFieldUpdate) => Promise<void>;
 }) {
@@ -141,7 +88,7 @@ function CurrencySlot({ store, onSaveField }: {
   </>;
 }
 
-function OfferEditor({ item, offer, currencyName, onSaveField, onBusyChange }: {
+export function OfferEditor({ item, offer, currencyName, onSaveField, onBusyChange }: {
   item: OwnerStore['items'][number];
   offer?: StoreOffer;
   currencyName: string;
@@ -150,24 +97,9 @@ function OfferEditor({ item, offer, currencyName, onSaveField, onBusyChange }: {
 }) {
   const price = useAutosaveField(offer ? String(offer.price) : '',
     (value) => onSaveField(item.id, { price: Number(value) }), isValidPrice);
-  const [available, setAvailable] = useState(offer?.is_available ?? true);
-  const [availabilityStatus, setAvailabilityStatus] = useState<AutosaveStatus>('idle');
-  const availabilityRevision = useRef(0);
-  useEffect(() => { onBusyChange(price.status === 'saving' || availabilityStatus === 'saving'); }, [price.status, availabilityStatus, onBusyChange]);
-
-  function updateAvailability(next: boolean) {
-    setAvailable(next);
-    if (!offer) return;
-    availabilityRevision.current += 1;
-    const currentRevision = availabilityRevision.current;
-    setAvailabilityStatus('saving');
-    void onSaveField(item.id, { is_available: next }).then(() => {
-      if (availabilityRevision.current === currentRevision) setAvailabilityStatus('saved');
-    }).catch(() => {
-      if (availabilityRevision.current === currentRevision) setAvailabilityStatus('error');
-    });
-  }
-
+  const availability=useAutosaveField(offer?.is_available??true,(value)=>onSaveField(item.id,{is_available:value}),()=>true);
+  const available=availability.value,availabilityStatus=availability.status,updateAvailability=availability.onChange;
+  useEffect(()=>{onBusyChange(price.status==='saving'||availabilityStatus==='saving');},[price.status,availabilityStatus,onBusyChange]);
   return <div className="store-admin-editor-form">
     <h3 id="store-admin-offer-dialog-title">{offer ? 'Editar oferta' : 'Criar oferta'}</h3>
     <p className="store-admin-editor-item-name">{item.name}</p>
@@ -198,12 +130,18 @@ export function StoreAdminCard({ store, message, creatingItem = false, onCreateI
   const [offerItemId, setOfferItemId] = useState<string | null>(null);
   const offerDialog = useRef<HTMLDialogElement>(null);
 
-  async function submitItem(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const drafts=useManagementDrafts();
+  const itemDirty=Boolean(itemName||itemDescription||itemImageUrl||itemType!=='misc');
+  useManagementDraft('new-store-item',{dirty:itemDirty,saving:creatingItem,save:submitItem,discard:resetItemForm});
+  function closeItem(){const close=()=>itemDialog.current?.close();if(drafts)drafts.requestNavigation(close,['new-store-item']);else close();}
+  async function submitItem(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    if(creatingItem||!itemName.trim()||!isValidImageUrl(itemImageUrl))return false;
     setItemError(null);
     const created = await onCreateItem({ name: itemName.trim(), description: itemDescription.trim() || null, item_type: itemType, image_url: itemImageUrl.trim() || null });
-    if (created) itemDialog.current?.close();
+    if (created) { resetItemForm(); itemDialog.current?.close(); }
     else setItemError('Não foi possível adicionar o item. Confira os dados e tente novamente.');
+    return created;
   }
   function resetItemForm() {
     setItemName(''); setItemDescription(''); setItemType('misc'); setItemImageUrl(''); setItemError(null);
@@ -222,22 +160,22 @@ export function StoreAdminCard({ store, message, creatingItem = false, onCreateI
         {Array.from({ length: slotCount }, (_, index) => {
           const item = store.items[index];
           const offer = item ? offerByItem.get(item.id) : undefined;
-          return item ? <button className="store-admin-slot is-filled" type="button" key={item.id} title={`${item.name} · ${itemTypeLabels[item.item_type ?? 'misc'] ?? item.item_type}`} aria-label={`${item.name}${offer ? `, oferta de ${offer.price} ${store.currency_name}${offer.is_available ? '' : ', indisponível'}` : ', sem oferta'}`} onClick={() => { setOfferItemId(item.id); offerDialog.current?.showModal(); }}>
+          return item ? <button className="store-admin-slot is-filled" type="button" key={item.id} title={`${item.name} · ${itemTypeLabels[item.item_type ?? 'misc'] ?? item.item_type}`} aria-label={`${item.name}${offer ? `, oferta de ${offer.price} ${store.currency_name}${offer.is_available ? '' : ', indisponível'}` : ', sem oferta'}`} onClick={() => { const open=()=>{setOfferItemId(item.id);offerDialog.current?.showModal();};if(drafts)drafts.requestNavigation(open);else open(); }}>
             {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <span className="store-admin-slot-placeholder" aria-hidden="true"><UiIcon name="package" /></span>}
             <span className="store-admin-slot-name">{item.name}</span>
             {offer && <span className={`store-admin-slot-offer${offer.is_available ? '' : ' is-unavailable'}`}>{offer.is_available ? `${offer.price} ${store.currency_name}` : `Indisponível · ${offer.price}`}</span>}
           </button> : <button className="store-admin-slot is-empty" type="button" key={`empty-${index}`} aria-label={`Criar item no espaço ${index + 1}`} onClick={() => { setItemError(null); itemDialog.current?.showModal(); }}><span aria-hidden="true">+</span></button>;
         })}
       </div>
-      <dialog onKeyDown={trapDialogFocus} className="store-admin-item-dialog" ref={itemDialog} aria-labelledby="store-admin-item-dialog-title" onClose={resetItemForm} onClick={(event) => closeOnBackdrop(event, creatingItem)} onCancel={(event) => { if (creatingItem) event.preventDefault(); }}>
+      <dialog onKeyDown={trapDialogFocus} className="store-admin-item-dialog" ref={itemDialog} aria-labelledby="store-admin-item-dialog-title" onClose={resetItemForm} onClick={(event) => {if(event.target===event.currentTarget&&!creatingItem){const bounds=event.currentTarget.getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeItem();}}} onCancel={(event) => { event.preventDefault(); if(!creatingItem)closeItem(); }}>
         <form className="store-admin-item-form" onSubmit={(event) => void submitItem(event)}>
           <h3 id="store-admin-item-dialog-title">Adicionar item</h3>
           {itemError && <p role="alert">{itemError}</p>}
-          <label>Nome do item<input required maxLength={80} value={itemName} onChange={(event) => setItemName(event.target.value)} /></label>
-          <label>Tipo<select value={itemType} onChange={(event) => setItemType(event.target.value as CreateStoreItemInput['item_type'])}><option value="consumable">Consumível</option><option value="equipment">Equipamento</option><option value="misc">Outro</option></select></label>
-          <label className="store-admin-item-description">Descrição<textarea maxLength={500} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} /></label>
-          <label className="store-admin-item-description">Endereço da imagem<input type="url" pattern="https://.*" maxLength={2048} placeholder="https://…" value={itemImageUrl} onChange={(event) => setItemImageUrl(event.target.value)} /><span>Opcional · use um endereço HTTPS.</span></label>
-          <div className="store-admin-item-dialog-actions"><button className="button secondary" type="button" disabled={creatingItem} onClick={() => itemDialog.current?.close()}>Cancelar</button><button className="button primary" type="submit" disabled={creatingItem}>{creatingItem ? <BifrostLoading variant="inline" label="Adicionando…" /> : 'Adicionar item'}</button></div>
+          <label>Nome do item<input required maxLength={80} disabled={creatingItem} value={itemName} onChange={(event) => setItemName(event.target.value)} /></label>
+          <label>Tipo<select disabled={creatingItem} value={itemType} onChange={(event) => setItemType(event.target.value as CreateStoreItemInput['item_type'])}><option value="consumable">Consumível</option><option value="equipment">Equipamento</option><option value="misc">Outro</option></select></label>
+          <label className="store-admin-item-description">Descrição<textarea maxLength={500} disabled={creatingItem} value={itemDescription} onChange={(event) => setItemDescription(event.target.value)} /></label>
+          <label className="store-admin-item-description">Endereço da imagem<input type="url" pattern="https://.*" maxLength={2048} placeholder="https://…" disabled={creatingItem} value={itemImageUrl} onChange={(event) => setItemImageUrl(event.target.value)} /><span>Opcional · use um endereço HTTPS.</span></label>
+          <div className="store-admin-item-dialog-actions"><button className="button secondary" type="button" disabled={creatingItem} onClick={closeItem}>Cancelar</button><button className="button primary" type="submit" disabled={creatingItem}>{creatingItem ? <BifrostLoading variant="inline" label="Adicionando…" /> : 'Adicionar item'}</button></div>
         </form>
       </dialog>
       <dialog onKeyDown={trapDialogFocus} className="store-admin-item-dialog" ref={offerDialog} aria-labelledby="store-admin-offer-dialog-title" aria-busy={offerBusy || undefined} onClick={(event) => closeOnBackdrop(event, offerBusy)} onCancel={(event) => { if (offerBusy) event.preventDefault(); }}>
@@ -275,7 +213,7 @@ export function SystemStoreAdmin({ systemId }: { systemId: string }) {
     const field = 'currency_name' in input ? 'currency_name' : 'currency_image_url';
     return enqueueFieldWrite(`currency:${field}`, async () => {
       const updated = await updateOwnerStoreCurrencyField(systemId, input);
-      setStore((current) => current ? { ...current, ...updated } : current);
+      setStore((current) => current ? { ...current, ...(field==='currency_name'?{currency_name:updated.currency_name}:{currency_image_url:updated.currency_image_url}) } : current);
     });
   }, [systemId]);
 
@@ -285,7 +223,7 @@ export function SystemStoreAdmin({ systemId }: { systemId: string }) {
       const { offer } = await updateOwnerStoreOfferField(systemId, itemId, input);
       setStore((current) => current ? {
         ...current,
-        offers: [...current.offers.filter((entry) => entry.item_id !== itemId), offer].sort((a, b) => a.item_name.localeCompare(b.item_name)),
+        offers: [...current.offers.filter((entry) => entry.item_id !== itemId), { ...(current.offers.find(entry=>entry.item_id===itemId)??offer), ...(field==='price'?{price:offer.price}:{is_available:offer.is_available}) }].sort((a, b) => a.item_name.localeCompare(b.item_name)),
       } : current);
     });
   }, [systemId]);

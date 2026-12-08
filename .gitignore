@@ -38,3 +38,4 @@ logs/
 # Local brainstorming session state and operational investigation artifacts
 /.superpowers/brainstorm/**/state/
 /.superpowers/sdd/
+/.test-tools/

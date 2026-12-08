@@ -1,3 +1,4 @@
+import type{TradeSystemsResponse}from'@rpg/contracts/http/trading';
 import type { TradeCharacter, TradeInventoryStack, TradeInventoryCharacter, TradeOfferCharacter, TradeOfferLine, TradeOfferStatus, TradeOfferBox, TradeOffer, TradeOfferLineInput, TradeOfferInput, TradeCounterOfferInput, TradeOffersResponse, TradeMutationResult } from '@rpg/contracts/http/trading';
 export type { TradeCharacter, TradeInventoryStack, TradeInventoryCharacter, TradeOfferCharacter, TradeOfferLine, TradeOfferStatus, TradeOfferBox, TradeOffer, TradeOfferLineInput, TradeOfferInput, TradeCounterOfferInput, TradeOffersResponse, TradeMutationResult };
 import { authenticatedRequest, jsonRequest } from './client';
@@ -34,3 +35,5 @@ export function counterTradeOffer(offerId: string, input: TradeCounterOfferInput
 export function cancelTradeOffer(offerId: string) {
   return jsonRequest<TradeMutationResult>(`/api/v1/me/trade-offers/${encodeURIComponent(offerId)}/cancel`, 'POST', {});
 }
+
+export function getMyTradingSystems(){return authenticatedRequest<TradeSystemsResponse>('/api/v1/me/trading/systems');}

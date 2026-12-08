@@ -1,4 +1,5 @@
 'use client';
+import{useSystemModule,ModuleGate}from'../system-management/system-modules-context';
 
 import { UiIcon } from '../shell/ui-icon';
 
@@ -70,11 +71,12 @@ export function LobbyStatsDisplay({ onlineCount, onlineUnavailable, activeRoomCo
   return <section className="lobby-stats" aria-label="Resumo da campanha">
     <article className="lobby-stat-card"><span className="lobby-stat-icon" aria-hidden="true"><UiIcon name="users" /></span><span><small>Jogadores online</small><strong>{summaryValue(onlineCount, onlineUnavailable)}</strong></span></article>
     <article className="lobby-stat-card"><span className="lobby-stat-icon" aria-hidden="true"><UiIcon name="text" /></span><span><small>Salas ativas</small><strong>{summaryValue(activeRoomCount, roomsUnavailable, roomsLoading)}</strong></span></article>
-    <article className="lobby-stat-card"><span className="lobby-stat-icon" aria-hidden="true"><UiIcon name="clock" /></span><span><small>Próxima sessão</small><strong>{sessionsUnavailable ? 'Indisponível' : sessionsLoading ? <BifrostLoading variant="inline" label="Carregando…" /> : nextSession ? formatLobbySession(nextSession.starts_at) : 'Sem sessão marcada'}</strong></span></article>
+    <ModuleGate module="events"><article className="lobby-stat-card"><span className="lobby-stat-icon" aria-hidden="true"><UiIcon name="clock" /></span><span><small>Próxima sessão</small><strong>{sessionsUnavailable ? 'Indisponível' : sessionsLoading ? <BifrostLoading variant="inline" label="Carregando…" /> : nextSession ? formatLobbySession(nextSession.starts_at) : 'Sem sessão marcada'}</strong></span></article></ModuleGate>
   </section>;
 }
 
 export function LobbyStats({ systemId, characterId, onlineCount, onlineUnavailable }: { systemId: string; characterId: string; onlineCount: number | null; onlineUnavailable: boolean }) {
+  const eventsEnabled=useSystemModule('events');
   const [activeRoomCount, setActiveRoomCount] = useState<number | null>(null);
   const [roomsUnavailable, setRoomsUnavailable] = useState(false);
   const [events, setEvents] = useState<SystemEvent[]>([]);
@@ -92,11 +94,11 @@ export function LobbyStats({ systemId, characterId, onlineCount, onlineUnavailab
     getCharacterChats(characterId).then(({ chats }) => {
       if (active) setActiveRoomCount(countActiveLobbyChats(chats));
     }).catch(() => { if (active) setRoomsUnavailable(true); }).finally(() => { if (active) setRoomsLoading(false); });
-    getSystemEvents(systemId).then(({ events: loadedEvents }) => {
+    (eventsEnabled?getSystemEvents(systemId):Promise.resolve({events:[]})).then(({ events: loadedEvents }) => {
       if (active) setEvents(loadedEvents);
     }).catch(() => { if (active) setSessionsUnavailable(true); }).finally(() => { if (active) setSessionsLoading(false); });
     return () => { active = false; };
-  }, [systemId, characterId]);
+  }, [systemId, characterId,eventsEnabled]);
 
   const nextSession = findNextLobbySession(events, now);
   return <LobbyStatsDisplay

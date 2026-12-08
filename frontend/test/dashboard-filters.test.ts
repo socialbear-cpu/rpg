@@ -75,7 +75,7 @@ describe('dashboard discovery filters', () => {
     expect(panel.querySelector('.worlds-filter-runes')!.getAttribute('aria-hidden')).toBe('true');
     expect(host.querySelector('[aria-label="Papel no sistema"]')).toBeNull();
     expect([...panel.querySelectorAll('legend')].map(e => e.textContent?.trim())).toEqual(['Temáticas', 'Acesso', 'Modalidade']);
-    expect(panel.textContent).toContain('Privados exigem senha para entrar.');
+    expect(panel.textContent).toContain('Sistemas privados podem exigir senha, convite ou aprovação.');
     expect(panel.querySelectorAll('input[type="checkbox"]')).toHaveLength(2);
     expect(panel.textContent!.match(/Fantasia/g)!.length).toBe(1);
   });

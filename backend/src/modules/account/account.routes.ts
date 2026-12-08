@@ -186,7 +186,7 @@ export async function accountRoutes(app: FastifyInstance) {
         type: 'object', required: ['transferId'], additionalProperties: false, properties: { transferId: { type: 'string', format: 'uuid' } },
       }, response: {
         200: { type: 'object', required: ['status'], additionalProperties: false, properties: { status: { const: 'accepted' } } },
-        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 500: errorSchema,
       }
     },
   }, async (request, reply) => {
@@ -199,6 +199,7 @@ export async function accountRoutes(app: FastifyInstance) {
       const rejected = sendRpcStatus(reply, result);
       if (rejected) return rejected;
       if (result.status === 'not_found') return reply.code(404).send({ error: 'Transfer request not found or no longer active.' });
+      if (result.status === 'invalid_member') return reply.code(409).send({ error: 'O destinatário precisa ser um membro ativo e elegível do sistema.' });
       if (result.status !== 'accepted') return databaseError(reply);
       return reply.send({ status: result.status });
     } catch {

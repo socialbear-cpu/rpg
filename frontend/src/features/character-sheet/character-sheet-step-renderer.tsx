@@ -72,7 +72,7 @@ function CharacterSheetField({ component, values, onValueChange, mode, error, er
     </select>;
   }
   if (component.type === 'long_text') return <textarea aria-label={component.label} {...errorProps} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
-  return <input aria-label={component.label} {...errorProps} type={component.type === 'number' ? 'number' : 'text'} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
+  return <input aria-label={component.label} {...errorProps} type={component.type === 'number' ? 'number' : 'text'} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'||(component.type==='number'&&!!component.formula)} />;
 }
 
 function VisualElement({ element }: { element: CharacterSheetVisualElement }) {

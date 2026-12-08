@@ -1,0 +1,23 @@
+import {z} from 'zod';
+import {systemEventSchema} from './system-events.js';
+const id=z.uuid(),revision=z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+export const eventTimezoneSchema=z.string().min(1).max(64).regex(/^[A-Za-z_][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/).refine(value=>{try{new Intl.DateTimeFormat('en',{timeZone:value});return true;}catch{return false;}},'Fuso inválido');
+export const eventLocalTimeSchema=z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).refine(value=>{const n=Date.parse(value+':00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,16)===value&&!value.startsWith('0000');},'Data inválida');
+export const eventStatusSchema=z.enum(['scheduled','in_progress','finished','cancelled']);
+export const eventTimeInputSchema=z.strictObject({timezone:eventTimezoneSchema,local_starts_at:eventLocalTimeSchema,local_ends_at:eventLocalTimeSchema});
+export const eventSaveSchema=eventTimeInputSchema.extend({title:z.string().trim().min(1).max(120),description:z.string().trim().max(2000).nullable(),location_id:id.nullable(),registration_enabled:z.boolean(),capacity:z.number().int().min(1).max(500).nullable(),expected_revision:revision,start_offset_seconds:z.number().int().min(-86400).max(86400).optional(),end_offset_seconds:z.number().int().min(-86400).max(86400).optional()}).refine(value=>value.registration_enabled?value.capacity!==null:value.capacity===null,'Configure as vagas quando a inscrição estiver habilitada');
+export const eventActionSchema=z.strictObject({expected_revision:revision});
+export const eventAgendaQuerySchema=z.strictObject({from:z.iso.date(),to:z.iso.date(),timezone:eventTimezoneSchema,status:eventStatusSchema.optional(),page:z.coerce.number().int().min(1).max(100000).default(1),page_size:z.coerce.number().int().min(1).max(100).default(50)}).refine(value=>value.to>value.from&&Date.parse(value.to)-Date.parse(value.from)<=366*86400000,'Janela inválida');
+export const administrativeEventSchema=systemEventSchema.extend({series_id:id.nullable().optional(),series_ordinal:z.number().int().nonnegative().nullable().optional(),timezone:eventTimezoneSchema,status:eventStatusSchema,revision,location_id:id.nullable(),registration_enabled:z.boolean(),capacity:z.number().int().min(1).max(500).nullable(),finished_at:z.iso.datetime({offset:true}).nullable(),cancelled_at:z.iso.datetime({offset:true}).nullable(),registered_count:z.number().int().nonnegative()});
+export const eventAgendaSchema=z.strictObject({days:z.array(z.strictObject({date:z.iso.date(),count:z.number().int().nonnegative()})).default([]),events:z.array(administrativeEventSchema),total:z.number().int().nonnegative(),page:z.number().int().positive(),page_size:z.number().int().positive()});
+export const eventTimePreviewSchema=z.strictObject({start_options:z.array(z.strictObject({instant:z.iso.datetime({offset:true}),offset_seconds:z.number().int()})).max(4),end_options:z.array(z.strictObject({instant:z.iso.datetime({offset:true}),offset_seconds:z.number().int()})).max(4)});
+export const eventMutationSchema=z.strictObject({event:administrativeEventSchema});
+export const eventHistorySchema=z.strictObject({history:z.array(z.strictObject({id:z.string(),action:z.string(),occurred_at:z.iso.datetime({offset:true}),actor_name:z.string().nullable(),before:z.record(z.string(),z.unknown()).nullable(),after:z.record(z.string(),z.unknown()).nullable()}))});
+export type AdministrativeEvent=z.infer<typeof administrativeEventSchema>;
+export type EventSaveInput=z.infer<typeof eventSaveSchema>;
+export type EventTimeInput=z.infer<typeof eventTimeInputSchema>;
+export type EventTimePreview=z.infer<typeof eventTimePreviewSchema>;
+export type EventAgenda=z.infer<typeof eventAgendaSchema>;
+export type EventHistory=z.infer<typeof eventHistorySchema>;
+
+export type EventAgendaQuery=z.infer<typeof eventAgendaQuerySchema>;
