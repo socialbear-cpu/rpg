@@ -26,7 +26,7 @@ Revisão independente das fronteiras/contratos aprovada; revisão do conjunto ap
 
 Migração preparada:077_system_management_polish.sql, espelho20261208212725. Ordem necessária: publicar primeiro a aplicação que aceita snapshots opcionais; aplicar depois a077 que acrescenta campos à resposta SQL. O backend anterior é estrito e não deve receber a projeção nova antes da atualização. As migrações históricas não são reaplicadas; o rollout anterior está em system-management-production-rollout.md.
 
-PUBLICACAO_PENDENTE
+Publicação bloqueada por autenticação/permissão: Git local não encontrou credenciais HTTPS; o conector GitHub retornou403 Resource not accessible by integration ao criar a árvore do commit. As melhorias estão integradas à main local, mas origin/main e o deploy continuam na versão anterior. A077 não foi aplicada em produção para preservar a ordem aplicação→SQL. O preflight somente leitura confirmou8/8precondições do SQL preparado. Nenhuma nova alteração remota foi efetivada nesta entrega.
 
 ## Decisões e limites
 
