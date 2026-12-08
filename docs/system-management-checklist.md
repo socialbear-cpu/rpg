@@ -128,3 +128,6 @@ Validação local concluída: backend497, frontend665, Chromium51, SQL060–094 
 - [ ] Relatório e aprovação separados para cada fase; sem commits, merges ou produção sem autorização.
 
 ComplementoFase5(08/12/2026): três menores iniciais corrigidos com076; backend498/frontend667/SQL37/Chromiumfocado3 passaram. Free/Hobby confirmados; esquema criptografado e restauração local51tabelas/133funções/67políticas. Escopo mais recente: somente esquema/testeslocais, sem aplicação em produção ou exportação de registros. Ver system-management-phase-5-followup-delivery.md.
+
+
+Complemento de pendências das revisões confirmado pelo usuário em08/12/2026: execução/validação em [system-management-polish-delivery.md](system-management-polish-delivery.md). O rollout anterior foi aplicado em produção, conforme [system-management-production-rollout.md](system-management-production-rollout.md). As notas antigas de somente-local são históricas e foram substituídas pela autorização posterior.

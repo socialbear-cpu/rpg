@@ -19,3 +19,17 @@ it('previews a future edit before saving and retains the series revision seen wh
  await submit();expect(api.futureSave).not.toHaveBeenCalled();expect(api.futurePreview).toHaveBeenCalledWith('s','e',expect.objectContaining({expected_revision:2,expected_series_revision:7,future_choices:{}}));
  await submit();expect(api.futureSave).toHaveBeenCalledWith('s','e',expect.objectContaining({expected_series_revision:7}));expect(host.textContent).toContain('A série mudou');expect(host.querySelector<HTMLInputElement>('[aria-label="Título do evento"]')!.value).toBe('Mesa');
 });
+
+it('shows overdue scheduled events in calendar, list and day details without changing status',async()=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-12-08T12:00:00Z'));
+ const base={game_system_id:'s',description:null,timezone:'Pacific/Auckland',starts_at:'2026-12-09T00:30:00+13:00',ends_at:'2026-12-09T01:30:00+13:00',revision:1,registration_enabled:false,registered_count:0,capacity:null};
+ const events=[{...base,id:'late',title:'Mesa atrasada',status:'scheduled'},{...base,id:'done',title:'Mesa finalizada',status:'finished'}];
+ api.load.mockResolvedValue({events,days:[{date:'2026-12-08',count:2}],total:2,page:1,page_size:50});
+ try{
+ await act(async()=>root.render(h(EventsAgenda,{systemId:'s',canManage:false})));
+ expect(host.querySelector('.events-calendar')?.textContent?.match(/Início atrasado/g)).toHaveLength(1);
+ await click('Lista');expect(host.querySelector('.events-list')?.textContent).toContain('Programado');expect(host.querySelector('.events-list')?.textContent?.match(/Início atrasado/g)).toHaveLength(1);
+ await click('Mês');await act(async()=>host.querySelector<HTMLButtonElement>('[data-calendar-date="2026-12-08"]')!.click());
+ expect(host.querySelector('[role=dialog] .events-list')?.textContent).toContain('Início atrasado');expect(api.transition).not.toHaveBeenCalled();expect(events[0]!.status).toBe('scheduled');
+ }finally{vi.useRealTimers();}
+});

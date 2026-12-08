@@ -8369,6 +8369,14 @@ export const httpSchemas = {
             "quantity": {
               "type": "number",
               "nullable": true
+            },
+            "previous_stock": {
+              "type": "number",
+              "nullable": true
+            },
+            "next_stock": {
+              "type": "number",
+              "nullable": true
             }
           },
           "required": [

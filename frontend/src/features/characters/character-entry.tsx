@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createSystemCharacter, getCharacterExperience, getCharacterSheet, getGameSystems, getMySystemMemberships, getSystemCharacters, requestSystemAccess, respondToSocialInvitation, type CharacterSheetDefinition, type GameSystem, type SystemCharacter, type SystemMemberships } from '../../api';
 import { CharacterForm } from './character-form';
 import { CharacterGallery } from './character-gallery';
@@ -16,6 +16,8 @@ import Link from 'next/link';
 import{AdmissionLauncher}from'../system-community/community-requests';
 
 export function CharacterEntry({ systemId, push, invitationId = null, invitationChatId = null }: { systemId: string; push: (path: string) => void; invitationId?: string | null; invitationChatId?: string | null }) {
+  const generation = useRef(0);
+  const [sheetLoadErrors, setSheetLoadErrors] = useState<Record<string, true>>({});
   const [system, setSystem] = useState<GameSystem | null>(null);
   const [definition, setDefinition] = useState<CharacterSheetDefinition>({version:1,steps:[{key:'step_1',label:'Etapa 1',position:0,components:[]}]});
   const [characterDefinitions,setCharacterDefinitions]=useState<Record<string,CharacterSheetDefinition>>({});
@@ -32,6 +34,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    generation.current++;
+    setSheetLoadErrors({});
     let cancelled = false;
     async function load() {
       try {
@@ -60,7 +64,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       }
     }
     void load();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; generation.current++; };
   }, [systemId]);
 
   async function loadSystemContent(isCancelled: () => boolean = () => false) {
@@ -73,7 +77,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       setDefinition(sheet.definition);
       setCharacters(activeCharacters);
       setCharacterDefinitions({});
-      void Promise.allSettled(activeCharacters.map(c=>getCharacterSheet(systemId,c.id))).then(results=>{if(isCancelled())return;setCharacterDefinitions(Object.fromEntries(results.flatMap((result,index)=>result.status==='fulfilled'?[[activeCharacters[index]!.id,result.value.definition]]:[])));});
+      void Promise.allSettled(activeCharacters.map(c=>getCharacterSheet(systemId,c.id))).then(results=>{if(isCancelled())return;setCharacterDefinitions(current=>({...current,...Object.fromEntries(results.flatMap((result,index)=>result.status==='fulfilled'?[[activeCharacters[index]!.id,result.value.definition]]:[]))}));});
       setExperienceByCharacterId({});
       void Promise.allSettled(activeCharacters.map((character) => getCharacterExperience(character.id))).then((results) => {
         if (isCancelled()) return;
@@ -105,12 +109,30 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     }
   }
 
+  async function loadNewCharacterDefinition(characterId: string, request = generation.current) {
+    try {
+      const sheet = await getCharacterSheet(systemId, characterId);
+      if (request !== generation.current) return;
+      setCharacterDefinitions(current => ({ ...current, [characterId]: sheet.definition }));
+      setSheetLoadErrors(current => {
+        const remaining = { ...current };
+        delete remaining[characterId];
+        return remaining;
+      });
+    } catch {
+      if (request === generation.current) setSheetLoadErrors(current => ({ ...current, [characterId]: true }));
+    }
+  }
+
   async function createCharacter(characterName: string, attributes: Record<string, unknown>) {
     setError(null);
     setSaving(true);
+    const request = generation.current;
     try {
       const { character } = await createSystemCharacter(systemId, { character_name: characterName, attributes });
+      if (request !== generation.current) return;
       setCharacters((current) => [...current, character]);
+      void loadNewCharacterDefinition(character.id, request);
       setSelectedCharacterId(character.id);
       void getCharacterExperience(character.id).then(({ level }) => {
         setExperienceByCharacterId((current) => ({ ...current, [character.id]: level }));
@@ -157,5 +179,5 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   if (creating) return <CharacterCreationPage systemName={system.name}>
     <CharacterForm definition={definition} error={error} saving={saving} onSubmit={(name, attributes) => void createCharacter(name, attributes)} onCancel={() => setCreating(false)} />
   </CharacterCreationPage>;
-  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<><Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de localidades</Link><InviteFriendControl systemId={systemId} /></>} />;
+  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<>{Object.keys(sheetLoadErrors).map(characterId => <div key={characterId}><p role="alert">Não foi possível carregar a ficha do novo personagem. {characters.find(character => character.id === characterId)?.character_name}</p><button type="button" onClick={()=>void loadNewCharacterDefinition(characterId)}>Tentar carregar ficha novamente</button></div>)}<Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de localidades</Link><InviteFriendControl systemId={systemId} /></>} />;
 }

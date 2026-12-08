@@ -85,3 +85,6 @@ Alterados somente o layout do saguão em `frontend/src/features/shell/workspace.
 - Frontend completo: 640/640.
 - Chromium com cascata CSS real em fixture HTML representativa: 360/520/650/651/760/761/768/1440 px, posições computadas corretas e sem overflow horizontal.
 - Capturas locais em `.test-tools/lobby-css-{360,768,1440}.png`.
+
+
+Atualização08/12/2026: as pendências menores específicas desta revisão foram tratadas no complemento [system-management-polish-delivery.md](system-management-polish-delivery.md); este documento preserva a fotografia da entrega original.

@@ -72,3 +72,6 @@ Aguardar aceite da Fase4 antes de iniciar a Fase5.
 ## Esclarecimento financeiro
 
 O requisito vigente é custo financeiro zero. Os antigos termos “custo” nas decisões do ledger descrevem limitações técnicas/funcionais, sem representar preços ou cobranças. A conferência dos manifestos nesta alteração encontrou apenas exports internos adicionais no pacote de contratos, sem novas dependências externas. Não foi realizada auditoria do faturamento das contas de infraestrutura existentes.
+
+
+Atualização08/12/2026: as pendências menores específicas desta revisão foram tratadas no complemento [system-management-polish-delivery.md](system-management-polish-delivery.md); este documento preserva a fotografia da entrega original.

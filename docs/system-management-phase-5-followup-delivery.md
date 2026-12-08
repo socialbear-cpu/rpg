@@ -45,3 +45,12 @@ Menores adiados da revisão deste complemento: normalização entre RPC e HTTP; 
 ## Encerramento
 
 Produção não alterada. Sem backup de registros nem credenciais. Checkout principal limpo e worktree preservado; PostgreSQL e harness locais encerrados; portas55439/41900/41901 sem listeners. A cópia criptografada do esquema e o manifesto permanecem nos caminhos indicados; arquivos temporários de metadados removidos.
+
+
+## Complemento documental — confiança do ensaio de esquema (08/12/2026)
+
+O JSON de catálogo é entrada executável: o ensaio envia os campos DDL (tabelas, funções, constraints, índices, triggers, RLS, políticas e grants) diretamente ao PostgreSQL, com a conexão local postgres. Validar scope e ausência de linhas limita o formato, mas não torna DDL desconhecido seguro. O ensaio aceita somente a cópia produzida e inspecionada deste projeto, cuja origem, manifesto e checksum foram verificados; não executar catálogo fornecido por terceiros. Criptografia DPAPI protege o arquivo em repouso e seu round-trip, sem certificar a segurança de comandos SQL.
+
+Papéis PostgreSQL pertencem ao cluster inteiro, mesmo quando CREATE ROLE é executado conectado a um banco descartável. Tanto local-auth-storage-bootstrap.sql (anon, authenticated, service_role com BYPASSRLS e authenticator) quanto o laço s.roles de phase5-schema-recovery.mjs podem criar papéis globais ausentes. Recusar um nome de banco existente não isola esses efeitos; apagar somente o banco não remove papéis. Executar o ensaio exclusivamente no cluster local portátil descartável e dedicado, sem aplicações ou bancos de terceiros. Papéis preexistentes são reutilizados, não redefinidos; isso também não comprova equivalência com os privilégios de produção. O descarte de todo o cluster é a fronteira de limpeza deste ensaio.
+
+Este complemento esclarece o ensaio histórico descrito acima; não altera seu resultado nem representa nova execução de restauração ou alteração remota.

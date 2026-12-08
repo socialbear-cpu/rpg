@@ -8,3 +8,14 @@ it('requires auth and scopes paginated catalog filters',async()=>{expect((await 
 it('validates item, taxonomy, offer, and stock writes before RPC',async()=>{for(const [method,path,body] of [['PUT',`/catalog/${item}`,{name:'Item',balance:100}],['POST','/taxonomy',{kind:'global_admin',name:'x',is_active:true}],['PUT',`/offers/${item}`,{price:-1}],['POST',`/offers/${item}/stock-adjustments`,{delta:1}]] as const)expect((await request(method,path,body)).statusCode).toBe(400);expect(calls).toHaveLength(0);});
 it('passes resource and revision to duplicate/archive without granting wallet editing',async()=>{result={status:'ok',data:{status:'ok',item_id:item}};for(const action of ['duplicate','archive','restore','delete']){expect((await request('POST',`/catalog/${item}/${action}`,{})).statusCode).toBe(200);expect(calls.at(-1)).toMatchObject({p_action:action+'_item',p_system:system,p_resource:item});}});
 it.each([['forbidden',403],['not_found',404],['conflict',409],['invalid_input',400]] as const)('maps %s without secret output',async(status,code)=>{result={status,error:'secret'};const r=await request('GET','/catalog');expect(r.statusCode).toBe(code);expect(r.body).not.toContain('secret');});
+
+it('preserves zero, unlimited and legacy absent stock snapshots over HTTP',async()=>{
+ const base={id:item,occurred_at:'2026-12-08T12:00:00+00:00',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:'Poção',quantity:1};
+ const transactions=[{...base,previous_stock:0,next_stock:null},{...base,previous_stock:null,next_stock:0},base];
+ result={status:'ok',data:{transactions,total:3,page:1,page_size:20}};
+ const response=await request('GET','/transactions');expect(response.statusCode).toBe(200);expect(response.json().transactions).toEqual(transactions);
+});
+it('rejects malformed stock snapshots instead of dropping fields',async()=>{
+ result={status:'ok',data:{transactions:[{id:item,occurred_at:'2026-12-08T12:00:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:null,quantity:1,previous_stock:-1,next_stock:0}],total:1,page:1,page_size:20}};
+ expect((await request('GET','/transactions')).statusCode).toBe(500);
+});

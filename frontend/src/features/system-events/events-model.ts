@@ -6,3 +6,5 @@ export function zonedDate(instant:string,timezone:string){return zonedLocalTime(
 export function eventsForDay<T extends {starts_at:string;ends_at:string}>(events:readonly T[],day:string,timezone:string):T[]{return events.filter(event=>zonedDate(event.starts_at,timezone)<=day&&zonedDate(new Date(Date.parse(event.ends_at)-1).toISOString(),timezone)>=day);}
 export const eventStatusLabels={scheduled:'Programado',in_progress:'Em andamento',finished:'Finalizado',cancelled:'Cancelado'} as const;
 export function shiftAgendaAnchor(view:AgendaView,anchor:string,direction:number){if(view==='week')return addAgendaDays(anchor,7*direction);const date=new Date(anchor.slice(0,7)+'-01T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+direction);return date.toISOString().slice(0,10);}
+
+export function isEventOverdue(event:{status?:string;starts_at:string},now=Date.now()){return event.status==='scheduled'&&Date.parse(event.starts_at)<now;}

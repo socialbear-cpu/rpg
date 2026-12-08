@@ -10,3 +10,20 @@ it('revokes a scoped invitation with the observed revision',async()=>{result={st
 it('fails closed on malformed successful configuration',async()=>{result={status:'ok',data:{access_mode:'hidden',revision:1}};expect((await request('GET','/access')).statusCode).toBe(500);});
 
 it('forwards bounded recipient search without treating wildcards specially',async()=>{result={status:'ok',data:{invitations:[],total:0,page:1,page_size:20}};const res=await request('GET','/invitations?search=Ana');expect(res.statusCode).toBe(200);expect(calls[0]).toMatchObject({p_action:'invites',p_payload:{page:1,page_size:20,search:'Ana'}});expect((await request('GET','/invitations?search='+('a'.repeat(81)))).statusCode).toBe(400);});
+
+// Mirrors private.system_invitation_json (071) and the 076 effective status rules.
+const invitation={id:invite,game_system_id:system,chat_id:null,inviter_user_id:'e3100000-0000-4000-8000-000000000001',invitee_user_id:'e3100000-0000-4000-8000-000000000002',invitee_name:null,status:'pending_recipient',expires_at:'2026-12-15T12:34:56.123456+00:00',revoked_at:null,revision:2,created_at:'2026-12-08T12:34:56.123456+00:00'};
+it.each(['pending_recipient','expired','revoked'])('unwraps SQL invitation list with effective %s status without changing its payload',async status=>{
+ const data={invitations:[{...invitation,status,revoked_at:status==='revoked'?'2026-12-09T12:00:00+00:00':null}],total:1,page:1,page_size:20};result={status:'ok',data};const response=await request('GET','/invitations');expect(response.statusCode).toBe(200);expect(response.json()).toEqual(data);
+});
+it('unwraps create, update and revoke SQL results with the same strict invitation shape',async()=>{
+ const data={invitation};result={status:'ok',data};
+ for(const [method,suffix,payload] of [['POST','/invitations',{user_id:invitation.invitee_user_id,valid_for_hours:168}],['PUT','/invitations/'+invite,{expected_revision:2,valid_for_hours:24}],['POST','/invitations/'+invite+'/revoke',{expected_revision:2}]] as const){const response=await request(method,suffix,payload);expect(response.statusCode).toBe(200);expect(response.json()).toEqual(data);}
+});
+it.each([['forbidden',403],['unauthorized',403],['not_found',404],['conflict',409],['already_invited',409],['already_member',409],['invalid_input',400],['invalid_recipient',400],['not_friends',400],['password_required',400]] as const)('maps actual settings/create_rpg_invitation status %s to HTTP without leaking RPC fields',async(status,code)=>{
+ result={status,password:'secret_marker'};const response=await request('POST','/invitations',{user_id:invitation.invitee_user_id});expect(response.statusCode).toBe(code);expect(response.json()).toEqual({error:expect.any(String)});expect(response.body).not.toContain('secret_marker');
+});
+it.each([{...invitation,revision:'2'},{...invitation,expires_at:'2026-12-15 12:00:00'}, {...invitation,password:'secret_marker'}])('fails closed on malformed or excessive invitation RPC payload %#',async value=>{
+ result={status:'ok',data:{invitation:value}};const response=await request('POST','/invitations',{user_id:invitation.invitee_user_id});expect(response.statusCode).toBe(500);expect(response.body).not.toContain('secret_marker');
+});
+it('fails closed on unknown RPC status instead of guessing an HTTP result',async()=>{result={status:'unexpected',error:'secret_marker'};const response=await request('GET','/access');expect(response.statusCode).toBe(500);expect(response.body).not.toContain('secret_marker');});

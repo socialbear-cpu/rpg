@@ -40,3 +40,15 @@ describe('system events list', () => {
     expect(html).toContain('aria-label="Excluir evento Sessão zero"');
   });
 });
+
+it.each(['default','lobby'] as const)('marks only overdue scheduled events in %s presentation',presentation=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-08T12:00:00.000Z'));
+ try{
+ const states=['scheduled','in_progress','finished','cancelled'] as const;
+ const items=states.map((status,index)=>({...events[0]!,id:String(index),title:String(status),status,timezone:'Pacific/Auckland',starts_at:'2026-12-09T00:30:00+13:00',ends_at:'2026-12-09T01:30:00+13:00'}));
+ items.push({...items[0]!,id:'future',title:'Futuro',starts_at:'2026-12-08T12:00:00.001Z'});
+ items.push({...items[0]!,id:'equal',title:'Agora',starts_at:'2026-12-08T12:00:00.000Z'});
+ const html=renderToStaticMarkup(createElement(SystemEventsList,{events:items,canManage:false,presentation,onEdit:vi.fn(),onDelete:vi.fn()}));
+ expect(html.match(/Início atrasado/g)).toHaveLength(1);expect(items[0]!.status).toBe('scheduled');
+ }finally{vi.useRealTimers();}
+});

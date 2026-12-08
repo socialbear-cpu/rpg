@@ -6,3 +6,13 @@ it('keeps localities essential and shows dependency reasons without saving',asyn
 it('requires preview before confirming and preserves flags on conflict',async()=>{api.preview.mockImplementation(async(_s,input)=>({modules:input.modules,revision:1,blocked:false,reasons:[],counts:{pending_trades:0,active_events:0}}));api.save.mockRejectedValue(Error('A revisão mudou'));await act(async()=>root.render(h(SystemModulesSettings,{systemId:'s'})));await act(async()=>host.querySelector<HTMLInputElement>('[aria-label="Comunidade"]')!.click());await submit();expect(api.save).not.toHaveBeenCalled();await submit();expect(api.save).toHaveBeenCalledWith('s',{modules:{...flags,community:false},expected_revision:1});expect(host.querySelector<HTMLInputElement>('[aria-label="Comunidade"]')!.checked).toBe(false);expect(host.textContent).toContain('A revisão mudou');});
 
 it('recomputes a blocked preview after pending work is resolved elsewhere',async()=>{const blocked={modules:flags,revision:1,blocked:true,reasons:['Troca pendente'],counts:{pending_trades:1,active_events:0}};api.preview.mockResolvedValueOnce(blocked).mockResolvedValueOnce({...blocked,blocked:false,reasons:[],counts:{pending_trades:0,active_events:0}});await act(async()=>root.render(h(SystemModulesSettings,{systemId:'s'})));await submit();await submit();expect(api.preview).toHaveBeenCalledTimes(2);expect(api.save).not.toHaveBeenCalled();expect(host.textContent).toContain('Combinação válida. Confirme para aplicar.');});
+
+it('requires a separate confirmation after recalculating a blocked preview',async()=>{
+ const response={modules:flags,revision:1,blocked:false,reasons:[],counts:{pending_trades:0,active_events:0}};
+ api.preview.mockResolvedValueOnce({...response,blocked:true,reasons:['Troca pendente']}).mockResolvedValueOnce(response);api.save.mockResolvedValue({...response,revision:2});
+ await act(async()=>root.render(h(SystemModulesSettings,{systemId:'s'})));await submit();await submit();expect(api.save).not.toHaveBeenCalled();await submit();expect(api.save).toHaveBeenCalledTimes(1);expect(api.preview).toHaveBeenCalledTimes(2);
+});
+it('keeps preview errors visible and retries without saving',async()=>{
+ api.preview.mockRejectedValueOnce(Error('Não foi possível calcular')).mockResolvedValueOnce({modules:flags,revision:1,blocked:false,reasons:[],counts:{pending_trades:0,active_events:0}});
+ await act(async()=>root.render(h(SystemModulesSettings,{systemId:'s'})));await submit();expect(host.textContent).toContain('Não foi possível calcular');await submit();expect(api.save).not.toHaveBeenCalled();expect(host.textContent).toContain('Combinação válida');
+});

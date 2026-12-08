@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createSystemEvent, deleteSystemEvent, getSystemEvents, startSystemEvent, updateSystemEvent, type SystemEvent, type SystemEventInput } from '../../api';
 import './system-events-card.css';
 import{EventParticipationButton}from'./event-participants';
+import{isEventOverdue}from'./events-model';
 
 interface SystemEventsListProps {
   events: SystemEvent[];
@@ -29,6 +30,7 @@ export function SystemEventsList({ events, canManage, onEdit, onDelete, onStart,
     <article className={`system-event${presentation === 'lobby' ? ' system-event-lobby' : ''}`}>
       {presentation === 'lobby' && <time className="system-event-calendar" dateTime={event.starts_at} aria-label={formatDate(event.starts_at)}><span>{new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(new Date(event.starts_at))}</span><strong>{new Intl.DateTimeFormat('pt-BR', { day: '2-digit' }).format(new Date(event.starts_at))}</strong><small>{new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' }).format(new Date(event.starts_at))}</small></time>}
       <div className="system-event-copy"><h3>{event.title}</h3>{presentation === 'default' && event.description && <p>{event.description}</p>}
+        {isEventOverdue(event) && <p>Início atrasado</p>}
         {event.started_at && <p className="system-event-started" role="status">Evento iniciado</p>}
         {presentation === 'lobby' ? <details className="system-event-details"><summary>Ver detalhes</summary>{event.description && <p>{event.description}</p>}<dl><div><dt>Início</dt><dd>{formatDate(event.starts_at)}</dd></div><div><dt>Término</dt><dd>{formatDate(event.ends_at)}</dd></div></dl></details> : <dl><div><dt>Início</dt><dd>{formatDate(event.starts_at)}</dd></div><div><dt>Término</dt><dd>{formatDate(event.ends_at)}</dd></div></dl>}
       {event.location_name&&<p>Localidade: {event.location_name}</p>}{event.registration_enabled&&<EventParticipationButton systemId={event.game_system_id} eventId={event.id} title={event.title} canManage={canManage}/>}</div>

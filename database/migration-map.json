@@ -451,6 +451,11 @@
       "canonical": "076_system_settings_followup.sql",
       "supabase": "20261208113500_system_settings_followup.sql",
       "sha256": "233ee1fffebb40229d408006e67af2a7fdb47792b77e81b3ecc1e749cdcf2046"
+    },
+    {
+      "canonical": "077_system_management_polish.sql",
+      "supabase": "20261208212725_system_management_polish.sql",
+      "sha256": "c9db467d81514d11448cce34525fca07ce8e2ac7780d74c498ed7ac15030ba7b"
     }
   ]
 }
