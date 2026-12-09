@@ -1,11 +1,11 @@
 .system-management-page {
   position: relative;
   isolation: isolate;
-  --management-text: #f3efff;
-  --management-muted: #b8b1c9;
-  --management-accent: #ceb4ff;
-  --management-line: #78688f;
-  --management-surface: #14111f;
+  --management-text: var(--bifrost-rpg-text);
+  --management-muted: var(--bifrost-rpg-muted);
+  --management-accent: var(--bifrost-rpg-accent);
+  --management-line: var(--bifrost-rpg-border);
+  --management-surface: var(--bifrost-rpg-surface);
   min-height: 100vh;
   color: #f3efff;
   background: #0c0a14;

@@ -1,0 +1,42 @@
+/* Administrative actions share the Bifrost palette; widgets keep their own controls. */
+.system-management-page :where(.system-management-workspace, .system-management-state) :where(.admin-shortcuts, .admin-toolbar, .admin-actions, .admin-pagination, .admin-form, .admin-list > li, .bifrost-modal-actions) > button,
+.system-management-page :where(.system-management-workspace, .system-management-state) button.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--bifrost-control-min-height);
+  max-width: 100%;
+  padding: 10px 16px;
+  border: 1px solid var(--management-line);
+  border-radius: var(--bifrost-control-radius);
+  color: var(--management-text);
+  background: transparent;
+  font: 500 14px/1.4 var(--bifrost-font-body);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback), color var(--bifrost-motion-feedback);
+}
+.system-management-page :where(.system-management-workspace, .system-management-state) :where(.admin-shortcuts, .admin-toolbar, .admin-actions, .admin-pagination, .admin-form, .admin-list > li, .bifrost-modal-actions) > button:hover:not(:disabled),
+.system-management-page :where(.system-management-workspace, .system-management-state) button.button:hover:not(:disabled) {
+  border-color: var(--management-accent);
+  background: #ceb4ff0a;
+}
+.system-management-page :where(.system-management-workspace, .system-management-state) button:is(.primary, .primary-button) {
+  border-color: transparent;
+  color: #20102f;
+  background: var(--management-accent);
+  font-weight: 600;
+}
+.system-management-page :where(.system-management-workspace, .system-management-state) button:is(.primary, .primary-button):hover:not(:disabled) { border-color: transparent; background: #e1cfff; }
+.system-management-page :where(.system-management-workspace, .system-management-state) button.danger { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
+.system-management-page :where(.system-management-workspace, .system-management-state) button.danger:hover:not(:disabled) { border-color: #efb0c5; background: #4b263b; }
+.system-management-page :where(.system-management-workspace, .system-management-state) button:focus-visible { outline: 2px solid var(--management-accent); outline-offset: 3px; }
+.system-management-page :where(.system-management-workspace, .system-management-state) button:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .system-management-page :where(.system-management-workspace, .system-management-state) button { transition: none; }
+}
