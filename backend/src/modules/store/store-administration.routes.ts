@@ -25,7 +25,7 @@ export async function storeAdministrationRoutes(app:FastifyInstance){
   if(!p.success||!q.success||!input.success)return reply.code(400).send({error:'Configuração da loja inválida.'});
   const payload=(route.method==='GET'?q.data:input.data) as Record<string,unknown>,resource=p.data.itemId??p.data.offerId??p.data.termId??null;
   if(typeof payload.image_path==='string'&&(!resource||!payload.image_path.startsWith(`${p.data.systemId}/${resource}/`)))return reply.code(400).send({error:'Imagem inválida.'});
-  try{const {data,error}=await request.supabase!.rpc('manage_store_administration',{p_action:route.action,p_system:p.data.systemId,p_resource:resource,p_payload:payload});if(error)throw error;
+  try{const {data,error}=await request.supabase!.rpc('manage_store_administration',{p_action:route.action,p_system:p.data.systemId,p_resource:resource,p_payload:route.action==='transactions'?{...payload,include_stock_balances:true}:payload});if(error)throw error;
    const denied=failure.safeParse(data);if(denied.success)return reply.code(({forbidden:403,not_found:404,invalid_input:400,conflict:409} as const)[denied.data.status]).send({error:denied.data.status==='conflict'?'A informação mudou ou está em uso. Recarregue e confira os vínculos.':'Não foi possível executar esta ação da loja.'});
    const output=z.strictObject({status:z.literal('ok'),data:route.output}).parse(data).data;
    if(route.action!=='image')return reply.send(output);

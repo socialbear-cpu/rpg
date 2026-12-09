@@ -20,7 +20,8 @@ BEGIN
  END LOOP;
  source:=pg_get_functiondef('public.manage_community_participation(text,uuid,uuid,jsonb)'::regprocedure);
  EXECUTE replace(source,$needle$VALUES(p_system,'poll',poll.id,actor,p_action,poll.revision,v_data->'poll')$needle$,$replacement$VALUES(p_system,'poll',poll.id,actor,p_action,poll.revision,(v_data->'poll')-ARRAY['own_choice','own_vote_revision'])$replacement$);
+ -- Keep the deployed strict response shape unless the new backend explicitly opts in.
  source:=pg_get_functiondef('private.manage_store_administration(text,uuid,uuid,jsonb)'::regprocedure);
- EXECUTE replace(source,'to_jsonb(paged)',$replacement$(to_jsonb(paged)||CASE WHEN paged.type='stock_adjustment' THEN (SELECT jsonb_build_object('previous_stock',a.previous_stock,'next_stock',a.next_stock) FROM private.store_stock_adjustments a WHERE a.game_system_id=p_system AND a.id=paged.id) ELSE '{}'::jsonb END)$replacement$);
+ EXECUTE replace(source,'to_jsonb(paged)',$replacement$(to_jsonb(paged)||CASE WHEN paged.type='stock_adjustment' AND p_payload->'include_stock_balances'='true'::jsonb THEN (SELECT jsonb_build_object('previous_stock',a.previous_stock,'next_stock',a.next_stock) FROM private.store_stock_adjustments a WHERE a.game_system_id=p_system AND a.id=paged.id) ELSE '{}'::jsonb END)$replacement$);
 END $migration$;
 COMMIT;

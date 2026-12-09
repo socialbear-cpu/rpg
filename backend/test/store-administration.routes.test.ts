@@ -19,3 +19,16 @@ it('rejects malformed stock snapshots instead of dropping fields',async()=>{
  result={status:'ok',data:{transactions:[{id:item,occurred_at:'2026-12-08T12:00:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:null,quantity:1,previous_stock:-1,next_stock:0}],total:1,page:1,page_size:20}};
  expect((await request('GET','/transactions')).statusCode).toBe(500);
 });
+
+it('requests stock snapshots internally only for transaction reads',async()=>{
+ result={status:'ok',data:{transactions:[],total:0,page:1,page_size:20}};
+ expect((await request('GET','/transactions')).statusCode).toBe(200);
+ expect(calls[0]).toMatchObject({p_action:'transactions',p_payload:{include_stock_balances:true}});
+ result={status:'ok',data:{items:[],taxonomy:[],total:0,page:1,page_size:20}};
+ expect((await request('GET','/catalog')).statusCode).toBe(200);
+ expect(calls.at(-1)!.p_payload).not.toHaveProperty('include_stock_balances');
+});
+it('does not expose the internal snapshot switch as an HTTP query',async()=>{
+ expect((await request('GET','/transactions?include_stock_balances=true')).statusCode).toBe(400);
+ expect(calls).toHaveLength(0);
+});

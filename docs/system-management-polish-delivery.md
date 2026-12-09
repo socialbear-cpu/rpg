@@ -16,7 +16,7 @@ Data:08/12/2026. O usuário confirmou aplicar todas as pendências específicas 
 
 ## Validação
 
-Backend:518/518, usando o limite15segundos registrado nas entregas anteriores. Tipos backend/frontend,179contratos HTTP, mapa85canônicas/88espelhos e whitespace passaram. SQL:40arquivos060–099 passaram no caminho esquema legado→pacote reconciliado→077, além do ensaio de upgrade com três divergências que abortam atomicamente. A cópia local contém só esquema e os registros de teste são sintéticos.
+Regressão anterior: backend518/518, usando o limite15segundos registrado nas entregas anteriores. Tipos backend/frontend,179contratos HTTP, mapa85canônicas/88espelhos e whitespace passaram. SQL:40arquivos060–099 passaram no caminho esquema legado→pacote reconciliado→077, além do ensaio de upgrade com três divergências que abortam atomicamente. A cópia local contém só esquema e os registros de teste são sintéticos.
 
 Frontend:684/684 com dois workers (a execução padrão teve espera assíncrona instável em um teste antigo; o arquivo isolado7/7 e a suíte com menor contenção passaram). Build Next.js de aceitação e Chromium360/768/1440 passaram3/3, conferindo atraso em calendário/lista, saldos zero/ilimitado e ausência de overflow.
 
@@ -24,9 +24,9 @@ Revisão independente das fronteiras/contratos aprovada; revisão do conjunto ap
 
 ## Publicação
 
-Migração preparada:077_system_management_polish.sql, espelho20261208212725. Ordem necessária: publicar primeiro a aplicação que aceita snapshots opcionais; aplicar depois a077 que acrescenta campos à resposta SQL. O backend anterior é estrito e não deve receber a projeção nova antes da atualização. As migrações históricas não são reaplicadas; o rollout anterior está em system-management-production-rollout.md.
+Migração077 aplicada em produção em08/12/2026 às21:09:34 de São Paulo, ledger20261209000934_system_management_polish. O espelho local foi renomeado para o timestamp efetivamente registrado, sem mudar SQL ou histórico remoto. Para permitir banco antes do push, os snapshots de estoque exigem include_stock_balances=true booleano no payload RPC. O backend novo solicita essa opção internamente apenas em transactions; chamadas antigas, false, string e null preservam o formato anterior. O parâmetro não foi exposto na query HTTP. As migrações históricas não foram reaplicadas.
 
-Publicação bloqueada por autenticação/permissão: Git local não encontrou credenciais HTTPS; o conector GitHub retornou403 Resource not accessible by integration ao criar a árvore do commit. As melhorias estão integradas à main local, mas origin/main e o deploy continuam na versão anterior. A077 não foi aplicada em produção para preservar a ordem aplicação→SQL. O preflight somente leitura confirmou8/8precondições do SQL preparado. Nenhuma nova alteração remota foi efetivada nesta entrega.
+Por pedido posterior do usuário, a077 foi aplicada e o código deve permanecer pronto para push manual. O conector Supabase retornou sucesso. Postflight: readiness=true, privacidade editorial e opt-in instalados; permanecem9sistemas,17personagens,14participações,11salas e0eventos. Não houve exportação de registros nem reescrita de histórico editorial. Ajuste de compatibilidade: RED→GREEN HTTP11/11, tipos backend, SQL099/upgrade097–099, três falhas atômicas e mapa passaram; revisão focada aprovada. A aplicação em produção permanece na versão anterior até o usuário executar o push. Nenhum push foi tentado nesta continuação.
 
 ## Decisões e limites
 

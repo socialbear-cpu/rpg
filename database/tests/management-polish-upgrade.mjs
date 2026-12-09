@@ -22,7 +22,7 @@ const store='private.manage_store_administration(text,uuid,uuid,jsonb)';
 async function definition(signature){return(await client.query('SELECT pg_get_functiondef($1::regprocedure) source',[signature])).rows[0].source;}
 try{
  await client.query(readFileSync('database/tests/local-auth-storage-bootstrap.sql','utf8'));
- for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')&&n<'20261208212725').sort())await client.query(readFileSync(resolve('supabase/migrations',name),'utf8'));
+ for(const name of readdirSync('supabase/migrations').filter(n=>n.endsWith('.sql')&&n<'20261209000934').sort())await client.query(readFileSync(resolve('supabase/migrations',name),'utf8'));
  for(const [signature,needle,replacement] of [
   ['public.manage_system_settings(text,uuid,uuid,jsonb)',"IF p_payload ? 'search' AND", "IF p_payload ? 'search'  AND"],
   ['private.capture_system_audit()',"THEN 'expire_invite'", "THEN  'expire_invite'"],

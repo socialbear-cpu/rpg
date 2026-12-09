@@ -454,8 +454,9 @@
     },
     {
       "canonical": "077_system_management_polish.sql",
-      "supabase": "20261208212725_system_management_polish.sql",
-      "sha256": "c9db467d81514d11448cce34525fca07ce8e2ac7780d74c498ed7ac15030ba7b"
+      "supabase": "20261209000934_system_management_polish.sql",
+      "sha256": "8349d6b610f9a2d29bb5b405d963ee9f2d74a54f025db34fdc0f4a77eb8df892",
+      "note": "Applied to production as 20261209000934; opt-in stock balances preserve the older deployed HTTP contract before manual app push."
     }
   ]
 }
