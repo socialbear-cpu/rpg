@@ -115,19 +115,24 @@ function expireFixtureEffects(entry, effectStates = entry.effectStates, xp = ent
  return true;
 }
 
+function activateFixtureConditions(entry, effects) {
+ const next=new Map(entry.effectStates);
+ const now=Date.now();
+ for(const effect of effects){
+  const existing=next.get(effect.key);
+  if(existing?.active&&(!existing.expires_at||Date.parse(existing.expires_at)>now))continue;
+  next.set(effect.key,{active:true,revision:(existing?.revision??0)+1,
+   expires_at:effect.duration_minutes?new Date(now+effect.duration_minutes*4000).toISOString():null});
+ }
+ return next;
+}
+
 function creditFixtureXp(entry, amount) {
  const nextXp=entry.totalXp+amount;
- const next=new Map(entry.effectStates);
- if(calculateProgression(entry.rule,nextXp).level>calculateProgression(entry.rule,entry.totalXp).level){
-  const now=Date.now();
-  for(const effect of entry.definition.effects??[]){
-   if(effect.activate_on!=='level_up')continue;
-   const existing=next.get(effect.key);
-   if(existing?.active&&(!existing.expires_at||Date.parse(existing.expires_at)>now))continue;
-   next.set(effect.key,{active:true,revision:(existing?.revision??0)+1,
-    expires_at:effect.duration_minutes?new Date(now+effect.duration_minutes*4000).toISOString():null});
-  }
- }
+ const gainedLevel=calculateProgression(entry.rule,nextXp).level>calculateProgression(entry.rule,entry.totalXp).level;
+ const next=gainedLevel
+  ?activateFixtureConditions(entry,(entry.definition.effects??[]).filter(({activate_on})=>activate_on==='level_up'))
+  :entry.effectStates;
  return expireFixtureEffects(entry,next,nextXp);
 }
 
@@ -233,8 +238,16 @@ const server=createServer(async(req,res)=>{
    }
    if(value<resource.minimum||value>resource.maximum){res.end('{"status":"invalid_input"}');return}
    if(value!==resource.current){
-    try {recalculateFixtureSheet(created,created.totalXp,{key:p_key,value})}
+    const triggered=(created.definition.effects??[]).filter(({activate_on:rule})=>{
+     if(rule?.event!=='resource_threshold'||rule.resource_key!==p_key)return false;
+     return rule.direction==='at_or_below'
+      ?resource.current>rule.threshold&&value<=rule.threshold
+      :resource.current<rule.threshold&&value>=rule.threshold;
+    });
+    const next=activateFixtureConditions(created,triggered);
+    try {recalculateFixtureSheet(created,created.totalXp,{key:p_key,value},next)}
     catch {res.end('{"status":"formula_error"}');return}
+    created.effectStates=next;
    }
   }
   res.end(JSON.stringify({status:'ok',data:{resources:created.resources}}));return;

@@ -92,6 +92,7 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
         <h3>{effect.label}</h3>
         {effect.description && <p>{effect.description}</p>}
         {effect.activate_on === 'level_up' && <p>Ativação ao subir de nível</p>}
+        {typeof effect.activate_on === 'object' && <p>Ativação ao cruzar um limite de recurso</p>}
         <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
         {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
           {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}

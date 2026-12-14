@@ -64,4 +64,21 @@ describe('manual sheet effects', () => {
       }).success).toBe(false);
     }
   });
+
+  it('requires a published resource and a reachable integer crossing threshold', () => {
+    const resources = [{ key: 'energy', label: 'Energia', minimum: 2, initial: 5, maximum: 10, edit_mode: 'player' }];
+    const activation = { event: 'resource_threshold', resource_key: 'energy', direction: 'at_or_below', threshold: 2 } as const;
+    const sheet = { ...definition('condition_active(inspired)', [{ ...inspired, activate_on: activation }]), resources };
+    const parsed = characterSheetDefinitionSchema.parse(sheet);
+    expect(parsed.effects?.[0]?.activate_on).toEqual(activation);
+    expect(characterAttributesSchemaFor(parsed).parse({ strength: 10 })).toEqual({ strength: 10, impact: 0 });
+    for (const override of [
+      { resource_key: 'missing' }, { threshold: 1 }, { threshold: 10 }, { threshold: 2.5 },
+      { threshold: 2, direction: 'at_or_above' }, { direction: 'any_change' }, { amount: 900 },
+    ]) {
+      expect(characterSheetDefinitionSchema.safeParse({
+        ...sheet, effects: [{ ...inspired, activate_on: { ...activation, ...override } }],
+      }).success).toBe(false);
+    }
+  });
 });

@@ -50,7 +50,10 @@ try {
     }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
-        { key: 'momentum', label: 'Impulso', activate_on: 'level_up' }] },
+        { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
+        { key: 'depleted', label: 'Exaustão', activate_on: {
+          event: 'resource_threshold', resource_key: 'energy', direction: 'at_or_below', threshold: 5,
+        } }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
     [character, user, system]);
@@ -75,9 +78,14 @@ try {
   const { rows: spent } = await admin.query(`SELECT previous_value, current_value, operation
     FROM private.character_resource_history WHERE character_id = $1 AND revision = 3`, [character]);
   assert.deepEqual(spent, [{ previous_value: winner, current_value: winner - 3, operation: 'spend' }]);
+  const { rows: triggeredBySpend } = await admin.query(`
+    SELECT active, revision::integer FROM private.character_effect_states
+    WHERE character_id = $1 AND effect_key = 'depleted'`, [character]);
+  assert.deepEqual(triggeredBySpend, [{ active: true, revision: 1 }]);
   const { rows: saved } = await admin.query('SELECT attributes FROM public.characters WHERE id = $1', [character]);
   assert.deepEqual(saved, [{ attributes: { energy_total: winner - 3 } }]);
   console.log('Concurrent configured spends consumed points exactly once.');
+  console.log('Concurrent spends activated the resource threshold condition only once.');
 
   const effects = await Promise.all([firstSession, secondSession].map((client) => client.query(
     "SELECT public.character_effect_state($1, $2, 'inspired', true, 0) AS result", [system, character],
@@ -86,7 +94,7 @@ try {
   const { rows: applied } = await admin.query(`
     SELECT state.active, state.revision::integer, character.attributes
     FROM private.character_effect_states state JOIN public.characters character ON character.id = state.character_id
-    WHERE state.character_id = $1`, [character]);
+    WHERE state.character_id = $1 AND state.effect_key = 'inspired'`, [character]);
   assert.deepEqual(applied, [{ active: true, revision: 1, attributes: { energy_total: winner - 3 + 1 } }]);
   console.log('Concurrent effect applications advanced one revision and recalculated once.');
 

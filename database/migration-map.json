@@ -522,6 +522,11 @@
       "canonical": "090_level_up_effect_triggers.sql",
       "supabase": "20261214121200_level_up_effect_triggers.sql",
       "sha256": "d67a450973a81d364422bb74770227b3f8cd42d8bd4921965e49fbc252e5b5bd"
+    },
+    {
+      "canonical": "091_resource_threshold_effect_triggers.sql",
+      "supabase": "20261214121300_resource_threshold_effect_triggers.sql",
+      "sha256": "2116618603eec714108f84e33488b7d62ad2a00e2d54e95f356f38539363a959"
     }
   ]
 }

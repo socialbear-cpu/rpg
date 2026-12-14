@@ -7439,6 +7439,37 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetResourceThresholdTrigger": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "enum": [
+          "resource_threshold"
+        ]
+      },
+      "resource_key": {
+        "type": "string"
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "at_or_below",
+          "at_or_above"
+        ]
+      },
+      "threshold": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "event",
+      "resource_key",
+      "direction",
+      "threshold"
+    ],
+    "additionalProperties": false
+  },
   "SheetEffectDefinition": {
     "type": "object",
     "properties": {
@@ -7471,9 +7502,44 @@ export const httpSchemas = {
         "type": "number"
       },
       "activate_on": {
-        "type": "string",
-        "enum": [
-          "level_up"
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "level_up"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "resource_threshold"
+                ]
+              },
+              "resource_key": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "event",
+              "resource_key",
+              "direction",
+              "threshold"
+            ],
+            "additionalProperties": false
+          }
         ]
       }
     },
@@ -7525,9 +7591,44 @@ export const httpSchemas = {
         "type": "number"
       },
       "activate_on": {
-        "type": "string",
-        "enum": [
-          "level_up"
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "level_up"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "resource_threshold"
+                ]
+              },
+              "resource_key": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "event",
+              "resource_key",
+              "direction",
+              "threshold"
+            ],
+            "additionalProperties": false
+          }
         ]
       }
     },
@@ -7587,9 +7688,44 @@ export const httpSchemas = {
               "type": "number"
             },
             "activate_on": {
-              "type": "string",
-              "enum": [
-                "level_up"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "level_up"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "resource_threshold"
+                      ]
+                    },
+                    "resource_key": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "at_or_below",
+                        "at_or_above"
+                      ]
+                    },
+                    "threshold": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "resource_key",
+                    "direction",
+                    "threshold"
+                  ],
+                  "additionalProperties": false
+                }
               ]
             }
           },
@@ -8857,9 +8993,44 @@ export const httpSchemas = {
               "type": "number"
             },
             "activate_on": {
-              "type": "string",
-              "enum": [
-                "level_up"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "level_up"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "resource_threshold"
+                      ]
+                    },
+                    "resource_key": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "at_or_below",
+                        "at_or_above"
+                      ]
+                    },
+                    "threshold": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "resource_key",
+                    "direction",
+                    "threshold"
+                  ],
+                  "additionalProperties": false
+                }
               ]
             }
           },
@@ -14006,9 +14177,44 @@ export const httpSchemas = {
                   "type": "number"
                 },
                 "activate_on": {
-                  "type": "string",
-                  "enum": [
-                    "level_up"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "level_up"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "resource_threshold"
+                          ]
+                        },
+                        "resource_key": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "resource_key",
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    }
                   ]
                 }
               },

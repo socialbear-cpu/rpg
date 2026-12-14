@@ -109,13 +109,20 @@ export interface SheetModifierDefinition {
   amount: number;
 }
 
+export interface SheetResourceThresholdTrigger {
+  event: 'resource_threshold';
+  resource_key: string;
+  direction: 'at_or_below' | 'at_or_above';
+  threshold: number;
+}
+
 export interface SheetEffectDefinition {
   key: string;
   label: string;
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
-  activate_on?: 'level_up' | undefined;
+  activate_on?: 'level_up' | SheetResourceThresholdTrigger | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {

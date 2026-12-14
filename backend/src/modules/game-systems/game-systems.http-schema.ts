@@ -121,7 +121,15 @@ export const definitionJsonSchema = {
         label: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', maxLength: 500 },
         duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 },
-        activate_on: { const: 'level_up' },
+        activate_on: { oneOf: [
+          { const: 'level_up' },
+          { type: 'object', required: ['event', 'resource_key', 'direction', 'threshold'], additionalProperties: false,
+            properties: {
+              event: { const: 'resource_threshold' }, resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+              direction: { type: 'string', enum: ['at_or_below', 'at_or_above'] }, threshold: resourceInteger,
+            },
+          },
+        ] },
         modifier: { type: 'object', required: ['target_key', 'amount'], additionalProperties: false,
           properties: {
             target_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },

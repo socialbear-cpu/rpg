@@ -148,13 +148,23 @@ export function sheetModifiersAreValid(fields: readonly SheetValueField[], modif
    && Number.isInteger(amount) && Math.abs(amount) <= 1_000_000);
 }
 
-export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects: readonly SheetEffectDefinition[]): boolean {
+export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects: readonly SheetEffectDefinition[],
+ resources: readonly Pick<SheetValueResource, 'key' | 'minimum' | 'maximum'>[] = []): boolean {
  const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
+ const balances = new Map(resources.map((resource) => [resource.key, resource]));
+ function activationIsValid(activation: SheetEffectDefinition['activate_on']): boolean {
+  if (activation === undefined || activation === 'level_up') return true;
+  const resource = balances.get(activation.resource_key);
+  if (!resource || activation.event !== 'resource_threshold' || !Number.isInteger(activation.threshold)) return false;
+  return activation.direction === 'at_or_below'
+   ? activation.threshold >= resource.minimum && activation.threshold < resource.maximum
+   : activation.direction === 'at_or_above' && activation.threshold > resource.minimum && activation.threshold <= resource.maximum;
+ }
  return effects.length <= 20 && new Set(effects.map(({ key }) => key)).size === effects.length
   && effects.every(({ key, label, description, modifier, duration_minutes, activate_on }) => fieldKeyPattern.test(key)
    && label.trim().length > 0 && label.trim().length <= 80 && (description === undefined || description.trim().length <= 500)
    && (duration_minutes === undefined || (Number.isInteger(duration_minutes) && duration_minutes >= 1 && duration_minutes <= 1440))
-   && (activate_on === undefined || activate_on === 'level_up')
+   && activationIsValid(activate_on)
    && (!modifier || (targets.has(modifier.target_key)
     && Number.isInteger(modifier.amount) && Math.abs(modifier.amount) <= 1_000_000)));
 }
@@ -183,7 +193,7 @@ function validateSelectionReference(field: SheetValueField | undefined, node: Ex
 export function validateSheetFieldFormulas(fields: readonly SheetValueField[], resources: readonly SheetValueResource[] = [],
  modifiers: readonly SheetModifierDefinition[] = [], effects: readonly SheetEffectDefinition[] = []): void {
  if (!sheetModifiersAreValid(fields, modifiers)) throw Error('Modificador inválido ou atributo numérico indisponível.');
- if (!sheetEffectsAreValid(fields, effects)) throw Error('Efeito inválido ou atributo numérico indisponível.');
+ if (!sheetEffectsAreValid(fields, effects, resources)) throw Error('Efeito inválido ou referência indisponível.');
  const byKey = new Map(fields.map((field) => [field.key, field]));
  const resourcesByKey = new Map(resources.map((resource) => [resource.key, resource]));
  const modifierKeys = new Set(modifiers.map(({ key }) => key));
