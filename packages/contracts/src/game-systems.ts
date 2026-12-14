@@ -103,10 +103,40 @@ export const characterSheetStepSchema = z.strictObject({
   elements: z.array(visualElementSchema).max(50).optional(),
 });
 
+const resourceValueSchema = z.number().int().min(0).max(1_000_000);
+const resourceRevisionSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const resourceDefinitionSchema = z.strictObject({
+  key: keySchema,
+  label: labelSchema,
+  minimum: resourceValueSchema,
+  initial: resourceValueSchema,
+  maximum: resourceValueSchema,
+  edit_mode: z.enum(['player', 'system_owner']),
+});
+export const sheetResourceDefinitionSchema = resourceDefinitionSchema.refine(
+  ({ minimum, initial, maximum }) => minimum <= initial && initial <= maximum,
+  { message: 'O valor inicial deve estar entre o mínimo e o máximo.', path: ['initial'] },
+);
+export const characterResourcesSchema = z.strictObject({
+  resources: z.array(resourceDefinitionSchema.extend({
+    current: resourceValueSchema,
+    revision: resourceRevisionSchema,
+    can_edit: z.boolean(),
+  }).refine(({ minimum, current, maximum }) => minimum <= current && current <= maximum)).max(20),
+});
+export const characterResourceUpdateSchema = z.strictObject({
+  value: resourceValueSchema,
+  expected_revision: resourceRevisionSchema,
+});
+
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
   layout_mode: z.enum(['single_page', 'step_by_step']).optional(),
   steps: z.array(characterSheetStepSchema).min(1).max(20),
+  resources: z.array(sheetResourceDefinitionSchema).max(20).refine(
+    (resources) => new Set(resources.map(({ key }) => key)).size === resources.length,
+    'As chaves dos recursos devem ser únicas.',
+  ).optional(),
 }).superRefine((definition, context) => {
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();

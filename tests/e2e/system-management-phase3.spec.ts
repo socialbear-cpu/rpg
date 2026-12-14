@@ -3,6 +3,38 @@ const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${s
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
+test('publishes a resource and saves its current value in the character sheet', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
+  await editor.getByLabel('Nome do recurso').fill('Energia');
+  await editor.getByLabel('Mínimo').fill('2');
+  await editor.getByLabel('Valor inicial').fill('5');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína de teste');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Heroína de teste' }).click();
+  await expect(page).toHaveURL(/\/home\//);
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+
+  const dialog = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const resources = dialog.getByRole('region', { name: 'Recursos do personagem' });
+  await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
+  await resources.getByRole('spinbutton', { name: 'Valor de Energia' }).fill('7');
+  await resources.getByRole('button', { name: 'Salvar Energia' }).click();
+  await expect(resources.getByText('7 / 10', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await expect(resources.getByText('7 / 10', { exact: true })).toBeVisible();
+});
+
 test('builds and publishes a formula using an option reference from the editor', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

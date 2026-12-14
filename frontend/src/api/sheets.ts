@@ -1,6 +1,18 @@
 import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
+import type { CharacterResources, CharacterResourceUpdate } from '@rpg/contracts/http/sheets';
+
+const characterResourcesPath = (systemId: string, characterId: string) =>
+  `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/resources`;
+
+export function getCharacterResources(systemId: string, characterId: string) {
+  return authenticatedRequest<CharacterResources>(characterResourcesPath(systemId, characterId));
+}
+
+export function setCharacterResource(systemId: string, characterId: string, key: string, input: CharacterResourceUpdate) {
+  return jsonRequest<CharacterResources>(`${characterResourcesPath(systemId, characterId)}/${encodeURIComponent(key)}`, 'PATCH', input);
+}
 
 export function getCharacterSheet(systemId: string, characterId?:string) {
   return authenticatedRequest<{ game_system_id: string; definition: CharacterSheetDefinition }>(

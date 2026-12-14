@@ -1,4 +1,6 @@
 // HTTP documentation and response serialization; request validation remains in Zod schemas.
+import { sheetResourceDefinitionSchema } from '@rpg/contracts/game-systems';
+import { z } from 'zod';
 
 export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
 
@@ -84,7 +86,11 @@ const visualElementJsonSchema = {
 
 export const definitionJsonSchema = {
   type: 'object', required: ['version', 'steps'], additionalProperties: false,
-  properties: { version: { const: 1 }, layout_mode: { type: 'string', enum: ['single_page', 'step_by_step'] }, steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } } },
+  properties: {
+    version: { const: 1 }, layout_mode: { type: 'string', enum: ['single_page', 'step_by_step'] },
+    steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } },
+    resources: { type: 'array', maxItems: 20, items: z.toJSONSchema(sheetResourceDefinitionSchema, { target: 'draft-7' }) },
+  },
 } as const;
 
 export const characterJsonSchema = {

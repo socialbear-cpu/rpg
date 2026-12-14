@@ -9,6 +9,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter } from '../../api';
 import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
 import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
+import { CharacterResourcePanel } from './character-resource-panel';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -87,6 +88,8 @@ function CharacterSheetView({ character, definition, experience, error }: {
       .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
 
   return <>
+    {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
+      systemId={character.game_system_id} characterId={character.id} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
       <div><span>Experiência total</span><strong>{experience.total_xp} XP</strong></div>

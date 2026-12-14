@@ -6635,6 +6635,166 @@ export const httpSchemas = {
       "step_by_step"
     ]
   },
+  "SheetResourceDefinition": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "minimum": {
+        "type": "number"
+      },
+      "initial": {
+        "type": "number"
+      },
+      "maximum": {
+        "type": "number"
+      },
+      "edit_mode": {
+        "type": "string",
+        "enum": [
+          "player",
+          "system_owner"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "label",
+      "minimum",
+      "initial",
+      "maximum",
+      "edit_mode"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterResource": {
+    "type": "object",
+    "properties": {
+      "current": {
+        "type": "number"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "can_edit": {
+        "type": "boolean"
+      },
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "minimum": {
+        "type": "number"
+      },
+      "initial": {
+        "type": "number"
+      },
+      "maximum": {
+        "type": "number"
+      },
+      "edit_mode": {
+        "type": "string",
+        "enum": [
+          "player",
+          "system_owner"
+        ]
+      }
+    },
+    "required": [
+      "current",
+      "revision",
+      "can_edit",
+      "key",
+      "label",
+      "minimum",
+      "initial",
+      "maximum",
+      "edit_mode"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterResources": {
+    "type": "object",
+    "properties": {
+      "resources": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "current": {
+              "type": "number"
+            },
+            "revision": {
+              "type": "number"
+            },
+            "can_edit": {
+              "type": "boolean"
+            },
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "initial": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "edit_mode": {
+              "type": "string",
+              "enum": [
+                "player",
+                "system_owner"
+              ]
+            }
+          },
+          "required": [
+            "current",
+            "revision",
+            "can_edit",
+            "key",
+            "label",
+            "minimum",
+            "initial",
+            "maximum",
+            "edit_mode"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "resources"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterResourceUpdate": {
+    "type": "object",
+    "properties": {
+      "value": {
+        "type": "number"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "value",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
   "CharacterSheetDefinition": {
     "type": "object",
     "properties": {
@@ -7377,6 +7537,45 @@ export const httpSchemas = {
             "label",
             "position",
             "components"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "resources": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "initial": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "edit_mode": {
+              "type": "string",
+              "enum": [
+                "player",
+                "system_owner"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "minimum",
+            "initial",
+            "maximum",
+            "edit_mode"
           ],
           "additionalProperties": false
         }
@@ -12040,6 +12239,45 @@ export const httpSchemas = {
                 "label",
                 "position",
                 "components"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "initial": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                },
+                "edit_mode": {
+                  "type": "string",
+                  "enum": [
+                    "player",
+                    "system_owner"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "minimum",
+                "initial",
+                "maximum",
+                "edit_mode"
               ],
               "additionalProperties": false
             }

@@ -66,6 +66,7 @@ let updateResult: 'ok' | 'forbidden' | 'not_found' | 'invalid';
 let accessStatus: 'ok' | 'unauthorized' | 'not_found' | 'password_required' | 'invalid_password' | 'rate_limited';
 let membershipsResult: { is_platform_admin: boolean; memberships: { game_system_id: string; game_system_name: string; role: 'owner' | 'mod' | 'user' }[] };
 let lifecycleResult: { status: string; is_active?: boolean };
+let resourceResultStatus: string;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -77,6 +78,7 @@ beforeEach(() => {
   accessStatus = 'ok';
   membershipsResult = { is_platform_admin: false, memberships: [] };
   lifecycleResult = { status: 'archived', is_active: false };
+  resourceResultStatus = 'ok';
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -97,6 +99,13 @@ beforeEach(() => {
     }
     if (url.pathname === '/rest/v1/rpc/join_game_system_with_password') {
       return Response.json({ status: missingSystem ? 'not_found' : accessStatus });
+    }
+    if (url.pathname === '/rest/v1/rpc/character_resource_state') {
+      if (resourceResultStatus !== 'ok') return Response.json({ status: resourceResultStatus });
+      return Response.json({ status: 'ok', data: { resources: [{
+        key: 'energy', label: 'Energia', initial: 5, minimum: 0, maximum: 10, edit_mode: 'player',
+        current: 5, revision: 1, can_edit: true,
+      }] } });
     }
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
       return Response.json(membershipsResult);
@@ -164,6 +173,36 @@ async function request(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url:
     await app.close();
   }
 }
+
+describe('character resource routes', () => {
+  const path = `/api/v1/game-systems/${systemId}/characters/${characterId}/resources`;
+
+  it('reads current resources with the authenticated database client', async () => {
+    const response = await request('GET', path);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ resources: [{ key: 'energy', current: 5, revision: 1 }] });
+    const rpc = requests.find(({ url }) => url.pathname.endsWith('/character_resource_state'));
+    expect(rpc?.body).toEqual({ p_system: systemId, p_character: characterId });
+    expect(rpc?.headers.get('authorization')).toBe(authorization);
+  });
+
+  it.each([['conflict', 409], ['forbidden', 403], ['invalid_input', 400], ['not_found', 404]])(
+    'maps %s returned from the authoritative update', async (status, code) => {
+      resourceResultStatus = status;
+      const response = await request('PATCH', path + '/energy', { value: 7, expected_revision: 2 });
+      expect(response.statusCode).toBe(code);
+      expect(requests.find(({ url }) => url.pathname.endsWith('/character_resource_state'))?.body).toEqual({
+        p_system: systemId, p_character: characterId, p_key: 'energy', p_value: 7, p_expected_revision: 2,
+      });
+    },
+  );
+
+  it('rejects forged ownership and unauthenticated reads before touching resource state', async () => {
+    expect((await request('PATCH', path + '/energy', { value: 7, expected_revision: 2, user_id: userId })).statusCode).toBe(400);
+    expect((await request('GET', path, undefined, false)).statusCode).toBe(401);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/character_resource_state'))).toBe(false);
+  });
+});
 
 describe('system management context', () => {
   const url = `/api/v1/game-systems/${systemId}/management`;

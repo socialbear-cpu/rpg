@@ -2,9 +2,11 @@ import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
 import {authOptions,errorSchema} from '../../http/route-options.js';
 import {sheetDraftSchema,sheetRevisionSchema,sheetSaveSchema,sheetImpactSchema,sheetImpactInputSchema,sheetVersionsSchema} from '@rpg/contracts/sheet-publishing';
+import { characterResourcesSchema, characterResourceUpdateSchema } from '@rpg/contracts/game-systems';
 const params=z.strictObject({systemId:z.uuid(),versionId:z.uuid().optional()}),empty=z.strictObject({});
 const failure=z.object({status:z.enum(['forbidden','not_found','invalid_input','conflict','incompatible'])});
 export async function characterSheetPublishingRoutes(app:FastifyInstance){
+ app.register(characterResourceRoutes);
  for(const route of [
   {method:'GET' as const,url:'/draft',action:'draft',input:empty,output:sheetDraftSchema},
   {method:'PUT' as const,url:'/draft',action:'save_draft',input:sheetSaveSchema,output:sheetDraftSchema},
@@ -24,4 +26,58 @@ export async function characterSheetPublishingRoutes(app:FastifyInstance){
    return reply.send(z.strictObject({status:z.literal('ok'),data:route.output}).parse(data).data);
   }catch{return reply.code(500).send({error:'Não foi possível carregar a ficha.'});}
  }});
+}
+
+const resourceParams = z.strictObject({
+  systemId: z.uuid(), characterId: z.uuid(), key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).optional(),
+});
+const resourceResult = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('ok'), data: characterResourcesSchema }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict']) }),
+]);
+
+async function characterResourceRoutes(app: FastifyInstance) {
+  const path = '/api/v1/game-systems/:systemId/characters/:characterId/resources';
+  for (const method of ['GET', 'PATCH'] as const) {
+    app.route({
+      method, url: method === 'GET' ? path : path + '/:key', ...authOptions,
+      schema: {
+        ...authOptions.schema,
+        response: {
+          200: z.toJSONSchema(characterResourcesSchema, { target: 'draft-7' }),
+          400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 500: errorSchema,
+        },
+      },
+      config: method === 'PATCH' ? {
+        swaggerTransform: ({ schema, url }) => ({
+          url, schema: { ...schema, body: z.toJSONSchema(characterResourceUpdateSchema, { target: 'draft-7' }) },
+        }),
+      } : {},
+      handler: async (request, reply) => {
+        const params = resourceParams.safeParse(request.params);
+        const input = (method === 'PATCH' ? characterResourceUpdateSchema : empty).safeParse(request.body ?? {});
+        if (!params.success || !input.success) return reply.code(400).send({ error: 'Recurso ou valor inválido.' });
+        const { systemId, characterId, key } = params.data;
+        try {
+          const { data, error } = await request.supabase!.rpc('character_resource_state', {
+            p_system: systemId, p_character: characterId,
+            ...('value' in input.data ? {
+              p_key: key, p_value: input.data.value, p_expected_revision: input.data.expected_revision,
+            } : {}),
+          });
+          if (error) throw error;
+          const result = resourceResult.parse(data);
+          switch (result.status) {
+            case 'ok': return reply.send(result.data);
+            case 'invalid_input': return reply.code(400).send({ error: 'O valor deve estar dentro dos limites do recurso.' });
+            case 'forbidden': return reply.code(403).send({ error: 'Você não tem permissão para acessar ou alterar este recurso.' });
+            case 'not_found': return reply.code(404).send({ error: 'Personagem ou recurso indisponível.' });
+            case 'conflict': return reply.code(409).send({ error: 'O recurso mudou. Confira o valor atualizado antes de tentar novamente.' });
+          }
+        } catch {
+          return reply.code(500).send({ error: 'Não foi possível acessar os recursos do personagem.' });
+        }
+      },
+    });
+  }
 }

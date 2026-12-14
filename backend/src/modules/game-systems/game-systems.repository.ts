@@ -119,9 +119,7 @@ export async function listSystemTagOptions(client: SupabaseClient) {
 }
 
 export async function createGameSystem(client: SupabaseClient, input: CreateSystemInput) {
-  // layout_mode is API/editor metadata. The database sheet validator only
-  // stores version and steps, so do not send this frontend-only property to the RPC.
-  const databaseDefinition = { version: input.definition.version, steps: input.definition.steps };
+  const { layout_mode: _layoutMode, ...databaseDefinition } = input.definition;
   const { data, error } = await client.rpc('create_game_system_with_metadata', {
     p_name: input.name,
     p_description: input.description ?? null,

@@ -8,6 +8,7 @@ import {CharacterSheetStepRenderer} from '../character-sheet/character-sheet-ste
 import {CharacterForm} from '../characters/character-form';
 import {Modal} from '../shell/modal';
 import {parseSheetExpression,formatSheetExpression} from '@rpg/contracts/sheet-expressions';
+import { SheetResourceEditor } from './sheet-resource-editor';
 import './professional-sheet-builder.css';
 type Snapshot={definition:CharacterSheetDefinition;selection:string|null};
 const freshKey=()=>`field_${crypto.randomUUID().replaceAll('-','')}`;
@@ -28,6 +29,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
  function keys(event:KeyboardEvent){if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA','SELECT'].includes((event.target as HTMLElement).tagName)){event.preventDefault();travel(!event.shiftKey);}if(event.key==='Escape')setFull(false);}
  function endGroup(){const before=group.current;group.current=null;if(before&&JSON.stringify(before.definition)!==JSON.stringify(latest.current.definition))setUndo(old=>[...old.slice(-99),before]);}
  return <section className={`professional-sheet ${full?'professional-sheet-full':''}`} onKeyDown={keys} aria-label="Editor profissional de ficha">
+ <SheetResourceEditor resources={definition.resources ?? []} onChange={(resources) => change({...definition, resources})} />
  <header className="sheet-command-bar"><button type="button" disabled={!undo.length} onClick={()=>travel(true)}>Desfazer</button><button type="button" disabled={!redo.length} onClick={()=>travel(false)}>Refazer</button><button type="button" onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button><button type="button" onClick={()=>{setTestResult('');setPreview(true);}}>Prévia e teste</button><label>Modo de preenchimento<select value={definition.layout_mode??'single_page'} onChange={e=>change({...definition,layout_mode:e.target.value as 'single_page'|'step_by_step'})}><option value="single_page">Página única</option><option value="step_by_step">Por etapas</option></select></label></header>
  <nav className="sheet-mobile-panels" aria-label="Painéis do editor">{[['palette','Paleta'],['canvas','Ficha'],['properties','Propriedades']].map(([key,label])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>setPanel(key!)}>{label}</button>)}</nav>
  <div className="professional-sheet-panels" data-panel={panel}>

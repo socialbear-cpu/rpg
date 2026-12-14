@@ -73,8 +73,33 @@ export interface CharacterSheetStep {
 
 export type CharacterSheetLayoutMode = 'single_page' | 'step_by_step';
 
+export interface SheetResourceDefinition {
+  key: string;
+  label: string;
+  minimum: number;
+  initial: number;
+  maximum: number;
+  edit_mode: 'player' | 'system_owner';
+}
+
+export interface CharacterResource extends SheetResourceDefinition {
+  current: number;
+  revision: number;
+  can_edit: boolean;
+}
+
+export interface CharacterResources {
+  resources: CharacterResource[];
+}
+
+export interface CharacterResourceUpdate {
+  value: number;
+  expected_revision: number;
+}
+
 export interface CharacterSheetDefinition {
   version: 1;
   layout_mode?: CharacterSheetLayoutMode;
   steps: CharacterSheetStep[];
+  resources?: SheetResourceDefinition[];
 }

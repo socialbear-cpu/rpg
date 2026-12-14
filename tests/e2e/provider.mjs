@@ -83,6 +83,7 @@ function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){co
 {id:'da800000-0000-4000-8000-000000000002',occurred_at:'2026-12-07T12:01:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:'Estoque finito zerado',quantity:null,previous_stock:null,next_stock:0}
 ],total:2,page:1,page_size:20});if(action==='duplicate_item'){const original=catalog.find(i=>i.id===resource),id='d8000000-0000-4000-8000-'+String(catalog.length+1).padStart(12,'0');catalog.push({...original,id,name:original.name+' (cópia)',revision:1});return ok({status:'ok',item_id:id});}if(action==='archive_item'||action==='restore_item'){catalog.find(i=>i.id===resource).status=action==='archive_item'?'archived':'active';return ok({status:'ok',item_id:resource});}return {status:'invalid_input'};}
 let dailyRewardClaimed = false;
+const createdCharacters = new Map();
 const server=createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','http://localhost:41900');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');res.setHeader('Content-Type','application/json');
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
@@ -91,7 +92,7 @@ const server=createServer(async(req,res)=>{
  if(assets.has(url.pathname)){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');res.end(assets.get(url.pathname));return}
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
- if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaimed=false;res.end('{}');return}
+ if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaimed=false;createdCharacters.clear();res.end('{}');return}
  if(url.pathname==='/health'){res.end('{}');return}
  if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(body.email!=='qa@example.invalid'||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(session));return}
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
@@ -119,12 +120,44 @@ const server=createServer(async(req,res)=>{
  if(['manage_system_event','manage_event_participation','manage_event_rewards','manage_system_publications','manage_community_participation','manage_system_admission'].includes(rpc)){res.end(JSON.stringify(phase4Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(['manage_system_settings','manage_system_modules','manage_system_audit','read_system_owner_transfer'].includes(rpc)){res.end(JSON.stringify(phase5Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(rpc==='get_game_system_xp_settings'){res.end(JSON.stringify({game_system_id:administrationSystem,xp_per_level:100,sources:[{id:'da000000-0000-4000-8000-000000000009',name:'Missão sintética',source_type:'mission',award_amount:10,is_enabled:true}]}));return}
- if(rpc==='get_character_sheet_version'){res.end(JSON.stringify({game_system_id:administrationSystem,definition:publicationHistory[0].definition}));return}
+ if(rpc==='get_character_sheet_version'){
+  const {p_character}=JSON.parse(input);
+  const version=createdCharacters.get(p_character)?.definition??publicationHistory[0].definition;
+  res.end(JSON.stringify({game_system_id:administrationSystem,definition:version}));return;
+ }
  if(rpc==='get_character_xp_summary'){
-  res.end(JSON.stringify({character_id:phase4Hero.id,game_system_id:administrationSystem,total_xp:0,
+  const {p_character_id}=JSON.parse(input);
+  res.end(JSON.stringify({character_id:p_character_id,game_system_id:administrationSystem,total_xp:0,
    level:1,xp_in_level:0,xp_to_next_level:100,history:[]}));return;
  }
- if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){res.end(JSON.stringify([phase4Hero]));return}
+ if(rpc==='character_resource_state'){
+  const {p_system,p_character,p_key,p_value,p_expected_revision}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  if(p_key){
+   const resource=created.resources.find(({key})=>key===p_key);
+   if(!resource){res.end('{"status":"not_found"}');return}
+   if(p_expected_revision!==resource.revision){res.end('{"status":"conflict"}');return}
+   if(p_value<resource.minimum||p_value>resource.maximum){res.end('{"status":"invalid_input"}');return}
+   if(p_value!==resource.current){resource.current=p_value;resource.revision++}
+  }
+  res.end(JSON.stringify({status:'ok',data:{resources:created.resources}}));return;
+ }
+ if(url.pathname==='/rest/v1/game_system_character_sheets'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){
+  res.end(JSON.stringify([{game_system_id:administrationSystem,definition:publicationHistory.find(({active})=>active).definition}]));return;
+ }
+ if(url.pathname==='/rest/v1/characters'&&req.method==='POST'){
+  const {game_system_id,character_name,attributes,status}=JSON.parse(input);
+  if(game_system_id!==administrationSystem){res.writeHead(400);res.end('{}');return}
+  const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status};
+  const published=publicationHistory.find(({active})=>active).definition;
+  const resources=(published.resources??[]).map(resource=>({...resource,current:resource.initial,revision:1,can_edit:true}));
+  createdCharacters.set(character.id,{character,definition:published,resources});
+  res.end(JSON.stringify(character));return;
+ }
+ if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){
+  res.end(JSON.stringify([phase4Hero,...Array.from(createdCharacters.values(),({character})=>character)]));return;
+ }
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}

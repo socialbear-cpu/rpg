@@ -1,0 +1,81 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import type { CharacterResource } from '@rpg/contracts/http/sheets';
+import { ApiError } from '../../api/client';
+import { getCharacterResources, setCharacterResource } from '../../api/sheets';
+import { BifrostLoading } from '../loading/bifrost-loading';
+
+export function CharacterResourcePanel({ systemId, characterId }: { systemId: string; characterId: string }) {
+  const [resources, setResources] = useState<CharacterResource[] | null>(null);
+  const [reload, setReload] = useState(0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    void getCharacterResources(systemId, characterId)
+      .then((result) => { if (current) setResources(result.resources); })
+      .catch(() => { if (current) setError('Não foi possível carregar os recursos.'); });
+    return () => { current = false; };
+  }, [systemId, characterId, reload]);
+
+  async function update(resource: CharacterResource, value: number) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await setCharacterResource(systemId, characterId, resource.key, {
+        value, expected_revision: resource.revision,
+      });
+      setResources(result.resources);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'Não foi possível salvar o recurso.');
+      if (cause instanceof ApiError && cause.status === 409) {
+        setResources(null);
+        setReload((previous) => previous + 1);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="character-record-sheet-section" aria-label="Recursos do personagem" aria-busy={busy}>
+    <h2>Recursos</h2>
+    {error && <p role="alert" className="character-record-notice">{error}</p>}
+    {!resources && (error
+      ? <button type="button" className="character-record-refresh" onClick={() => {
+        setError('');
+        setReload((previous) => previous + 1);
+      }}>Atualizar recursos</button>
+      : <BifrostLoading variant="panel" label="Carregando recursos..." />)}
+    {resources?.length === 0 && <p className="character-record-notice">Esta ficha não possui recursos.</p>}
+    {resources && <div className="character-record-fields">
+      {resources.map((resource) => <ResourceValue key={`${resource.key}:${resource.revision}`}
+        resource={resource} busy={busy} onSave={(value) => { void update(resource, value); }} />)}
+    </div>}
+  </section>;
+}
+
+function ResourceValue({ resource, busy, onSave }: {
+  resource: CharacterResource; busy: boolean; onSave: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(resource.current));
+  const value = Number(draft);
+  const valid = draft.trim() !== '' && Number.isInteger(value) && value >= resource.minimum && value <= resource.maximum;
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (valid && !busy && value !== resource.current) onSave(value);
+  }
+  return <article className="character-record-field width-half">
+    <h3>{resource.label}</h3>
+    <p className="character-record-value">{resource.current} / {resource.maximum}</p>
+    {resource.maximum > resource.minimum && <meter aria-label={resource.label}
+      min={resource.minimum} max={resource.maximum} value={resource.current} />}
+    {resource.can_edit && <form onSubmit={submit}>
+      <label>Valor de {resource.label}<input type="number" min={resource.minimum} max={resource.maximum}
+        value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} required /></label>
+      <button type="submit" disabled={busy || !valid || value === resource.current}>Salvar {resource.label}</button>
+    </form>}
+  </article>;
+}

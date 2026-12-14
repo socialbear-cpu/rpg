@@ -477,6 +477,11 @@
       "canonical": "081_sheet_selection_expressions.sql",
       "supabase": "20261214120300_sheet_selection_expressions.sql",
       "sha256": "1546a40e1a6b3426906e6e401513ada3189ea7ac12ff5cbc31f4cb1222896560"
+    },
+    {
+      "canonical": "082_character_resources.sql",
+      "supabase": "20261214120400_character_resources.sql",
+      "sha256": "1b415754efb1525416491c7adb269788ab7fbb372f439271d8400f9d3ad1c69e"
     }
   ]
 }

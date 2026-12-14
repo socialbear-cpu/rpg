@@ -1,0 +1,41 @@
+'use client';
+
+import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+
+const limits = [['minimum', 'Mínimo'], ['initial', 'Valor inicial'], ['maximum', 'Máximo']] as const;
+
+export function SheetResourceEditor({ resources, onChange }: {
+  resources: SheetResourceDefinition[];
+  onChange: (resources: SheetResourceDefinition[]) => void;
+}) {
+  function patch(key: string, changes: Partial<SheetResourceDefinition>) {
+    onChange(resources.map((resource) => resource.key === key ? { ...resource, ...changes } : resource));
+  }
+
+  return <details className="card">
+    <summary>Recursos da ficha</summary>
+    {resources.map((resource, index) => <fieldset key={resource.key}>
+      <legend>{resource.label.trim() || `Recurso ${index + 1}`}</legend>
+      <label>Nome do recurso<input maxLength={80} value={resource.label}
+        onChange={(event) => patch(resource.key, { label: event.target.value })} /></label>
+      {limits.map(([key, label]) => <label key={key}>{label}
+        <input type="number" min={0} max={1_000_000} step={1}
+          value={Number.isFinite(resource[key]) ? resource[key] : ''}
+          onChange={(event) => patch(resource.key, { [key]: event.target.valueAsNumber })} />
+      </label>)}
+      <label>Quem pode alterar
+        <select value={resource.edit_mode} onChange={(event) => patch(resource.key, {
+          edit_mode: event.target.value === 'system_owner' ? 'system_owner' : 'player',
+        })}>
+          <option value="player">Jogador e criador do sistema</option>
+          <option value="system_owner">Criador do sistema</option>
+        </select>
+      </label>
+      <button type="button" onClick={() => onChange(resources.filter(({ key }) => key !== resource.key))}>Remover recurso</button>
+    </fieldset>)}
+    <button type="button" disabled={resources.length >= 20} onClick={() => onChange([...resources, {
+      key: `res_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Novo recurso',
+      minimum: 0, initial: 10, maximum: 10, edit_mode: 'player',
+    }])}>Adicionar recurso</button>
+  </details>;
+}
