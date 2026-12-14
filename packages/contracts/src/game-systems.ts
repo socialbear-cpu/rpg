@@ -1,5 +1,5 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
-import {evaluateSheetFields,validateSheetExpression,type SheetExpression} from './sheet-expressions.js';
+import {evaluateSheetFields,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -190,9 +190,8 @@ export const characterSheetDefinitionSchema = z.strictObject({
   const fields=definition.steps.flatMap(step=>step.components);
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
-   if(field.type==='number'&&field.formula){try{validateSheetExpression(field.formula);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}}
   }
-  try{evaluateSheetFields(fields,Object.fromEntries(fields.filter(f=>f.type==='number').map(f=>[f.key,f.default_value??1])));}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
+  try{validateSheetFieldFormulas(fields);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {
     context.addIssue({ code: 'custom', message: 'A character sheet cannot have more than 50 components', path: ['steps'] });
   }

@@ -26,6 +26,45 @@ export function formatSheetExpression(node:SheetExpression):string{
  if(node.kind==='number')return String(node.value);if(node.kind==='field')return node.key;if(node.kind==='binary')return '('+formatSheetExpression(node.left)+' '+node.operator+' '+formatSheetExpression(node.right)+')';return node.name+'('+node.args.map(formatSheetExpression).join(', ')+')';
 }
 export interface SheetValueField {key:string;type:string;default_value?:unknown;formula?:SheetExpression|undefined}
+
+export function validateSheetFieldFormulas(fields: readonly SheetValueField[]): void {
+ const byKey = new Map(fields.map((field) => [field.key, field]));
+ const visiting = new Set<string>();
+ const hasInitialValue = new Map<string, boolean>();
+
+ function canEvaluate(node: SheetExpression): boolean {
+  if (node.kind === 'number') return true;
+  if (node.kind === 'binary') {
+   const left = canEvaluate(node.left);
+   const right = canEvaluate(node.right);
+   return left && right;
+  }
+  if (node.kind === 'call') return node.args.map(canEvaluate).every(Boolean);
+  const field = byKey.get(node.key);
+  if (!field || field.type !== 'number') throw Error('Referência numérica desconhecida: ' + node.key);
+  return resolve(field);
+ }
+
+ function resolve(field: SheetValueField): boolean {
+  const known = hasInitialValue.get(field.key);
+  if (known !== undefined) return known;
+  if (visiting.has(field.key)) throw Error('Referência circular: ' + field.key);
+  visiting.add(field.key);
+  let initial = field.default_value !== undefined;
+  if (field.formula) {
+   validateSheetExpression(field.formula);
+   if (field.type !== 'number') throw Error('Fórmula exige campo numérico.');
+   initial = canEvaluate(field.formula);
+  }
+  visiting.delete(field.key);
+  hasInitialValue.set(field.key, initial);
+  return initial;
+ }
+
+ // Validate all references and cycles, then evaluate only constants and actual defaults.
+ evaluateSheetFields(fields.filter(resolve), {});
+}
+
 export function evaluateSheetFields(fields:readonly SheetValueField[],answers:Record<string,unknown>,onError?:(key:string,error:unknown)=>void):Record<string,unknown>{
  const result={...answers},byKey=new Map(fields.map(f=>[f.key,f])),visiting=new Set<string>(),done=new Set<string>();let operations=0;
  function expression(node:SheetExpression):number{if(++operations>12800)throw Error('Muitas operações.');let value:number;

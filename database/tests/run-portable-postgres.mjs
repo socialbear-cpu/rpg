@@ -20,7 +20,7 @@ try{
   }finally{await target.end();}
  }else{
   for(const file of process.argv.slice(2)){
-   if(!/^(supabase\/tests|database\/migrations)\/[\w.-]+\.sql$/.test(file))throw Error('Expected a repository SQL test or migration path.');
+   if(!/^(supabase\/tests|database\/(migrations|tests))\/[\w.-]+\.sql$/.test(file))throw Error('Expected a repository SQL test or migration path.');
    const result=await client.query(readFileSync(resolve(file),'utf8'));
    console.log(file+': '+JSON.stringify(Array.isArray(result)?result.at(-1)?.rows:result.rows));
   }

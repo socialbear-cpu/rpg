@@ -457,6 +457,11 @@
       "supabase": "20261209000934_system_management_polish.sql",
       "sha256": "8349d6b610f9a2d29bb5b405d963ee9f2d74a54f025db34fdc0f4a77eb8df892",
       "note": "Applied to production as 20261209000934; opt-in stock balances preserve the older deployed HTTP contract before manual app push."
+    },
+    {
+      "canonical": "078_sheet_formula_dependencies.sql",
+      "supabase": "20261214120000_sheet_formula_dependencies.sql",
+      "sha256": "a4ffe5efdd6782dd1976d1f14ecd5d5f7bd71b3e51ce683d8e86ce1291f29119"
     }
   ]
 }
