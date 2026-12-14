@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { characterAttributesSchemaFor, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
 import { evaluateSheetState, formatSheetExpression, parseSheetExpression } from '@rpg/contracts/sheet-expressions';
+import type { SheetEffectDefinition } from '@rpg/contracts/http/sheets';
 
 const strength = { key: 'strength', label: 'Força', type: 'number', required: true, position: 0, width: 'full', show_on_card: false };
 const fatigue = { key: 'fatigue', label: 'Fadiga', modifier: { target_key: 'strength', amount: -2 } };
 const inspired = { key: 'inspired', label: 'Inspirado' };
-const definition = (source: string, effects = [fatigue, inspired]) => ({
+const definition = (source: string, effects: readonly SheetEffectDefinition[] = [fatigue, inspired]) => ({
   version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [
     strength, { ...strength, key: 'impact', label: 'Impacto', position: 1, formula: parseSheetExpression(source) },
   ] }], effects,
@@ -40,6 +41,15 @@ describe('manual sheet effects', () => {
   it('requires a single unquoted key', () => {
     for (const source of ['condition_active()', 'condition_active("fatigue")', 'condition_active(fatigue, strength)']) {
       expect(() => parseSheetExpression(source)).toThrow();
+    }
+  });
+
+  it('accepts a duration in whole minutes and rejects durations outside 1 to 1,440', () => {
+    const timed = { ...fatigue, duration_minutes: 15 };
+    expect(characterSheetDefinitionSchema.parse(definition('strength', [timed])).effects).toEqual([timed]);
+    for (const duration_minutes of [0, 1.5, 1441]) {
+      expect(characterSheetDefinitionSchema.safeParse(definition('strength', [{ ...timed, duration_minutes }])).success)
+        .toBe(false);
     }
   });
 });

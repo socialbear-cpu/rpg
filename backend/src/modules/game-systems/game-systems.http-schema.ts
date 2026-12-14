@@ -120,6 +120,7 @@ export const definitionJsonSchema = {
         key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         label: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', maxLength: 500 },
+        duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 },
         modifier: { type: 'object', required: ['target_key', 'amount'], additionalProperties: false,
           properties: {
             target_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },

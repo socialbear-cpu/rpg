@@ -23,6 +23,14 @@ export function SheetEffectEditor({ fields, effects, onChange }: {
           onChange={(event) => patch(effect.key, { label: event.target.value })} /></label>
         <label>Descrição da condição<textarea maxLength={500} value={effect.description ?? ''}
           onChange={(event) => patch(effect.key, { description: event.target.value || undefined })} /></label>
+        <label>Duração da condição<select value={effect.duration_minutes === undefined ? 'manual' : 'timed'}
+          onChange={(event) => patch(effect.key, { duration_minutes: event.target.value === 'timed' ? 1 : undefined })}>
+          <option value="manual">Até remoção manual</option>
+          <option value="timed">Por tempo</option>
+        </select></label>
+        {effect.duration_minutes !== undefined && <label>Duração em minutos<input type="number" min={1} max={1440} step={1}
+          value={Number.isFinite(effect.duration_minutes) ? effect.duration_minutes : ''}
+          onChange={(event) => patch(effect.key, { duration_minutes: event.target.valueAsNumber })} /></label>}
         <label><input type="checkbox" checked={!!modifier} disabled={!modifier && !targets.length}
           onChange={(event) => patch(effect.key, {
             modifier: event.target.checked && targets[0] ? { target_key: targets[0].key, amount: 1 } : undefined,

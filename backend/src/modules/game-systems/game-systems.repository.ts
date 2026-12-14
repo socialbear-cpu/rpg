@@ -183,6 +183,8 @@ export async function readGameSystemCharacterSheet(client: SupabaseClient, syste
 }
 
 export async function listSystemCharacters(client: SupabaseClient, userId: string, systemId: string) {
+  const { error: expiryError } = await client.rpc('refresh_my_character_effects', { p_system: systemId });
+  if (expiryError) throw expiryError;
   const { data, error } = await client.from('characters')
     .select(characterColumns)
     .eq('user_id', userId)

@@ -114,16 +114,20 @@ export interface SheetEffectDefinition {
   label: string;
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
+  duration_minutes?: number | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {
   active: boolean;
   revision: number;
+  expires_at: string | null;
 }
 
 export interface CharacterEffects {
   effects: CharacterEffect[];
   can_edit: boolean;
+  refresh_after_ms: number | null;
+  expiry_blocked: boolean;
 }
 
 export interface CharacterEffectUpdate {

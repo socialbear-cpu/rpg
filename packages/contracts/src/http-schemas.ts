@@ -7466,6 +7466,9 @@ export const httpSchemas = {
           "target_key"
         ],
         "additionalProperties": false
+      },
+      "duration_minutes": {
+        "type": "number"
       }
     },
     "required": [
@@ -7482,6 +7485,10 @@ export const httpSchemas = {
       },
       "revision": {
         "type": "number"
+      },
+      "expires_at": {
+        "type": "string",
+        "nullable": true
       },
       "key": {
         "type": "string"
@@ -7507,11 +7514,15 @@ export const httpSchemas = {
           "target_key"
         ],
         "additionalProperties": false
+      },
+      "duration_minutes": {
+        "type": "number"
       }
     },
     "required": [
       "active",
       "revision",
+      "expires_at",
       "key",
       "label"
     ],
@@ -7530,6 +7541,10 @@ export const httpSchemas = {
             },
             "revision": {
               "type": "number"
+            },
+            "expires_at": {
+              "type": "string",
+              "nullable": true
             },
             "key": {
               "type": "string"
@@ -7555,11 +7570,15 @@ export const httpSchemas = {
                 "target_key"
               ],
               "additionalProperties": false
+            },
+            "duration_minutes": {
+              "type": "number"
             }
           },
           "required": [
             "active",
             "revision",
+            "expires_at",
             "key",
             "label"
           ],
@@ -7568,11 +7587,20 @@ export const httpSchemas = {
       },
       "can_edit": {
         "type": "boolean"
+      },
+      "refresh_after_ms": {
+        "type": "number",
+        "nullable": true
+      },
+      "expiry_blocked": {
+        "type": "boolean"
       }
     },
     "required": [
       "effects",
-      "can_edit"
+      "can_edit",
+      "refresh_after_ms",
+      "expiry_blocked"
     ],
     "additionalProperties": false
   },
@@ -8806,6 +8834,9 @@ export const httpSchemas = {
                 "target_key"
               ],
               "additionalProperties": false
+            },
+            "duration_minutes": {
+              "type": "number"
             }
           },
           "required": [
@@ -13946,6 +13977,9 @@ export const httpSchemas = {
                     "target_key"
                   ],
                   "additionalProperties": false
+                },
+                "duration_minutes": {
+                  "type": "number"
                 }
               },
               "required": [

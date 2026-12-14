@@ -104,6 +104,17 @@ function recalculateFixtureSheet(entry, xp, change, effectStates = entry.effectS
  }
 }
 
+function expireFixtureEffects(entry, effectStates = entry.effectStates) {
+ const due=[...effectStates].filter(([,effect])=>effect.active&&effect.expires_at&&Date.parse(effect.expires_at)<=Date.now());
+ if(!due.length&&effectStates===entry.effectStates)return true;
+ const next=new Map(effectStates);
+ for(const [key,effect] of due)next.set(key,{active:false,revision:effect.revision+1,expires_at:null});
+ try{recalculateFixtureSheet(entry,entry.totalXp,undefined,next)}
+ catch{return false}
+ entry.effectStates=next;
+ return true;
+}
+
 const server=createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','http://localhost:41900');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');res.setHeader('Content-Type','application/json');
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
@@ -159,25 +170,37 @@ const server=createServer(async(req,res)=>{
   const {p_system,p_character,p_key,p_active,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  let expiryBlocked=!expireFixtureEffects(created);
   const definitions=created.definition.effects??[];
   if(p_key){
-   if(!definitions.some(({key})=>key===p_key)){res.end('{"status":"not_found"}');return}
+   const definition=definitions.find(({key})=>key===p_key);
+   if(!definition){res.end('{"status":"not_found"}');return}
    const current=created.effectStates.get(p_key)??{active:false,revision:0};
    if(current.revision!==p_expected_revision){res.end('{"status":"conflict"}');return}
    if(current.active!==p_active){
-    const next=new Map(created.effectStates).set(p_key,{active:p_active,revision:current.revision+1});
-    try{recalculateFixtureSheet(created,created.totalXp,undefined,next)}
-    catch{res.end('{"status":"formula_error"}');return}
-    created.effectStates=next;
+    // Compress minutes to four seconds in the disposable browser fixture.
+    const expires_at=p_active&&definition.duration_minutes?new Date(Date.now()+definition.duration_minutes*4000).toISOString():null;
+    const next=new Map(created.effectStates).set(p_key,{active:p_active,revision:current.revision+1,expires_at});
+    if(!expireFixtureEffects(created,next)){res.end('{"status":"formula_error"}');return}
+    expiryBlocked=false;
    }
   }
-  const effects=definitions.map((definition)=>({...definition,...(created.effectStates.get(definition.key)??{active:false,revision:0})}));
-  res.end(JSON.stringify({status:'ok',data:{effects,can_edit:true}}));return;
+  const effects=definitions.map((definition)=>({...definition,...(created.effectStates.get(definition.key)??{active:false,revision:0,expires_at:null})}));
+  const nextExpiry=Math.min(...effects.flatMap(({expires_at})=>expires_at?[Date.parse(expires_at)]:[]));
+  res.end(JSON.stringify({status:'ok',data:{effects,can_edit:true,expiry_blocked:expiryBlocked,
+   refresh_after_ms:!expiryBlocked&&Number.isFinite(nextExpiry)?Math.max(50,nextExpiry-Date.now()):null,
+  }}));return;
+ }
+ if(rpc==='refresh_my_character_effects'){
+  const {p_system}=JSON.parse(input);
+  if(p_system===administrationSystem)for(const entry of createdCharacters.values())expireFixtureEffects(entry);
+  res.end('null');return;
  }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){
   const {p_system,p_character,p_key,p_value,p_operation,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  if(!expireFixtureEffects(created)&&p_key){res.end('{"status":"formula_error"}');return}
   if(p_key){
    const resource=created.resources.find(({key})=>key===p_key);
    if(!resource){res.end('{"status":"not_found"}');return}

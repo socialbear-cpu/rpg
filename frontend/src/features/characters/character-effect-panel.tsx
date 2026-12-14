@@ -13,11 +13,14 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(false);
+  const refreshRecord = useRef(onChange);
 
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+
+  useEffect(() => { refreshRecord.current = onChange; }, [onChange]);
 
   useEffect(() => {
     if (!enabled || refreshing || busy) return;
@@ -32,6 +35,15 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
     });
     return () => { current = false; };
   }, [systemId, characterId, enabled, refreshing, busy, attempt]);
+
+  useEffect(() => {
+    if (!enabled || refreshing || busy || loadError || state?.refresh_after_ms == null) return;
+    const timer = window.setTimeout(() => {
+      setAttempt((previous) => previous + 1);
+      refreshRecord.current?.();
+    }, state.refresh_after_ms);
+    return () => window.clearTimeout(timer);
+  }, [state, enabled, refreshing, busy, loadError]);
 
   async function toggle(effect: CharacterEffect) {
     if (!state?.can_edit || busy || refreshing || loadError) return;
@@ -66,6 +78,9 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
   return <section className="character-record-sheet-section" aria-label="Condições do personagem" aria-busy={busy}>
     <h2>Efeitos e condições</h2>
     {actionError && <p role="alert" className="character-record-notice">{actionError}</p>}
+    {state?.expiry_blocked && <p role="alert" className="character-record-notice">
+      Uma condição chegou ao fim, mas a remoção deixaria um cálculo da ficha inválido.
+    </p>}
     {loadError && <div>
       <p role="alert" className="character-record-notice">Não foi possível carregar as condições.</p>
       <button type="button" onClick={retry}>Atualizar condições</button>
@@ -77,6 +92,9 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
         <h3>{effect.label}</h3>
         {effect.description && <p>{effect.description}</p>}
         <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
+        {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
+          {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+        </time></p>}
         {state.can_edit && <button type="button" disabled={busy || loadError}
           onClick={() => { void toggle(effect); }}>{effect.active ? 'Remover' : 'Aplicar'} {effect.label}</button>}
       </article>)}

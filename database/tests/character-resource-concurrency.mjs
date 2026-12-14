@@ -49,7 +49,7 @@ try {
       },
     }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }],
-      effects: [{ key: 'inspired', label: 'Inspirado' }] },
+      effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
     [character, user, system]);
@@ -122,6 +122,20 @@ try {
     FROM public.characters WHERE id = $1`, [character]);
   assert.deepEqual(afterCredits, { attributes: { energy_total: winner - 3 + 1 + 120 }, xp: 120 });
   console.log('Concurrent XP credits persisted both ledger entries and recalculated from the complete total.');
+
+  await admin.query(`UPDATE private.character_effect_states SET expires_at = clock_timestamp() - interval '1 second'
+    WHERE character_id = $1 AND effect_key = 'inspired'`, [character]);
+  await Promise.all([authenticate(firstSession), authenticate(secondSession)]);
+  const expiryReads = await Promise.all([firstSession, secondSession].map((client) => client.query(
+    'SELECT public.character_effect_state($1, $2) AS result', [system, character],
+  )));
+  for (const { rows: [{ result }] } of expiryReads) {
+    assert.equal(result.data.effects[0].active, false);
+    assert.equal(result.data.effects[0].revision, 2);
+  }
+  const { rows: [afterExpiry] } = await admin.query('SELECT attributes FROM public.characters WHERE id = $1', [character]);
+  assert.deepEqual(afterExpiry, { attributes: { energy_total: winner - 3 + 120 } });
+  console.log('Concurrent reads recognized one expiration revision and the same updated attribute.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }

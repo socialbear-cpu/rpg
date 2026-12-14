@@ -250,7 +250,7 @@ test('publishes a modifier formula and displays the base and effective attribute
   await expect(impact.getByText('16', { exact: true })).toBeVisible();
 });
 
-test('publishes and applies a manual condition, persists it and restores the character sheet on removal', async ({ page }) => {
+test('publishes conditions, restores the sheet on manual removal and refreshes it at timed expiry', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -266,9 +266,16 @@ test('publishes and applies a manual condition, persists it and restores the cha
   await editor.getByRole('checkbox', { name: 'Ajustar atributo enquanto ativa' }).check();
   await editor.getByRole('spinbutton', { name: 'Ajuste da condição' }).fill('-3');
   const condition = await editor.getByRole('group', { name: 'Fadiga', exact: true }).locator('code').innerText();
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  const newEffect = editor.getByRole('group', { name: 'Nova condição', exact: true });
+  await newEffect.getByLabel('Nome da condição').fill('Pulso');
+  const timedEffect = editor.getByRole('group', { name: 'Pulso', exact: true });
+  await timedEffect.getByRole('combobox', { name: 'Duração da condição' }).selectOption('timed');
+  await timedEffect.getByRole('spinbutton', { name: 'Duração em minutos' }).fill('1');
+  const pulse = await timedEffect.locator('code').innerText();
   await addNumber.click();
   await editor.getByLabel('Nome do campo selecionado').fill('Impacto');
-  await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${condition}`);
+  await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${condition} + 3 * ${pulse}`);
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -297,12 +304,17 @@ test('publishes and applies a manual condition, persists it and restores the cha
   await page.getByRole('button', { name: 'Condições de Heroína com condição' }).click();
   const editorConditions = page.getByRole('dialog', { name: 'Condições de Heroína com condição' });
   await editorConditions.getByRole('button', { name: 'Remover Fadiga' }).click();
-  await expect(editorConditions.getByText('Inativa', { exact: true })).toBeVisible();
+  await expect(editorConditions.getByRole('button', { name: 'Aplicar Fadiga' })).toBeVisible();
   await page.goto(home);
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
-  await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
+  await expect(conditions.getByRole('button', { name: 'Aplicar Fadiga' })).toBeVisible();
   await expect(impact.getByText('10', { exact: true })).toBeVisible();
   await expect(strength.getByText('10', { exact: true })).toBeVisible();
+  await conditions.getByRole('button', { name: 'Aplicar Pulso' }).click();
+  await expect(conditions.getByText('Termina em', { exact: false })).toBeVisible();
+  await expect(impact.getByText('13', { exact: true })).toBeVisible();
+  await expect(conditions.getByRole('button', { name: 'Aplicar Pulso' })).toBeVisible({ timeout: 12_000 });
+  await expect(impact.getByText('10', { exact: true })).toBeVisible();
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});

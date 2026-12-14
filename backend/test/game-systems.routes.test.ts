@@ -112,9 +112,10 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/character_effect_state') {
       if (effectResultStatus !== 'ok') return Response.json({ status: effectResultStatus });
       return Response.json({ status: 'ok', data: { effects: [
-        { key: 'fatigue', label: 'Fadiga', active: false, revision: 0 },
-      ], can_edit: true } });
+        { key: 'fatigue', label: 'Fadiga', active: false, revision: 0, expires_at: null },
+      ], can_edit: true, refresh_after_ms: null, expiry_blocked: false } });
     }
+    if (url.pathname === '/rest/v1/rpc/refresh_my_character_effects') return Response.json(null);
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
       return Response.json(membershipsResult);
     }
@@ -233,7 +234,10 @@ describe('character effects routes', () => {
   it('loads the scoped conditions and sends only a desired state and revision', async () => {
     const data = await request('GET', path);
     expect(data.statusCode).toBe(200);
-    expect(data.json()).toEqual({ effects: [{ key: 'fatigue', label: 'Fadiga', active: false, revision: 0 }], can_edit: true });
+    expect(data.json()).toEqual({
+      effects: [{ key: 'fatigue', label: 'Fadiga', active: false, revision: 0, expires_at: null }],
+      can_edit: true, refresh_after_ms: null, expiry_blocked: false,
+    });
     const update = await request('PATCH', path + '/fatigue', { active: false, expected_revision: 0 });
     expect(update.statusCode).toBe(200);
     expect(requests.filter(({ url }) => url.pathname.endsWith('/character_effect_state')).at(-1)?.body).toEqual({
@@ -506,7 +510,12 @@ describe('game system and character API', () => {
     const response = await request('GET', `/api/v1/game-systems/${systemId}/characters`);
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ characters: [character] });
-    const query = requests.find(({ url }) => url.pathname === '/rest/v1/characters')!.url.searchParams;
+    const expiry = requests.findIndex(({ url }) => url.pathname.endsWith('/refresh_my_character_effects'));
+    const listing = requests.findIndex(({ url }) => url.pathname === '/rest/v1/characters');
+    expect(expiry).toBeGreaterThanOrEqual(0);
+    expect(listing).toBeGreaterThan(expiry);
+    expect(requests[expiry]?.body).toEqual({ p_system: systemId });
+    const query = requests[listing]!.url.searchParams;
     expect(query.get('user_id')).toBe(`eq.${userId}`);
     expect(query.get('game_system_id')).toBe(`eq.${systemId}`);
     expect(query.get('status')).toBe('eq.active');

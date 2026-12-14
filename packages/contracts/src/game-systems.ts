@@ -143,14 +143,19 @@ export const characterResourceUpdateSchema = z.union([
 
 const effectDefinitionSchema = z.strictObject({
   key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
+  duration_minutes: z.number().int().min(1).max(1440).optional(),
   modifier: z.strictObject({
     target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
   }).optional(),
 });
 const effectRevisionSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 export const characterEffectsSchema = z.strictObject({
-  effects: z.array(effectDefinitionSchema.extend({ active: z.boolean(), revision: effectRevisionSchema })).max(20),
+  effects: z.array(effectDefinitionSchema.extend({
+    active: z.boolean(), revision: effectRevisionSchema, expires_at: z.iso.datetime({ offset: true }).nullable(),
+  })).max(20),
   can_edit: z.boolean(),
+  refresh_after_ms: z.number().int().positive().nullable(),
+  expiry_blocked: z.boolean(),
 });
 export const characterEffectUpdateSchema = z.strictObject({ active: z.boolean(), expected_revision: effectRevisionSchema });
 
