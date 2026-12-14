@@ -6,6 +6,7 @@ import {
  type AdministrativeMember,type AdministrativeActivity,type MemberStatus,
 } from '../../api/system-administration';
 import {Modal} from '../shell/modal';
+import {CharacterEffectPanel,useCharacterEffects} from '../characters/character-effect-panel';
 import {administrativeActionLabel} from './administrative-labels';
 import {useAdministrativeResource,useAdministrativeSearch} from './use-administrative-resource';
 
@@ -18,12 +19,13 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
  const [query,setQuery]=useState(''),[role,setRole]=useState<''|'owner'|'mod'|'user'>(''),[status,setStatus]=useState<''|MemberStatus>(''),[page,setPage]=useState(1);
  const search=useAdministrativeSearch(query.trim());
  const [confirmation,setConfirmation]=useState<Confirmation|null>(null);
+ const [conditionTarget,setConditionTarget]=useState<{systemId:string;id:string;name:string}|null>(null);
  const [history,setHistory]=useState<{systemId:string;member:AdministrativeMember}|null>(null);
  const [activities,setActivities]=useState<AdministrativeActivity[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('');
  const pending=useRef(false),mounted=useRef(false),currentSystem=useRef(systemId);
  currentSystem.current=systemId;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- useEffect(()=>{setPage(1);setConfirmation(null);setHistory(null);},[systemId]);
+ useEffect(()=>{setPage(1);setConfirmation(null);setHistory(null);setConditionTarget(null);},[systemId]);
  useEffect(()=>setPage(1),[search]);
  const load=useCallback(()=>getAdministrativeMembers(systemId,{query:search,page,page_size:20,...(role?{role}:{}),...(status?{member_status:status}:{})}),[systemId,search,page,role,status]);
  const resource=useAdministrativeResource(load,systemId);
@@ -63,7 +65,10 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
    <div className="admin-people-list">{resource.data?.members.map(member=><article className="admin-person" key={member.user_id}>
     <header><h3>{member.display_name}</h3>{member.username&&<span>@{member.username}</span>}<span className="admin-badge">{roleLabel[member.role]}</span><span className="admin-badge">{statusLabel[member.status]}</span></header>
     <p>Participa desde <time dateTime={member.joined_at}>{date(member.joined_at)}</time></p>
-    {member.characters.length?<ul className="admin-characters" aria-label={`Personagens de ${member.display_name}`}>{member.characters.map(character=><li key={character.id}>{character.name} <span>({character.status})</span></li>)}</ul>:<p>Sem personagens neste sistema.</p>}
+    {member.characters.length?<ul className="admin-characters" aria-label={`Personagens de ${member.display_name}`}>{member.characters.map(character=><li key={character.id}>
+      {character.name} <span>({character.status})</span>
+      {character.status==='active'&&<button type="button" onClick={()=>setConditionTarget({systemId,id:character.id,name:character.name})}>Condições de {character.name}</button>}
+    </li>)}</ul>:<p>Sem personagens neste sistema.</p>}
     <div className="admin-actions"><button type="button" disabled={resource.busy} onClick={()=>setHistory({systemId,member})}>Histórico</button>
      {member.role==='owner'?<span>Owner protegido</span>:<>
       {member.status==='active'&&<button type="button" disabled={resource.busy} onClick={()=>ask(member,'status','suspended','Suspender')}>Suspender</button>}
@@ -84,5 +89,14 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
    {historyLoading&&<p role="status">Carregando histórico…</p>}{historyError&&<p role="alert">{historyError}</p>}
    {!historyLoading&&!historyError&&(activities.length?<ol className="admin-activity">{activities.map(activity=><li key={activity.id}><strong>{activity.actor_name}</strong>: {administrativeActionLabel(activity.action)} <time dateTime={activity.occurred_at}>{new Date(activity.occurred_at).toLocaleString('pt-BR')}</time></li>)}</ol>:<p>Nenhuma atividade registrada para esta pessoa.</p>)}
   </Modal>}
+  {conditionTarget?.systemId===systemId&&<AdministrativeCharacterEffects key={conditionTarget.id} {...conditionTarget}
+    onClose={()=>setConditionTarget(null)} />}
  </section>;
+}
+
+function AdministrativeCharacterEffects({systemId,id,name,onClose}: {systemId:string;id:string;name:string;onClose:()=>void}) {
+ const effects=useCharacterEffects(systemId,id,true,false);
+ return <Modal open title={`Condições de ${name}`} busy={effects.busy} onClose={onClose}>
+  <CharacterEffectPanel {...effects} />
+ </Modal>;
 }

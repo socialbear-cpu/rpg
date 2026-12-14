@@ -87,13 +87,15 @@ function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){co
 const dailyRewardClaims = new Set();
 const createdCharacters = new Map();
 
-function recalculateFixtureSheet(entry, xp, change) {
+function recalculateFixtureSheet(entry, xp, change, effectStates = entry.effectStates) {
  const fields=entry.definition.steps.flatMap(({components})=>components);
  const resources=(entry.definition.resources??[]).map((resource)=>({
   ...resource,initial:resource.key===change?.key?change.value:entry.resources.find(({key})=>key===resource.key).current,
  }));
  const {level}=calculateProgression(entry.rule,xp);
- const state=evaluateSheetState(fields,entry.character.attributes,undefined,undefined,resources,{level,total_xp:xp},entry.definition.modifiers);
+ const activeKeys=new Set([...effectStates].filter(([,effect])=>effect.active).map(([key])=>key));
+ const state=evaluateSheetState(fields,entry.character.attributes,undefined,undefined,resources,{level,total_xp:xp},
+  entry.definition.modifiers,{definitions:entry.definition.effects??[],activeKeys});
  entry.character.attributes=state.values;
  entry.totalXp=xp;
  for(const resource of entry.resources){
@@ -153,6 +155,25 @@ const server=createServer(async(req,res)=>{
   const values=calculateProgression(created?.rule??{mode:'linear',cost:100},total_xp);
   res.end(JSON.stringify({character_id:p_character_id,game_system_id:administrationSystem,total_xp,...values,history:[]}));return;
  }
+ if(rpc==='character_effect_state'){
+  const {p_system,p_character,p_key,p_active,p_expected_revision}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const definitions=created.definition.effects??[];
+  if(p_key){
+   if(!definitions.some(({key})=>key===p_key)){res.end('{"status":"not_found"}');return}
+   const current=created.effectStates.get(p_key)??{active:false,revision:0};
+   if(current.revision!==p_expected_revision){res.end('{"status":"conflict"}');return}
+   if(current.active!==p_active){
+    const next=new Map(created.effectStates).set(p_key,{active:p_active,revision:current.revision+1});
+    try{recalculateFixtureSheet(created,created.totalXp,undefined,next)}
+    catch{res.end('{"status":"formula_error"}');return}
+    created.effectStates=next;
+   }
+  }
+  const effects=definitions.map((definition)=>({...definition,...(created.effectStates.get(definition.key)??{active:false,revision:0})}));
+  res.end(JSON.stringify({status:'ok',data:{effects,can_edit:true}}));return;
+ }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){
   const {p_system,p_character,p_key,p_value,p_operation,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
@@ -188,11 +209,16 @@ const server=createServer(async(req,res)=>{
   const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status};
   const published=publicationHistory.find(({active})=>active).definition;
   const fields=published.steps.flatMap(({components})=>components);
-  const state=evaluateSheetState(fields,attributes,undefined,undefined,published.resources,undefined,published.modifiers);
+  const state=evaluateSheetState(fields,attributes,undefined,undefined,published.resources,undefined,published.modifiers,
+   {definitions:published.effects??[]});
   const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
-  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,rule:progressionState.active_version.rule});
+  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,
+   rule:progressionState.active_version.rule,effectStates:new Map()});
+  administration.members.find(({user_id})=>user_id===id).characters.push({
+   id:character.id,name:character_name,status,
+  });
   res.end(JSON.stringify(character));return;
  }
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){

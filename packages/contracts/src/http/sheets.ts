@@ -109,10 +109,33 @@ export interface SheetModifierDefinition {
   amount: number;
 }
 
+export interface SheetEffectDefinition {
+  key: string;
+  label: string;
+  description?: string | undefined;
+  modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
+}
+
+export interface CharacterEffect extends SheetEffectDefinition {
+  active: boolean;
+  revision: number;
+}
+
+export interface CharacterEffects {
+  effects: CharacterEffect[];
+  can_edit: boolean;
+}
+
+export interface CharacterEffectUpdate {
+  active: boolean;
+  expected_revision: number;
+}
+
 export interface CharacterSheetDefinition {
   version: 1;
   layout_mode?: CharacterSheetLayoutMode;
   steps: CharacterSheetStep[];
   resources?: SheetResourceDefinition[];
   modifiers?: SheetModifierDefinition[];
+  effects?: SheetEffectDefinition[];
 }

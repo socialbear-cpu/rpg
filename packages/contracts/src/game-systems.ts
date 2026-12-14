@@ -12,6 +12,7 @@ const expressionSchema:z.ZodType<SheetExpression>=z.lazy(()=>z.discriminatedUnio
  z.strictObject({kind:z.literal('number'),value:z.number().finite().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)}),
  z.strictObject({kind:z.literal('field'),key:keySchema}),
  z.strictObject({kind:z.literal('selection'),key:keySchema,option:z.string()}),
+ z.strictObject({kind:z.literal('condition'),key:keySchema}),
  z.strictObject({kind:z.literal('resource'),key:keySchema,reference:z.enum(sheetResourceReferences)}),
  z.strictObject({kind:z.literal('progression'),reference:z.enum(sheetProgressionReferences)}),
  z.strictObject({kind:z.literal('modifier'),key:keySchema,reference:z.enum(sheetModifierReferences)}),
@@ -140,6 +141,19 @@ export const characterResourceUpdateSchema = z.union([
   z.strictObject({ operation: z.enum(['spend', 'recover']), expected_revision: resourceRevisionSchema }),
 ]);
 
+const effectDefinitionSchema = z.strictObject({
+  key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
+  modifier: z.strictObject({
+    target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
+  }).optional(),
+});
+const effectRevisionSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+export const characterEffectsSchema = z.strictObject({
+  effects: z.array(effectDefinitionSchema.extend({ active: z.boolean(), revision: effectRevisionSchema })).max(20),
+  can_edit: z.boolean(),
+});
+export const characterEffectUpdateSchema = z.strictObject({ active: z.boolean(), expected_revision: effectRevisionSchema });
+
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
   layout_mode: z.enum(['single_page', 'step_by_step']).optional(),
@@ -151,6 +165,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   modifiers: z.array(z.strictObject({
     key: keySchema, label: labelSchema, target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
   })).max(20).optional(),
+  effects: z.array(effectDefinitionSchema).max(20).optional(),
 }).superRefine((definition, context) => {
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();
@@ -236,7 +251,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
   }
-  try{validateSheetFieldFormulas(fields, definition.resources, definition.modifiers);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
+  try{validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {
     context.addIssue({ code: 'custom', message: 'A character sheet cannot have more than 50 components', path: ['steps'] });
   }
@@ -458,7 +473,7 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
           }
         }
         return resolved;
-      }, definition.resources, definition.modifiers);
+      }, definition.resources, definition.modifiers, definition.effects);
     } catch (error) {
       context.addIssue({ code: 'custom', message: String(error) });
       return z.NEVER;

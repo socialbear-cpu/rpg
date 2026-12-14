@@ -67,6 +67,7 @@ let accessStatus: 'ok' | 'unauthorized' | 'not_found' | 'password_required' | 'i
 let membershipsResult: { is_platform_admin: boolean; memberships: { game_system_id: string; game_system_name: string; role: 'owner' | 'mod' | 'user' }[] };
 let lifecycleResult: { status: string; is_active?: boolean };
 let resourceResultStatus: string;
+let effectResultStatus: string;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -79,6 +80,7 @@ beforeEach(() => {
   membershipsResult = { is_platform_admin: false, memberships: [] };
   lifecycleResult = { status: 'archived', is_active: false };
   resourceResultStatus = 'ok';
+  effectResultStatus = 'ok';
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -106,6 +108,12 @@ beforeEach(() => {
         key: 'energy', label: 'Energia', initial: 5, minimum: 0, maximum: 10, edit_mode: 'player',
         current: 5, revision: 1, can_edit: true,
       }] } });
+    }
+    if (url.pathname === '/rest/v1/rpc/character_effect_state') {
+      if (effectResultStatus !== 'ok') return Response.json({ status: effectResultStatus });
+      return Response.json({ status: 'ok', data: { effects: [
+        { key: 'fatigue', label: 'Fadiga', active: false, revision: 0 },
+      ], can_edit: true } });
     }
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
       return Response.json(membershipsResult);
@@ -217,6 +225,34 @@ describe('character resource routes', () => {
     expect(response.statusCode).toBe(422);
     expect(response.json()).toEqual({ error: 'A alteração deixaria um cálculo da ficha inválido.' });
   });
+});
+
+describe('character effects routes', () => {
+  const path = `/api/v1/game-systems/${systemId}/characters/${characterId}/effects`;
+
+  it('loads the scoped conditions and sends only a desired state and revision', async () => {
+    const data = await request('GET', path);
+    expect(data.statusCode).toBe(200);
+    expect(data.json()).toEqual({ effects: [{ key: 'fatigue', label: 'Fadiga', active: false, revision: 0 }], can_edit: true });
+    const update = await request('PATCH', path + '/fatigue', { active: false, expected_revision: 0 });
+    expect(update.statusCode).toBe(200);
+    expect(requests.filter(({ url }) => url.pathname.endsWith('/character_effect_state')).at(-1)?.body).toEqual({
+      p_system: systemId, p_character: characterId, p_key: 'fatigue', p_active: false, p_expected_revision: 0,
+    });
+  });
+
+  it('rejects forged modifiers and unauthenticated writes before reaching the state RPC', async () => {
+    expect((await request('PATCH', path + '/fatigue', { active: true, expected_revision: 0, amount: 99 })).statusCode).toBe(400);
+    expect((await request('PATCH', path + '/fatigue', { active: true, expected_revision: 0 }, false)).statusCode).toBe(401);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/character_effect_state'))).toBe(false);
+  });
+
+  it.each([['forbidden', 403], ['not_found', 404], ['conflict', 409], ['formula_error', 422]] as const)(
+    'returns a scoped error for %s', async (status, code) => {
+      effectResultStatus = status;
+      expect((await request('PATCH', path + '/fatigue', { active: true, expected_revision: 0 })).statusCode).toBe(code);
+    },
+  );
 });
 
 describe('system management context', () => {

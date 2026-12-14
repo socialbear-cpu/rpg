@@ -41,10 +41,15 @@ try {
       formula: {
         kind: 'binary', operator: '+',
         left: { kind: 'resource', key: 'energy', reference: 'resource_current' },
-        right: { kind: 'progression', reference: 'progression_xp' },
+        right: {
+          kind: 'binary', operator: '+',
+          left: { kind: 'progression', reference: 'progression_xp' },
+          right: { kind: 'condition', key: 'inspired' },
+        },
       },
     }] }],
-      resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }] },
+      resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }],
+      effects: [{ key: 'inspired', label: 'Inspirado' }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
     [character, user, system]);
@@ -72,6 +77,17 @@ try {
   const { rows: saved } = await admin.query('SELECT attributes FROM public.characters WHERE id = $1', [character]);
   assert.deepEqual(saved, [{ attributes: { energy_total: winner - 3 } }]);
   console.log('Concurrent configured spends consumed points exactly once.');
+
+  const effects = await Promise.all([firstSession, secondSession].map((client) => client.query(
+    "SELECT public.character_effect_state($1, $2, 'inspired', true, 0) AS result", [system, character],
+  )));
+  assert.deepEqual(effects.map(({ rows }) => rows[0].result.status).sort(), ['conflict', 'ok']);
+  const { rows: applied } = await admin.query(`
+    SELECT state.active, state.revision::integer, character.attributes
+    FROM private.character_effect_states state JOIN public.characters character ON character.id = state.character_id
+    WHERE state.character_id = $1`, [character]);
+  assert.deepEqual(applied, [{ active: true, revision: 1, attributes: { energy_total: winner - 3 + 1 } }]);
+  console.log('Concurrent effect applications advanced one revision and recalculated once.');
 
   const { rows: [{ id: sourceId }] } = await admin.query(`
     UPDATE public.game_system_xp_sources SET award_amount = 60, is_enabled = true
@@ -104,7 +120,7 @@ try {
   const { rows: [afterCredits] } = await admin.query(`
     SELECT attributes, (SELECT sum(amount)::integer FROM public.character_xp_ledger WHERE character_id = $1) AS xp
     FROM public.characters WHERE id = $1`, [character]);
-  assert.deepEqual(afterCredits, { attributes: { energy_total: winner - 3 + 120 }, xp: 120 });
+  assert.deepEqual(afterCredits, { attributes: { energy_total: winner - 3 + 1 + 120 }, xp: 120 });
   console.log('Concurrent XP credits persisted both ledger entries and recalculated from the complete total.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));

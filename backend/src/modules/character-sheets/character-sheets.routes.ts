@@ -3,10 +3,12 @@ import {z} from 'zod';
 import {authOptions,errorSchema} from '../../http/route-options.js';
 import {sheetDraftSchema,sheetRevisionSchema,sheetSaveSchema,sheetImpactSchema,sheetImpactInputSchema,sheetVersionsSchema} from '@rpg/contracts/sheet-publishing';
 import { characterResourcesSchema, characterResourceUpdateSchema } from '@rpg/contracts/game-systems';
+import { characterEffectsRoutes } from './character-effects.routes.js';
 const params=z.strictObject({systemId:z.uuid(),versionId:z.uuid().optional()}),empty=z.strictObject({});
 const failure=z.object({status:z.enum(['forbidden','not_found','invalid_input','conflict','incompatible'])});
 export async function characterSheetPublishingRoutes(app:FastifyInstance){
  app.register(characterResourceRoutes);
+ app.register(characterEffectsRoutes);
  for(const route of [
   {method:'GET' as const,url:'/draft',action:'draft',input:empty,output:sheetDraftSchema},
   {method:'PUT' as const,url:'/draft',action:'save_draft',input:sheetSaveSchema,output:sheetDraftSchema},

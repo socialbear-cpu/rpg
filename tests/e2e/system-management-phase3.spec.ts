@@ -250,6 +250,61 @@ test('publishes a modifier formula and displays the base and effective attribute
   await expect(impact.getByText('16', { exact: true })).toBeVisible();
 });
 
+test('publishes and applies a manual condition, persists it and restores the character sheet on removal', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const addNumber = editor.getByRole('button', { name: 'Número', exact: true });
+  await addNumber.click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Força');
+  await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
+  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
+  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  await editor.getByLabel('Nome da condição').fill('Fadiga');
+  await editor.getByLabel('Descrição da condição').fill('Diminui a força.');
+  await editor.getByRole('checkbox', { name: 'Ajustar atributo enquanto ativa' }).check();
+  await editor.getByRole('spinbutton', { name: 'Ajuste da condição' }).fill('-3');
+  const condition = await editor.getByRole('group', { name: 'Fadiga', exact: true }).locator('code').innerText();
+  await addNumber.click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Impacto');
+  await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${condition}`);
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína com condição');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Heroína com condição' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const home = page.url();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const conditions = record.getByRole('region', { name: 'Condições do personagem' });
+  const impact = record.locator('.character-record-field')
+    .filter({ has: page.getByRole('heading', { name: 'Impacto', exact: true }) });
+  const strength = record.locator('.character-record-field')
+    .filter({ has: page.getByRole('heading', { name: 'Força', exact: true }) });
+  await expect(impact.getByText('10', { exact: true })).toBeVisible();
+  await conditions.getByRole('button', { name: 'Aplicar Fadiga' }).click();
+  await expect(strength.getByText('Valor efetivo 7', { exact: true })).toBeVisible();
+  await expect(impact.getByText('8', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await expect(impact.getByText('8', { exact: true })).toBeVisible();
+  await page.goto(path + '#people');
+  await page.getByRole('button', { name: 'Condições de Heroína com condição' }).click();
+  const editorConditions = page.getByRole('dialog', { name: 'Condições de Heroína com condição' });
+  await editorConditions.getByRole('button', { name: 'Remover Fadiga' }).click();
+  await expect(editorConditions.getByText('Inativa', { exact: true })).toBeVisible();
+  await page.goto(home);
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
+  await expect(impact.getByText('10', { exact: true })).toBeVisible();
+  await expect(strength.getByText('10', { exact: true })).toBeVisible();
+});
+
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
 test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});
 for(const width of [360,768,1440])test(`sheet draft, publish, history and restore at ${width}px`,async({page})=>{await page.setViewportSize({width,height:1000});await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await expect(editor).toBeVisible();if(width<768)await editor.getByRole('button',{name:'Ficha',exact:true}).click();await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByLabel('Nome do campo selecionado',{exact:true}).fill('História revisada');await page.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(page.getByText('Rascunho salvo.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('personagens existentes');await page.getByRole('button',{name:'Confirmar publicação',exact:true}).click();await expect(page.getByText('Nova versão publicada.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Restaurar versão 1',exact:true}).click();await page.getByRole('button',{name:'Confirmar restauração'}).click();await expect(page.getByText('Versão 3 ·',{exact:false})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);await page.screenshot({path:`.test-tools/phase3-sheet-${width}.png`,fullPage:true});});

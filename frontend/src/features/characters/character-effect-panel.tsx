@@ -1,0 +1,85 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type { CharacterEffect, CharacterEffects } from '@rpg/contracts/http/sheets';
+import { ApiError } from '../../api/client';
+import { getCharacterEffects, setCharacterEffect } from '../../api/sheets';
+import { BifrostLoading } from '../loading/bifrost-loading';
+
+export function useCharacterEffects(systemId: string, characterId: string, enabled: boolean, refreshing: boolean, onChange?: () => void) {
+  const [state, setState] = useState<CharacterEffects | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || refreshing || busy) return;
+    let current = true;
+    void getCharacterEffects(systemId, characterId).then((result) => {
+      if (current) {
+        setState(result);
+        setLoadError(false);
+      }
+    }).catch(() => {
+      if (current) setLoadError(true);
+    });
+    return () => { current = false; };
+  }, [systemId, characterId, enabled, refreshing, busy, attempt]);
+
+  async function toggle(effect: CharacterEffect) {
+    if (!state?.can_edit || busy || refreshing || loadError) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      const updated = await setCharacterEffect(systemId, characterId, effect.key, {
+        active: !effect.active, expected_revision: effect.revision,
+      });
+      if (!mounted.current) return;
+      setState(updated);
+      onChange?.();
+    } catch (cause) {
+      if (!mounted.current) return;
+      setActionError(cause instanceof ApiError ? cause.message : 'Não foi possível alterar a condição.');
+      if (cause instanceof ApiError && cause.status === 409) {
+        setState(null);
+        onChange?.();
+      }
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  return {
+    state, loadError, actionError, busy: busy || refreshing, toggle,
+    retry: () => { setLoadError(false); setAttempt((previous) => previous + 1); },
+  };
+}
+
+export function CharacterEffectPanel({ state, loadError, actionError, busy, toggle, retry }: ReturnType<typeof useCharacterEffects>) {
+  return <section className="character-record-sheet-section" aria-label="Condições do personagem" aria-busy={busy}>
+    <h2>Efeitos e condições</h2>
+    {actionError && <p role="alert" className="character-record-notice">{actionError}</p>}
+    {loadError && <div>
+      <p role="alert" className="character-record-notice">Não foi possível carregar as condições.</p>
+      <button type="button" onClick={retry}>Atualizar condições</button>
+    </div>}
+    {!state && !loadError && <BifrostLoading variant="panel" label="Carregando condições..." />}
+    {state?.effects.length === 0 && <p>Esta ficha não possui condições configuradas.</p>}
+    {state && <div className="character-record-fields">
+      {state.effects.map((effect) => <article className="character-record-field width-half" key={effect.key}>
+        <h3>{effect.label}</h3>
+        {effect.description && <p>{effect.description}</p>}
+        <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
+        {state.can_edit && <button type="button" disabled={busy || loadError}
+          onClick={() => { void toggle(effect); }}>{effect.active ? 'Remover' : 'Aplicar'} {effect.label}</button>}
+      </article>)}
+    </div>}
+  </section>;
+}

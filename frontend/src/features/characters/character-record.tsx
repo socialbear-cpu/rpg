@@ -11,6 +11,7 @@ import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
 import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
 import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
 import { CharacterResourcePanel } from './character-resource-panel';
+import { CharacterEffectPanel, useCharacterEffects } from './character-effect-panel';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -85,10 +86,14 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   refreshing: boolean;
   onResourceChange: () => void;
 }) {
+  const hasEffects = !!definition?.effects?.length;
+  const effects = useCharacterEffects(character.game_system_id, character.id, hasEffects && !error, refreshing, onResourceChange);
   if (error) return <p role="alert" className="character-record-notice">{error}</p>;
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
-  const modifierTotals = sheetModifierTotals(definition.modifiers);
+  const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
+  const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers]);
+  const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
   const componentsByStep = new Map(definition.steps.map((step) => [step.key, [...step.components]
     .filter((component) => characterSheetComponentIsVisible(step, component, character.attributes))
     .sort((a, b) => a.position - b.position).map((component) => ({ step, component }))]));
@@ -97,6 +102,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
 
   return <>
+    {hasEffects && <CharacterEffectPanel {...effects} />}
     {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
       systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
@@ -114,7 +120,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
             ? <article className={`character-record-field character-record-visual-field width-${component.width}`} key={component.key}><h3>{component.label}</h3><SheetArt step={step} compositionKey={component.composition_key} /></article>
             : <article className={`character-record-field width-${component.width}`} key={component.key}>
               <h3>{component.label}</h3>
-              <CharacterSheetValue component={component} value={character.attributes[component.key]} modifier={modifierTotals.get(component.key)} />
+              <CharacterSheetValue component={component} value={character.attributes[component.key]}
+                modifier={pendingModifiers ? undefined : modifierTotals.get(component.key)} />
             </article>)}
         </div>
       </section>)}
@@ -243,7 +250,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
     </div>
     <div id="character-record-panel" role="tabpanel" aria-labelledby={activeTab === 'sheet' ? 'character-record-tab-sheet' : 'character-record-tab-inventory'} className="character-record-panel" tabIndex={tabPanelNeedsTabStop ? 0 : undefined}>
       {activeTab === 'sheet'
-        ? <CharacterSheetView character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} />
+        ? <CharacterSheetView key={character.id} character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} />
         : inventoryError
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
           : <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}

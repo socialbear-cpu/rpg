@@ -507,6 +507,11 @@
       "canonical": "087_sheet_modifiers.sql",
       "supabase": "20261214120900_sheet_modifiers.sql",
       "sha256": "1760016dd33ba3399d51db25cde2c8fa79582f0c21cbe83318482187e25bf5e1"
+    },
+    {
+      "canonical": "088_sheet_manual_effects.sql",
+      "supabase": "20261214121000_sheet_manual_effects.sql",
+      "sha256": "1c1499c00f31a6a4775ae4f2e92d7a9770021fa8eb93570981c37739d5d41079"
     }
   ]
 }

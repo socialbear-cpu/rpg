@@ -10,6 +10,7 @@ import {Modal} from '../shell/modal';
 import {formatSheetExpression} from '@rpg/contracts/sheet-expressions';
 import { SheetResourceEditor } from './sheet-resource-editor';
 import { SheetModifierEditor } from './sheet-modifier-editor';
+import { SheetEffectEditor } from './sheet-effect-editor';
 import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
 import './professional-sheet-builder.css';
@@ -37,6 +38,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
   onFormulaValidity={(key, valid) => formulaValidity('resource:'+key, valid)} />
  <SheetModifierEditor fields={fields} modifiers={definition.modifiers ?? []}
   onChange={(modifiers) => change({...definition, modifiers})} />
+ <SheetEffectEditor fields={fields} effects={definition.effects ?? []}
+  onChange={(effects) => change({...definition, effects})} />
  <header className="sheet-command-bar"><button type="button" disabled={!undo.length} onClick={()=>travel(true)}>Desfazer</button><button type="button" disabled={!redo.length} onClick={()=>travel(false)}>Refazer</button><button type="button" onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button><button type="button" onClick={()=>{setTestResult('');setPreview(true);}}>Prévia e teste</button><label>Modo de preenchimento<select value={definition.layout_mode??'single_page'} onChange={e=>change({...definition,layout_mode:e.target.value as 'single_page'|'step_by_step'})}><option value="single_page">Página única</option><option value="step_by_step">Por etapas</option></select></label></header>
  <nav className="sheet-mobile-panels" aria-label="Painéis do editor">{[['palette','Paleta'],['canvas','Ficha'],['properties','Propriedades']].map(([key,label])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>setPanel(key!)}>{label}</button>)}</nav>
  <div className="professional-sheet-panels" data-panel={panel}>
@@ -50,6 +53,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
     <small>Use chaves numéricas, + − * /, comparações e if(condição, valor, alternativa). Comparações retornam 1 ou 0. Combine condições com &amp;&amp;, || e !. A função selected testa se uma opção foi escolhida.</small>
     <small>Use <code>progression_level()</code> para o nível e <code>progression_xp()</code> para o XP total. A prévia começa no nível 1 com 0 XP.</small>
     {!!definition.modifiers?.length && <small>Use <code>modifier(chave)</code> para ler um ajuste ou <code>effective(campo)</code> para somá-los ao valor do atributo.</small>}
+    {!!definition.effects?.length && <small><code>condition_active(chave)</code> retorna 1 quando a condição está ativa e 0 quando está inativa.</small>}
    </SheetFormulaInput></div>)}{selected?.type==='number'&&<><FormulaChoiceReference key={selected.key} fields={fields}/><FormulaResourceReference key={'resource:'+selected.key} resources={definition.resources ?? []}/></>}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
  </div>{preview&&<Modal open title="Prévia e teste da ficha" onClose={()=>setPreview(false)}><p>Preenchimento de teste local. Nenhum personagem será criado.</p><CharacterForm definition={definition} submitLabel="Testar ficha" onCancel={()=>setPreview(false)} onSubmit={(name,attributes)=>setTestResult(JSON.stringify({name,attributes},null,2))}/>{testResult&&<pre role="status">{testResult}</pre>}</Modal>}
  </section>;

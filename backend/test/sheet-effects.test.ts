@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { characterAttributesSchemaFor, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
+import { evaluateSheetState, formatSheetExpression, parseSheetExpression } from '@rpg/contracts/sheet-expressions';
+
+const strength = { key: 'strength', label: 'Força', type: 'number', required: true, position: 0, width: 'full', show_on_card: false };
+const fatigue = { key: 'fatigue', label: 'Fadiga', modifier: { target_key: 'strength', amount: -2 } };
+const inspired = { key: 'inspired', label: 'Inspirado' };
+const definition = (source: string, effects = [fatigue, inspired]) => ({
+  version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [
+    strength, { ...strength, key: 'impact', label: 'Impacto', position: 1, formula: parseSheetExpression(source) },
+  ] }], effects,
+});
+
+describe('manual sheet effects', () => {
+  it('evaluates newly created characters with no effects and ignores supplied calculated answers', () => {
+    const formula = 'effective(strength) + condition_active(inspired)';
+    expect(formatSheetExpression(parseSheetExpression(formula))).toBe('(effective(strength) + condition_active(inspired))');
+    const attributes = characterAttributesSchemaFor(characterSheetDefinitionSchema.parse(definition(formula)));
+    expect(attributes.parse({ strength: 10, impact: 500 })).toEqual({ strength: 10, impact: 10 });
+    expect(attributes.safeParse({ strength: 10, '@effects': { inspired: true } }).success).toBe(false);
+  });
+
+  it('sums active effects with permanent modifiers and supports conditions without modifiers', () => {
+    const sheet = characterSheetDefinitionSchema.parse(definition('effective(strength) + condition_active(inspired)'));
+    const state = evaluateSheetState(sheet.steps[0]!.components, { strength: 10 }, undefined, undefined, [], undefined,
+      [{ key: 'training', label: 'Treino', target_key: 'strength', amount: 3 }],
+      { definitions: sheet.effects!, activeKeys: new Set(['fatigue', 'inspired']) });
+    expect(state.values).toEqual({ strength: 10, impact: 12 });
+  });
+
+  it.each([
+    ['if(1, 0, condition_active(missing))', [fatigue]],
+    ['strength', [fatigue, fatigue]],
+    ['strength', [{ ...fatigue, modifier: { target_key: 'missing', amount: -1 } }]],
+    ['strength', [{ ...fatigue, modifier: { target_key: 'strength', amount: -1.5 } }]],
+  ] as const)('rejects invalid definitions (%s)', (source, effects) => {
+    expect(characterSheetDefinitionSchema.safeParse(definition(source, [...effects])).success).toBe(false);
+  });
+
+  it('requires a single unquoted key', () => {
+    for (const source of ['condition_active()', 'condition_active("fatigue")', 'condition_active(fatigue, strength)']) {
+      expect(() => parseSheetExpression(source)).toThrow();
+    }
+  });
+});
