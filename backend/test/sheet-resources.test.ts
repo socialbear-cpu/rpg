@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterAttributesSchemaFor, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
+import { characterAttributesSchemaFor, characterResourceUpdateSchema, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
 import { parseSheetExpression } from '@rpg/contracts/sheet-expressions';
 
 const base = { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [] }] };
@@ -24,6 +24,29 @@ describe('versioned sheet resources', () => {
     Array.from({ length: 21 }, (_, index) => ({ ...resource, key: 'resource_' + index })),
   ].map((resources) => [resources]))('rejects invalid resource definitions', (resources) => {
     expect(characterSheetDefinitionSchema.safeParse({ ...base, resources }).success).toBe(false);
+  });
+});
+
+describe('resource use and recovery policies', () => {
+  it('accepts optional policies and keeps the legacy absolute update', () => {
+    const configured = { ...resource, spend_amount: 3, recovery: { mode: 'fixed', amount: 4 } };
+    expect(characterSheetDefinitionSchema.parse({ ...base, resources: [configured] }).resources).toEqual([configured]);
+    for (const patch of [{ value: 2 }, { operation: 'spend' }, { operation: 'recover' }]) {
+      expect(characterResourceUpdateSchema.safeParse({ ...patch, expected_revision: 1 }).success).toBe(true);
+    }
+  });
+
+  it.each([
+    { spend_amount: 0 }, { spend_amount: 11 }, { spend_amount: 1.5 },
+    { recovery: { mode: 'fixed', amount: 0 } }, { recovery: { mode: 'fixed' } },
+    { recovery: { mode: 'full', amount: 1 } }, { recovery: { mode: 'daily' } },
+  ])('rejects unusable or malformed published policies (%j)', (policy) => {
+    expect(characterSheetDefinitionSchema.safeParse({ ...base, resources: [{ ...resource, ...policy }] }).success).toBe(false);
+  });
+
+  it('rejects a client-supplied amount on a configured action', () => {
+    expect(characterResourceUpdateSchema.safeParse({ operation: 'spend', expected_revision: 1, value: 1 }).success).toBe(false);
+    expect(characterResourceUpdateSchema.safeParse({ operation: 'recover', expected_revision: 1, amount: 1 }).success).toBe(false);
   });
 });
 

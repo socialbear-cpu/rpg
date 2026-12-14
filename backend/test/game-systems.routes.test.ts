@@ -100,7 +100,7 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/join_game_system_with_password') {
       return Response.json({ status: missingSystem ? 'not_found' : accessStatus });
     }
-    if (url.pathname === '/rest/v1/rpc/character_resource_state') {
+    if (url.pathname === '/rest/v1/rpc/character_resource_state' || url.pathname === '/rest/v1/rpc/character_resource_action') {
       if (resourceResultStatus !== 'ok') return Response.json({ status: resourceResultStatus });
       return Response.json({ status: 'ok', data: { resources: [{
         key: 'energy', label: 'Energia', initial: 5, minimum: 0, maximum: 10, edit_mode: 'player',
@@ -201,6 +201,14 @@ describe('character resource routes', () => {
     expect((await request('PATCH', path + '/energy', { value: 7, expected_revision: 2, user_id: userId })).statusCode).toBe(400);
     expect((await request('GET', path, undefined, false)).statusCode).toBe(401);
     expect(requests.some(({ url }) => url.pathname.endsWith('/character_resource_state'))).toBe(false);
+  });
+
+  it('sends the configured action and revision without a client-supplied amount', async () => {
+    resourceResultStatus = 'insufficient';
+    const response = await request('PATCH', path + '/energy', { operation: 'spend', expected_revision: 3 });
+    expect(response.statusCode).toBe(422);
+    const rpc = requests.find(({ url }) => url.pathname.endsWith('/character_resource_action'));
+    expect(rpc?.body).toEqual({ p_system: systemId, p_character: characterId, p_key: 'energy', p_operation: 'spend', p_expected_revision: 3 });
   });
 });
 

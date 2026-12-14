@@ -104,6 +104,7 @@ export const characterSheetStepSchema = z.strictObject({
 });
 
 const resourceValueSchema = z.number().int().min(0).max(1_000_000);
+const resourceAmountSchema = resourceValueSchema.min(1);
 const resourceRevisionSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const resourceDefinitionSchema = z.strictObject({
   key: keySchema,
@@ -113,11 +114,17 @@ const resourceDefinitionSchema = z.strictObject({
   maximum: resourceValueSchema,
   maximum_formula: boundedExpressionSchema.optional(),
   edit_mode: z.enum(['player', 'system_owner']),
+  spend_amount: resourceAmountSchema.optional(),
+  recovery: z.discriminatedUnion('mode', [
+    z.strictObject({ mode: z.literal('fixed'), amount: resourceAmountSchema }),
+    z.strictObject({ mode: z.literal('full') }),
+  ]).optional(),
 });
 export const sheetResourceDefinitionSchema = resourceDefinitionSchema.refine(
   ({ minimum, initial, maximum }) => minimum <= initial && initial <= maximum,
   { message: 'O valor inicial deve estar entre o mínimo e o máximo.', path: ['initial'] },
-);
+).refine(({ minimum, maximum, spend_amount }) => spend_amount === undefined || spend_amount <= maximum - minimum,
+  { message: 'O custo deve caber entre o mínimo e o teto do recurso.', path: ['spend_amount'] });
 export const characterResourcesSchema = z.strictObject({
   resources: z.array(resourceDefinitionSchema.omit({ maximum_formula: true }).extend({
     current: resourceValueSchema,
@@ -125,10 +132,10 @@ export const characterResourcesSchema = z.strictObject({
     can_edit: z.boolean(),
   }).refine(({ minimum, current, maximum }) => minimum <= current && current <= maximum)).max(20),
 });
-export const characterResourceUpdateSchema = z.strictObject({
-  value: resourceValueSchema,
-  expected_revision: resourceRevisionSchema,
-});
+export const characterResourceUpdateSchema = z.union([
+  z.strictObject({ value: resourceValueSchema, expected_revision: resourceRevisionSchema }),
+  z.strictObject({ operation: z.enum(['spend', 'recover']), expected_revision: resourceRevisionSchema }),
+]);
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),

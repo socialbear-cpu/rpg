@@ -36,7 +36,7 @@ test('applies a published maximum formula to the character resource', async ({ p
   await expect(resources.getByRole('button', { name: 'Salvar Fôlego' })).toBeDisabled();
 });
 
-test('publishes a resource and saves its current value in the character sheet', async ({ page }) => {
+test('publishes a resource and spends, recovers and edits it in the character sheet', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -45,6 +45,9 @@ test('publishes a resource and saves its current value in the character sheet', 
   await editor.getByLabel('Nome do recurso').fill('Energia');
   await editor.getByLabel('Mínimo').fill('2');
   await editor.getByLabel('Valor inicial').fill('5');
+  await editor.getByLabel('Custo por uso').fill('3');
+  await editor.getByRole('combobox', { name: 'Recuperação', exact: true }).selectOption('fixed');
+  await editor.getByLabel('Quantidade recuperada').fill('5');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -60,6 +63,16 @@ test('publishes a resource and saves its current value in the character sheet', 
   const dialog = page.getByRole('dialog', { name: 'Ficha do personagem' });
   const resources = dialog.getByRole('region', { name: 'Recursos do personagem' });
   await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
+  const spend = resources.getByRole('button', { name: 'Consumir 3 de Energia' });
+  const recover = resources.getByRole('button', { name: 'Recuperar Energia' });
+  await spend.click();
+  await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
+  await expect(spend).toBeDisabled();
+  await recover.click();
+  await expect(resources.getByText('7 / 10', { exact: true })).toBeVisible();
+  await recover.click();
+  await expect(resources.getByText('10 / 10', { exact: true })).toBeVisible();
+  await expect(recover).toBeDisabled();
   await resources.getByRole('spinbutton', { name: 'Valor de Energia' }).fill('7');
   await resources.getByRole('button', { name: 'Salvar Energia' }).click();
   await expect(resources.getByText('7 / 10', { exact: true })).toBeVisible();

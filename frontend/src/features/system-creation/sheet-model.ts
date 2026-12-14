@@ -362,10 +362,12 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   if (definition.version !== 1 || !['single_page', 'step_by_step'].includes(definition.layout_mode ?? 'step_by_step') || definition.steps.length < 1 || definition.steps.length > 20) return false;
   const resources = definition.resources ?? [];
   if (resources.length > 20 || new Set(resources.map(({ key }) => key)).size !== resources.length) return false;
-  if (resources.some(({ key, label, minimum, initial, maximum, edit_mode }) =>
+  if (resources.some(({ key, label, minimum, initial, maximum, edit_mode, spend_amount, recovery }) =>
     !/^[a-z][a-z0-9_]{0,39}$/.test(key) || !label.trim() || label.trim().length > 80
     || [minimum, initial, maximum].some((value) => !Number.isInteger(value) || value < 0 || value > 1_000_000)
-    || minimum > initial || initial > maximum || !['player', 'system_owner'].includes(edit_mode))) return false;
+    || minimum > initial || initial > maximum || !['player', 'system_owner'].includes(edit_mode)
+    || (spend_amount !== undefined && (!Number.isInteger(spend_amount) || spend_amount < 1 || spend_amount > maximum - minimum))
+    || (recovery?.mode === 'fixed' && (!Number.isInteger(recovery.amount) || recovery.amount < 1 || recovery.amount > 1_000_000)))) return false;
 
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();

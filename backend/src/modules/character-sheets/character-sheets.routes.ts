@@ -33,7 +33,7 @@ const resourceParams = z.strictObject({
 });
 const resourceResult = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterResourcesSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient']) }),
 ]);
 
 async function characterResourceRoutes(app: FastifyInstance) {
@@ -45,7 +45,7 @@ async function characterResourceRoutes(app: FastifyInstance) {
         ...authOptions.schema,
         response: {
           200: z.toJSONSchema(characterResourcesSchema, { target: 'draft-7' }),
-          400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 500: errorSchema,
+          400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 422: errorSchema, 500: errorSchema,
         },
       },
       config: method === 'PATCH' ? {
@@ -59,17 +59,24 @@ async function characterResourceRoutes(app: FastifyInstance) {
         if (!params.success || !input.success) return reply.code(400).send({ error: 'Recurso ou valor inválido.' });
         const { systemId, characterId, key } = params.data;
         try {
-          const { data, error } = await request.supabase!.rpc('character_resource_state', {
-            p_system: systemId, p_character: characterId,
-            ...('value' in input.data ? {
-              p_key: key, p_value: input.data.value, p_expected_revision: input.data.expected_revision,
-            } : {}),
-          });
+          const identity = { p_system: systemId, p_character: characterId };
+          const { data, error } = 'operation' in input.data
+            ? await request.supabase!.rpc('character_resource_action', {
+              ...identity, p_key: key, p_operation: input.data.operation, p_expected_revision: input.data.expected_revision,
+            })
+            : await request.supabase!.rpc('character_resource_state', {
+              ...identity, ...('value' in input.data ? {
+                p_key: key, p_value: input.data.value, p_expected_revision: input.data.expected_revision,
+              } : {}),
+            });
           if (error) throw error;
           const result = resourceResult.parse(data);
           switch (result.status) {
             case 'ok': return reply.send(result.data);
-            case 'invalid_input': return reply.code(400).send({ error: 'O valor deve estar dentro dos limites do recurso.' });
+            case 'invalid_input': return reply.code(400).send({
+              error: 'operation' in input.data ? 'A ação não está configurada para este recurso.' : 'O valor deve estar dentro dos limites do recurso.',
+            });
+            case 'insufficient': return reply.code(422).send({ error: 'Saldo insuficiente para consumir este recurso.' });
             case 'forbidden': return reply.code(403).send({ error: 'Você não tem permissão para acessar ou alterar este recurso.' });
             case 'not_found': return reply.code(404).send({ error: 'Personagem ou recurso indisponível.' });
             case 'conflict': return reply.code(409).send({ error: 'O recurso mudou. Confira o valor atualizado antes de tentar novamente.' });

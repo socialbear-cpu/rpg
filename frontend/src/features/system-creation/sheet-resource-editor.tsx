@@ -30,6 +30,28 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
         onValidityChange={(valid) => onFormulaValidity(resource.key, valid)}>
         <small>Opcional. Use chaves da ficha. O resultado é arredondado para baixo e respeita o mínimo e o máximo fixos.</small>
       </SheetFormulaInput>
+      <label>Custo por uso
+        <input type="number" min={1} max={1_000_000} step={1} placeholder="Sem consumo configurado"
+          value={Number.isFinite(resource.spend_amount) ? resource.spend_amount : ''}
+          onChange={(event) => patch(resource.key, {
+            spend_amount: event.target.value === '' ? undefined : event.target.valueAsNumber,
+          })} />
+      </label>
+      <label>Recuperação
+        <select value={resource.recovery?.mode ?? ''} onChange={(event) => {
+          const mode = event.target.value;
+          patch(resource.key, { recovery: mode === 'fixed' ? { mode, amount: 1 } : mode === 'full' ? { mode } : undefined });
+        }}>
+          <option value="">Sem recuperação configurada</option>
+          <option value="fixed">Quantidade fixa</option>
+          <option value="full">Até o máximo</option>
+        </select>
+      </label>
+      {resource.recovery?.mode === 'fixed' && <label>Quantidade recuperada
+        <input type="number" min={1} max={1_000_000} step={1}
+          value={Number.isFinite(resource.recovery.amount) ? resource.recovery.amount : ''}
+          onChange={(event) => patch(resource.key, { recovery: { mode: 'fixed', amount: event.target.valueAsNumber } })} />
+      </label>}
       <label>Quem pode alterar
         <select value={resource.edit_mode} onChange={(event) => patch(resource.key, {
           edit_mode: event.target.value === 'system_owner' ? 'system_owner' : 'player',

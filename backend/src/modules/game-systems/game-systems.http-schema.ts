@@ -83,12 +83,19 @@ const visualElementJsonSchema = {
 } as const;
 
 const resourceInteger = { type: 'integer', minimum: 0, maximum: 1_000_000 } as const;
+const resourceAmount = { ...resourceInteger, minimum: 1 } as const;
 const sheetResourceJsonSchema = {
   type: 'object', required: ['key', 'label', 'minimum', 'initial', 'maximum', 'edit_mode'], additionalProperties: false,
   properties: {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     minimum: resourceInteger, initial: resourceInteger, maximum: resourceInteger,
     maximum_formula: { $ref: 'SheetExpression#' }, edit_mode: { type: 'string', enum: ['player', 'system_owner'] },
+    spend_amount: resourceAmount,
+    recovery: { oneOf: [
+      { type: 'object', required: ['mode', 'amount'], additionalProperties: false,
+        properties: { mode: { const: 'fixed' }, amount: resourceAmount } },
+      { type: 'object', required: ['mode'], additionalProperties: false, properties: { mode: { const: 'full' } } },
+    ] },
   },
 } as const;
 

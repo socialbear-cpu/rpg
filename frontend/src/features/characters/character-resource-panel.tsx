@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import type { CharacterResource } from '@rpg/contracts/http/sheets';
+import type { CharacterResource, CharacterResourceOperation } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { getCharacterResources, setCharacterResource } from '../../api/sheets';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -20,13 +20,13 @@ export function CharacterResourcePanel({ systemId, characterId }: { systemId: st
     return () => { current = false; };
   }, [systemId, characterId, reload]);
 
-  async function update(resource: CharacterResource, value: number) {
+  async function update(resource: CharacterResource, change: { value: number } | { operation: CharacterResourceOperation }) {
     if (busy) return;
     setBusy(true);
     setError('');
     try {
       const result = await setCharacterResource(systemId, characterId, resource.key, {
-        value, expected_revision: resource.revision,
+        ...change, expected_revision: resource.revision,
       });
       setResources(result.resources);
     } catch (cause) {
@@ -52,13 +52,15 @@ export function CharacterResourcePanel({ systemId, characterId }: { systemId: st
     {resources?.length === 0 && <p className="character-record-notice">Esta ficha não possui recursos.</p>}
     {resources && <div className="character-record-fields">
       {resources.map((resource) => <ResourceValue key={`${resource.key}:${resource.revision}`}
-        resource={resource} busy={busy} onSave={(value) => { void update(resource, value); }} />)}
+        resource={resource} busy={busy} onSave={(value) => { void update(resource, { value }); }}
+        onAction={(operation) => { void update(resource, { operation }); }} />)}
     </div>}
   </section>;
 }
 
-function ResourceValue({ resource, busy, onSave }: {
+function ResourceValue({ resource, busy, onSave, onAction }: {
   resource: CharacterResource; busy: boolean; onSave: (value: number) => void;
+  onAction: (operation: CharacterResourceOperation) => void;
 }) {
   const [draft, setDraft] = useState(String(resource.current));
   const value = Number(draft);
@@ -77,5 +79,15 @@ function ResourceValue({ resource, busy, onSave }: {
         value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} required /></label>
       <button type="submit" disabled={busy || !valid || value === resource.current}>Salvar {resource.label}</button>
     </form>}
+    {resource.can_edit && (resource.spend_amount !== undefined || resource.recovery) && <div>
+      {resource.spend_amount !== undefined && <button type="button"
+        aria-label={`Consumir ${resource.spend_amount} de ${resource.label}`}
+        disabled={busy || resource.current - resource.spend_amount < resource.minimum}
+        onClick={() => onAction('spend')}>Consumir {resource.spend_amount}</button>}
+      {resource.recovery && <button type="button" aria-label={`Recuperar ${resource.label}`}
+        disabled={busy || resource.current >= resource.maximum} onClick={() => onAction('recover')}>
+        {resource.recovery.mode === 'full' ? 'Recuperar até o máximo' : `Recuperar ${resource.recovery.amount}`}
+      </button>}
+    </div>}
   </article>;
 }

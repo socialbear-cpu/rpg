@@ -131,16 +131,26 @@ const server=createServer(async(req,res)=>{
   res.end(JSON.stringify({character_id:p_character_id,game_system_id:administrationSystem,total_xp:0,
    level:1,xp_in_level:0,xp_to_next_level:100,history:[]}));return;
  }
- if(rpc==='character_resource_state'){
-  const {p_system,p_character,p_key,p_value,p_expected_revision}=JSON.parse(input);
+ if(rpc==='character_resource_state'||rpc==='character_resource_action'){
+  const {p_system,p_character,p_key,p_value,p_operation,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
   if(p_key){
    const resource=created.resources.find(({key})=>key===p_key);
    if(!resource){res.end('{"status":"not_found"}');return}
    if(p_expected_revision!==resource.revision){res.end('{"status":"conflict"}');return}
-   if(p_value<resource.minimum||p_value>resource.maximum){res.end('{"status":"invalid_input"}');return}
-   if(p_value!==resource.current){resource.current=p_value;resource.revision++}
+   let value=p_value;
+   if(p_operation==='spend'){
+    if(!resource.spend_amount){res.end('{"status":"invalid_input"}');return}
+    value=resource.current-resource.spend_amount;
+    if(value<resource.minimum){res.end('{"status":"insufficient"}');return}
+   }
+   if(p_operation==='recover'){
+    if(!resource.recovery){res.end('{"status":"invalid_input"}');return}
+    value=resource.recovery.mode==='full'?resource.maximum:Math.min(resource.maximum,resource.current+resource.recovery.amount);
+   }
+   if(value<resource.minimum||value>resource.maximum){res.end('{"status":"invalid_input"}');return}
+   if(value!==resource.current){resource.current=value;resource.revision++}
   }
   res.end(JSON.stringify({status:'ok',data:{resources:created.resources}}));return;
  }

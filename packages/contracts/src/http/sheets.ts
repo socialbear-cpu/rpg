@@ -73,6 +73,9 @@ export interface CharacterSheetStep {
 
 export type CharacterSheetLayoutMode = 'single_page' | 'step_by_step';
 
+export type SheetResourceRecovery = { mode: 'fixed'; amount: number } | { mode: 'full' };
+export type CharacterResourceOperation = 'spend' | 'recover';
+
 export interface SheetResourceDefinition {
   key: string;
   label: string;
@@ -81,6 +84,8 @@ export interface SheetResourceDefinition {
   maximum: number;
   maximum_formula?: SheetExpression | undefined;
   edit_mode: 'player' | 'system_owner';
+  spend_amount?: number | undefined;
+  recovery?: SheetResourceRecovery | undefined;
 }
 
 export interface CharacterResource extends Omit<SheetResourceDefinition, 'maximum_formula'> {
@@ -93,10 +98,9 @@ export interface CharacterResources {
   resources: CharacterResource[];
 }
 
-export interface CharacterResourceUpdate {
-  value: number;
-  expected_revision: number;
-}
+export type CharacterResourceUpdate =
+  | { value: number; expected_revision: number }
+  | { operation: CharacterResourceOperation; expected_revision: number };
 
 export interface CharacterSheetDefinition {
   version: 1;

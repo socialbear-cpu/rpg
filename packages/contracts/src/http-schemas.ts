@@ -6635,6 +6635,51 @@ export const httpSchemas = {
       "step_by_step"
     ]
   },
+  "SheetResourceRecovery": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fixed"
+            ]
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full"
+            ]
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "CharacterResourceOperation": {
+    "type": "string",
+    "enum": [
+      "spend",
+      "recover"
+    ]
+  },
   "SheetResourceDefinition": {
     "type": "object",
     "properties": {
@@ -6799,6 +6844,47 @@ export const httpSchemas = {
           "player",
           "system_owner"
         ]
+      },
+      "spend_amount": {
+        "type": "number"
+      },
+      "recovery": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fixed"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "full"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "required": [
@@ -6843,6 +6929,47 @@ export const httpSchemas = {
         "enum": [
           "player",
           "system_owner"
+        ]
+      },
+      "spend_amount": {
+        "type": "number"
+      },
+      "recovery": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fixed"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "full"
+                ]
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          }
         ]
       }
     },
@@ -6897,6 +7024,47 @@ export const httpSchemas = {
                 "player",
                 "system_owner"
               ]
+            },
+            "spend_amount": {
+              "type": "number"
+            },
+            "recovery": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "fixed"
+                      ]
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "full"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "required": [
@@ -6920,20 +7088,44 @@ export const httpSchemas = {
     "additionalProperties": false
   },
   "CharacterResourceUpdate": {
-    "type": "object",
-    "properties": {
-      "value": {
-        "type": "number"
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "expected_revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "expected_revision"
+        ],
+        "additionalProperties": false
       },
-      "expected_revision": {
-        "type": "number"
+      {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "spend",
+              "recover"
+            ]
+          },
+          "expected_revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "operation",
+          "expected_revision"
+        ],
+        "additionalProperties": false
       }
-    },
-    "required": [
-      "value",
-      "expected_revision"
-    ],
-    "additionalProperties": false
+    ]
   },
   "CharacterSheetDefinition": {
     "type": "object",
@@ -7846,6 +8038,47 @@ export const httpSchemas = {
               "enum": [
                 "player",
                 "system_owner"
+              ]
+            },
+            "spend_amount": {
+              "type": "number"
+            },
+            "recovery": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "fixed"
+                      ]
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "full"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ],
+                  "additionalProperties": false
+                }
               ]
             }
           },
@@ -12688,6 +12921,47 @@ export const httpSchemas = {
                   "enum": [
                     "player",
                     "system_owner"
+                  ]
+                },
+                "spend_amount": {
+                  "type": "number"
+                },
+                "recovery": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "fixed"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "full"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
                   ]
                 }
               },
