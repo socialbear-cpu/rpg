@@ -1,5 +1,5 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
-import {evaluateSheetFields,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
+import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -11,8 +11,8 @@ const playModesSchema = z.array(z.enum(['text', 'voice'])).min(1).max(2).refine(
 const expressionSchema:z.ZodType<SheetExpression>=z.lazy(()=>z.discriminatedUnion('kind',[
  z.strictObject({kind:z.literal('number'),value:z.number().finite().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER)}),
  z.strictObject({kind:z.literal('field'),key:keySchema}),
- z.strictObject({kind:z.literal('binary'),operator:z.enum(['+','-','*','/']),left:expressionSchema,right:expressionSchema}),
- z.strictObject({kind:z.literal('call'),name:z.enum(['min','max','floor','ceil']),args:z.array(expressionSchema).min(1).max(20)})]));
+ z.strictObject({kind:z.literal('binary'),operator:z.enum(sheetBinaryOperators),left:expressionSchema,right:expressionSchema}),
+ z.strictObject({kind:z.literal('call'),name:z.enum(sheetFunctions),args:z.array(expressionSchema).min(1).max(20)})]));
 const boundedExpressionSchema=z.unknown().superRefine((value,context)=>{try{validateSheetExpression(value);}catch(error){context.addIssue({code:'custom',message:String(error)});}}).pipe(expressionSchema);
 const componentBaseSchema = {
   key: keySchema,
@@ -388,7 +388,36 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
   const orderedSteps = [...definition.steps].sort((a, b) => a.position - b.position);
   const components = orderedSteps.flatMap((step) => step.components);
 
-  return z.record(z.string(), z.unknown()).transform((attributes,context)=>{try{const resolved=evaluateSheetFields(components,attributes);for(const step of orderedSteps){for(const component of [...step.components].sort((a,b)=>a.position-b.position)){if(component.type!=='single_select'||Object.hasOwn(attributes,component.key))continue;const composition=component.presentation==='canvas'?compositionForCanvasChoice(step,component):undefined;if(composition&&!characterSheetConditionMatches(composition.condition,resolved)||!component.options.some(option=>characterSheetOptionIsAvailable(option,resolved)&&(Array.isArray(resolved[component.key])?(resolved[component.key] as unknown[]).includes(option.value??option.label):resolved[component.key]===(option.value??option.label))))delete resolved[component.key];}}return resolved;}catch(error){context.addIssue({code:'custom',message:String(error)});return z.NEVER;}}).superRefine((attributes, context) => {
+  return z.record(z.string(), z.unknown()).transform((attributes, context) => {
+    try {
+      const resolved = evaluateSheetFields(components, attributes);
+      for (const step of orderedSteps) {
+        for (const component of [...step.components].sort((a, b) => a.position - b.position)) {
+          if (component.type !== 'single_select' || Object.hasOwn(attributes, component.key)) continue;
+          const composition = component.presentation === 'canvas' ? compositionForCanvasChoice(step, component) : undefined;
+          if (composition && !characterSheetConditionMatches(composition.condition, resolved)) {
+            delete resolved[component.key];
+            continue;
+          }
+          const allowed = new Set(component.options
+            .filter((option) => characterSheetOptionIsAvailable(option, resolved))
+            .map((option) => option.value ?? option.label));
+          const value = resolved[component.key];
+          if (Array.isArray(value)) {
+            const retained = value.filter((entry) => allowed.has(entry));
+            if (retained.length > 0) resolved[component.key] = retained;
+            else delete resolved[component.key];
+          } else if (typeof value !== 'string' || !allowed.has(value)) {
+            delete resolved[component.key];
+          }
+        }
+      }
+      return resolved;
+    } catch (error) {
+      context.addIssue({ code: 'custom', message: String(error) });
+      return z.NEVER;
+    }
+  }).superRefine((attributes, context) => {
     const componentKeys = new Set(components.map((component) => component.key));
     Object.keys(attributes).forEach((key) => {
       if (!componentKeys.has(key)) context.addIssue({ code: 'custom', message: 'Unknown character attribute', path: [key] });

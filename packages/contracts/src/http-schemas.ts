@@ -5525,7 +5525,15 @@ export const httpSchemas = {
                       "+",
                       "-",
                       "*",
-                      "/"
+                      "/",
+                      "<",
+                      "<=",
+                      ">",
+                      ">=",
+                      "==",
+                      "!=",
+                      "&&",
+                      "||"
                     ]
                   },
                   "left": {
@@ -5558,7 +5566,9 @@ export const httpSchemas = {
                       "min",
                       "max",
                       "floor",
-                      "ceil"
+                      "ceil",
+                      "not",
+                      "if"
                     ]
                   },
                   "args": {
@@ -6107,7 +6117,15 @@ export const httpSchemas = {
                             "+",
                             "-",
                             "*",
-                            "/"
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
                           ]
                         },
                         "left": {
@@ -6140,7 +6158,9 @@ export const httpSchemas = {
                             "min",
                             "max",
                             "floor",
-                            "ceil"
+                            "ceil",
+                            "not",
+                            "if"
                           ]
                         },
                         "args": {
@@ -6826,7 +6846,15 @@ export const httpSchemas = {
                                   "+",
                                   "-",
                                   "*",
-                                  "/"
+                                  "/",
+                                  "<",
+                                  "<=",
+                                  ">",
+                                  ">=",
+                                  "==",
+                                  "!=",
+                                  "&&",
+                                  "||"
                                 ]
                               },
                               "left": {
@@ -6859,7 +6887,9 @@ export const httpSchemas = {
                                   "min",
                                   "max",
                                   "floor",
-                                  "ceil"
+                                  "ceil",
+                                  "not",
+                                  "if"
                                 ]
                               },
                               "args": {
@@ -11456,7 +11486,15 @@ export const httpSchemas = {
                                       "+",
                                       "-",
                                       "*",
-                                      "/"
+                                      "/",
+                                      "<",
+                                      "<=",
+                                      ">",
+                                      ">=",
+                                      "==",
+                                      "!=",
+                                      "&&",
+                                      "||"
                                     ]
                                   },
                                   "left": {
@@ -11489,7 +11527,9 @@ export const httpSchemas = {
                                       "min",
                                       "max",
                                       "floor",
-                                      "ceil"
+                                      "ceil",
+                                      "not",
+                                      "if"
                                     ]
                                   },
                                   "args": {

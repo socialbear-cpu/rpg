@@ -196,6 +196,25 @@ describe('versioned character-sheet definitions', () => {
     expect(characterSheetDefinitionSchema.safeParse(invalid).success).toBe(false);
   });
 
+  it('keeps only visible default choices while rejecting invisible submitted choices', () => {
+    const fields = characterSheetDefinitionSchema.parse({
+      version: 1,
+      steps: [{ key: 'main', label: 'Main', position: 0, components: [
+        { key: 'region', label: 'Region', type: 'single_select', position: 0, width: 'full',
+          show_on_card: false, presentation: 'select', required: true, options: [{ label: 'Coast', value: 'coast' }, { label: 'Hills', value: 'hills' }] },
+        { key: 'tools', label: 'Tools', type: 'single_select', position: 1, width: 'full', selection_mode: 'multiple',
+          show_on_card: false, presentation: 'select', required: true, default_value: ['map', 'boat'], options: [
+            { label: 'Map', value: 'map' },
+            { label: 'Boat', value: 'boat', condition: { logic: 'all', rules: [{ component_key: 'region', operator: 'equals', value: 'coast' }] } },
+          ] },
+      ] }],
+    });
+    const schema = characterAttributesSchemaFor(fields);
+    expect(schema.safeParse({ region: 'hills' })).toMatchObject({ success: true, data: { region: 'hills', tools: ['map'] } });
+    expect(schema.safeParse({ region: 'coast' })).toMatchObject({ success: true, data: { region: 'coast', tools: ['map', 'boat'] } });
+    expect(schema.safeParse({ region: 'hills', tools: ['map', 'boat'] }).success).toBe(false);
+  });
+
   it('accepts option conditions and composition conditions linked to an earlier choice', () => {
     const linkedDefinition: CharacterSheetDefinition = {
       version: 1,

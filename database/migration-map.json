@@ -462,6 +462,16 @@
       "canonical": "078_sheet_formula_dependencies.sql",
       "supabase": "20261214120000_sheet_formula_dependencies.sql",
       "sha256": "a4ffe5efdd6782dd1976d1f14ecd5d5f7bd71b3e51ce683d8e86ce1291f29119"
+    },
+    {
+      "canonical": "079_conditional_sheet_expressions.sql",
+      "supabase": "20261214120100_conditional_sheet_expressions.sql",
+      "sha256": "c225c59ed03c9f079dbcee98b00743fe856be0c36ec103336486d626edc0ec56"
+    },
+    {
+      "canonical": "080_visible_sheet_choice_defaults.sql",
+      "supabase": "20261214120200_visible_sheet_choice_defaults.sql",
+      "sha256": "1be2f01abc6270f6c5f75c5b669b350a1f2f3edda6ea23bfe367fd19078929e2"
     }
   ]
 }
