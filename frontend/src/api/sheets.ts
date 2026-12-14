@@ -1,7 +1,12 @@
 import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
-import type { CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate } from '@rpg/contracts/http/sheets';
+import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate } from '@rpg/contracts/http/sheets';
+
+export function setCharacterBaseAttribute(systemId: string, characterId: string, key: string, input: CharacterBaseAttributeUpdate) {
+  const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/attributes/${encodeURIComponent(key)}`;
+  return jsonRequest<CharacterBaseAttributeResult>(path, 'PATCH', input);
+}
 
 const characterResourcesPath = (systemId: string, characterId: string) =>
   `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/resources`;

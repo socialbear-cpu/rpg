@@ -108,6 +108,8 @@ export const characterSheetStepSchema = z.strictObject({
 });
 
 const resourceValueSchema = z.number().int().min(0).max(1_000_000);
+const baseAttributeNumberSchema = z.number().finite().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
+const sheetRevisionSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const resourceAmountSchema = resourceValueSchema.min(1);
 const resourceRevisionSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const resourceDefinitionSchema = z.strictObject({
@@ -144,10 +146,17 @@ export const characterResourceUpdateSchema = z.union([
 const effectDefinitionSchema = z.strictObject({
   key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
   duration_minutes: z.number().int().min(1).max(1440).optional(),
-  activate_on: z.union([z.literal('level_up'), z.strictObject({
-    event: z.literal('resource_threshold'), resource_key: keySchema,
-    direction: z.enum(['at_or_below', 'at_or_above']), threshold: resourceValueSchema,
-  })]).optional(),
+  activate_on: z.union([
+    z.literal('level_up'),
+    z.strictObject({
+      event: z.literal('resource_threshold'), resource_key: keySchema,
+      direction: z.enum(['at_or_below', 'at_or_above']), threshold: resourceValueSchema,
+    }),
+    z.strictObject({
+      event: z.literal('attribute_threshold'), attribute_key: keySchema,
+      direction: z.enum(['at_or_below', 'at_or_above']), threshold: baseAttributeNumberSchema,
+    }),
+  ]).optional(),
   modifier: z.strictObject({
     target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
   }).optional(),
@@ -162,6 +171,8 @@ export const characterEffectsSchema = z.strictObject({
   expiry_blocked: z.boolean(),
 });
 export const characterEffectUpdateSchema = z.strictObject({ active: z.boolean(), expected_revision: effectRevisionSchema });
+export const characterBaseAttributeUpdateSchema = z.strictObject({ value: baseAttributeNumberSchema, expected_revision: sheetRevisionSchema });
+export const characterBaseAttributeResultSchema = z.strictObject({ sheet_revision: sheetRevisionSchema });
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
@@ -414,6 +425,7 @@ export const systemCharacterSchema = z.strictObject({
   game_system_id: z.uuid(),
   character_name: z.string(),
   attributes: z.record(z.string(), z.unknown()),
+  sheet_revision: sheetRevisionSchema.optional(),
   status: z.literal('active'),
 });
 

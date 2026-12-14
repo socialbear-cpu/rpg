@@ -144,6 +144,9 @@ export const httpSchemas = {
         "properties": {},
         "additionalProperties": {}
       },
+      "sheet_revision": {
+        "type": "number"
+      },
       "status": {
         "type": "string",
         "enum": [
@@ -7470,6 +7473,37 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetAttributeThresholdTrigger": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "enum": [
+          "attribute_threshold"
+        ]
+      },
+      "attribute_key": {
+        "type": "string"
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "at_or_below",
+          "at_or_above"
+        ]
+      },
+      "threshold": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "event",
+      "attribute_key",
+      "direction",
+      "threshold"
+    ],
+    "additionalProperties": false
+  },
   "SheetEffectDefinition": {
     "type": "object",
     "properties": {
@@ -7535,6 +7569,37 @@ export const httpSchemas = {
             "required": [
               "event",
               "resource_key",
+              "direction",
+              "threshold"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "attribute_threshold"
+                ]
+              },
+              "attribute_key": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "event",
+              "attribute_key",
               "direction",
               "threshold"
             ],
@@ -7624,6 +7689,37 @@ export const httpSchemas = {
             "required": [
               "event",
               "resource_key",
+              "direction",
+              "threshold"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "attribute_threshold"
+                ]
+              },
+              "attribute_key": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "event",
+              "attribute_key",
               "direction",
               "threshold"
             ],
@@ -7725,6 +7821,37 @@ export const httpSchemas = {
                     "threshold"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "attribute_threshold"
+                      ]
+                    },
+                    "attribute_key": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "at_or_below",
+                        "at_or_above"
+                      ]
+                    },
+                    "threshold": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "attribute_key",
+                    "direction",
+                    "threshold"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -7771,6 +7898,34 @@ export const httpSchemas = {
     "required": [
       "active",
       "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterBaseAttributeUpdate": {
+    "type": "object",
+    "properties": {
+      "value": {
+        "type": "number"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "value",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterBaseAttributeResult": {
+    "type": "object",
+    "properties": {
+      "sheet_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "sheet_revision"
     ],
     "additionalProperties": false
   },
@@ -9026,6 +9181,37 @@ export const httpSchemas = {
                   "required": [
                     "event",
                     "resource_key",
+                    "direction",
+                    "threshold"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "attribute_threshold"
+                      ]
+                    },
+                    "attribute_key": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "at_or_below",
+                        "at_or_above"
+                      ]
+                    },
+                    "threshold": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "attribute_key",
                     "direction",
                     "threshold"
                   ],
@@ -14210,6 +14396,37 @@ export const httpSchemas = {
                       "required": [
                         "event",
                         "resource_key",
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "attribute_threshold"
+                          ]
+                        },
+                        "attribute_key": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "attribute_key",
                         "direction",
                         "threshold"
                       ],

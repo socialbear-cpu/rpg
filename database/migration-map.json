@@ -527,6 +527,11 @@
       "canonical": "091_resource_threshold_effect_triggers.sql",
       "supabase": "20261214121300_resource_threshold_effect_triggers.sql",
       "sha256": "2116618603eec714108f84e33488b7d62ad2a00e2d54e95f356f38539363a959"
+    },
+    {
+      "canonical": "092_attribute_threshold_effect_triggers.sql",
+      "supabase": "20261214121400_attribute_threshold_effect_triggers.sql",
+      "sha256": "4f20ec52065b5938971a5eb07728a48fccc095ee04564f21d2fa6ead29091b69"
     }
   ]
 }

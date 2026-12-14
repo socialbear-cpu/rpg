@@ -9,6 +9,7 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
   onChange: (effects: SheetEffectDefinition[]) => void;
 }) {
   const targets = fields.filter(({ type }) => type === 'number');
+  const baseFields = fields.filter((field) => field.type === 'number' && !field.formula);
   const balances = resources.filter(({ minimum, maximum }) => minimum < maximum);
 
   function patch(key: string, changes: Partial<SheetEffectDefinition>) {
@@ -19,8 +20,12 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
     <summary>Efeitos e condições da ficha</summary>
     {effects.map((effect) => {
       const modifier = effect.modifier;
-      const resourceTrigger = typeof effect.activate_on === 'object' ? effect.activate_on : undefined;
+      const thresholdTrigger = typeof effect.activate_on === 'object' ? effect.activate_on : undefined;
+      const resourceTrigger = thresholdTrigger?.event === 'resource_threshold' ? thresholdTrigger : undefined;
+      const attributeTrigger = thresholdTrigger?.event === 'attribute_threshold' ? thresholdTrigger : undefined;
       const watched = balances.find(({ key }) => key === resourceTrigger?.resource_key);
+      const limitMinimum = attributeTrigger ? -Number.MAX_SAFE_INTEGER : (watched?.minimum ?? 0) + Number(resourceTrigger?.direction === 'at_or_above');
+      const limitMaximum = attributeTrigger ? Number.MAX_SAFE_INTEGER : (watched?.maximum ?? 1_000_000) - Number(resourceTrigger?.direction === 'at_or_below');
       return <fieldset key={effect.key}>
         <legend>{effect.label.trim() || 'Condição'}</legend>
         <label>Nome da condição<input maxLength={80} value={effect.label}
@@ -34,6 +39,9 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
             if (event.target.value === 'resource_threshold' && first) {
               patch(effect.key, { activate_on: { event: 'resource_threshold', resource_key: first.key,
                 direction: 'at_or_below', threshold: first.minimum } });
+            } else if (event.target.value === 'attribute_threshold' && baseFields[0]) {
+              patch(effect.key, { activate_on: { event: 'attribute_threshold', attribute_key: baseFields[0].key,
+                direction: 'at_or_below', threshold: 0 } });
             } else {
               patch(effect.key, { activate_on: event.target.value === 'level_up' ? 'level_up' : undefined });
             }
@@ -41,29 +49,35 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
           <option value="manual">Manual</option>
           <option value="level_up">Ao subir de nível</option>
           <option value="resource_threshold" disabled={!balances.length}>Ao cruzar um limite de recurso</option>
+          <option value="attribute_threshold" disabled={!baseFields.length}>Ao cruzar um limite de atributo base</option>
         </select></label>
-        {resourceTrigger && <>
-          <label>Recurso observado<select value={watched?.key ?? ''} onChange={(event) => {
+        {resourceTrigger && <label>Recurso observado<select value={watched?.key ?? ''} onChange={(event) => {
             const resource = balances.find(({ key }) => key === event.target.value);
             if (resource) patch(effect.key, { activate_on: { ...resourceTrigger, resource_key: resource.key,
               threshold: resourceTrigger.direction === 'at_or_below' ? resource.minimum : resource.maximum } });
           }}>
             <option value="" disabled>Selecione um recurso</option>
             {balances.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-          </select></label>
-          <label>Sentido do cruzamento<select value={resourceTrigger.direction} onChange={(event) => {
+          </select></label>}
+        {attributeTrigger && <label>Atributo base observado<select
+          value={baseFields.some(({ key }) => key === attributeTrigger.attribute_key) ? attributeTrigger.attribute_key : ''}
+          onChange={(event) => patch(effect.key, { activate_on: { ...attributeTrigger, attribute_key: event.target.value } })}>
+          <option value="" disabled>Selecione um atributo base</option>
+          {baseFields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>}
+        {thresholdTrigger && <>
+          <label>Sentido do cruzamento<select value={thresholdTrigger.direction} onChange={(event) => {
             const direction: SheetResourceThresholdTrigger['direction'] = event.target.value === 'at_or_above' ? 'at_or_above' : 'at_or_below';
-            patch(effect.key, { activate_on: { ...resourceTrigger, direction,
-              threshold: (direction === 'at_or_below' ? watched?.minimum : watched?.maximum) ?? resourceTrigger.threshold } });
+            patch(effect.key, { activate_on: { ...thresholdTrigger, direction,
+              threshold: (direction === 'at_or_below' ? watched?.minimum : watched?.maximum) ?? thresholdTrigger.threshold } });
           }}>
             <option value="at_or_below">Ao descer para o limite ou abaixo</option>
             <option value="at_or_above">Ao subir para o limite ou acima</option>
           </select></label>
-          <label>Limite de saldo<input type="number" step={1}
-            min={watched ? watched.minimum + Number(resourceTrigger.direction === 'at_or_above') : 0}
-            max={watched ? watched.maximum - Number(resourceTrigger.direction === 'at_or_below') : 1_000_000}
-            value={Number.isFinite(resourceTrigger.threshold) ? resourceTrigger.threshold : ''}
-            onChange={(event) => patch(effect.key, { activate_on: { ...resourceTrigger, threshold: event.target.valueAsNumber } })} /></label>
+          <label>{attributeTrigger ? 'Limite do atributo' : 'Limite de saldo'}<input type="number" step={attributeTrigger ? 'any' : 1}
+            min={limitMinimum} max={limitMaximum}
+            value={Number.isFinite(thresholdTrigger.threshold) ? thresholdTrigger.threshold : ''}
+            onChange={(event) => patch(effect.key, { activate_on: { ...thresholdTrigger, threshold: event.target.valueAsNumber } })} /></label>
         </>}
         <label>Duração da condição<select value={effect.duration_minutes === undefined ? 'manual' : 'timed'}
           onChange={(event) => patch(effect.key, { duration_minutes: event.target.value === 'timed' ? 1 : undefined })}>

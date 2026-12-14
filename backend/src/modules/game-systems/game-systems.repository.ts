@@ -19,7 +19,7 @@ import { readMySystemMemberships } from '../system-membership/system-membership.
 import { resolveManagementCapabilities } from '@rpg/contracts/system-membership';
 
 const systemColumns = 'id,slug,name,description,is_active,is_public,access_mode,access_revision,modules,modules_revision,cover_image_path,cover_focus_x,cover_focus_y,tags,play_mode';
-const characterColumns = 'id,game_system_id,character_name,attributes,status';
+const characterColumns = 'id,game_system_id,character_name,attributes,status,sheet_revision';
 
 export async function readSystemManagementContext(client: SupabaseClient, systemId: string) {
   const access = await readMySystemMemberships(client);

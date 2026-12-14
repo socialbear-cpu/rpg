@@ -152,8 +152,15 @@ export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects
  resources: readonly Pick<SheetValueResource, 'key' | 'minimum' | 'maximum'>[] = []): boolean {
  const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
  const balances = new Map(resources.map((resource) => [resource.key, resource]));
+ const baseTargets = new Set(fields.filter(({ type, formula }) => type === 'number' && !formula).map(({ key }) => key));
  function activationIsValid(activation: SheetEffectDefinition['activate_on']): boolean {
   if (activation === undefined || activation === 'level_up') return true;
+  if (activation.event === 'attribute_threshold') {
+   if (!baseTargets.has(activation.attribute_key) || !Number.isFinite(activation.threshold)) return false;
+   return activation.direction === 'at_or_below'
+    ? activation.threshold >= -Number.MAX_SAFE_INTEGER && activation.threshold < Number.MAX_SAFE_INTEGER
+    : activation.direction === 'at_or_above' && activation.threshold > -Number.MAX_SAFE_INTEGER && activation.threshold <= Number.MAX_SAFE_INTEGER;
+  }
   const resource = balances.get(activation.resource_key);
   if (!resource || activation.event !== 'resource_threshold' || !Number.isInteger(activation.threshold)) return false;
   return activation.direction === 'at_or_below'

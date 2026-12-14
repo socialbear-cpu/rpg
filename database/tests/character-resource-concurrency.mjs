@@ -47,12 +47,15 @@ try {
           right: { kind: 'condition', key: 'inspired' },
         },
       },
-    }] }],
+    }, { key: 'strength', label: 'Força', type: 'number', required: false, position: 1, width: 'full', show_on_card: false }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
           event: 'resource_threshold', resource_key: 'energy', direction: 'at_or_below', threshold: 5,
+        } },
+        { key: 'strained', label: 'Esforço', activate_on: {
+          event: 'attribute_threshold', attribute_key: 'strength', direction: 'at_or_below', threshold: 5,
         } }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
@@ -150,6 +153,23 @@ try {
   const { rows: [afterExpiry] } = await admin.query('SELECT attributes FROM public.characters WHERE id = $1', [character]);
   assert.deepEqual(afterExpiry, { attributes: { energy_total: winner - 3 + 120 } });
   console.log('Concurrent reads recognized one expiration revision and the same updated attribute.');
+
+  const { rows: [{ revision: sheetRevision }] } = await admin.query(`
+    UPDATE public.characters SET attributes = jsonb_set(attributes, '{strength}', '10'::jsonb)
+    WHERE id = $1 RETURNING sheet_revision::integer AS revision`, [character]);
+  const edits = await Promise.all([firstSession, secondSession].map((client, index) => client.query(
+    "SELECT public.set_character_base_attribute($1, $2, 'strength', $3, $4) AS result",
+    [system, character, index + 3, sheetRevision],
+  )));
+  assert.deepEqual(edits.map(({ rows }) => rows[0].result.status).sort(), ['conflict', 'ok']);
+  const winningAttribute = edits.findIndex(({ rows }) => rows[0].result.status === 'ok') + 3;
+  const { rows: attributeRows } = await admin.query(`
+    SELECT state.active, state.revision::integer, (character.attributes->>'strength')::integer AS strength,
+        character.sheet_revision::integer
+    FROM private.character_effect_states state JOIN public.characters character ON character.id = state.character_id
+    WHERE state.character_id = $1 AND state.effect_key = 'strained'`, [character]);
+  assert.deepEqual(attributeRows, [{ active: true, revision: 1, strength: winningAttribute, sheet_revision: sheetRevision + 1 }]);
+  console.log('Concurrent attribute edits saved one base value and triggered one condition.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }

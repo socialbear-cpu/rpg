@@ -129,6 +129,13 @@ export const definitionJsonSchema = {
               direction: { type: 'string', enum: ['at_or_below', 'at_or_above'] }, threshold: resourceInteger,
             },
           },
+          { type: 'object', required: ['event', 'attribute_key', 'direction', 'threshold'], additionalProperties: false,
+            properties: {
+              event: { const: 'attribute_threshold' }, attribute_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+              direction: { type: 'string', enum: ['at_or_below', 'at_or_above'] },
+              threshold: { type: 'number', minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER },
+            },
+          },
         ] },
         modifier: { type: 'object', required: ['target_key', 'amount'], additionalProperties: false,
           properties: {
@@ -145,5 +152,6 @@ export const characterJsonSchema = {
   properties: {
     id: { type: 'string', format: 'uuid' }, game_system_id: { type: 'string', format: 'uuid' },
     character_name: { type: 'string' }, attributes: { type: 'object', additionalProperties: true }, status: { const: 'active' },
+    sheet_revision: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
   },
 } as const;

@@ -12,6 +12,7 @@ import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
 import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
 import { CharacterResourcePanel } from './character-resource-panel';
 import { CharacterEffectPanel, useCharacterEffects } from './character-effect-panel';
+import { CharacterBaseAttributeEditor } from './character-base-attribute-editor';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -93,6 +94,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
 
   const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
   const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers]);
+  const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
+    typeof activate_on === 'object' && activate_on.event === 'attribute_threshold' ? [activate_on.attribute_key] : []));
   const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
   const componentsByStep = new Map(definition.steps.map((step) => [step.key, [...step.components]
     .filter((component) => characterSheetComponentIsVisible(step, component, character.attributes))
@@ -122,6 +125,10 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
               <h3>{component.label}</h3>
               <CharacterSheetValue component={component} value={character.attributes[component.key]}
                 modifier={pendingModifiers ? undefined : modifierTotals.get(component.key)} />
+              {component.type === 'number' && !component.formula && watchedAttributes.has(component.key) && character.sheet_revision !== undefined
+                && <CharacterBaseAttributeEditor systemId={character.game_system_id} characterId={character.id} fieldKey={component.key}
+                  label={component.label} value={character.attributes[component.key]} revision={character.sheet_revision}
+                  refreshing={refreshing} onRefresh={onResourceChange} />}
             </article>)}
         </div>
       </section>)}

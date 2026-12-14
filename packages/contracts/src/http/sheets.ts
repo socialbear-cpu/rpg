@@ -116,13 +116,20 @@ export interface SheetResourceThresholdTrigger {
   threshold: number;
 }
 
+export interface SheetAttributeThresholdTrigger {
+  event: 'attribute_threshold';
+  attribute_key: string;
+  direction: SheetResourceThresholdTrigger['direction'];
+  threshold: number;
+}
+
 export interface SheetEffectDefinition {
   key: string;
   label: string;
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
-  activate_on?: 'level_up' | SheetResourceThresholdTrigger | undefined;
+  activate_on?: 'level_up' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {
@@ -141,6 +148,15 @@ export interface CharacterEffects {
 export interface CharacterEffectUpdate {
   active: boolean;
   expected_revision: number;
+}
+
+export interface CharacterBaseAttributeUpdate {
+  value: number;
+  expected_revision: number;
+}
+
+export interface CharacterBaseAttributeResult {
+  sheet_revision: number;
 }
 
 export interface CharacterSheetDefinition {

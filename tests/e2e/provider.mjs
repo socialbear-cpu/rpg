@@ -87,15 +87,16 @@ function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){co
 const dailyRewardClaims = new Set();
 const createdCharacters = new Map();
 
-function recalculateFixtureSheet(entry, xp, change, effectStates = entry.effectStates) {
+function recalculateFixtureSheet(entry, xp, change, effectStates = entry.effectStates, answers = entry.character.attributes) {
  const fields=entry.definition.steps.flatMap(({components})=>components);
  const resources=(entry.definition.resources??[]).map((resource)=>({
   ...resource,initial:resource.key===change?.key?change.value:entry.resources.find(({key})=>key===resource.key).current,
  }));
  const {level}=calculateProgression(entry.rule,xp);
  const activeKeys=new Set([...effectStates].filter(([,effect])=>effect.active).map(([key])=>key));
- const state=evaluateSheetState(fields,entry.character.attributes,undefined,undefined,resources,{level,total_xp:xp},
+ const state=evaluateSheetState(fields,answers,undefined,undefined,resources,{level,total_xp:xp},
   entry.definition.modifiers,{definitions:entry.definition.effects??[],activeKeys});
+ if(JSON.stringify(entry.character.attributes)!==JSON.stringify(state.values))entry.character.sheet_revision++;
  entry.character.attributes=state.values;
  entry.totalXp=xp;
  for(const resource of entry.resources){
@@ -125,6 +126,13 @@ function activateFixtureConditions(entry, effects) {
    expires_at:effect.duration_minutes?new Date(now+effect.duration_minutes*4000).toISOString():null});
  }
  return next;
+}
+
+function crossedFixtureThreshold(rule, before, after) {
+ if(typeof before!=='number')return false;
+ return rule.direction==='at_or_below'
+  ?before>rule.threshold&&after<=rule.threshold
+  :before<rule.threshold&&after>=rule.threshold;
 }
 
 function creditFixtureXp(entry, amount) {
@@ -217,6 +225,24 @@ const server=createServer(async(req,res)=>{
   if(p_system===administrationSystem)for(const entry of createdCharacters.values())expireFixtureEffects(entry);
   res.end('null');return;
  }
+ if(rpc==='set_character_base_attribute'){
+  const {p_system,p_character,p_key,p_value,p_expected_revision}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const watched=(created.definition.effects??[]).filter(({activate_on:rule})=>
+   rule?.event==='attribute_threshold'&&rule.attribute_key===p_key);
+  if(!watched.length){res.end('{"status":"invalid_input"}');return}
+  if(created.character.sheet_revision!==p_expected_revision){res.end('{"status":"conflict"}');return}
+  const previous=created.character.attributes[p_key];
+  if(p_value!==previous){
+   const next=activateFixtureConditions(created,watched.filter(({activate_on:rule})=>
+    crossedFixtureThreshold(rule,previous,p_value)));
+   try{recalculateFixtureSheet(created,created.totalXp,undefined,next,{...created.character.attributes,[p_key]:p_value})}
+   catch{res.end('{"status":"formula_error"}');return}
+   created.effectStates=next;
+  }
+  res.end(JSON.stringify({status:'ok',data:{sheet_revision:created.character.sheet_revision}}));return;
+ }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){
   const {p_system,p_character,p_key,p_value,p_operation,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
@@ -240,9 +266,7 @@ const server=createServer(async(req,res)=>{
    if(value!==resource.current){
     const triggered=(created.definition.effects??[]).filter(({activate_on:rule})=>{
      if(rule?.event!=='resource_threshold'||rule.resource_key!==p_key)return false;
-     return rule.direction==='at_or_below'
-      ?resource.current>rule.threshold&&value<=rule.threshold
-      :resource.current<rule.threshold&&value>=rule.threshold;
+     return crossedFixtureThreshold(rule,resource.current,value);
     });
     const next=activateFixtureConditions(created,triggered);
     try {recalculateFixtureSheet(created,created.totalXp,{key:p_key,value},next)}
@@ -258,7 +282,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/rest/v1/characters'&&req.method==='POST'){
   const {game_system_id,character_name,attributes,status}=JSON.parse(input);
   if(game_system_id!==administrationSystem){res.writeHead(400);res.end('{}');return}
-  const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status};
+  const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status,sheet_revision:1};
   const published=publicationHistory.find(({active})=>active).definition;
   const fields=published.steps.flatMap(({components})=>components);
   const state=evaluateSheetState(fields,attributes,undefined,undefined,published.resources,undefined,published.modifiers,

@@ -81,4 +81,22 @@ describe('manual sheet effects', () => {
       }).success).toBe(false);
     }
   });
+
+  it('allows decimal thresholds for a base attribute and rejects calculated or unreachable targets', () => {
+    const activate_on = {
+      event: 'attribute_threshold', attribute_key: 'strength', direction: 'at_or_below', threshold: 2.5,
+    } as const;
+    const sheet = definition('condition_active(inspired)', [{ ...inspired, activate_on }]);
+    const parsed = characterSheetDefinitionSchema.parse(sheet);
+    expect(parsed.effects?.[0]?.activate_on).toEqual(activate_on);
+    expect(characterAttributesSchemaFor(parsed).parse({ strength: 2 })).toEqual({ strength: 2, impact: 0 });
+    for (const override of [
+      { attribute_key: 'impact' }, { attribute_key: 'missing' }, { threshold: Number.MAX_SAFE_INTEGER },
+      { threshold: -Number.MAX_SAFE_INTEGER, direction: 'at_or_above' }, { threshold: Infinity },
+    ]) {
+      expect(characterSheetDefinitionSchema.safeParse({
+        ...sheet, effects: [{ ...inspired, activate_on: { ...activate_on, ...override } }],
+      }).success).toBe(false);
+    }
+  });
 });
