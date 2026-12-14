@@ -71,11 +71,12 @@ function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: Ch
   </div>)}</>;
 }
 
-function CharacterSheetView({ character, definition, experience, error, onResourceChange }: {
+function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange }: {
   character: SystemCharacter;
   definition: CharacterSheetDefinition | null;
   experience: { level: number; total_xp: number; xp_in_level: number; xp_to_next_level: number } | null;
   error: string | null;
+  refreshing: boolean;
   onResourceChange: () => void;
 }) {
   if (error) return <p role="alert" className="character-record-notice">{error}</p>;
@@ -90,7 +91,7 @@ function CharacterSheetView({ character, definition, experience, error, onResour
 
   return <>
     {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
-      systemId={character.game_system_id} characterId={character.id} onResourceChange={onResourceChange} />}
+      systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
       <div><span>Experiência total</span><strong>{experience.total_xp} XP</strong></div>
@@ -232,7 +233,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
     </div>
     <div id="character-record-panel" role="tabpanel" aria-labelledby={activeTab === 'sheet' ? 'character-record-tab-sheet' : 'character-record-tab-inventory'} className="character-record-panel" tabIndex={tabPanelNeedsTabStop ? 0 : undefined}>
       {activeTab === 'sheet'
-        ? <CharacterSheetView character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} onResourceChange={onRefresh} />
+        ? <CharacterSheetView character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} />
         : inventoryError
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
           : <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}

@@ -89,12 +89,14 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     setRecordLoading(true);
     setSheetError(null);
     setInventoryError(null);
-    const [sheetResult, inventoryResult, charactersResult] = await Promise.allSettled([
+    const [sheetResult, inventoryResult, charactersResult, experienceResult] = await Promise.allSettled([
       getCharacterSheet(selectedSystemId,selectedCharacterId),
       getMyCharacterInventory(selectedCharacterId),
       getSystemCharacters(selectedSystemId),
+      getCharacterExperience(selectedCharacterId),
     ]);
     if (requestId !== recordRequestId.current) return;
+    if (experienceResult.status === 'fulfilled') setExperience(experienceResult.value);
     if (sheetResult.status === 'fulfilled') {
       setSheetDefinition(sheetResult.value.definition);
       setFields(definitionToLegacyFields(sheetResult.value.definition));
@@ -146,7 +148,10 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     preferredChatId={preferredChatId}
     onOpenVoiceTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)}
     onOpenVoiceLobby={system.play_mode?.includes('voice') ? () => push(`${baseHref}?mode=voice`) : undefined}
-    onDailyClaimed={() => setDailyRewardVersion((version) => version + 1)}
+    onDailyClaimed={() => {
+      setDailyRewardVersion((version) => version + 1);
+      void refreshCharacterRecord();
+    }}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
   />;
 }

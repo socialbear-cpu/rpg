@@ -9,7 +9,7 @@ test('applies a published maximum formula to the character resource', async ({ p
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Nível');
-  const levelKey = await editor.locator('.sheet-properties code').innerText();
+  const levelKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
   await editor.getByText('Recursos da ficha', { exact: true }).click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Fôlego');
@@ -143,7 +143,7 @@ test('previews a conditional formula and preserves it after publishing and reloa
   const fieldName = editor.getByLabel('Nome do campo selecionado', { exact: true });
   await addNumber.click();
   await fieldName.fill('Entrada');
-  const key = await editor.locator('.sheet-properties code').innerText();
+  const key = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
   await addNumber.click();
   await fieldName.fill('Resultado');
   const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
@@ -169,6 +169,44 @@ test('previews a conditional formula and preserves it after publishing and reloa
   await editor.getByRole('button', { name: 'Resultado', exact: true }).click();
   await expect(formula).toHaveValue(`if((${key} >= 3), (${key} * 2), 0)`);
 });
+test('publishes a progression formula and updates the character sheet after claiming XP', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Bônus de progressão');
+  const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
+  await formula.fill('progression_level(2)');
+  await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
+  await formula.fill('progression_level() * 10 + progression_xp()');
+  await editor.getByRole('button', { name: 'Prévia e teste' }).click();
+  await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
+    .getByRole('spinbutton', { name: 'Bônus de progressão' })).toHaveValue('10');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Herói da progressão');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Herói da progressão' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const field = page.getByRole('dialog', { name: 'Ficha do personagem' }).locator('.character-record-field')
+    .filter({ has: page.getByRole('heading', { name: 'Bônus de progressão', exact: true }) });
+  await expect(field.getByText('10', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Recompensa diária', exact: true }).click();
+  const rewards = page.getByRole('dialog', { name: 'Recompensa de login diário' });
+  await rewards.getByRole('combobox', { name: 'Personagem que receberá a recompensa' }).selectOption({ label: 'Herói da progressão' });
+  await rewards.getByRole('button', { name: 'Resgatar recompensa' }).click();
+  await expect(rewards.getByText(/\+150 XP/)).toBeVisible();
+  await rewards.getByRole('button', { name: 'Fechar login diário' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await expect(field.getByText('170', { exact: true })).toBeVisible();
+});
+
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
 test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});
 for(const width of [360,768,1440])test(`sheet draft, publish, history and restore at ${width}px`,async({page})=>{await page.setViewportSize({width,height:1000});await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await expect(editor).toBeVisible();if(width<768)await editor.getByRole('button',{name:'Ficha',exact:true}).click();await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByLabel('Nome do campo selecionado',{exact:true}).fill('História revisada');await page.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(page.getByText('Rascunho salvo.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('personagens existentes');await page.getByRole('button',{name:'Confirmar publicação',exact:true}).click();await expect(page.getByText('Nova versão publicada.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Restaurar versão 1',exact:true}).click();await page.getByRole('button',{name:'Confirmar restauração'}).click();await expect(page.getByText('Versão 3 ·',{exact:false})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);await page.screenshot({path:`.test-tools/phase3-sheet-${width}.png`,fullPage:true});});

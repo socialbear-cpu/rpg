@@ -6,8 +6,8 @@ import { ApiError } from '../../api/client';
 import { getCharacterResources, setCharacterResource } from '../../api/sheets';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-export function CharacterResourcePanel({ systemId, characterId, onResourceChange }: {
-  systemId: string; characterId: string; onResourceChange: () => void;
+export function CharacterResourcePanel({ systemId, characterId, refreshing, onResourceChange }: {
+  systemId: string; characterId: string; refreshing: boolean; onResourceChange: () => void;
 }) {
   const [resources, setResources] = useState<CharacterResource[] | null>(null);
   const [reload, setReload] = useState(0);
@@ -15,15 +15,16 @@ export function CharacterResourcePanel({ systemId, characterId, onResourceChange
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (refreshing) return;
     let current = true;
     void getCharacterResources(systemId, characterId)
       .then((result) => { if (current) setResources(result.resources); })
       .catch(() => { if (current) setError('Não foi possível carregar os recursos.'); });
     return () => { current = false; };
-  }, [systemId, characterId, reload]);
+  }, [systemId, characterId, refreshing, reload]);
 
   async function update(resource: CharacterResource, change: { value: number } | { operation: CharacterResourceOperation }) {
-    if (busy) return;
+    if (busy || refreshing) return;
     setBusy(true);
     setError('');
     try {
@@ -44,7 +45,7 @@ export function CharacterResourcePanel({ systemId, characterId, onResourceChange
     }
   }
 
-  return <section className="character-record-sheet-section" aria-label="Recursos do personagem" aria-busy={busy}>
+  return <section className="character-record-sheet-section" aria-label="Recursos do personagem" aria-busy={busy || refreshing}>
     <h2>Recursos</h2>
     {error && <p role="alert" className="character-record-notice">{error}</p>}
     {!resources && (error
@@ -56,7 +57,7 @@ export function CharacterResourcePanel({ systemId, characterId, onResourceChange
     {resources?.length === 0 && <p className="character-record-notice">Esta ficha não possui recursos.</p>}
     {resources && <div className="character-record-fields">
       {resources.map((resource) => <ResourceValue key={`${resource.key}:${resource.revision}`}
-        resource={resource} busy={busy} onSave={(value) => { void update(resource, { value }); }}
+        resource={resource} busy={busy || refreshing} onSave={(value) => { void update(resource, { value }); }}
         onAction={(operation) => { void update(resource, { operation }); }} />)}
     </div>}
   </section>;

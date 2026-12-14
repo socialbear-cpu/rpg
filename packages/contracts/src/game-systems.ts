@@ -1,5 +1,5 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
-import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
+import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -13,6 +13,7 @@ const expressionSchema:z.ZodType<SheetExpression>=z.lazy(()=>z.discriminatedUnio
  z.strictObject({kind:z.literal('field'),key:keySchema}),
  z.strictObject({kind:z.literal('selection'),key:keySchema,option:z.string()}),
  z.strictObject({kind:z.literal('resource'),key:keySchema,reference:z.enum(sheetResourceReferences)}),
+ z.strictObject({kind:z.literal('progression'),reference:z.enum(sheetProgressionReferences)}),
  z.strictObject({kind:z.literal('binary'),operator:z.enum(sheetBinaryOperators),left:expressionSchema,right:expressionSchema}),
  z.strictObject({kind:z.literal('call'),name:z.enum(sheetFunctions),args:z.array(expressionSchema).min(1).max(20)})]));
 const boundedExpressionSchema=z.unknown().superRefine((value,context)=>{try{validateSheetExpression(value);}catch(error){context.addIssue({code:'custom',message:String(error)});}}).pipe(expressionSchema);

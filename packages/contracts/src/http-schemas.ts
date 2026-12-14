@@ -5566,6 +5566,29 @@ export const httpSchemas = {
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "progression"
+                    ]
+                  },
+                  "reference": {
+                    "type": "string",
+                    "enum": [
+                      "progression_level",
+                      "progression_xp"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "reference"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "binary"
                     ]
                   },
@@ -6208,6 +6231,29 @@ export const httpSchemas = {
                         "kind": {
                           "type": "string",
                           "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
                             "binary"
                           ]
                         },
@@ -6838,6 +6884,29 @@ export const httpSchemas = {
             "required": [
               "kind",
               "key",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "progression"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "progression_level",
+                  "progression_xp"
+                ]
+              }
+            },
+            "required": [
+              "kind",
               "reference"
             ],
             "additionalProperties": false
@@ -7506,6 +7575,29 @@ export const httpSchemas = {
                               "kind": {
                                 "type": "string",
                                 "enum": [
+                                  "progression"
+                                ]
+                              },
+                              "reference": {
+                                "type": "string",
+                                "enum": [
+                                  "progression_level",
+                                  "progression_xp"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "reference"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
                                   "binary"
                                 ]
                               },
@@ -8087,6 +8179,29 @@ export const httpSchemas = {
                   "required": [
                     "kind",
                     "key",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "progression"
+                      ]
+                    },
+                    "reference": {
+                      "type": "string",
+                      "enum": [
+                        "progression_level",
+                        "progression_xp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
                     "reference"
                   ],
                   "additionalProperties": false
@@ -11092,6 +11207,7 @@ export const httpSchemas = {
           "poll",
           "suggestion",
           "event",
+          "progression",
           "experience",
           "daily_rewards",
           "locality",
@@ -11103,7 +11219,6 @@ export const httpSchemas = {
           "store_offer",
           "store_taxonomy",
           "stock",
-          "progression",
           "sheet",
           "publication",
           "admission",
@@ -12443,6 +12558,29 @@ export const httpSchemas = {
                                   "kind": {
                                     "type": "string",
                                     "enum": [
+                                      "progression"
+                                    ]
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "progression_level",
+                                      "progression_xp"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
                                       "binary"
                                     ]
                                   },
@@ -13024,6 +13162,29 @@ export const httpSchemas = {
                       "required": [
                         "kind",
                         "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
                         "reference"
                       ],
                       "additionalProperties": false

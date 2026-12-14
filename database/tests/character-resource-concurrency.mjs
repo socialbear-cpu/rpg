@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { setTimeout } from 'node:timers/promises';
 
 const source = process.env.RPG_TEST_PG_MODULE;
 const database = process.env.RPG_TEST_DATABASE;
@@ -37,7 +38,11 @@ try {
   await admin.query('INSERT INTO public.game_system_character_sheets(game_system_id, definition) VALUES ($1, $2)', [
     system, { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [{
       key: 'energy_total', label: 'Total de energia', type: 'number', required: true, position: 0, width: 'full', show_on_card: false,
-      formula: { kind: 'resource', key: 'energy', reference: 'resource_current' },
+      formula: {
+        kind: 'binary', operator: '+',
+        left: { kind: 'resource', key: 'energy', reference: 'resource_current' },
+        right: { kind: 'progression', reference: 'progression_xp' },
+      },
     }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }] },
   ]);
@@ -67,6 +72,40 @@ try {
   const { rows: saved } = await admin.query('SELECT attributes FROM public.characters WHERE id = $1', [character]);
   assert.deepEqual(saved, [{ attributes: { energy_total: winner - 3 } }]);
   console.log('Concurrent configured spends consumed points exactly once.');
+
+  const { rows: [{ id: sourceId }] } = await admin.query(`
+    UPDATE public.game_system_xp_sources SET award_amount = 60, is_enabled = true
+    WHERE game_system_id = $1 AND source_type = 'mission' RETURNING id`, [system]);
+  await Promise.all([firstSession, secondSession].map((client) => client.query('RESET ROLE')));
+  const credit = (client, eventKey) =>
+    client.query('SELECT private.grant_character_xp($1, $2, $3) AS amount', [character, sourceId, eventKey]);
+
+  await firstSession.query('BEGIN');
+  await secondSession.query("SET statement_timeout = '8s'");
+  assert.equal((await credit(firstSession, 'first-xp')).rows[0].amount, 60);
+  const secondCredit = credit(secondSession, 'second-xp').then(
+    ({ rows: [result] }) => result,
+    (error) => ({ error }),
+  );
+  let waiting = false;
+  try {
+    const deadline = Date.now() + 4000;
+    while (!waiting && Date.now() < deadline) {
+      const { rows: [status] } = await admin.query('SELECT $1 = ANY(pg_blocking_pids($2)) AS waiting',
+        [firstSession.processID, secondSession.processID]);
+      waiting = status.waiting;
+      if (!waiting) await setTimeout(25);
+    }
+  } finally {
+    await firstSession.query('COMMIT');
+  }
+  assert.equal(waiting, true, 'Second credit must wait for the first character update');
+  assert.deepEqual(await secondCredit, { amount: 60 });
+  const { rows: [afterCredits] } = await admin.query(`
+    SELECT attributes, (SELECT sum(amount)::integer FROM public.character_xp_ledger WHERE character_id = $1) AS xp
+    FROM public.characters WHERE id = $1`, [character]);
+  assert.deepEqual(afterCredits, { attributes: { energy_total: winner - 3 + 120 }, xp: 120 });
+  console.log('Concurrent XP credits persisted both ledger entries and recalculated from the complete total.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }

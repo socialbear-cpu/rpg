@@ -497,6 +497,11 @@
       "canonical": "085_sheet_resource_references.sql",
       "supabase": "20261214120700_sheet_resource_references.sql",
       "sha256": "da2d41946d9f2ee9ad5876016a4c72064ad3f44c8717dca1102ce7e8d155e52e"
+    },
+    {
+      "canonical": "086_sheet_progression_references.sql",
+      "supabase": "20261214120800_sheet_progression_references.sql",
+      "sha256": "92d3189df75eacd2258891359cdf303357daac7f5536ec42dad59e2e5b2342b1"
     }
   ]
 }
