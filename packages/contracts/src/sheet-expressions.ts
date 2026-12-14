@@ -151,9 +151,10 @@ export function sheetModifiersAreValid(fields: readonly SheetValueField[], modif
 export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects: readonly SheetEffectDefinition[]): boolean {
  const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
  return effects.length <= 20 && new Set(effects.map(({ key }) => key)).size === effects.length
-  && effects.every(({ key, label, description, modifier, duration_minutes }) => fieldKeyPattern.test(key)
+  && effects.every(({ key, label, description, modifier, duration_minutes, activate_on }) => fieldKeyPattern.test(key)
    && label.trim().length > 0 && label.trim().length <= 80 && (description === undefined || description.trim().length <= 500)
    && (duration_minutes === undefined || (Number.isInteger(duration_minutes) && duration_minutes >= 1 && duration_minutes <= 1440))
+   && (activate_on === undefined || activate_on === 'level_up')
    && (!modifier || (targets.has(modifier.target_key)
     && Number.isInteger(modifier.amount) && Math.abs(modifier.amount) <= 1_000_000)));
 }

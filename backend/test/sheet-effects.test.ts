@@ -52,4 +52,16 @@ describe('manual sheet effects', () => {
         .toBe(false);
     }
   });
+
+  it('accepts activation on level up and leaves the condition inactive in a new sheet', () => {
+    const effect = { ...inspired, activate_on: 'level_up' as const };
+    const sheet = characterSheetDefinitionSchema.parse(definition('condition_active(inspired)', [effect]));
+    expect(sheet.effects).toEqual([effect]);
+    expect(characterAttributesSchemaFor(sheet).parse({ strength: 10 })).toEqual({ strength: 10, impact: 0 });
+    for (const activate_on of ['rest', 'condition_active(inspired)', true, null]) {
+      expect(characterSheetDefinitionSchema.safeParse({
+        ...sheet, effects: [{ ...effect, activate_on }],
+      }).success).toBe(false);
+    }
+  });
 });

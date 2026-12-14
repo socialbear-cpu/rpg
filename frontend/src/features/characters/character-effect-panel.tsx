@@ -91,6 +91,7 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
       {state.effects.map((effect) => <article className="character-record-field width-half" key={effect.key}>
         <h3>{effect.label}</h3>
         {effect.description && <p>{effect.description}</p>}
+        {effect.activate_on === 'level_up' && <p>Ativação ao subir de nível</p>}
         <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
         {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
           {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}

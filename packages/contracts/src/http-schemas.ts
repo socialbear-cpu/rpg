@@ -7469,6 +7469,12 @@ export const httpSchemas = {
       },
       "duration_minutes": {
         "type": "number"
+      },
+      "activate_on": {
+        "type": "string",
+        "enum": [
+          "level_up"
+        ]
       }
     },
     "required": [
@@ -7517,6 +7523,12 @@ export const httpSchemas = {
       },
       "duration_minutes": {
         "type": "number"
+      },
+      "activate_on": {
+        "type": "string",
+        "enum": [
+          "level_up"
+        ]
       }
     },
     "required": [
@@ -7573,6 +7585,12 @@ export const httpSchemas = {
             },
             "duration_minutes": {
               "type": "number"
+            },
+            "activate_on": {
+              "type": "string",
+              "enum": [
+                "level_up"
+              ]
             }
           },
           "required": [
@@ -8837,6 +8855,12 @@ export const httpSchemas = {
             },
             "duration_minutes": {
               "type": "number"
+            },
+            "activate_on": {
+              "type": "string",
+              "enum": [
+                "level_up"
+              ]
             }
           },
           "required": [
@@ -13980,6 +14004,12 @@ export const httpSchemas = {
                 },
                 "duration_minutes": {
                   "type": "number"
+                },
+                "activate_on": {
+                  "type": "string",
+                  "enum": [
+                    "level_up"
+                  ]
                 }
               },
               "required": [

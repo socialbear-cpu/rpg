@@ -104,15 +104,31 @@ function recalculateFixtureSheet(entry, xp, change, effectStates = entry.effectS
  }
 }
 
-function expireFixtureEffects(entry, effectStates = entry.effectStates) {
+function expireFixtureEffects(entry, effectStates = entry.effectStates, xp = entry.totalXp) {
  const due=[...effectStates].filter(([,effect])=>effect.active&&effect.expires_at&&Date.parse(effect.expires_at)<=Date.now());
- if(!due.length&&effectStates===entry.effectStates)return true;
+ if(!due.length&&effectStates===entry.effectStates&&xp===entry.totalXp)return true;
  const next=new Map(effectStates);
  for(const [key,effect] of due)next.set(key,{active:false,revision:effect.revision+1,expires_at:null});
- try{recalculateFixtureSheet(entry,entry.totalXp,undefined,next)}
+ try{recalculateFixtureSheet(entry,xp,undefined,next)}
  catch{return false}
  entry.effectStates=next;
  return true;
+}
+
+function creditFixtureXp(entry, amount) {
+ const nextXp=entry.totalXp+amount;
+ const next=new Map(entry.effectStates);
+ if(calculateProgression(entry.rule,nextXp).level>calculateProgression(entry.rule,entry.totalXp).level){
+  const now=Date.now();
+  for(const effect of entry.definition.effects??[]){
+   if(effect.activate_on!=='level_up')continue;
+   const existing=next.get(effect.key);
+   if(existing?.active&&(!existing.expires_at||Date.parse(existing.expires_at)>now))continue;
+   next.set(effect.key,{active:true,revision:(existing?.revision??0)+1,
+    expires_at:effect.duration_minutes?new Date(now+effect.duration_minutes*4000).toISOString():null});
+  }
+ }
+ return expireFixtureEffects(entry,next,nextXp);
 }
 
 const server=createServer(async(req,res)=>{
@@ -144,7 +160,7 @@ const server=createServer(async(req,res)=>{
   if(p_game_system_id!==administrationSystem||(!created&&p_character_id!==phase4Hero.id)){res.end('{"status":"invalid_character"}');return}
   if(dailyRewardClaims.has(p_character_id)){res.end('{"status":"already_claimed"}');return}
   const xp=created?150:0;
-  if(created)recalculateFixtureSheet(created,created.totalXp+xp);
+  if(created&&!creditFixtureXp(created,xp)){res.writeHead(400);res.end('{}');return}
   dailyRewardClaims.add(p_character_id);
   res.end(JSON.stringify({status:'claimed',claim_id:'d9000000-0000-4000-8000-000000000001',
    game_system_id:administrationSystem,character_id:p_character_id,item_id:null,item_name:null,quantity:0,

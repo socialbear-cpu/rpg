@@ -517,6 +517,11 @@
       "canonical": "089_timed_sheet_effects.sql",
       "supabase": "20261214121100_timed_sheet_effects.sql",
       "sha256": "bea5ad379705647d02024161d98ddd9ec0cf85a0ef722a361173d40d3b430903"
+    },
+    {
+      "canonical": "090_level_up_effect_triggers.sql",
+      "supabase": "20261214121200_level_up_effect_triggers.sql",
+      "sha256": "d67a450973a81d364422bb74770227b3f8cd42d8bd4921965e49fbc252e5b5bd"
     }
   ]
 }

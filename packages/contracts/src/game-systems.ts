@@ -144,6 +144,7 @@ export const characterResourceUpdateSchema = z.union([
 const effectDefinitionSchema = z.strictObject({
   key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
   duration_minutes: z.number().int().min(1).max(1440).optional(),
+  activate_on: z.literal('level_up').optional(),
   modifier: z.strictObject({
     target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
   }).optional(),

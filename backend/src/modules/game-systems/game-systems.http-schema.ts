@@ -121,6 +121,7 @@ export const definitionJsonSchema = {
         label: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', maxLength: 500 },
         duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 },
+        activate_on: { const: 'level_up' },
         modifier: { type: 'object', required: ['target_key', 'amount'], additionalProperties: false,
           properties: {
             target_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },

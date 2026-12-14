@@ -115,6 +115,7 @@ export interface SheetEffectDefinition {
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
+  activate_on?: 'level_up' | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {

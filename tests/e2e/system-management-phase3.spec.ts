@@ -169,7 +169,7 @@ test('previews a conditional formula and preserves it after publishing and reloa
   await editor.getByRole('button', { name: 'Resultado', exact: true }).click();
   await expect(formula).toHaveValue(`if((${key} >= 3), (${key} * 2), 0)`);
 });
-test('publishes a progression formula and updates the character sheet after claiming XP', async ({ page }) => {
+test('activates a level-up condition and updates progression formulas after claiming XP', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -178,7 +178,12 @@ test('publishes a progression formula and updates the character sheet after clai
   const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
   await formula.fill('progression_level(2)');
   await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
-  await formula.fill('progression_level() * 10 + progression_xp()');
+  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  await editor.getByLabel('Nome da condição').fill('Vigor');
+  await editor.getByRole('combobox', { name: 'Ativação da condição' }).selectOption('level_up');
+  const vigor = await editor.getByRole('group', { name: 'Vigor', exact: true }).locator('code').innerText();
+  await formula.fill(`progression_level() * 10 + progression_xp() + 5 * ${vigor}`);
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
     .getByRole('spinbutton', { name: 'Bônus de progressão' })).toHaveValue('10');
@@ -195,7 +200,9 @@ test('publishes a progression formula and updates the character sheet after clai
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
   const field = page.getByRole('dialog', { name: 'Ficha do personagem' }).locator('.character-record-field')
     .filter({ has: page.getByRole('heading', { name: 'Bônus de progressão', exact: true }) });
+  const conditions = page.getByRole('region', { name: 'Condições do personagem' });
   await expect(field.getByText('10', { exact: true })).toBeVisible();
+  await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Recompensa diária', exact: true }).click();
   const rewards = page.getByRole('dialog', { name: 'Recompensa de login diário' });
@@ -204,7 +211,8 @@ test('publishes a progression formula and updates the character sheet after clai
   await expect(rewards.getByText(/\+150 XP/)).toBeVisible();
   await rewards.getByRole('button', { name: 'Fechar login diário' }).click();
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
-  await expect(field.getByText('170', { exact: true })).toBeVisible();
+  await expect(field.getByText('175', { exact: true })).toBeVisible();
+  await expect(conditions.getByText('Ativa', { exact: true })).toBeVisible();
 });
 
 test('publishes a modifier formula and displays the base and effective attribute independently', async ({ page }) => {

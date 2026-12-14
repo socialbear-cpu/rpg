@@ -49,7 +49,8 @@ try {
       },
     }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }],
-      effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 }] },
+      effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
+        { key: 'momentum', label: 'Impulso', activate_on: 'level_up' }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
     [character, user, system]);
@@ -121,7 +122,12 @@ try {
     SELECT attributes, (SELECT sum(amount)::integer FROM public.character_xp_ledger WHERE character_id = $1) AS xp
     FROM public.characters WHERE id = $1`, [character]);
   assert.deepEqual(afterCredits, { attributes: { energy_total: winner - 3 + 1 + 120 }, xp: 120 });
+  const { rows: triggered } = await admin.query(`
+    SELECT active, revision::integer FROM private.character_effect_states
+    WHERE character_id = $1 AND effect_key = 'momentum'`, [character]);
+  assert.deepEqual(triggered, [{ active: true, revision: 1 }]);
   console.log('Concurrent XP credits persisted both ledger entries and recalculated from the complete total.');
+  console.log('The same credits activated the level-up condition only once.');
 
   await admin.query(`UPDATE private.character_effect_states SET expires_at = clock_timestamp() - interval '1 second'
     WHERE character_id = $1 AND effect_key = 'inspired'`, [character]);

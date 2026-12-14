@@ -23,6 +23,11 @@ export function SheetEffectEditor({ fields, effects, onChange }: {
           onChange={(event) => patch(effect.key, { label: event.target.value })} /></label>
         <label>Descrição da condição<textarea maxLength={500} value={effect.description ?? ''}
           onChange={(event) => patch(effect.key, { description: event.target.value || undefined })} /></label>
+        <label>Ativação da condição<select value={effect.activate_on ?? 'manual'}
+          onChange={(event) => patch(effect.key, { activate_on: event.target.value === 'level_up' ? 'level_up' : undefined })}>
+          <option value="manual">Manual</option>
+          <option value="level_up">Ao subir de nível</option>
+        </select></label>
         <label>Duração da condição<select value={effect.duration_minutes === undefined ? 'manual' : 'timed'}
           onChange={(event) => patch(effect.key, { duration_minutes: event.target.value === 'timed' ? 1 : undefined })}>
           <option value="manual">Até remoção manual</option>
