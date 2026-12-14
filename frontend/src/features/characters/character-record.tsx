@@ -13,6 +13,7 @@ import { characterSheetComponentIsVisible } from '../character-sheet/conditions'
 import { CharacterResourcePanel } from './character-resource-panel';
 import { CharacterEffectPanel, useCharacterEffects } from './character-effect-panel';
 import { CharacterBaseAttributeEditor } from './character-base-attribute-editor';
+import { CharacterRestAction } from './character-rest-action';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -92,6 +93,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   if (error) return <p role="alert" className="character-record-notice">{error}</p>;
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
+  const canRest = definition.effects?.some(({ activate_on }) => activate_on === 'rest')
+    || definition.resources?.some(({ rest_recovery }) => !!rest_recovery);
   const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
   const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers]);
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
@@ -105,7 +108,9 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
 
   return <>
-    {hasEffects && <CharacterEffectPanel {...effects} allowRest />}
+    {canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
+      refreshing={effects.busy} onRefresh={onResourceChange} />}
+    {hasEffects && <CharacterEffectPanel {...effects} />}
     {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
       systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">

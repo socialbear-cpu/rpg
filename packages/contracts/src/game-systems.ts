@@ -112,6 +112,10 @@ const baseAttributeNumberSchema = z.number().finite().min(-Number.MAX_SAFE_INTEG
 const sheetRevisionSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const resourceAmountSchema = resourceValueSchema.min(1);
 const resourceRevisionSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const recoverySchema = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('fixed'), amount: resourceAmountSchema }),
+  z.strictObject({ mode: z.literal('full') }),
+]).optional();
 const resourceDefinitionSchema = z.strictObject({
   key: keySchema,
   label: labelSchema,
@@ -121,10 +125,8 @@ const resourceDefinitionSchema = z.strictObject({
   maximum_formula: boundedExpressionSchema.optional(),
   edit_mode: z.enum(['player', 'system_owner']),
   spend_amount: resourceAmountSchema.optional(),
-  recovery: z.discriminatedUnion('mode', [
-    z.strictObject({ mode: z.literal('fixed'), amount: resourceAmountSchema }),
-    z.strictObject({ mode: z.literal('full') }),
-  ]).optional(),
+  recovery: recoverySchema,
+  rest_recovery: recoverySchema,
 });
 export const sheetResourceDefinitionSchema = resourceDefinitionSchema.refine(
   ({ minimum, initial, maximum }) => minimum <= initial && initial <= maximum,
@@ -174,7 +176,9 @@ export const characterEffectUpdateSchema = z.strictObject({ active: z.boolean(),
 export const characterBaseAttributeUpdateSchema = z.strictObject({ value: baseAttributeNumberSchema, expected_revision: sheetRevisionSchema });
 export const characterBaseAttributeResultSchema = z.strictObject({ sheet_revision: sheetRevisionSchema });
 export const characterRestRequestSchema = z.strictObject({ request_id: z.uuid() });
-export const characterRestResultSchema = z.strictObject({ applied: z.boolean() });
+export const characterRestResultSchema = z.strictObject({
+  applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20),
+});
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),

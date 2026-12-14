@@ -84,6 +84,11 @@ const visualElementJsonSchema = {
 
 const resourceInteger = { type: 'integer', minimum: 0, maximum: 1_000_000 } as const;
 const resourceAmount = { ...resourceInteger, minimum: 1 } as const;
+const resourceRecovery = { oneOf: [
+  { type: 'object', required: ['mode', 'amount'], additionalProperties: false,
+    properties: { mode: { const: 'fixed' }, amount: resourceAmount } },
+  { type: 'object', required: ['mode'], additionalProperties: false, properties: { mode: { const: 'full' } } },
+] } as const;
 const sheetResourceJsonSchema = {
   type: 'object', required: ['key', 'label', 'minimum', 'initial', 'maximum', 'edit_mode'], additionalProperties: false,
   properties: {
@@ -91,11 +96,7 @@ const sheetResourceJsonSchema = {
     minimum: resourceInteger, initial: resourceInteger, maximum: resourceInteger,
     maximum_formula: { $ref: 'SheetExpression#' }, edit_mode: { type: 'string', enum: ['player', 'system_owner'] },
     spend_amount: resourceAmount,
-    recovery: { oneOf: [
-      { type: 'object', required: ['mode', 'amount'], additionalProperties: false,
-        properties: { mode: { const: 'fixed' }, amount: resourceAmount } },
-      { type: 'object', required: ['mode'], additionalProperties: false, properties: { mode: { const: 'full' } } },
-    ] },
+    recovery: resourceRecovery, rest_recovery: resourceRecovery,
   },
 } as const;
 

@@ -4,6 +4,10 @@ import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
 
 const limits = [['minimum', 'Mínimo'], ['initial', 'Valor inicial'], ['maximum', 'Máximo']] as const;
+const recoveryFields = [
+  ['recovery', 'Recuperação', 'Quantidade recuperada'],
+  ['rest_recovery', 'Recuperação ao descansar', 'Quantidade recuperada ao descansar'],
+] as const;
 
 export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: {
   resources: SheetResourceDefinition[];
@@ -38,21 +42,26 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
             spend_amount: event.target.value === '' ? undefined : event.target.valueAsNumber,
           })} />
       </label>
-      <label>Recuperação
-        <select value={resource.recovery?.mode ?? ''} onChange={(event) => {
-          const mode = event.target.value;
-          patch(resource.key, { recovery: mode === 'fixed' ? { mode, amount: 1 } : mode === 'full' ? { mode } : undefined });
-        }}>
-          <option value="">Sem recuperação configurada</option>
-          <option value="fixed">Quantidade fixa</option>
-          <option value="full">Até o máximo</option>
-        </select>
-      </label>
-      {resource.recovery?.mode === 'fixed' && <label>Quantidade recuperada
-        <input type="number" min={1} max={1_000_000} step={1}
-          value={Number.isFinite(resource.recovery.amount) ? resource.recovery.amount : ''}
-          onChange={(event) => patch(resource.key, { recovery: { mode: 'fixed', amount: event.target.valueAsNumber } })} />
-      </label>}
+      {recoveryFields.map(([key, label, amountLabel]) => {
+        const policy = resource[key];
+        return <div key={key}>
+          <label>{label}
+            <select value={policy?.mode ?? ''} onChange={(event) => {
+              const mode = event.target.value;
+              patch(resource.key, { [key]: mode === 'fixed' ? { mode, amount: 1 } : mode === 'full' ? { mode } : undefined });
+            }}>
+              <option value="">Sem recuperação configurada</option>
+              <option value="fixed">Quantidade fixa</option>
+              <option value="full">Até o máximo</option>
+            </select>
+          </label>
+          {policy?.mode === 'fixed' && <label>{amountLabel}
+            <input type="number" min={1} max={1_000_000} step={1}
+              value={Number.isFinite(policy.amount) ? policy.amount : ''}
+              onChange={(event) => patch(resource.key, { [key]: { mode: 'fixed', amount: event.target.valueAsNumber } })} />
+          </label>}
+        </div>;
+      })}
       <label>Quem pode alterar
         <select value={resource.edit_mode} onChange={(event) => patch(resource.key, {
           edit_mode: event.target.value === 'system_owner' ? 'system_owner' : 'player',

@@ -537,6 +537,11 @@
       "canonical": "093_sheet_rest_triggers.sql",
       "supabase": "20261214121500_sheet_rest_triggers.sql",
       "sha256": "925dd9d26fb4d3cab7f50603586e0b1c4def01893e7be77da803e7c3bcf2d149"
+    },
+    {
+      "canonical": "094_rest_resource_recovery.sql",
+      "supabase": "20261214121600_rest_resource_recovery.sql",
+      "sha256": "1cee8039fa038db76173c5881b4d4fb1c6c8e9cc8cce434b3354e53574542360"
     }
   ]
 }

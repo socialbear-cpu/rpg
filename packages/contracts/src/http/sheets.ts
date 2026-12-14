@@ -86,6 +86,7 @@ export interface SheetResourceDefinition {
   edit_mode: 'player' | 'system_owner';
   spend_amount?: number | undefined;
   recovery?: SheetResourceRecovery | undefined;
+  rest_recovery?: SheetResourceRecovery | undefined;
 }
 
 export interface CharacterResource extends Omit<SheetResourceDefinition, 'maximum_formula'> {
@@ -165,6 +166,7 @@ export interface CharacterRestRequest {
 
 export interface CharacterRestResult {
   applied: boolean;
+  resources_recovered: number;
 }
 
 export interface CharacterSheetDefinition {

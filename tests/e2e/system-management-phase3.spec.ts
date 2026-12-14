@@ -13,6 +13,8 @@ test('applies a published maximum formula to the character resource', async ({ p
   await editor.getByText('Recursos da ficha', { exact: true }).click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Fôlego');
+  await editor.getByRole('group', { name: 'Fôlego', exact: true }).getByLabel('Valor inicial', { exact: true }).fill('2');
+  await editor.getByRole('combobox', { name: 'Recuperação ao descansar', exact: true }).selectOption('full');
   const formula = editor.getByLabel('Fórmula do máximo', { exact: true });
   await formula.fill(`${levelKey} +`);
   await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
@@ -29,6 +31,8 @@ test('applies a published maximum formula to the character resource', async ({ p
   await page.getByRole('button', { name: 'Entrar com Personagem com fórmula' }).click();
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
   const resources = page.getByRole('region', { name: 'Recursos do personagem' });
+  await expect(resources.getByText('2 / 6', { exact: true })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Ficha do personagem' }).getByRole('button', { name: 'Descansar', exact: true }).click();
   await expect(resources.getByText('6 / 6', { exact: true })).toBeVisible();
   const value = resources.getByRole('spinbutton', { name: 'Valor de Fôlego' });
   await expect(value).toHaveAttribute('max', '6');
@@ -398,6 +402,12 @@ test('publishes a rest trigger and retries the same rest when its response is lo
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
+  await editor.getByLabel('Nome do recurso').fill('Vigor');
+  await editor.getByRole('group', { name: 'Vigor', exact: true }).getByLabel('Valor inicial', { exact: true }).fill('2');
+  await editor.getByRole('combobox', { name: 'Recuperação ao descansar', exact: true }).selectOption('fixed');
+  await editor.getByLabel('Quantidade recuperada ao descansar', { exact: true }).fill('3');
   await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Descansada');
@@ -421,7 +431,7 @@ test('publishes a rest trigger and retries the same rest when its response is lo
   const effects = record.getByRole('region', { name: 'Condições do personagem' });
   const disposition = record.locator('.character-record-field')
     .filter({ has: page.getByRole('heading', { name: 'Disposição', exact: true }) });
-  const rest = effects.getByRole('button', { name: 'Descansar', exact: true });
+  const rest = record.getByRole('button', { name: 'Descansar', exact: true });
   await expect(effects.getByText('Inativa', { exact: true })).toBeVisible();
   await expect(disposition.getByText('0', { exact: true })).toBeVisible();
 
@@ -437,18 +447,22 @@ test('publishes a rest trigger and retries the same rest when its response is lo
     }
   });
   await rest.click();
-  await expect(effects.getByRole('alert')).toBeVisible();
+  await expect(record.getByRole('alert')).toBeVisible();
   await rest.click();
-  await expect(effects.getByRole('status')).toContainText('As condições de descanso foram aplicadas.');
+  const confirmation = record.getByRole('status').filter({ hasText: 'Descanso registrado.' });
+  await expect(confirmation).toContainText('As condições foram aplicadas.');
+  await expect(confirmation).toContainText('1 recurso recuperado.');
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   await expect(effects.getByText('Ativa', { exact: true })).toBeVisible();
   await expect(disposition.getByText('1', { exact: true })).toBeVisible();
+  await expect(record.getByText('5 / 10', { exact: true })).toBeVisible();
 
   await page.reload();
   await openSheet.click();
   await expect(effects.getByText('Ativa', { exact: true })).toBeVisible();
   await expect(disposition.getByText('1', { exact: true })).toBeVisible();
+  await expect(record.getByText('5 / 10', { exact: true })).toBeVisible();
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});

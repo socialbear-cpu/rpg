@@ -127,7 +127,7 @@ beforeEach(() => {
     }
     if (url.pathname === '/rest/v1/rpc/rest_character') {
       if (restResultStatus !== 'ok') return Response.json({ status: restResultStatus });
-      return Response.json({ status: 'ok', data: { applied: true } });
+      return Response.json({ status: 'ok', data: { applied: true, resources_recovered: 2 } });
     }
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
       return Response.json(membershipsResult);
@@ -274,7 +274,7 @@ describe('character rest route', () => {
   it('passes the retry identifier and scoped identity to the database', async () => {
     const response = await request('POST', path, { request_id: requestId });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ applied: true });
+    expect(response.json()).toEqual({ applied: true, resources_recovered: 2 });
     expect(requests.find(({ url }) => url.pathname.endsWith('/rest_character'))?.body).toEqual({
       p_system: systemId, p_character: characterId, p_request: requestId,
     });

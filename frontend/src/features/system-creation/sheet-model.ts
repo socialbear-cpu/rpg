@@ -365,12 +365,13 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   if (definition.effects && !sheetEffectsAreValid(definition.steps.flatMap(({ components }) => components), definition.effects, definition.resources)) return false;
   const resources = definition.resources ?? [];
   if (resources.length > 20 || new Set(resources.map(({ key }) => key)).size !== resources.length) return false;
-  if (resources.some(({ key, label, minimum, initial, maximum, edit_mode, spend_amount, recovery }) =>
+  if (resources.some(({ key, label, minimum, initial, maximum, edit_mode, spend_amount, recovery, rest_recovery }) =>
     !/^[a-z][a-z0-9_]{0,39}$/.test(key) || !label.trim() || label.trim().length > 80
     || [minimum, initial, maximum].some((value) => !Number.isInteger(value) || value < 0 || value > 1_000_000)
     || minimum > initial || initial > maximum || !['player', 'system_owner'].includes(edit_mode)
     || (spend_amount !== undefined && (!Number.isInteger(spend_amount) || spend_amount < 1 || spend_amount > maximum - minimum))
-    || (recovery?.mode === 'fixed' && (!Number.isInteger(recovery.amount) || recovery.amount < 1 || recovery.amount > 1_000_000)))) return false;
+    || [recovery, rest_recovery].some((policy) => policy?.mode === 'fixed'
+      && (!Number.isInteger(policy.amount) || policy.amount < 1 || policy.amount > 1_000_000)))) return false;
 
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();

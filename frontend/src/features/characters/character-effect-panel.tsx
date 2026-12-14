@@ -3,19 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterEffect, CharacterEffects } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
-import { getCharacterEffects, restCharacter, setCharacterEffect } from '../../api/sheets';
+import { getCharacterEffects, setCharacterEffect } from '../../api/sheets';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 export function useCharacterEffects(systemId: string, characterId: string, enabled: boolean, refreshing: boolean, onChange?: () => void) {
   const [state, setState] = useState<CharacterEffects | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [restMessage, setRestMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(false);
-  const restRequest = useRef<string | null>(null);
-  const resting = useRef(false);
   const refreshRecord = useRef(onChange);
 
   useEffect(() => {
@@ -52,7 +49,6 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
     if (!state?.can_edit || busy || refreshing || loadError) return;
     setBusy(true);
     setActionError('');
-    setRestMessage('');
     try {
       const updated = await setCharacterEffect(systemId, characterId, effect.key, {
         active: !effect.active, expected_revision: effect.revision,
@@ -72,44 +68,15 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
     }
   }
 
-  async function rest() {
-    if (busy || refreshing || resting.current || !state || loadError) return;
-    resting.current = true;
-    setBusy(true);
-    setActionError('');
-    setRestMessage('');
-    try {
-      restRequest.current ??= crypto.randomUUID();
-      const result = await restCharacter(systemId, characterId, { request_id: restRequest.current });
-      restRequest.current = null;
-      if (!mounted.current) return;
-      setRestMessage(result.applied
-        ? 'Descanso registrado. As condições de descanso foram aplicadas.'
-        : 'Descanso registrado. Nenhuma condição mudou.');
-      onChange?.();
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) restRequest.current = null;
-      if (mounted.current) setActionError(cause instanceof ApiError ? cause.message : 'Não foi possível registrar o descanso.');
-    } finally {
-      resting.current = false;
-      if (mounted.current) setBusy(false);
-    }
-  }
-
   return {
-    state, loadError, actionError, restMessage, busy: busy || refreshing, toggle, rest,
+    state, loadError, actionError, busy: busy || refreshing, toggle,
     retry: () => { setLoadError(false); setAttempt((previous) => previous + 1); },
   };
 }
 
-export function CharacterEffectPanel({ state, loadError, actionError, restMessage, busy, toggle, rest, retry, allowRest = false }:
-  ReturnType<typeof useCharacterEffects> & { allowRest?: boolean }) {
+export function CharacterEffectPanel({ state, loadError, actionError, busy, toggle, retry }: ReturnType<typeof useCharacterEffects>) {
   return <section className="character-record-sheet-section" aria-label="Condições do personagem" aria-busy={busy}>
     <h2>Efeitos e condições</h2>
-    {allowRest && state?.effects.some(({ activate_on }) => activate_on === 'rest')
-      && <button type="button" className="character-record-refresh" disabled={busy || loadError}
-        onClick={() => { void rest(); }}>Descansar</button>}
-    {restMessage && <p role="status">{restMessage}</p>}
     {actionError && <p role="alert" className="character-record-notice">{actionError}</p>}
     {state?.expiry_blocked && <p role="alert" className="character-record-notice">
       Uma condição chegou ao fim, mas a remoção deixaria um cálculo da ficha inválido.

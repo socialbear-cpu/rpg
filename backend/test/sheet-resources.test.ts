@@ -61,7 +61,7 @@ describe('versioned sheet resources', () => {
 
 describe('resource use and recovery policies', () => {
   it('accepts optional policies and keeps the legacy absolute update', () => {
-    const configured = { ...resource, spend_amount: 3, recovery: { mode: 'fixed', amount: 4 } };
+    const configured = { ...resource, spend_amount: 3, recovery: { mode: 'fixed', amount: 4 }, rest_recovery: { mode: 'full' } };
     expect(characterSheetDefinitionSchema.parse({ ...base, resources: [configured] }).resources).toEqual([configured]);
     for (const patch of [{ value: 2 }, { operation: 'spend' }, { operation: 'recover' }]) {
       expect(characterResourceUpdateSchema.safeParse({ ...patch, expected_revision: 1 }).success).toBe(true);
@@ -72,6 +72,7 @@ describe('resource use and recovery policies', () => {
     { spend_amount: 0 }, { spend_amount: 11 }, { spend_amount: 1.5 },
     { recovery: { mode: 'fixed', amount: 0 } }, { recovery: { mode: 'fixed' } },
     { recovery: { mode: 'full', amount: 1 } }, { recovery: { mode: 'daily' } },
+    { rest_recovery: { mode: 'fixed', amount: 2.5 } }, { rest_recovery: { mode: 'full', amount: 1 } },
   ])('rejects unusable or malformed published policies (%j)', (policy) => {
     expect(characterSheetDefinitionSchema.safeParse({ ...base, resources: [{ ...resource, ...policy }] }).success).toBe(false);
   });

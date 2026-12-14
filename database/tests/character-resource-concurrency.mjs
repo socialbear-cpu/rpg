@@ -48,7 +48,8 @@ try {
         },
       },
     }, { key: 'strength', label: 'Força', type: 'number', required: false, position: 1, width: 'full', show_on_card: false }] }],
-      resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }],
+      resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player',
+        spend_amount: 3, rest_recovery: { mode: 'fixed', amount: 2 } }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -177,14 +178,18 @@ try {
     'SELECT public.rest_character($1, $2, $3) AS result', [system, character, requestId],
   )));
   for (const { rows: [{ result }] } of rests) {
-    assert.deepEqual(result, { status: 'ok', data: { applied: true } });
+    assert.deepEqual(result, { status: 'ok', data: { applied: true, resources_recovered: 1 } });
   }
   const { rows: restRows } = await admin.query(`
     SELECT state.active, state.revision::integer, receipt.applied
     FROM private.character_effect_states state JOIN private.character_rest_requests receipt USING (character_id)
     WHERE state.character_id = $1 AND state.effect_key = 'rested'`, [character]);
   assert.deepEqual(restRows, [{ active: true, revision: 1, applied: true }]);
-  console.log('Concurrent rest retries returned the same result and applied the condition once.');
+  const { rows: recovered } = await admin.query(`
+    SELECT previous_value, current_value, actor_user_id FROM private.character_resource_history
+    WHERE character_id = $1 AND operation = 'rest'`, [character]);
+  assert.deepEqual(recovered, [{ previous_value: winner - 3, current_value: winner - 1, actor_user_id: user }]);
+  console.log('Concurrent rest retries returned the same result, recovered the resource and applied the condition once.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }
