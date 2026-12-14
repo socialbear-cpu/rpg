@@ -1,5 +1,5 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
-import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
+import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -14,6 +14,7 @@ const expressionSchema:z.ZodType<SheetExpression>=z.lazy(()=>z.discriminatedUnio
  z.strictObject({kind:z.literal('selection'),key:keySchema,option:z.string()}),
  z.strictObject({kind:z.literal('resource'),key:keySchema,reference:z.enum(sheetResourceReferences)}),
  z.strictObject({kind:z.literal('progression'),reference:z.enum(sheetProgressionReferences)}),
+ z.strictObject({kind:z.literal('modifier'),key:keySchema,reference:z.enum(sheetModifierReferences)}),
  z.strictObject({kind:z.literal('binary'),operator:z.enum(sheetBinaryOperators),left:expressionSchema,right:expressionSchema}),
  z.strictObject({kind:z.literal('call'),name:z.enum(sheetFunctions),args:z.array(expressionSchema).min(1).max(20)})]));
 const boundedExpressionSchema=z.unknown().superRefine((value,context)=>{try{validateSheetExpression(value);}catch(error){context.addIssue({code:'custom',message:String(error)});}}).pipe(expressionSchema);
@@ -147,6 +148,9 @@ export const characterSheetDefinitionSchema = z.strictObject({
     (resources) => new Set(resources.map(({ key }) => key)).size === resources.length,
     'As chaves dos recursos devem ser únicas.',
   ).optional(),
+  modifiers: z.array(z.strictObject({
+    key: keySchema, label: labelSchema, target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
+  })).max(20).optional(),
 }).superRefine((definition, context) => {
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();
@@ -232,7 +236,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
   }
-  try{validateSheetFieldFormulas(fields, definition.resources);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
+  try{validateSheetFieldFormulas(fields, definition.resources, definition.modifiers);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {
     context.addIssue({ code: 'custom', message: 'A character sheet cannot have more than 50 components', path: ['steps'] });
   }
@@ -454,7 +458,7 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
           }
         }
         return resolved;
-      }, definition.resources);
+      }, definition.resources, definition.modifiers);
     } catch (error) {
       context.addIssue({ code: 'custom', message: String(error) });
       return z.NEVER;

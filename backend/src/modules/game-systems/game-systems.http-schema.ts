@@ -105,6 +105,15 @@ export const definitionJsonSchema = {
     version: { const: 1 }, layout_mode: { type: 'string', enum: ['single_page', 'step_by_step'] },
     steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } },
     resources: { type: 'array', maxItems: 20, items: sheetResourceJsonSchema },
+    modifiers: { type: 'array', maxItems: 20, items: {
+      type: 'object', required: ['key', 'label', 'target_key', 'amount'], additionalProperties: false,
+      properties: {
+        key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+        label: { type: 'string', minLength: 1, maxLength: 80 },
+        target_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+        amount: { type: 'integer', minimum: -1_000_000, maximum: 1_000_000 },
+      },
+    } },
   },
 } as const;
 

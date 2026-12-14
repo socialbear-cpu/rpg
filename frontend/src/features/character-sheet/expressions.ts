@@ -14,6 +14,6 @@ export function resolveSheetPreview(definition: CharacterSheetDefinition, answer
     const resource = definition.resources?.find((entry) => key === 'resource:' + entry.key);
     const message = error instanceof Error ? error.message : 'Não foi possível calcular a ficha.';
     errors[key] = resource ? `${resource.label}: ${message}` : message;
-  }, (defaults) => pruneCharacterSheetValues(definition, defaults), definition.resources);
+  }, (defaults) => pruneCharacterSheetValues(definition, defaults), definition.resources, definition.modifiers);
   return { values, errors, error: Object.values(errors)[0] ?? '' };
 }

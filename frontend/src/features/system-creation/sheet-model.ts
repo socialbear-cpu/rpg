@@ -1,4 +1,5 @@
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetField, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
+import { sheetModifiersAreValid } from '@rpg/contracts/sheet-expressions';
 
 const supportedTypes = new Set(['short_text', 'long_text', 'number', 'single_select']);
 
@@ -360,6 +361,7 @@ export function moveSheetComponentToStep(definition: CharacterSheetDefinition, s
 export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefinition | CharacterSheetField[]): boolean {
   if (Array.isArray(definition)) return isLegacyCharacterSheetDefinitionValid(definition);
   if (definition.version !== 1 || !['single_page', 'step_by_step'].includes(definition.layout_mode ?? 'step_by_step') || definition.steps.length < 1 || definition.steps.length > 20) return false;
+  if (definition.modifiers && !sheetModifiersAreValid(definition.steps.flatMap(({ components }) => components), definition.modifiers)) return false;
   const resources = definition.resources ?? [];
   if (resources.length > 20 || new Set(resources.map(({ key }) => key)).size !== resources.length) return false;
   if (resources.some(({ key, label, minimum, initial, maximum, edit_mode, spend_amount, recovery }) =>

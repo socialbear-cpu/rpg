@@ -1,7 +1,10 @@
+import type { SheetModifierDefinition } from './http/sheets.js';
+
 export const sheetBinaryOperators = ['+', '-', '*', '/', '<', '<=', '>', '>=', '==', '!=', '&&', '||'] as const;
 export const sheetFunctions = ['min', 'max', 'floor', 'ceil', 'not', 'if'] as const;
 export const sheetResourceReferences = ['resource_current', 'resource_max'] as const;
 export const sheetProgressionReferences = ['progression_level', 'progression_xp'] as const;
+export const sheetModifierReferences = ['modifier', 'effective'] as const;
 type SheetResourceReference = typeof sheetResourceReferences[number];
 type SheetProgressionReference = typeof sheetProgressionReferences[number];
 type SheetBinaryOperator = typeof sheetBinaryOperators[number];
@@ -20,6 +23,7 @@ export type SheetExpression =
  | { kind: 'selection'; key: string; option: string }
  | { kind: 'resource'; key: string; reference: SheetResourceReference }
  | { kind: 'progression'; reference: SheetProgressionReference }
+ | { kind: 'modifier'; key: string; reference: typeof sheetModifierReferences[number] }
  | { kind: 'binary'; operator: SheetBinaryOperator; left: SheetExpression; right: SheetExpression }
  | { kind: 'call'; name: SheetFunction; args: SheetExpression[] };
 
@@ -35,6 +39,8 @@ export function validateSheetExpression(value:unknown):asserts value is SheetExp
   &&sheetResourceReferences.some(reference=>reference===node.reference))return;
  if(node.kind==='progression'&&keys==='kind,reference'
   &&sheetProgressionReferences.some(reference=>reference===node.reference))return;
+ if(node.kind==='modifier'&&keys==='key,kind,reference'&&typeof node.key==='string'&&fieldKeyPattern.test(node.key)
+  &&sheetModifierReferences.some(reference=>reference===node.reference))return;
  if(node.kind==='selection'&&keys==='key,kind,option'&&typeof node.key==='string'&&fieldKeyPattern.test(node.key)
   &&typeof node.option==='string'&&node.option.length>0&&[...node.option].length<=80
   &&!/[\u0000\uD800-\uDFFF]/u.test(node.option))return;
@@ -67,6 +73,12 @@ export function parseSheetExpression(source:string):SheetExpression{
   if(!key||!fieldKeyPattern.test(key)||tokens[i++]!==')')throw Error('Use '+token+'(chave).');
   node={kind:'resource',key,reference:token};
  }
+ else if((token==='modifier'||token==='effective')&&tokens[i]==='('){
+  i++;
+  const key=tokens[i++];
+  if(!key||!fieldKeyPattern.test(key)||tokens[i++]!==')')throw Error('Use '+token+'(chave).');
+  node={kind:'modifier',key,reference:token};
+ }
  else if(token==='selected'&&tokens[i]==='('){
   i++;
   const key=tokens[i++];
@@ -88,7 +100,7 @@ export function parseSheetExpression(source:string):SheetExpression{
 }
 export function formatSheetExpression(node:SheetExpression):string{
  if(node.kind==='selection')return 'selected('+node.key+', '+JSON.stringify(node.option)+')';
- if(node.kind==='resource')return node.reference+'('+node.key+')';
+ if(node.kind==='resource'||node.kind==='modifier')return node.reference+'('+node.key+')';
  if(node.kind==='progression')return node.reference+'()';
  if(node.kind==='number')return String(node.value);if(node.kind==='field')return node.key;if(node.kind==='binary')return '('+formatSheetExpression(node.left)+' '+node.operator+' '+formatSheetExpression(node.right)+')';return node.name+'('+node.args.map(formatSheetExpression).join(', ')+')';
 }
@@ -115,6 +127,28 @@ interface SheetProgressionValues {
 
 const startingProgression: SheetProgressionValues = { level: 1, total_xp: 0 };
 
+export function sheetModifiersAreValid(fields: readonly SheetValueField[], modifiers: readonly SheetModifierDefinition[]): boolean {
+ const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
+ return modifiers.length <= 20 && new Set(modifiers.map(({ key }) => key)).size === modifiers.length
+  && modifiers.every(({ key, label, target_key, amount }) => fieldKeyPattern.test(key)
+   && label.trim().length > 0 && label.trim().length <= 80 && targets.has(target_key)
+   && Number.isInteger(amount) && Math.abs(amount) <= 1_000_000);
+}
+
+export function sheetModifierTotals(modifiers: readonly SheetModifierDefinition[] = []): Map<string, number> {
+ const totals = new Map<string, number>();
+ for (const { target_key, amount } of modifiers) totals.set(target_key, (totals.get(target_key) ?? 0) + amount);
+ return totals;
+}
+
+function effectiveValue(value: number, amount: number): number {
+ const effective = value + amount;
+ if (!Number.isFinite(effective) || Math.abs(effective) > Number.MAX_SAFE_INTEGER) {
+  throw Error('Valor efetivo fora dos limites.');
+ }
+ return effective;
+}
+
 function validateSelectionReference(field: SheetValueField | undefined, node: Extract<SheetExpression, {kind:'selection'}>) {
  if (field?.type !== 'single_select') throw Error('Campo de escolha desconhecido: '+node.key);
  if (!field.options?.some(({value,label})=>(value??label)===node.option)) {
@@ -122,9 +156,12 @@ function validateSelectionReference(field: SheetValueField | undefined, node: Ex
  }
 }
 
-export function validateSheetFieldFormulas(fields: readonly SheetValueField[], resources: readonly SheetValueResource[] = []): void {
+export function validateSheetFieldFormulas(fields: readonly SheetValueField[], resources: readonly SheetValueResource[] = [],
+ modifiers: readonly SheetModifierDefinition[] = []): void {
+ if (!sheetModifiersAreValid(fields, modifiers)) throw Error('Modificador inválido ou atributo numérico indisponível.');
  const byKey = new Map(fields.map((field) => [field.key, field]));
  const resourcesByKey = new Map(resources.map((resource) => [resource.key, resource]));
+ const modifierKeys = new Set(modifiers.map(({ key }) => key));
  const visiting = new Set<string>();
  const hasInitialValue = new Map<string, boolean>();
 
@@ -136,6 +173,10 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[], r
    return left && right;
   }
   if (node.kind === 'call') return node.args.map(canEvaluate).every(Boolean);
+  if (node.kind === 'modifier' && node.reference === 'modifier') {
+   if (!modifierKeys.has(node.key)) throw Error('Modificador desconhecido: ' + node.key);
+   return true;
+  }
   if (node.kind === 'resource') {
    const resource = resourcesByKey.get(node.key);
    if (!resource) throw Error('Recurso desconhecido: ' + node.key);
@@ -170,16 +211,29 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[], r
   return resolve(field.key, field.formula, field.default_value !== undefined);
  });
  const staticResources = resources.filter((resource) => resolve('resource:' + resource.key, resource.maximum_formula, true));
- evaluateSheetFields(defaults, {}, undefined, undefined, staticResources);
+ evaluateSheetFields(defaults, {}, undefined, undefined, staticResources, modifiers);
 }
 
 function createSheetExpressionEvaluator(byKey: ReadonlyMap<string, SheetValueField>, readValue: (key: string) => unknown,
  readResource: (key: string, reference: SheetResourceReference) => number, operationLimit = 12800,
- progression: SheetProgressionValues = startingProgression) {
+ progression: SheetProgressionValues = startingProgression, modifiers: readonly SheetModifierDefinition[] = [],
+ totals = sheetModifierTotals(modifiers)) {
+ const amounts = new Map(modifiers.map(({ key, amount }) => [key, amount]));
  let operations = 0;
  function expression(node:SheetExpression):number{if(++operations>operationLimit)throw Error('Muitas operações.');let value:number;
  if(node.kind==='number')value=node.value;
- else if(node.kind==='field'){const field=byKey.get(node.key);if(!field||field.type!=='number')throw Error('Referência numérica desconhecida: '+node.key);const answer=readValue(field.key);if(typeof answer!=='number')throw Error('Preencha o número: '+node.key);value=answer;}
+ else if(node.kind==='modifier'&&node.reference==='modifier'){
+  const amount=amounts.get(node.key);
+  if(amount===undefined)throw Error('Modificador desconhecido: '+node.key);
+  value=amount;
+ }
+ else if(node.kind==='field'||node.kind==='modifier'){
+  const field=byKey.get(node.key);
+  if(!field||field.type!=='number')throw Error('Referência numérica desconhecida: '+node.key);
+  const answer=readValue(field.key);
+  if(typeof answer!=='number')throw Error('Preencha o número: '+node.key);
+  value=node.kind==='modifier' ? effectiveValue(answer, totals.get(node.key) ?? 0) : answer;
+ }
  else if(node.kind==='resource')value=readResource(node.key,node.reference);
  else if(node.kind==='progression')value=node.reference==='progression_level' ? progression.level : progression.total_xp;
  else if(node.kind==='selection'){
@@ -233,13 +287,14 @@ export function evaluateResolvedSheetExpression(
 
 export function evaluateSheetFields(fields:readonly SheetValueField[],answers:Record<string,unknown>,onError?:(key:string,error:unknown)=>void,
  prepareAnswers?:(values:Record<string,unknown>)=>Record<string,unknown>,
- resources: readonly SheetValueResource[] = []):Record<string,unknown>{
- return evaluateSheetState(fields, answers, onError, prepareAnswers, resources).values;
+ resources: readonly SheetValueResource[] = [], modifiers: readonly SheetModifierDefinition[] = []):Record<string,unknown>{
+ return evaluateSheetState(fields, answers, onError, prepareAnswers, resources, undefined, modifiers).values;
 }
 
 export function evaluateSheetState(fields:readonly SheetValueField[],answers:Record<string,unknown>,onError?:(key:string,error:unknown)=>void,
  prepareAnswers?:(values:Record<string,unknown>)=>Record<string,unknown>,
- resources: readonly SheetValueResource[] = [], progression: SheetProgressionValues = startingProgression){
+ resources: readonly SheetValueResource[] = [], progression: SheetProgressionValues = startingProgression,
+ modifiers: readonly SheetModifierDefinition[] = []){
  const supplied={...answers};
  for(const field of fields){
   if(field.formula)delete supplied[field.key];
@@ -249,12 +304,13 @@ export function evaluateSheetState(fields:readonly SheetValueField[],answers:Rec
  const byKey=new Map(fields.map(f=>[f.key,f])),visiting=new Set<string>(),done=new Set<string>();
  const resourcesByKey = new Map(resources.map((resource) => [resource.key, resource]));
  const capacities = new Map<string, number>();
+ const totals = sheetModifierTotals(modifiers);
  const expression = createSheetExpressionEvaluator(byKey, (key) => resolve(byKey.get(key)!), (key, reference) => {
   const resource = resourcesByKey.get(key);
   if (!resource) throw Error('Recurso desconhecido: ' + key);
   const maximum = capacity(resource);
   return reference === 'resource_max' ? maximum : Math.min(resource.initial, maximum);
- }, 12800 + resources.length * 256, progression);
+ }, 12800 + resources.length * 256, progression, modifiers, totals);
  function capacity(resource: SheetValueResource): number {
   const known = capacities.get(resource.key);
   if (known !== undefined) return known;
@@ -277,6 +333,12 @@ export function evaluateSheetState(fields:readonly SheetValueField[],answers:Rec
  for (const resource of resources) {
   try { capacity(resource); }
   catch (error) { if (!onError) throw error; visiting.clear(); onError('resource:' + resource.key, error); }
+ }
+ for (const [key, amount] of totals) {
+  const value = Object.hasOwn(result, key) ? result[key] : undefined;
+  if (typeof value !== 'number') continue;
+  try { effectiveValue(value, amount); }
+  catch (error) { if (!onError) throw error; onError(key, error); }
  }
  return { values: result, resources: new Map(resources.flatMap((resource) => {
   const maximum = capacities.get(resource.key);

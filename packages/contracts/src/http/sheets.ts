@@ -102,9 +102,17 @@ export type CharacterResourceUpdate =
   | { value: number; expected_revision: number }
   | { operation: CharacterResourceOperation; expected_revision: number };
 
+export interface SheetModifierDefinition {
+  key: string;
+  label: string;
+  target_key: string;
+  amount: number;
+}
+
 export interface CharacterSheetDefinition {
   version: 1;
   layout_mode?: CharacterSheetLayoutMode;
   steps: CharacterSheetStep[];
   resources?: SheetResourceDefinition[];
+  modifiers?: SheetModifierDefinition[];
 }

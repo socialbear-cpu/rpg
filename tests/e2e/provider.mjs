@@ -93,7 +93,7 @@ function recalculateFixtureSheet(entry, xp, change) {
   ...resource,initial:resource.key===change?.key?change.value:entry.resources.find(({key})=>key===resource.key).current,
  }));
  const {level}=calculateProgression(entry.rule,xp);
- const state=evaluateSheetState(fields,entry.character.attributes,undefined,undefined,resources,{level,total_xp:xp});
+ const state=evaluateSheetState(fields,entry.character.attributes,undefined,undefined,resources,{level,total_xp:xp},entry.definition.modifiers);
  entry.character.attributes=state.values;
  entry.totalXp=xp;
  for(const resource of entry.resources){
@@ -188,7 +188,7 @@ const server=createServer(async(req,res)=>{
   const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status};
   const published=publicationHistory.find(({active})=>active).definition;
   const fields=published.steps.flatMap(({components})=>components);
-  const state=evaluateSheetState(fields,attributes,undefined,undefined,published.resources);
+  const state=evaluateSheetState(fields,attributes,undefined,undefined,published.resources,undefined,published.modifiers);
   const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));

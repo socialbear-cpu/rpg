@@ -5589,6 +5589,33 @@ export const httpSchemas = {
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "modifier"
+                    ]
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "enum": [
+                      "modifier",
+                      "effective"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "key",
+                  "reference"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "binary"
                     ]
                   },
@@ -6244,6 +6271,33 @@ export const httpSchemas = {
                       },
                       "required": [
                         "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
                         "reference"
                       ],
                       "additionalProperties": false
@@ -6917,6 +6971,33 @@ export const httpSchemas = {
               "kind": {
                 "type": "string",
                 "enum": [
+                  "modifier"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "modifier",
+                  "effective"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
                   "binary"
                 ]
               },
@@ -7277,6 +7358,30 @@ export const httpSchemas = {
       }
     ]
   },
+  "SheetModifierDefinition": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "target_key": {
+        "type": "string"
+      },
+      "amount": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "label",
+      "target_key",
+      "amount"
+    ],
+    "additionalProperties": false
+  },
   "CharacterSheetDefinition": {
     "type": "object",
     "properties": {
@@ -7588,6 +7693,33 @@ export const httpSchemas = {
                             },
                             "required": [
                               "kind",
+                              "reference"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "modifier"
+                                ]
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": "string",
+                                "enum": [
+                                  "modifier",
+                                  "effective"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "key",
                               "reference"
                             ],
                             "additionalProperties": false
@@ -8212,6 +8344,33 @@ export const httpSchemas = {
                     "kind": {
                       "type": "string",
                       "enum": [
+                        "modifier"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "enum": [
+                        "modifier",
+                        "effective"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
                         "binary"
                       ]
                     },
@@ -8339,6 +8498,33 @@ export const httpSchemas = {
             "initial",
             "maximum",
             "edit_mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "modifiers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "target_key": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "target_key",
+            "amount"
           ],
           "additionalProperties": false
         }
@@ -12581,6 +12767,33 @@ export const httpSchemas = {
                                   "kind": {
                                     "type": "string",
                                     "enum": [
+                                      "modifier"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "modifier",
+                                      "effective"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
                                       "binary"
                                     ]
                                   },
@@ -13195,6 +13408,33 @@ export const httpSchemas = {
                         "kind": {
                           "type": "string",
                           "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
                             "binary"
                           ]
                         },
@@ -13322,6 +13562,33 @@ export const httpSchemas = {
                 "initial",
                 "maximum",
                 "edit_mode"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "target_key": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "target_key",
+                "amount"
               ],
               "additionalProperties": false
             }

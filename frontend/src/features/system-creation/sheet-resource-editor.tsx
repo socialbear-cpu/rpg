@@ -29,7 +29,7 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
         onChange={(maximum_formula) => patch(resource.key, { maximum_formula })}
         onValidityChange={(valid) => onFormulaValidity(resource.key, valid)}>
         <small>Opcional. Use chaves da ficha, <code>resource_current(chave)</code> ou <code>resource_max(chave)</code>. O resultado é arredondado para baixo e limitado aos valores fixos.</small>
-        <small>Para usar a progressão, consulte <code>progression_level()</code> ou <code>progression_xp()</code>.</small>
+        <small>Use <code>progression_level()</code> ou <code>progression_xp()</code> para progressão e <code>effective(campo)</code> para um atributo com modificadores.</small>
       </SheetFormulaInput>
       <label>Custo por uso
         <input type="number" min={1} max={1_000_000} step={1} placeholder="Sem consumo configurado"

@@ -8,6 +8,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter } from '../../api';
 import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
+import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
 import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
 import { CharacterResourcePanel } from './character-resource-panel';
 
@@ -38,9 +39,10 @@ function selectedOptionLabels(component: Extract<CharacterSheetComponent, { type
   return rendered.length > 0 ? rendered : [{ label: 'Não preenchido', description: undefined, imageUrl: null }];
 }
 
-function CharacterSheetValue({ component, value }: {
+function CharacterSheetValue({ component, value, modifier }: {
   component: Exclude<CharacterSheetComponent, { type: 'visual_composition' }>;
   value: unknown;
+  modifier: number | undefined;
 }) {
   if (component.type === 'single_select') {
     return <div className="character-record-selected-options">{selectedOptionLabels(component, value).map((option, index) =>
@@ -49,7 +51,11 @@ function CharacterSheetValue({ component, value }: {
         <div><strong>{option.label}</strong>{option.description && <p>{option.description}</p>}</div>
       </div>)}</div>;
   }
-  return <p className={`character-record-value${component.type === 'long_text' ? ' is-long' : ''}`}>{displayValue(value)}</p>;
+  return <>
+    <p className={`character-record-value${component.type === 'long_text' ? ' is-long' : ''}`}>{displayValue(value)}</p>
+    {component.type === 'number' && typeof value === 'number' && modifier !== undefined
+      && <p>Valor efetivo <strong>{value + modifier}</strong></p>}
+  </>;
 }
 
 function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: CharacterSheetStep; compositionKey?: string; excludeCompositions?: string[] }) {
@@ -82,6 +88,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   if (error) return <p role="alert" className="character-record-notice">{error}</p>;
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
+  const modifierTotals = sheetModifierTotals(definition.modifiers);
   const componentsByStep = new Map(definition.steps.map((step) => [step.key, [...step.components]
     .filter((component) => characterSheetComponentIsVisible(step, component, character.attributes))
     .sort((a, b) => a.position - b.position).map((component) => ({ step, component }))]));
@@ -105,7 +112,10 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
         <div className="character-record-fields">
           {(componentsByStep.get(step.key) ?? []).map(({ component }) => component.type === 'visual_composition'
             ? <article className={`character-record-field character-record-visual-field width-${component.width}`} key={component.key}><h3>{component.label}</h3><SheetArt step={step} compositionKey={component.composition_key} /></article>
-            : <article className={`character-record-field width-${component.width}`} key={component.key}><h3>{component.label}</h3><CharacterSheetValue component={component} value={character.attributes[component.key]} /></article>)}
+            : <article className={`character-record-field width-${component.width}`} key={component.key}>
+              <h3>{component.label}</h3>
+              <CharacterSheetValue component={component} value={character.attributes[component.key]} modifier={modifierTotals.get(component.key)} />
+            </article>)}
         </div>
       </section>)}
   </>;
