@@ -3,6 +3,43 @@ const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${s
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
+test('builds and publishes a formula using an option reference from the editor', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const fieldName = editor.getByLabel('Nome do campo selecionado', { exact: true });
+  await editor.getByRole('button', { name: 'Lista de opções', exact: true }).click();
+  await fieldName.fill('Origem');
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await fieldName.fill('Bônus');
+  const reference = editor.getByRole('combobox', { name: 'Referência de opção' });
+  await reference.selectOption({ label: 'Opção 1' });
+  const selection = await reference.inputValue();
+  await expect(editor.locator('.sheet-properties code').filter({ hasText: 'selected(' })).toHaveText(selection);
+  const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
+  await formula.fill(selection);
+
+  await editor.getByRole('button', { name: 'Prévia e teste' }).click();
+  const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
+  const bonus = preview.getByRole('spinbutton', { name: 'Bônus' });
+  const origin = preview.getByRole('combobox', { name: 'Origem' });
+  await expect(bonus).toHaveValue('0');
+  await origin.selectOption({ label: 'Opção 1' });
+  await expect(bonus).toHaveValue('1');
+  await origin.selectOption({ label: 'Opção 2' });
+  await expect(bonus).toHaveValue('0');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
+  await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação', exact: true }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+  await page.reload();
+  await editor.getByRole('button', { name: 'Bônus', exact: true }).click();
+  await expect(formula).toHaveValue(selection);
+});
+
 test('previews a conditional formula and preserves it after publishing and reloading', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

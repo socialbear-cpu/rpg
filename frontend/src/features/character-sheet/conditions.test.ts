@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterSheetDefinition } from '../../api';
 import { availableOptions, characterSheetComponentIsVisible, pruneCharacterSheetValues } from './conditions';
+import { resolveSheetPreview } from './expressions';
 
 const definition: CharacterSheetDefinition = {
   version: 1,
@@ -25,6 +26,19 @@ describe('conditional character-sheet options', () => {
 
   it('clears a downstream answer when its option is no longer available', () => {
     expect(pruneCharacterSheetValues(definition, { origin: 'country', role: 'guard' })).toEqual({ origin: 'country' });
+  });
+
+  it('calculates using visible choices after applying defaults', () => {
+    const sheet = structuredClone(definition);
+    const [step] = sheet.steps;
+    step!.components[1]!.default_value = 'guard';
+    step!.components.push({
+      key: 'bonus', label: 'Bônus', type: 'number', position: 2, required: false, width: 'full', show_on_card: false,
+      formula: { kind: 'selection', key: 'role', option: 'guard' },
+    });
+    expect(resolveSheetPreview(sheet, { origin: 'city' }).values).toEqual({ origin: 'city', role: 'guard', bonus: 1 });
+    expect(resolveSheetPreview(sheet, { origin: 'country' }).values).toEqual({ origin: 'country', bonus: 0 });
+    expect(resolveSheetPreview(sheet, { origin: 'country', role: 'guard' }).values).toEqual({ origin: 'country', bonus: 0 });
   });
 
   it('hides canvas choices and clears their values when the linked composition condition is false', () => {

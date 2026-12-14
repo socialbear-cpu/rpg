@@ -472,6 +472,11 @@
       "canonical": "080_visible_sheet_choice_defaults.sql",
       "supabase": "20261214120200_visible_sheet_choice_defaults.sql",
       "sha256": "1be2f01abc6270f6c5f75c5b669b350a1f2f3edda6ea23bfe367fd19078929e2"
+    },
+    {
+      "canonical": "081_sheet_selection_expressions.sql",
+      "supabase": "20261214120300_sheet_selection_expressions.sql",
+      "sha256": "1546a40e1a6b3426906e6e401513ada3189ea7ac12ff5cbc31f4cb1222896560"
     }
   ]
 }

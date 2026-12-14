@@ -4911,9 +4911,9 @@ export const httpSchemas = {
     "type": "string",
     "enum": [
       "number",
+      "single_select",
       "short_text",
-      "long_text",
-      "single_select"
+      "long_text"
     ]
   },
   "CharacterSheetField": {
@@ -4929,9 +4929,9 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "number",
+          "single_select",
           "short_text",
-          "long_text",
-          "single_select"
+          "long_text"
         ]
       },
       "required": {
@@ -5507,6 +5507,29 @@ export const httpSchemas = {
                 "required": [
                   "kind",
                   "key"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "selection"
+                    ]
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "option": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "key",
+                  "option"
                 ],
                 "additionalProperties": false
               },
@@ -6099,6 +6122,29 @@ export const httpSchemas = {
                       "required": [
                         "kind",
                         "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
                       ],
                       "additionalProperties": false
                     },
@@ -6828,6 +6874,29 @@ export const httpSchemas = {
                             "required": [
                               "kind",
                               "key"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "selection"
+                                ]
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "option": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "key",
+                              "option"
                             ],
                             "additionalProperties": false
                           },
@@ -11468,6 +11537,29 @@ export const httpSchemas = {
                                 "required": [
                                   "kind",
                                   "key"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "selection"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "option": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "option"
                                 ],
                                 "additionalProperties": false
                               },
