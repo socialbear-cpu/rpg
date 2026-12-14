@@ -3,6 +3,39 @@ const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${s
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
+test('applies a published maximum formula to the character resource', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Nível');
+  const levelKey = await editor.locator('.sheet-properties code').innerText();
+  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
+  await editor.getByLabel('Nome do recurso').fill('Fôlego');
+  const formula = editor.getByLabel('Fórmula do máximo', { exact: true });
+  await formula.fill(`${levelKey} +`);
+  await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
+  await formula.fill(`${levelKey} * 2 + 0.9`);
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Personagem com fórmula');
+  await page.getByRole('spinbutton', { name: 'Nível', exact: true }).fill('3');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Personagem com fórmula' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const resources = page.getByRole('region', { name: 'Recursos do personagem' });
+  await expect(resources.getByText('6 / 6', { exact: true })).toBeVisible();
+  const value = resources.getByRole('spinbutton', { name: 'Valor de Fôlego' });
+  await expect(value).toHaveAttribute('max', '6');
+  await value.fill('7');
+  await expect(resources.getByRole('button', { name: 'Salvar Fôlego' })).toBeDisabled();
+});
+
 test('publishes a resource and saves its current value in the character sheet', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

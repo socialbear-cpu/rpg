@@ -6653,6 +6653,146 @@ export const httpSchemas = {
       "maximum": {
         "type": "number"
       },
+      "maximum_formula": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "number"
+                ]
+              },
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "field"
+                ]
+              },
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "selection"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "option": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "option"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "binary"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "+",
+                  "-",
+                  "*",
+                  "/",
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "==",
+                  "!=",
+                  "&&",
+                  "||"
+                ]
+              },
+              "left": {
+                "$ref": "SheetExpression#"
+              },
+              "right": {
+                "$ref": "SheetExpression#"
+              }
+            },
+            "required": [
+              "kind",
+              "operator",
+              "left",
+              "right"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "call"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "enum": [
+                  "min",
+                  "max",
+                  "floor",
+                  "ceil",
+                  "not",
+                  "if"
+                ]
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "$ref": "SheetExpression#"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "edit_mode": {
         "type": "string",
         "enum": [
@@ -6683,19 +6823,19 @@ export const httpSchemas = {
       "can_edit": {
         "type": "boolean"
       },
-      "key": {
-        "type": "string"
+      "minimum": {
+        "type": "number"
+      },
+      "maximum": {
+        "type": "number"
       },
       "label": {
         "type": "string"
       },
-      "minimum": {
-        "type": "number"
+      "key": {
+        "type": "string"
       },
       "initial": {
-        "type": "number"
-      },
-      "maximum": {
         "type": "number"
       },
       "edit_mode": {
@@ -6710,11 +6850,11 @@ export const httpSchemas = {
       "current",
       "revision",
       "can_edit",
-      "key",
-      "label",
       "minimum",
-      "initial",
       "maximum",
+      "label",
+      "key",
+      "initial",
       "edit_mode"
     ],
     "additionalProperties": false
@@ -6736,19 +6876,19 @@ export const httpSchemas = {
             "can_edit": {
               "type": "boolean"
             },
-            "key": {
-              "type": "string"
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
             },
             "label": {
               "type": "string"
             },
-            "minimum": {
-              "type": "number"
+            "key": {
+              "type": "string"
             },
             "initial": {
-              "type": "number"
-            },
-            "maximum": {
               "type": "number"
             },
             "edit_mode": {
@@ -6763,11 +6903,11 @@ export const httpSchemas = {
             "current",
             "revision",
             "can_edit",
-            "key",
-            "label",
             "minimum",
-            "initial",
             "maximum",
+            "label",
+            "key",
+            "initial",
             "edit_mode"
           ],
           "additionalProperties": false
@@ -7560,6 +7700,146 @@ export const httpSchemas = {
             },
             "maximum": {
               "type": "number"
+            },
+            "maximum_formula": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "number"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "field"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "selection"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "option": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "option"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "binary"
+                      ]
+                    },
+                    "operator": {
+                      "type": "string",
+                      "enum": [
+                        "+",
+                        "-",
+                        "*",
+                        "/",
+                        "<",
+                        "<=",
+                        ">",
+                        ">=",
+                        "==",
+                        "!=",
+                        "&&",
+                        "||"
+                      ]
+                    },
+                    "left": {
+                      "$ref": "SheetExpression#"
+                    },
+                    "right": {
+                      "$ref": "SheetExpression#"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "operator",
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "call"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "min",
+                        "max",
+                        "floor",
+                        "ceil",
+                        "not",
+                        "if"
+                      ]
+                    },
+                    "args": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "SheetExpression#"
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name",
+                    "args"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             },
             "edit_mode": {
               "type": "string",
@@ -12262,6 +12542,146 @@ export const httpSchemas = {
                 },
                 "maximum": {
                   "type": "number"
+                },
+                "maximum_formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil",
+                            "not",
+                            "if"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 },
                 "edit_mode": {
                   "type": "string",

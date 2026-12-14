@@ -2,6 +2,7 @@ import{resetPhase5,phase5Rpc}from'./phase5-provider.mjs';
 import{resetPhase4,phase4Rpc,phase4Hero}from'./phase4-provider.mjs';
 import { createServer } from 'node:http';
 import { dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
+import { evaluateResolvedSheetExpression } from '@rpg/contracts/sheet-expressions';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
 const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
@@ -151,7 +152,13 @@ const server=createServer(async(req,res)=>{
   if(game_system_id!==administrationSystem){res.writeHead(400);res.end('{}');return}
   const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status};
   const published=publicationHistory.find(({active})=>active).definition;
-  const resources=(published.resources??[]).map(resource=>({...resource,current:resource.initial,revision:1,can_edit:true}));
+  const fields=published.steps.flatMap(({components})=>components);
+  const resources=(published.resources??[]).map(({maximum_formula,...resource})=>{
+   const maximum=maximum_formula
+    ? Math.max(resource.minimum,Math.min(resource.maximum,Math.floor(evaluateResolvedSheetExpression(maximum_formula,fields,attributes))))
+    : resource.maximum;
+   return {...resource,maximum,current:Math.min(resource.initial,maximum),revision:1,can_edit:true};
+  });
   createdCharacters.set(character.id,{character,definition:published,resources});
   res.end(JSON.stringify(character));return;
  }

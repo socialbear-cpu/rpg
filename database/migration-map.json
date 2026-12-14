@@ -482,6 +482,11 @@
       "canonical": "082_character_resources.sql",
       "supabase": "20261214120400_character_resources.sql",
       "sha256": "1b415754efb1525416491c7adb269788ab7fbb372f439271d8400f9d3ad1c69e"
+    },
+    {
+      "canonical": "083_character_resource_capacity.sql",
+      "supabase": "20261214120500_character_resource_capacity.sql",
+      "sha256": "5808f86183e2769b29bb37c2efa7fbdea248807a40f5bd0a482679e94ba16a23"
     }
   ]
 }

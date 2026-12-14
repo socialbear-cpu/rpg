@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { characterAttributesSchemaFor, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
+import { parseSheetExpression } from '@rpg/contracts/sheet-expressions';
 
 const base = { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [] }] };
 const resource = { key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player' };
@@ -24,4 +25,32 @@ describe('versioned sheet resources', () => {
   ].map((resources) => [resources]))('rejects invalid resource definitions', (resources) => {
     expect(characterSheetDefinitionSchema.safeParse({ ...base, resources }).success).toBe(false);
   });
+});
+
+describe('calculated resource capacity', () => {
+  const withFields = {
+    version: 1, steps: [{
+      key: 'main', label: 'Ficha', position: 0, components: [{
+        key: 'level', label: 'Nível', type: 'number', required: false, position: 0, width: 'full', show_on_card: false,
+      }],
+    }],
+  };
+
+  it('accepts a capacity formula and validates it against actual character answers', () => {
+    const maximum_formula = parseSheetExpression('12 / level');
+    const definition = characterSheetDefinitionSchema.parse({ ...withFields, resources: [{ ...resource, maximum_formula }] });
+    expect(definition.resources?.[0]?.maximum_formula).toEqual(maximum_formula);
+    const attributes = characterAttributesSchemaFor(definition);
+    expect(attributes.safeParse({ level: 3 }).success).toBe(true);
+    expect(attributes.safeParse({ level: 0 }).success).toBe(false);
+    expect(attributes.safeParse({}).success).toBe(false);
+  });
+
+  it.each(['unknown + 1', '1 / 0', 'if(1, 2, selected(level, "bad"))'])(
+    'rejects invalid capacity formula %s at publication', (source) => {
+      expect(characterSheetDefinitionSchema.safeParse({
+        ...withFields, resources: [{ ...resource, maximum_formula: parseSheetExpression(source) }],
+      }).success).toBe(false);
+    },
+  );
 });

@@ -1,12 +1,14 @@
 'use client';
 
 import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import { SheetFormulaInput } from './sheet-formula-input';
 
 const limits = [['minimum', 'Mínimo'], ['initial', 'Valor inicial'], ['maximum', 'Máximo']] as const;
 
-export function SheetResourceEditor({ resources, onChange }: {
+export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: {
   resources: SheetResourceDefinition[];
   onChange: (resources: SheetResourceDefinition[]) => void;
+  onFormulaValidity: (key: string, valid: boolean) => void;
 }) {
   function patch(key: string, changes: Partial<SheetResourceDefinition>) {
     onChange(resources.map((resource) => resource.key === key ? { ...resource, ...changes } : resource));
@@ -23,6 +25,11 @@ export function SheetResourceEditor({ resources, onChange }: {
           value={Number.isFinite(resource[key]) ? resource[key] : ''}
           onChange={(event) => patch(resource.key, { [key]: event.target.valueAsNumber })} />
       </label>)}
+      <SheetFormulaInput label="Fórmula do máximo" value={resource.maximum_formula}
+        onChange={(maximum_formula) => patch(resource.key, { maximum_formula })}
+        onValidityChange={(valid) => onFormulaValidity(resource.key, valid)}>
+        <small>Opcional. Use chaves da ficha. O resultado é arredondado para baixo e respeita o mínimo e o máximo fixos.</small>
+      </SheetFormulaInput>
       <label>Quem pode alterar
         <select value={resource.edit_mode} onChange={(event) => patch(resource.key, {
           edit_mode: event.target.value === 'system_owner' ? 'system_owner' : 'player',

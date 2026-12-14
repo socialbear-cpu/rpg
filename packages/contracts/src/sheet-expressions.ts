@@ -84,7 +84,7 @@ function validateSelectionReference(field: SheetValueField | undefined, node: Ex
  }
 }
 
-export function validateSheetFieldFormulas(fields: readonly SheetValueField[]): void {
+export function validateSheetFieldFormulas(fields: readonly SheetValueField[], additional: readonly SheetExpression[] = []): void {
  const byKey = new Map(fields.map((field) => [field.key, field]));
  const visiting = new Set<string>();
  const hasInitialValue = new Map<string, boolean>();
@@ -124,24 +124,21 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[]): 
  }
 
  // Validate all references and cycles, then evaluate only constants and actual defaults.
- evaluateSheetFields(fields.filter(resolve), {});
+ const initial = evaluateSheetFields(fields.filter(resolve), {});
+ for (const formula of additional) {
+  validateSheetExpression(formula);
+  if (canEvaluate(formula)) evaluateResolvedSheetExpression(formula, fields, initial);
+ }
 }
 
-export function evaluateSheetFields(fields:readonly SheetValueField[],answers:Record<string,unknown>,onError?:(key:string,error:unknown)=>void,
- prepareAnswers?:(values:Record<string,unknown>)=>Record<string,unknown>):Record<string,unknown>{
- const supplied={...answers};
- for(const field of fields){
-  if(field.formula)delete supplied[field.key];
-  else if(!Object.hasOwn(supplied,field.key)&&field.default_value!==undefined)supplied[field.key]=field.default_value;
- }
- const result=prepareAnswers?prepareAnswers(supplied):supplied;
- const byKey=new Map(fields.map(f=>[f.key,f])),visiting=new Set<string>(),done=new Set<string>();let operations=0;
+function createSheetExpressionEvaluator(byKey: ReadonlyMap<string, SheetValueField>, readValue: (key: string) => unknown) {
+ let operations = 0;
  function expression(node:SheetExpression):number{if(++operations>12800)throw Error('Muitas operações.');let value:number;
  if(node.kind==='number')value=node.value;
- else if(node.kind==='field'){const field=byKey.get(node.key);if(!field||field.type!=='number')throw Error('Referência numérica desconhecida: '+node.key);const answer=resolve(field);if(typeof answer!=='number')throw Error('Preencha o número: '+node.key);value=answer;}
+ else if(node.kind==='field'){const field=byKey.get(node.key);if(!field||field.type!=='number')throw Error('Referência numérica desconhecida: '+node.key);const answer=readValue(field.key);if(typeof answer!=='number')throw Error('Preencha o número: '+node.key);value=answer;}
  else if(node.kind==='selection'){
   validateSelectionReference(byKey.get(node.key),node);
-  const answer=Object.hasOwn(result,node.key)?result[node.key]:undefined;
+  const answer=readValue(node.key);
   return Number(Array.isArray(answer)?answer.includes(node.option):answer===node.option);
  }
  else if(node.kind==='binary'){
@@ -175,6 +172,28 @@ export function evaluateSheetFields(fields:readonly SheetValueField[],answers:Re
   }
  }
  if(!Number.isFinite(value)||Math.abs(value)>Number.MAX_SAFE_INTEGER)throw Error('Resultado fora dos limites.');return value;}
+ return expression;
+}
+
+export function evaluateResolvedSheetExpression(
+ formula: SheetExpression, fields: readonly SheetValueField[], values: Readonly<Record<string, unknown>>,
+): number {
+ validateSheetExpression(formula);
+ const expression = createSheetExpressionEvaluator(new Map(fields.map((field) => [field.key, field])),
+  (key) => Object.hasOwn(values, key) ? values[key] : undefined);
+ return expression(formula);
+}
+
+export function evaluateSheetFields(fields:readonly SheetValueField[],answers:Record<string,unknown>,onError?:(key:string,error:unknown)=>void,
+ prepareAnswers?:(values:Record<string,unknown>)=>Record<string,unknown>):Record<string,unknown>{
+ const supplied={...answers};
+ for(const field of fields){
+  if(field.formula)delete supplied[field.key];
+  else if(!Object.hasOwn(supplied,field.key)&&field.default_value!==undefined)supplied[field.key]=field.default_value;
+ }
+ const result=prepareAnswers?prepareAnswers(supplied):supplied;
+ const byKey=new Map(fields.map(f=>[f.key,f])),visiting=new Set<string>(),done=new Set<string>();
+ const expression = createSheetExpressionEvaluator(byKey, (key) => resolve(byKey.get(key)!));
  function resolve(field:SheetValueField):unknown{if(done.has(field.key))return result[field.key];if(visiting.has(field.key))throw Error('Referência circular: '+field.key);visiting.add(field.key);
  if(field.formula){validateSheetExpression(field.formula);if(field.type!=='number')throw Error('Fórmula exige campo numérico.');result[field.key]=expression(field.formula);}
  visiting.delete(field.key);done.add(field.key);return result[field.key];}

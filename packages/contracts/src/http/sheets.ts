@@ -79,10 +79,11 @@ export interface SheetResourceDefinition {
   minimum: number;
   initial: number;
   maximum: number;
+  maximum_formula?: SheetExpression | undefined;
   edit_mode: 'player' | 'system_owner';
 }
 
-export interface CharacterResource extends SheetResourceDefinition {
+export interface CharacterResource extends Omit<SheetResourceDefinition, 'maximum_formula'> {
   current: number;
   revision: number;
   can_edit: boolean;
