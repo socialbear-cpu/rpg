@@ -1,5 +1,6 @@
 import {readFileSync,readdirSync} from 'node:fs';
 import {resolve,isAbsolute} from 'node:path';import {pathToFileURL} from 'node:url';
+import { parseTapResult } from './tap-result.mjs';
 const source=process.env.RPG_TEST_PG_MODULE;if(!source)throw Error('Set RPG_TEST_PG_MODULE to the locally installed pg client (test tools only).');
 const module=await import(isAbsolute(source)?pathToFileURL(source).href:source),Client=module.default?.Client??module.Client;
 const database=process.env.RPG_TEST_DATABASE??'rpg_phase3_tests',port=55439;
@@ -21,8 +22,18 @@ try{
  }else{
   for(const file of process.argv.slice(2)){
    if(!/^(supabase\/tests|database\/(migrations|tests))\/[\w.-]+\.sql$/.test(file))throw Error('Expected a repository SQL test or migration path.');
-   const result=await client.query(readFileSync(resolve(file),'utf8'));
-   console.log(file+': '+JSON.stringify(Array.isArray(result)?result.at(-1)?.rows:result.rows));
+   const sql=readFileSync(resolve(file),'utf8');
+   const result=await client.query(sql);
+   if(file.startsWith('supabase/tests/')&&/\b(?:plan|no_plan)\s*\(/i.test(sql)){
+    const results=Array.isArray(result)?result:[result];
+    const output=results.flatMap(({rows})=>rows.flatMap(Object.values))
+      .filter(value=>typeof value==='string').join('\n');
+    const report=parseTapResult(output);
+    console.log(file+': '+JSON.stringify(report));
+    if(!report.passed){console.error(output);process.exitCode=1;}
+   }else{
+    console.log(file+': '+JSON.stringify(Array.isArray(result)?result.at(-1)?.rows:result.rows));
+   }
   }
  }
 }finally{await client.end().catch(()=>{});}
