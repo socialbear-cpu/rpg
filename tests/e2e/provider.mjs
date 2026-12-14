@@ -82,6 +82,7 @@ function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){co
 {id:'da800000-0000-4000-8000-000000000001',occurred_at:'2026-12-07T12:00:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:'Estoque agora ilimitado',quantity:null,previous_stock:0,next_stock:null},
 {id:'da800000-0000-4000-8000-000000000002',occurred_at:'2026-12-07T12:01:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:'Estoque finito zerado',quantity:null,previous_stock:null,next_stock:0}
 ],total:2,page:1,page_size:20});if(action==='duplicate_item'){const original=catalog.find(i=>i.id===resource),id='d8000000-0000-4000-8000-'+String(catalog.length+1).padStart(12,'0');catalog.push({...original,id,name:original.name+' (cópia)',revision:1});return ok({status:'ok',item_id:id});}if(action==='archive_item'||action==='restore_item'){catalog.find(i=>i.id===resource).status=action==='archive_item'?'archived':'active';return ok({status:'ok',item_id:resource});}return {status:'invalid_input'};}
+let dailyRewardClaimed = false;
 const server=createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','http://localhost:41900');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');res.setHeader('Content-Type','application/json');
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
@@ -90,17 +91,39 @@ const server=createServer(async(req,res)=>{
  if(assets.has(url.pathname)){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');res.end(assets.get(url.pathname));return}
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
- if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();res.end('{}');return}
+ if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaimed=false;res.end('{}');return}
  if(url.pathname==='/health'){res.end('{}');return}
  if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(body.email!=='qa@example.invalid'||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(session));return}
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
  if(url.pathname==='/auth/v1/logout'){res.writeHead(204);res.end();return}
  const rpc=url.pathname.split('/rpc/')[1];const replies={join_game_system_with_password:{status:'ok'},get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:profile,get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
  if(rpc&&Object.hasOwn(replies,rpc)){res.end(JSON.stringify(replies[rpc]));return}
+ if(rpc==='get_daily_login_reward_state'){
+  res.end(JSON.stringify({
+   status:dailyRewardClaimed?'already_claimed':'available',weekday:1,local_date:'2026-12-14',
+   timezone:'UTC',reward:{weekday:1,item_id:null,item_name:null,quantity:0,currency_amount:5},
+   claimed_character_ids:dailyRewardClaimed?[phase4Hero.id]:[],
+  }));return;
+ }
+ if(rpc==='take_daily_login_popup'){res.end('false');return}
+ if(rpc==='claim_daily_login_reward'){
+  const {p_game_system_id,p_character_id}=JSON.parse(input);
+  if(p_game_system_id!==administrationSystem||p_character_id!==phase4Hero.id){res.end('{"status":"invalid_character"}');return}
+  if(dailyRewardClaimed){res.end('{"status":"already_claimed"}');return}
+  dailyRewardClaimed=true;
+  res.end(JSON.stringify({status:'claimed',claim_id:'d9000000-0000-4000-8000-000000000001',
+   game_system_id:administrationSystem,character_id:phase4Hero.id,item_id:null,item_name:null,quantity:0,
+   weekday:1,local_claim_date:'2026-12-14',timezone:'UTC',xp_awarded:0,currency_awarded:5,currency_name:'Cristais'}));return;
+ }
  if(url.pathname==='/storage/v1/object/public/game-system-covers/synthetic/cover.svg'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300"><rect width="800" height="300" fill="#292039"/><circle cx="400" cy="150" r="100" fill="#78688f"/></svg>');return}
  if(['manage_system_event','manage_event_participation','manage_event_rewards','manage_system_publications','manage_community_participation','manage_system_admission'].includes(rpc)){res.end(JSON.stringify(phase4Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(['manage_system_settings','manage_system_modules','manage_system_audit','read_system_owner_transfer'].includes(rpc)){res.end(JSON.stringify(phase5Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(rpc==='get_game_system_xp_settings'){res.end(JSON.stringify({game_system_id:administrationSystem,xp_per_level:100,sources:[{id:'da000000-0000-4000-8000-000000000009',name:'Missão sintética',source_type:'mission',award_amount:10,is_enabled:true}]}));return}
+ if(rpc==='get_character_sheet_version'){res.end(JSON.stringify({game_system_id:administrationSystem,definition:publicationHistory[0].definition}));return}
+ if(rpc==='get_character_xp_summary'){
+  res.end(JSON.stringify({character_id:phase4Hero.id,game_system_id:administrationSystem,total_xp:0,
+   level:1,xp_in_level:0,xp_to_next_level:100,history:[]}));return;
+ }
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){res.end(JSON.stringify([phase4Hero]));return}
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
@@ -108,7 +131,12 @@ const server=createServer(async(req,res)=>{
  if(rpc==='system_administration'){res.end(JSON.stringify(administrationRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='list_system_chats'){res.end(JSON.stringify({status:'ok',chats:[]}));return}
  if(rpc==='manage_system_localities'){res.end(JSON.stringify({status:'ok',can_manage:true,rooms:[],messages:[]}));return}
- if(url.pathname==='/rest/v1/game_systems'){const items=dashboardSystems.filter(system=>system.is_active===(url.searchParams.get('is_active')!=='eq.false'));res.end(JSON.stringify(items));return}
+ if(url.pathname==='/rest/v1/game_systems'){
+  const systemId=url.searchParams.get('id');
+  const items=dashboardSystems.filter(system=>system.is_active===(url.searchParams.get('is_active')!=='eq.false')&&(!systemId?.startsWith('eq.')||systemId===`eq.${system.id}`));
+  const dailyLogin=url.searchParams.get('select')?.split(',').includes('daily_login_timezone');
+  res.end(JSON.stringify(dailyLogin?items.map(system=>({...system,currency_name:'Cristais',daily_login_timezone:'UTC',daily_login_rewards_enabled:true})):items));return;
+ }
  if(url.pathname==='/rest/v1/game_system_tag_catalog'){res.end(JSON.stringify(dashboardThemes));return}
  if(['/rest/v1/game_system_memberships','/rest/v1/characters'].includes(url.pathname)){res.end('[]');return}
  if(url.pathname==='/rest/v1/user_profiles'){res.end(JSON.stringify(profile));return}
