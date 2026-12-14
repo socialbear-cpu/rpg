@@ -105,7 +105,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
 
   return <>
-    {hasEffects && <CharacterEffectPanel {...effects} />}
+    {hasEffects && <CharacterEffectPanel {...effects} allowRest />}
     {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
       systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">

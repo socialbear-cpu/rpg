@@ -70,6 +70,7 @@ let lifecycleResult: { status: string; is_active?: boolean };
 let resourceResultStatus: string;
 let effectResultStatus: string;
 let attributeResultStatus: string;
+let restResultStatus: string;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -84,6 +85,7 @@ beforeEach(() => {
   resourceResultStatus = 'ok';
   effectResultStatus = 'ok';
   attributeResultStatus = 'ok';
+  restResultStatus = 'ok';
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -122,6 +124,10 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/set_character_base_attribute') {
       if (attributeResultStatus !== 'ok') return Response.json({ status: attributeResultStatus });
       return Response.json({ status: 'ok', data: { sheet_revision: 2 } });
+    }
+    if (url.pathname === '/rest/v1/rpc/rest_character') {
+      if (restResultStatus !== 'ok') return Response.json({ status: restResultStatus });
+      return Response.json({ status: 'ok', data: { applied: true } });
     }
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
       return Response.json(membershipsResult);
@@ -257,6 +263,34 @@ describe('character base attribute route', () => {
     'maps a rejected attribute update %s to its HTTP status', async (status, code) => {
       attributeResultStatus = status;
       expect((await request('PATCH', path, { value: 5, expected_revision: 1 })).statusCode).toBe(code);
+    },
+  );
+});
+
+describe('character rest route', () => {
+  const path = `/api/v1/game-systems/${systemId}/characters/${characterId}/rest`;
+  const requestId = '57000000-0000-4000-8000-000000000002';
+
+  it('passes the retry identifier and scoped identity to the database', async () => {
+    const response = await request('POST', path, { request_id: requestId });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ applied: true });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/rest_character'))?.body).toEqual({
+      p_system: systemId, p_character: characterId, p_request: requestId,
+    });
+  });
+
+  it('rejects invalid identifiers and client-supplied effects before calling the database', async () => {
+    expect((await request('POST', path, { request_id: 'invalid' })).statusCode).toBe(400);
+    expect((await request('POST', path, { request_id: requestId, effects: ['fatigue'] })).statusCode).toBe(400);
+    expect((await request('POST', path, { request_id: requestId }, false)).statusCode).toBe(401);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/rest_character'))).toBe(false);
+  });
+
+  it.each([['forbidden', 403], ['not_found', 404], ['unavailable', 409], ['formula_error', 422]] as const)(
+    'maps rest failure %s to its HTTP status', async (status, code) => {
+      restResultStatus = status;
+      expect((await request('POST', path, { request_id: requestId })).statusCode).toBe(code);
     },
   );
 });

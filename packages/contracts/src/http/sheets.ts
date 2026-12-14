@@ -129,7 +129,7 @@ export interface SheetEffectDefinition {
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
-  activate_on?: 'level_up' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | undefined;
+  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {
@@ -157,6 +157,14 @@ export interface CharacterBaseAttributeUpdate {
 
 export interface CharacterBaseAttributeResult {
   sheet_revision: number;
+}
+
+export interface CharacterRestRequest {
+  request_id: string;
+}
+
+export interface CharacterRestResult {
+  applied: boolean;
 }
 
 export interface CharacterSheetDefinition {

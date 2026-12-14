@@ -147,7 +147,7 @@ const effectDefinitionSchema = z.strictObject({
   key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
   duration_minutes: z.number().int().min(1).max(1440).optional(),
   activate_on: z.union([
-    z.literal('level_up'),
+    z.enum(['level_up', 'rest']),
     z.strictObject({
       event: z.literal('resource_threshold'), resource_key: keySchema,
       direction: z.enum(['at_or_below', 'at_or_above']), threshold: resourceValueSchema,
@@ -173,6 +173,8 @@ export const characterEffectsSchema = z.strictObject({
 export const characterEffectUpdateSchema = z.strictObject({ active: z.boolean(), expected_revision: effectRevisionSchema });
 export const characterBaseAttributeUpdateSchema = z.strictObject({ value: baseAttributeNumberSchema, expected_revision: sheetRevisionSchema });
 export const characterBaseAttributeResultSchema = z.strictObject({ sheet_revision: sheetRevisionSchema });
+export const characterRestRequestSchema = z.strictObject({ request_id: z.uuid() });
+export const characterRestResultSchema = z.strictObject({ applied: z.boolean() });
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),

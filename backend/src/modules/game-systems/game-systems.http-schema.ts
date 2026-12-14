@@ -122,7 +122,7 @@ export const definitionJsonSchema = {
         description: { type: 'string', maxLength: 500 },
         duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 },
         activate_on: { oneOf: [
-          { const: 'level_up' },
+          { enum: ['level_up', 'rest'] },
           { type: 'object', required: ['event', 'resource_key', 'direction', 'threshold'], additionalProperties: false,
             properties: {
               event: { const: 'resource_threshold' }, resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },

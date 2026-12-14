@@ -243,6 +243,24 @@ const server=createServer(async(req,res)=>{
   }
   res.end(JSON.stringify({status:'ok',data:{sheet_revision:created.character.sheet_revision}}));return;
  }
+ if(rpc==='rest_character'){
+  const {p_system,p_character,p_request}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const effects=(created.definition.effects??[]).filter(({activate_on})=>activate_on==='rest');
+  if(!effects.length){res.end('{"status":"unavailable"}');return}
+  if(!created.restRequests.has(p_request)){
+   const next=activateFixtureConditions(created,effects);
+   const applied=effects.some(({key})=>next.get(key)!==created.effectStates.get(key));
+   if(applied){
+    try{recalculateFixtureSheet(created,created.totalXp,undefined,next)}
+    catch{res.end('{"status":"formula_error"}');return}
+    created.effectStates=next;
+   }
+   created.restRequests.set(p_request,applied);
+  }
+  res.end(JSON.stringify({status:'ok',data:{applied:created.restRequests.get(p_request)}}));return;
+ }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){
   const {p_system,p_character,p_key,p_value,p_operation,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
@@ -291,7 +309,7 @@ const server=createServer(async(req,res)=>{
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
   createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,
-   rule:progressionState.active_version.rule,effectStates:new Map()});
+   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
   });

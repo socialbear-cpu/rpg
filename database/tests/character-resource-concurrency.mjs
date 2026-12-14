@@ -56,7 +56,8 @@ try {
         } },
         { key: 'strained', label: 'Esforço', activate_on: {
           event: 'attribute_threshold', attribute_key: 'strength', direction: 'at_or_below', threshold: 5,
-        } }] },
+        } },
+        { key: 'rested', label: 'Descansado', duration_minutes: 5, activate_on: 'rest' }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
     [character, user, system]);
@@ -170,6 +171,20 @@ try {
     WHERE state.character_id = $1 AND state.effect_key = 'strained'`, [character]);
   assert.deepEqual(attributeRows, [{ active: true, revision: 1, strength: winningAttribute, sheet_revision: sheetRevision + 1 }]);
   console.log('Concurrent attribute edits saved one base value and triggered one condition.');
+
+  const requestId = randomUUID();
+  const rests = await Promise.all([firstSession, secondSession].map((client) => client.query(
+    'SELECT public.rest_character($1, $2, $3) AS result', [system, character, requestId],
+  )));
+  for (const { rows: [{ result }] } of rests) {
+    assert.deepEqual(result, { status: 'ok', data: { applied: true } });
+  }
+  const { rows: restRows } = await admin.query(`
+    SELECT state.active, state.revision::integer, receipt.applied
+    FROM private.character_effect_states state JOIN private.character_rest_requests receipt USING (character_id)
+    WHERE state.character_id = $1 AND state.effect_key = 'rested'`, [character]);
+  assert.deepEqual(restRows, [{ active: true, revision: 1, applied: true }]);
+  console.log('Concurrent rest retries returned the same result and applied the condition once.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }

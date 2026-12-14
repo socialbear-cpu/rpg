@@ -33,7 +33,7 @@ DECLARE
 BEGIN
     PERFORM pg_temp.verify(private.is_valid_character_sheet_definition(definition), 'Valid level-up condition rejected');
     PERFORM pg_temp.verify(NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
-        '{effects,0,activate_on}', '"rest"')) AND NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
+        '{effects,0,activate_on}', '"short_rest"')) AND NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
         '{effects,0,activate_on}', 'true')), 'Invalid trigger accepted');
     PERFORM pg_temp.verify(NOT has_function_privilege('authenticated','private.recalculate_sheet_after_xp_credit()','EXECUTE')
         AND NOT has_table_privilege('authenticated','public.character_xp_ledger','INSERT'),

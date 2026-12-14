@@ -35,19 +35,21 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
         <label>Ativação da condição<select
           value={typeof effect.activate_on === 'object' ? effect.activate_on.event : effect.activate_on ?? 'manual'}
           onChange={(event) => {
+            const activation = event.target.value;
             const first = balances[0];
-            if (event.target.value === 'resource_threshold' && first) {
+            if (activation === 'resource_threshold' && first) {
               patch(effect.key, { activate_on: { event: 'resource_threshold', resource_key: first.key,
                 direction: 'at_or_below', threshold: first.minimum } });
-            } else if (event.target.value === 'attribute_threshold' && baseFields[0]) {
+            } else if (activation === 'attribute_threshold' && baseFields[0]) {
               patch(effect.key, { activate_on: { event: 'attribute_threshold', attribute_key: baseFields[0].key,
                 direction: 'at_or_below', threshold: 0 } });
             } else {
-              patch(effect.key, { activate_on: event.target.value === 'level_up' ? 'level_up' : undefined });
+              patch(effect.key, { activate_on: activation === 'level_up' || activation === 'rest' ? activation : undefined });
             }
           }}>
           <option value="manual">Manual</option>
           <option value="level_up">Ao subir de nível</option>
+          <option value="rest">Ao descansar</option>
           <option value="resource_threshold" disabled={!balances.length}>Ao cruzar um limite de recurso</option>
           <option value="attribute_threshold" disabled={!baseFields.length}>Ao cruzar um limite de atributo base</option>
         </select></label>

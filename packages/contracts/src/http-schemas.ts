@@ -7544,6 +7544,12 @@ export const httpSchemas = {
             ]
           },
           {
+            "type": "string",
+            "enum": [
+              "rest"
+            ]
+          },
+          {
             "type": "object",
             "properties": {
               "event": {
@@ -7661,6 +7667,12 @@ export const httpSchemas = {
             "type": "string",
             "enum": [
               "level_up"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "rest"
             ]
           },
           {
@@ -7789,6 +7801,12 @@ export const httpSchemas = {
                   "type": "string",
                   "enum": [
                     "level_up"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "rest"
                   ]
                 },
                 {
@@ -7926,6 +7944,30 @@ export const httpSchemas = {
     },
     "required": [
       "sheet_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterRestRequest": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterRestResult": {
+    "type": "object",
+    "properties": {
+      "applied": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "applied"
     ],
     "additionalProperties": false
   },
@@ -9153,6 +9195,12 @@ export const httpSchemas = {
                   "type": "string",
                   "enum": [
                     "level_up"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "rest"
                   ]
                 },
                 {
@@ -14368,6 +14416,12 @@ export const httpSchemas = {
                       "type": "string",
                       "enum": [
                         "level_up"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rest"
                       ]
                     },
                     {

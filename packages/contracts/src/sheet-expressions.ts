@@ -154,7 +154,7 @@ export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects
  const balances = new Map(resources.map((resource) => [resource.key, resource]));
  const baseTargets = new Set(fields.filter(({ type, formula }) => type === 'number' && !formula).map(({ key }) => key));
  function activationIsValid(activation: SheetEffectDefinition['activate_on']): boolean {
-  if (activation === undefined || activation === 'level_up') return true;
+  if (activation === undefined || activation === 'level_up' || activation === 'rest') return true;
   if (activation.event === 'attribute_threshold') {
    if (!baseTargets.has(activation.attribute_key) || !Number.isFinite(activation.threshold)) return false;
    return activation.direction === 'at_or_below'

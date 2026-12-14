@@ -53,12 +53,12 @@ describe('manual sheet effects', () => {
     }
   });
 
-  it('accepts activation on level up and leaves the condition inactive in a new sheet', () => {
-    const effect = { ...inspired, activate_on: 'level_up' as const };
+  it.each(['level_up', 'rest'] as const)('accepts activation on %s and leaves the condition inactive in a new sheet', (activateOn) => {
+    const effect = { ...inspired, activate_on: activateOn };
     const sheet = characterSheetDefinitionSchema.parse(definition('condition_active(inspired)', [effect]));
     expect(sheet.effects).toEqual([effect]);
     expect(characterAttributesSchemaFor(sheet).parse({ strength: 10 })).toEqual({ strength: 10, impact: 0 });
-    for (const activate_on of ['rest', 'condition_active(inspired)', true, null]) {
+    for (const activate_on of ['short_rest', { event: 'rest' }, 'condition_active(inspired)', true, null]) {
       expect(characterSheetDefinitionSchema.safeParse({
         ...sheet, effects: [{ ...effect, activate_on }],
       }).success).toBe(false);
