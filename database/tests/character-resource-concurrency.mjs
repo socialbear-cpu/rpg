@@ -35,7 +35,10 @@ try {
     [user, '@example.invalid']);
   await admin.query("INSERT INTO public.game_systems(id, slug, name, owner_user_id) VALUES ($1, 'resources-' || $1::uuid::text, 'Resource concurrency', $2)", [system, user]);
   await admin.query('INSERT INTO public.game_system_character_sheets(game_system_id, definition) VALUES ($1, $2)', [
-    system, { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [] }],
+    system, { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [{
+      key: 'energy_total', label: 'Total de energia', type: 'number', required: true, position: 0, width: 'full', show_on_card: false,
+      formula: { kind: 'resource', key: 'energy', reference: 'resource_current' },
+    }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player', spend_amount: 3 }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
@@ -61,6 +64,8 @@ try {
   const { rows: spent } = await admin.query(`SELECT previous_value, current_value, operation
     FROM private.character_resource_history WHERE character_id = $1 AND revision = 3`, [character]);
   assert.deepEqual(spent, [{ previous_value: winner, current_value: winner - 3, operation: 'spend' }]);
+  const { rows: saved } = await admin.query('SELECT attributes FROM public.characters WHERE id = $1', [character]);
+  assert.deepEqual(saved, [{ attributes: { energy_total: winner - 3 } }]);
   console.log('Concurrent configured spends consumed points exactly once.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));

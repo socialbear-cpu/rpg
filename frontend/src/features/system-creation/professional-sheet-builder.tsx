@@ -9,6 +9,7 @@ import {CharacterForm} from '../characters/character-form';
 import {Modal} from '../shell/modal';
 import {formatSheetExpression} from '@rpg/contracts/sheet-expressions';
 import { SheetResourceEditor } from './sheet-resource-editor';
+import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
 import './professional-sheet-builder.css';
 type Snapshot={definition:CharacterSheetDefinition;selection:string|null};
@@ -44,7 +45,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
     onChange={formula=>change({...definition,steps:definition.steps.map(s=>({...s,components:s.components.map(c=>c.key===field.key&&c.type==='number'?{...c,formula}:c)}))})}
     onValidityChange={valid=>formulaValidity(field.key,valid)}>
     <small>Use chaves numéricas, + − * /, comparações e if(condição, valor, alternativa). Comparações retornam 1 ou 0. Combine condições com &amp;&amp;, || e !. A função selected testa se uma opção foi escolhida.</small>
-   </SheetFormulaInput></div>)}{selected?.type==='number'&&<FormulaChoiceReference key={selected.key} fields={fields}/>}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
+   </SheetFormulaInput></div>)}{selected?.type==='number'&&<><FormulaChoiceReference key={selected.key} fields={fields}/><FormulaResourceReference key={'resource:'+selected.key} resources={definition.resources ?? []}/></>}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
  </div>{preview&&<Modal open title="Prévia e teste da ficha" onClose={()=>setPreview(false)}><p>Preenchimento de teste local. Nenhum personagem será criado.</p><CharacterForm definition={definition} submitLabel="Testar ficha" onCancel={()=>setPreview(false)} onSubmit={(name,attributes)=>setTestResult(JSON.stringify({name,attributes},null,2))}/>{testResult&&<pre role="status">{testResult}</pre>}</Modal>}
  </section>;
 }
@@ -66,6 +67,24 @@ function FormulaChoiceReference({ fields }: { fields: readonly CharacterSheetCom
     <option value="">Selecione uma opção</option>
     {groups.map(({ key, label, options }) => <optgroup key={key} label={label}>
      {options.map(({ label: optionLabel, source }) => <option key={source} value={source}>{optionLabel}</option>)}
+    </optgroup>)}
+   </select>
+  </label>
+  {current && <p><code>{current}</code></p>}
+ </div>;
+}
+
+function FormulaResourceReference({ resources }: { resources: readonly SheetResourceDefinition[] }) {
+ const [reference, setReference] = useState('');
+ if (resources.length === 0) return null;
+ const current = resources.some(({ key }) => reference === 'resource_current(' + key + ')' || reference === 'resource_max(' + key + ')') ? reference : '';
+ return <div>
+  <label>Referência de recurso
+   <select value={current} onChange={(event) => setReference(event.target.value)}>
+    <option value="">Selecione um recurso</option>
+    {resources.map(({ key, label }) => <optgroup key={key} label={label}>
+     <option value={'resource_current(' + key + ')'}>Valor atual de {label}</option>
+     <option value={'resource_max(' + key + ')'}>Máximo de {label}</option>
     </optgroup>)}
    </select>
   </label>

@@ -6,7 +6,9 @@ import { ApiError } from '../../api/client';
 import { getCharacterResources, setCharacterResource } from '../../api/sheets';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-export function CharacterResourcePanel({ systemId, characterId }: { systemId: string; characterId: string }) {
+export function CharacterResourcePanel({ systemId, characterId, onResourceChange }: {
+  systemId: string; characterId: string; onResourceChange: () => void;
+}) {
   const [resources, setResources] = useState<CharacterResource[] | null>(null);
   const [reload, setReload] = useState(0);
   const [error, setError] = useState('');
@@ -29,11 +31,13 @@ export function CharacterResourcePanel({ systemId, characterId }: { systemId: st
         ...change, expected_revision: resource.revision,
       });
       setResources(result.resources);
+      onResourceChange();
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : 'Não foi possível salvar o recurso.');
       if (cause instanceof ApiError && cause.status === 409) {
         setResources(null);
         setReload((previous) => previous + 1);
+        onResourceChange();
       }
     } finally {
       setBusy(false);

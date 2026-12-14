@@ -33,7 +33,7 @@ const resourceParams = z.strictObject({
 });
 const resourceResult = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterResourcesSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'formula_error']) }),
 ]);
 
 async function characterResourceRoutes(app: FastifyInstance) {
@@ -77,6 +77,7 @@ async function characterResourceRoutes(app: FastifyInstance) {
               error: 'operation' in input.data ? 'A ação não está configurada para este recurso.' : 'O valor deve estar dentro dos limites do recurso.',
             });
             case 'insufficient': return reply.code(422).send({ error: 'Saldo insuficiente para consumir este recurso.' });
+            case 'formula_error': return reply.code(422).send({ error: 'A alteração deixaria um cálculo da ficha inválido.' });
             case 'forbidden': return reply.code(403).send({ error: 'Você não tem permissão para acessar ou alterar este recurso.' });
             case 'not_found': return reply.code(404).send({ error: 'Personagem ou recurso indisponível.' });
             case 'conflict': return reply.code(409).send({ error: 'O recurso mudou. Confira o valor atualizado antes de tentar novamente.' });

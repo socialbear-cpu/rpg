@@ -1,9 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { characterAttributesSchemaFor, characterResourceUpdateSchema, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
-import { parseSheetExpression } from '@rpg/contracts/sheet-expressions';
+import { formatSheetExpression, parseSheetExpression } from '@rpg/contracts/sheet-expressions';
 
 const base = { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [] }] };
 const resource = { key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player' };
+
+describe('resource references in sheet formulas', () => {
+  function definition(source: string, capacity = '4') {
+    return {
+      ...base,
+      steps: [{ ...base.steps[0], components: [{
+        key: 'count', label: 'Total', type: 'number', required: true, position: 0, width: 'full', show_on_card: false,
+        formula: parseSheetExpression(source),
+      }] }],
+      resources: [{ ...resource, maximum_formula: parseSheetExpression(capacity) }],
+    };
+  }
+
+  it('uses effective initial values and ignores a forged calculated answer', () => {
+    const sheet = characterSheetDefinitionSchema.parse(definition('resource_current(energy) + resource_max(energy)'));
+    expect(formatSheetExpression(parseSheetExpression('resource_current(energy) + resource_max(energy)')))
+      .toBe('(resource_current(energy) + resource_max(energy))');
+    expect(characterAttributesSchemaFor(sheet).parse({ count: 900 })).toEqual({ count: 8 });
+  });
+
+  it.each([
+    ['if(1, 2, resource_current(missing))', '4'],
+    ['resource_max(energy)', 'count'],
+    ['1', 'resource_current(energy)'],
+  ])('rejects invalid resource dependencies (%s, %s)', (formula, capacity) => {
+    expect(characterSheetDefinitionSchema.safeParse(definition(formula, capacity)).success).toBe(false);
+  });
+
+  it.each(['resource_max()', 'resource_current("energy")', 'resource_max(energy, energy)'])(
+    'rejects malformed calls (%s)', (source) => expect(() => parseSheetExpression(source)).toThrow(),
+  );
+});
 
 describe('versioned sheet resources', () => {
   it('preserves optional resource definitions and accepts legacy sheets', () => {

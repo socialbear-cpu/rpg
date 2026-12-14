@@ -210,6 +210,13 @@ describe('character resource routes', () => {
     const rpc = requests.find(({ url }) => url.pathname.endsWith('/character_resource_action'));
     expect(rpc?.body).toEqual({ p_system: systemId, p_character: characterId, p_key: 'energy', p_operation: 'spend', p_expected_revision: 3 });
   });
+
+  it('reports a failed recalculation as a rejected resource change', async () => {
+    resourceResultStatus = 'formula_error';
+    const response = await request('PATCH', path + '/energy', { value: 0, expected_revision: 3 });
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toEqual({ error: 'A alteração deixaria um cálculo da ficha inválido.' });
+  });
 });
 
 describe('system management context', () => {

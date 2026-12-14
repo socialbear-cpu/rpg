@@ -28,7 +28,7 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
       <SheetFormulaInput label="Fórmula do máximo" value={resource.maximum_formula}
         onChange={(maximum_formula) => patch(resource.key, { maximum_formula })}
         onValidityChange={(valid) => onFormulaValidity(resource.key, valid)}>
-        <small>Opcional. Use chaves da ficha. O resultado é arredondado para baixo e respeita o mínimo e o máximo fixos.</small>
+        <small>Opcional. Use chaves da ficha, <code>resource_current(chave)</code> ou <code>resource_max(chave)</code>. O resultado é arredondado para baixo e limitado aos valores fixos.</small>
       </SheetFormulaInput>
       <label>Custo por uso
         <input type="number" min={1} max={1_000_000} step={1} placeholder="Sem consumo configurado"

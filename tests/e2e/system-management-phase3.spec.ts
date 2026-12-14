@@ -36,7 +36,7 @@ test('applies a published maximum formula to the character resource', async ({ p
   await expect(resources.getByRole('button', { name: 'Salvar Fôlego' })).toBeDisabled();
 });
 
-test('publishes a resource and spends, recovers and edits it in the character sheet', async ({ page }) => {
+test('publishes a resource formula and recalculates it when spending, recovering and editing', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -48,6 +48,18 @@ test('publishes a resource and spends, recovers and edits it in the character sh
   await editor.getByLabel('Custo por uso').fill('3');
   await editor.getByRole('combobox', { name: 'Recuperação', exact: true }).selectOption('fixed');
   await editor.getByLabel('Quantidade recuperada').fill('5');
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Total de energia');
+  const reference = editor.getByRole('combobox', { name: 'Referência de recurso' });
+  await reference.selectOption({ label: 'Valor atual de Energia' });
+  const current = await reference.inputValue();
+  await reference.selectOption({ label: 'Máximo de Energia' });
+  const maximum = await reference.inputValue();
+  await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`${current} + ${maximum}`);
+  await editor.getByRole('button', { name: 'Prévia e teste' }).click();
+  await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
+    .getByRole('spinbutton', { name: 'Total de energia' })).toHaveValue('15');
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -62,14 +74,18 @@ test('publishes a resource and spends, recovers and edits it in the character sh
 
   const dialog = page.getByRole('dialog', { name: 'Ficha do personagem' });
   const resources = dialog.getByRole('region', { name: 'Recursos do personagem' });
+  const total = dialog.locator('.character-record-field').filter({ has: page.getByRole('heading', { name: 'Total de energia', exact: true }) });
   await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
+  await expect(total.getByText('15', { exact: true })).toBeVisible();
   const spend = resources.getByRole('button', { name: 'Consumir 3 de Energia' });
   const recover = resources.getByRole('button', { name: 'Recuperar Energia' });
   await spend.click();
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
+  await expect(total.getByText('12', { exact: true })).toBeVisible();
   await expect(spend).toBeDisabled();
   await recover.click();
   await expect(resources.getByText('7 / 10', { exact: true })).toBeVisible();
+  await expect(total.getByText('17', { exact: true })).toBeVisible();
   await recover.click();
   await expect(resources.getByText('10 / 10', { exact: true })).toBeVisible();
   await expect(recover).toBeDisabled();
@@ -79,6 +95,7 @@ test('publishes a resource and spends, recovers and edits it in the character sh
   await page.reload();
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
   await expect(resources.getByText('7 / 10', { exact: true })).toBeVisible();
+  await expect(total.getByText('17', { exact: true })).toBeVisible();
 });
 
 test('builds and publishes a formula using an option reference from the editor', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { pruneCharacterSheetValues } from './conditions';
-import { evaluateResolvedSheetExpression, evaluateSheetFields } from '@rpg/contracts/sheet-expressions';
+import { evaluateSheetFields } from '@rpg/contracts/sheet-expressions';
 import type { CharacterSheetDefinition } from '../../api';
 
 export function resolveSheetPreview(definition: CharacterSheetDefinition, answers: Record<string, unknown>) {
@@ -11,15 +11,9 @@ export function resolveSheetPreview(definition: CharacterSheetDefinition, answer
   }
   const errors: Record<string, string> = {};
   const values = evaluateSheetFields(fields, numeric, (key, error) => {
-    errors[key] = error instanceof Error ? error.message : 'Não foi possível calcular a ficha.';
-  }, (defaults) => pruneCharacterSheetValues(definition, defaults));
-  for (const resource of definition.resources ?? []) {
-    if (!resource.maximum_formula) continue;
-    try {
-      evaluateResolvedSheetExpression(resource.maximum_formula, fields, values);
-    } catch (error) {
-      errors[`resource:${resource.key}`] = `${resource.label}: ${error instanceof Error ? error.message : 'Não foi possível calcular o máximo.'}`;
-    }
-  }
+    const resource = definition.resources?.find((entry) => key === 'resource:' + entry.key);
+    const message = error instanceof Error ? error.message : 'Não foi possível calcular a ficha.';
+    errors[key] = resource ? `${resource.label}: ${message}` : message;
+  }, (defaults) => pruneCharacterSheetValues(definition, defaults), definition.resources);
   return { values, errors, error: Object.values(errors)[0] ?? '' };
 }

@@ -5539,6 +5539,33 @@ export const httpSchemas = {
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "resource"
+                    ]
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "enum": [
+                      "resource_current",
+                      "resource_max"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "key",
+                  "reference"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "binary"
                     ]
                   },
@@ -6154,6 +6181,33 @@ export const httpSchemas = {
                         "kind": {
                           "type": "string",
                           "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
                             "binary"
                           ]
                         },
@@ -6758,6 +6812,33 @@ export const httpSchemas = {
               "kind",
               "key",
               "option"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "resource"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "resource_current",
+                  "resource_max"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "reference"
             ],
             "additionalProperties": false
           },
@@ -7398,6 +7479,33 @@ export const httpSchemas = {
                               "kind": {
                                 "type": "string",
                                 "enum": [
+                                  "resource"
+                                ]
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": "string",
+                                "enum": [
+                                  "resource_current",
+                                  "resource_max"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "key",
+                              "reference"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
                                   "binary"
                                 ]
                               },
@@ -7953,6 +8061,33 @@ export const httpSchemas = {
                     "kind",
                     "key",
                     "option"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "resource"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "enum": [
+                        "resource_current",
+                        "resource_max"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "reference"
                   ],
                   "additionalProperties": false
                 },
@@ -12281,6 +12416,33 @@ export const httpSchemas = {
                                   "kind": {
                                     "type": "string",
                                     "enum": [
+                                      "resource"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "resource_current",
+                                      "resource_max"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
                                       "binary"
                                     ]
                                   },
@@ -12836,6 +12998,33 @@ export const httpSchemas = {
                         "kind",
                         "key",
                         "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
                       ],
                       "additionalProperties": false
                     },
