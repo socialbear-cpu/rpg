@@ -36,8 +36,8 @@ export function DailyLoginCard({ systems, loading, claimingSystemId, message, me
     <p className="card-copy">Cada personagem pode resgatar uma recompensa por dia neste sistema.</p>
     <StatusNotice message={message} isError={messageIsError} />
     {loading && <BifrostLoading variant="panel" label="Carregando sistemas…" />}
-    {!loading && availableSystems.length === 0 && <p className="card-copy">Nenhum sistema com personagem ativo disponível para resgate.</p>}
-    {selected && <>
+    {!loading && !messageIsError && availableSystems.length === 0 && <p className="card-copy" role="status">Nenhum sistema com personagem ativo disponível para resgate.</p>}
+    {!loading && selected && <>
       {availableSystems.length > 1 && <label className="daily-field" htmlFor="daily-login-system">Sistema de RPG
         <select id="daily-login-system" value={selected.system.id} onChange={(event) => {
           setSelectedSystemId(event.target.value);
@@ -58,7 +58,7 @@ export function DailyLoginCard({ systems, loading, claimingSystemId, message, me
         Recompensa resgatada hoje{today.claim ? ` para ${selected.characters.find((entry) => entry.id === today.claim?.character_id)?.character_name ?? 'seu personagem'}.` : '.'}
       </p>}
       {today?.status === 'available' && reward && <form className="form daily-claim-form" onSubmit={submitClaim}>
-        <label className="daily-field" htmlFor="daily-login-character">Personagem que receberá o item
+        <label className="daily-field" htmlFor="daily-login-character">Personagem que receberá a recompensa
           <select id="daily-login-character" value={character?.id ?? ''} onChange={(event) => setSelectedCharacterId(event.target.value)} required>
             {eligibleCharacters.map((entry) => <option key={entry.id} value={entry.id}>{entry.character_name}</option>)}
           </select>

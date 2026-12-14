@@ -14,9 +14,11 @@ let requests: { url: URL; method: string; headers: Headers; body: unknown }[];
 let claimStatus: string;
 let claimXpAwarded: number;
 let claimCurrencyAwarded: number;
+let claimQuantity: number;
 let scheduleStatus: string;
 let authenticatedUserId: string;
 let showPopup: boolean;
+let accessStatus: string;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -25,9 +27,11 @@ beforeEach(() => {
   claimStatus = 'claimed';
   claimXpAwarded = 25;
   claimCurrencyAwarded = 0;
+  claimQuantity = 3;
   scheduleStatus = 'updated';
   authenticatedUserId = userId;
   showPopup = true;
+  accessStatus = 'ok';
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -45,7 +49,7 @@ beforeEach(() => {
       });
     }
     if (url.pathname === '/rest/v1/rpc/join_game_system_with_password') {
-      return Response.json({ status: 'ok' });
+      return Response.json({ status: accessStatus });
     }
     if (url.pathname === '/rest/v1/characters') {
       return Response.json(authenticatedUserId === userId ? [{
@@ -92,9 +96,9 @@ beforeEach(() => {
         claim_id: '60000000-0000-4000-8000-000000000001',
         game_system_id: systemId,
         character_id: characterId,
-        item_id: itemId,
-        item_name: 'Daily Token',
-        quantity: 3,
+        item_id: claimQuantity ? itemId : null,
+        item_name: claimQuantity ? 'Daily Token' : null,
+        quantity: claimQuantity,
         xp_awarded: claimXpAwarded,
         currency_awarded: claimCurrencyAwarded,
         currency_name: 'Coins',
@@ -269,6 +273,39 @@ describe('daily login API writes', () => {
   });
 });
 
+describe('daily login rewards in the system lobby', () => {
+  const path = `/api/v1/game-systems/${systemId}/daily-login/rewards`;
+
+  it('returns the current reward and active characters for the lobby system', async () => {
+    const response = await request('GET', path);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      system: { id: systemId },
+      characters: [{ id: characterId }],
+      today: { status: 'available' },
+    });
+    const query = requests.find(({ url }) => url.pathname === '/rest/v1/characters')?.url.searchParams;
+    expect(query?.get('status')).toBe('eq.active');
+    expect(query?.get('game_system_id')).toBe(`eq.${systemId}`);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/take_daily_login_popup'))).toBe(false);
+  });
+
+  it('returns an empty eligible list without consuming the popup or consulting the calendar', async () => {
+    authenticatedUserId = otherUserId;
+    const response = await request('GET', path);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ characters: [], today: null });
+    expect(requests.some(({ url }) => url.pathname.endsWith('/get_daily_login_reward_state'))).toBe(false);
+  });
+
+  it('enforces system access before looking up eligible characters', async () => {
+    accessStatus = 'password_required';
+    const response = await request('GET', path);
+    expect(response.statusCode).toBe(403);
+    expect(requests.some(({ url }) => url.pathname === '/rest/v1/characters')).toBe(false);
+  });
+});
+
 it.each([0, 12.5])('preserves a successful daily claim currency award of %s', async (amount) => {
   claimCurrencyAwarded = amount;
   const response = await request('POST', `/api/v1/game-systems/${systemId}/daily-login/claims`, { character_id: characterId });
@@ -280,4 +317,12 @@ it('passes configured positive daily currency amounts to the schedule RPC', asyn
   const response = await request('PUT', `/api/v1/owner/game-systems/${systemId}/daily-login/rewards`, { rewards, is_active: true });
   expect(response.statusCode).toBe(200);
   expect(requests.find(({ url }) => url.pathname.endsWith('/set_daily_login_reward_schedule'))?.body).toMatchObject({ p_rewards: rewards });
+});
+
+it('serializes a monetary-only reward without an inventory item', async () => {
+  claimQuantity = 0;
+  claimCurrencyAwarded = 12.5;
+  const response = await request('POST', `/api/v1/game-systems/${systemId}/daily-login/claims`, { character_id: characterId });
+  expect(response.statusCode).toBe(201);
+  expect(response.json()).toMatchObject({ item_id: null, item_name: null, quantity: 0, currency_awarded: 12.5 });
 });

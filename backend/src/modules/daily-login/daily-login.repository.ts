@@ -105,13 +105,13 @@ export async function readPlayerDailyLoginSystem(
       .eq('id', systemId).eq('is_active', true).maybeSingle(),
   ]);
   if (systemResult.error) throw systemResult.error;
-  if (!systemResult.data || systemResult.data.modules?.daily_rewards===false || characters.length === 0) return null;
+  if (!systemResult.data || systemResult.data.modules?.daily_rewards === false) return null;
   return {
     system: systemResult.data as DailyLoginSystem,
     is_owner: false,
     can_manage: false,
     characters,
-    today: await readState(client, systemId),
+    today: characters.length > 0 ? await readState(client, systemId) : null,
   };
 }
 

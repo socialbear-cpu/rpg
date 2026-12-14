@@ -76,6 +76,36 @@ describe('daily login player card', () => {
     }));
     expect(html).toContain('Nenhum sistema com personagem ativo disponível para resgate.');
   });
+
+  it('shows a load failure separately from an empty eligible-character list', () => {
+    const html = renderToStaticMarkup(createElement(DailyLoginCard, {
+      systems: [], loading: false, claimingSystemId: null, message: 'Falha de comunicação',
+      messageIsError: true, onClaim: vi.fn(),
+    }));
+    expect(html).toContain('Falha de comunicação');
+    expect(html).not.toContain('Nenhum sistema com personagem ativo');
+  });
+
+  it('does not offer stale rewards while the current state is loading', () => {
+    const html = renderToStaticMarkup(createElement(DailyLoginCard, {
+      systems: [systemView], loading: true, claimingSystemId: null, message: null,
+      messageIsError: false, onClaim: vi.fn(),
+    }));
+    expect(html).toContain('Carregando sistemas');
+    expect(html).not.toContain('Resgatar recompensa');
+  });
+
+  it.each([
+    ['calendar_unavailable', 'calendário diário ativo'],
+    ['already_claimed', 'Recompensa resgatada hoje'],
+  ] as const)('renders the %s state without a claim action', (status, message) => {
+    const html = renderToStaticMarkup(createElement(DailyLoginCard, {
+      systems: [{ ...systemView, today: { status } }], loading: false, claimingSystemId: null,
+      message: null, messageIsError: false, onClaim: vi.fn(),
+    }));
+    expect(html).toContain(message);
+    expect(html).not.toContain('Resgatar recompensa');
+  });
 });
 
 describe('daily login owner card', () => {

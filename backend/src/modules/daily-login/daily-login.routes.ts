@@ -43,6 +43,20 @@ function databaseError(reply: FastifyReply) {
 }
 
 export async function dailyLoginRoutes(app: FastifyInstance) {
+  app.get('/api/v1/game-systems/:systemId/daily-login/rewards', authOptions, async (request, reply) => {
+    const systemId = getSystemId(request.params);
+    if (!systemId) return reply.code(400).send({ error: 'Invalid game system ID' });
+    try {
+      const accessError = rejectSystemAccess(reply, await authorizeSystemAccess(request.supabase!, systemId));
+      if (accessError) return accessError;
+      const system = await readPlayerDailyLoginSystem(request.supabase!, request.userId!, systemId);
+      if (!system) return reply.code(404).send({ error: 'Daily login system not found' });
+      return reply.send(system);
+    } catch {
+      return databaseError(reply);
+    }
+  });
+
   app.post('/api/v1/game-systems/:systemId/daily-login/popup', authOptions, async (request, reply) => {
     const systemId = getSystemId(request.params);
     if (!systemId) return reply.code(400).send({ error: 'Invalid game system ID' });
@@ -89,7 +103,7 @@ export async function dailyLoginRoutes(app: FastifyInstance) {
           properties: {
             status: { const: 'claimed' }, claim_id: { type: 'string', format: 'uuid' },
             game_system_id: { type: 'string', format: 'uuid' }, character_id: { type: 'string', format: 'uuid' },
-            item_id: { type: 'string', format: 'uuid' }, item_name: { type: 'string' }, quantity: { type: 'integer', minimum: 1 },
+            item_id: { type: 'string', format: 'uuid', nullable: true }, item_name: { type: 'string', nullable: true }, quantity: { type: 'integer', minimum: 0 },
             weekday: { type: 'integer', minimum: 1, maximum: 7 }, local_claim_date: { type: 'string', format: 'date' },
             currency_name: { type: 'string' }, currency_awarded: { type: 'number', minimum: 0 },
             timezone: { type: 'string' }, xp_awarded: { type: 'integer', minimum: 0 },
