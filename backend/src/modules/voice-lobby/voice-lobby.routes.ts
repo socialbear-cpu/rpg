@@ -1,7 +1,16 @@
 import type { FastifyInstance } from 'fastify';
-import { authOptions } from '../../http/route-options.js';
+import { z } from 'zod';
+import { characterActionRequestSchema } from '@rpg/contracts/game-systems';
+import { authOptions, errorSchema } from '../../http/route-options.js';
 import { voiceLobbyOperation } from './voice-lobby.repository.js';
 import { configureVoiceTableSchema, createVoiceTableSchema, lobbyMessageInputSchema, lobbyMessageSchema, rollResponseSchema, voiceLobbySchema, voiceParamsSchema, voiceRollInputSchema, voiceTableResponseSchema } from './voice-lobby.schema.js';
+
+const shareParams = z.strictObject({ systemId: z.uuid(), characterId: z.uuid(), tableId: z.uuid() });
+const shareData = z.strictObject({ message_id: z.uuid() });
+const shareResult = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('ok'), data: shareData }),
+  z.strictObject({ status: z.enum(['not_found', 'forbidden', 'invalid_input', 'removed']) }),
+]);
 
 export async function voiceLobbyRoutes(app:FastifyInstance) {
   const prefix='/api/v1/game-systems/:systemId/characters/:characterId/voice-lobby';
@@ -26,4 +35,41 @@ export async function voiceLobbyRoutes(app:FastifyInstance) {
       }catch{return reply.code(500).send({error:'Não foi possível acessar o lobby de voz. Tente novamente.'});}
     }});
   }
+  app.post(prefix + '/tables/:tableId/action-rolls', {
+    ...authOptions,
+    schema: {
+      ...authOptions.schema,
+      response: {
+        200: z.toJSONSchema(shareData, { target: 'draft-7' }),
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 429: errorSchema, 500: errorSchema,
+      },
+    },
+    config: {
+      swaggerTransform: ({ schema, url }) => ({
+        url, schema: { ...schema, body: z.toJSONSchema(characterActionRequestSchema, { target: 'draft-7' }) },
+      }),
+    },
+  }, async (request, reply) => {
+    const params = shareParams.safeParse(request.params);
+    const input = characterActionRequestSchema.safeParse(request.body);
+    if (!params.success || !input.success) return reply.code(400).send({ error: 'Solicitação de compartilhamento inválida.' });
+    try {
+      const { systemId, characterId, tableId } = params.data;
+      const { data, error } = await request.supabase!.rpc('share_character_action_roll', {
+        p_system: systemId, p_character: characterId, p_table: tableId, p_request: input.data.request_id,
+      });
+      if (error?.code === 'PT429') return reply.code(429).send({ error: 'Limite de mensagens atingido. Tente novamente em instantes.' });
+      if (error) throw error;
+      const result = shareResult.parse(data);
+      switch (result.status) {
+        case 'ok': return reply.send(result.data);
+        case 'forbidden': return reply.code(403).send({ error: 'Você não tem permissão para compartilhar nesta mesa.' });
+        case 'not_found': return reply.code(404).send({ error: 'Mesa, personagem ou rolagem indisponível.' });
+        case 'invalid_input': return reply.code(400).send({ error: 'Solicitação de compartilhamento inválida.' });
+        case 'removed': return reply.code(409).send({ error: 'O compartilhamento anterior foi removido da mesa.' });
+      }
+    } catch {
+      return reply.code(500).send({ error: 'Não foi possível compartilhar a rolagem.' });
+    }
+  });
 }

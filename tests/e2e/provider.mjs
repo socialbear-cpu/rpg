@@ -17,6 +17,8 @@ const session={access_token:token,refresh_token:'synthetic-refresh',expires_in:3
 const administrationSystem='d2000000-0000-4000-8000-000000000001';
 const administrationUser='d4000000-0000-4000-8000-000000000001';
 const administrationRoom='d3000000-0000-4000-8000-000000000001';
+const voiceTable='d3000000-0000-4000-8000-000000000003';
+const voiceMessages=new Map();
 const administrationTime='2026-12-07T12:00:00Z';
 const defaultRoles=['owner','mod','user'].map(role=>({role,view:true,enter:true,write:true}));
 let administration;
@@ -163,7 +165,7 @@ const server=createServer(async(req,res)=>{
  if(assets.has(url.pathname)){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');res.end(assets.get(url.pathname));return}
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
- if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();res.end('{}');return}
+ if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();voiceMessages.clear();res.end('{}');return}
  if(url.pathname==='/health'){res.end('{}');return}
  if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(body.email!=='qa@example.invalid'||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(session));return}
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
@@ -284,6 +286,39 @@ const server=createServer(async(req,res)=>{
   }
   res.end(JSON.stringify({status:'ok',data:created.restRequests.get(p_request)}));return;
  }
+ if(rpc==='voice_lobby'){
+  const {p_action,p_system,p_character,p_table}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  if(!entry||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  if(p_action==='lobby'){res.end('{"status":"ok","can_manage":true,"tables":[],"messages":[]}');return}
+  if(p_table!==voiceTable||p_action!=='table'){res.end('{"status":"not_found"}');return}
+  res.end(JSON.stringify({status:'ok',table:{
+   chat:{id:voiceTable,game_system_id:administrationSystem,name:'Mesa de voz sintética',description:null,status:'active',
+    created_at:administrationTime,max_players:4,player_count:1,permissions:{view:true,enter:true,write:true},
+    is_member:true,has_player_seat:true,can_manage:true},
+   host_name:'QA Player',phase:'playing',scene:'ruins',scene_image_url:null,
+   participants:[{character_id:p_character,character_name:entry.character.character_name,x:50,y:50}],
+  }}));return;
+ }
+ if(rpc==='room_operation'){
+  const {p_action,p_chat,p_character}=JSON.parse(input);
+  if(p_action!=='messages'||p_chat!==voiceTable||!createdCharacters.has(p_character)){res.end('{"status":"not_found"}');return}
+  res.end(JSON.stringify({status:'ok',messages:[...voiceMessages.values()]}));return;
+ }
+ if(rpc==='share_character_action_roll'){
+  const {p_system,p_character,p_table,p_request}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  const execution=entry?.actionRequests.get(p_request)?.data;
+  if(p_system!==administrationSystem||p_table!==voiceTable||!execution?.roll){res.end('{"status":"not_found"}');return}
+  const key=`${p_character}/${p_request}`;
+  if(!voiceMessages.has(key)){
+   const name=entry.definition.actions.find(({key})=>key===execution.action_key).label;
+   voiceMessages.set(key,{id:crypto.randomUUID(),chat_id:voiceTable,character_id:p_character,
+    content:`🎲 ${name} · ${execution.roll.quantity}d${execution.roll.faces} · Total ${execution.roll.total}`,
+    created_at:new Date().toISOString()});
+  }
+  res.end(JSON.stringify({status:'ok',data:{message_id:voiceMessages.get(key).id}}));return;
+ }
  if(rpc==='list_character_sheet_actions'){
   const {p_system,p_character,p_before}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
@@ -388,6 +423,11 @@ const server=createServer(async(req,res)=>{
  }
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){
   res.end(JSON.stringify([phase4Hero,...Array.from(createdCharacters.values(),({character})=>character)]));return;
+ }
+ if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('id')?.startsWith('eq.')
+     &&url.searchParams.get('user_id')==='eq.'+id&&url.searchParams.get('status')==='eq.active'){
+  const entry=createdCharacters.get(url.searchParams.get('id').slice(3));
+  res.end(JSON.stringify(entry?.character.status==='active'?[{...entry.character,user_id:id}]:[]));return;
  }
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}

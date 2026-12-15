@@ -106,6 +106,23 @@ test('publishes character actions and preserves their configured roll and cost a
   await actions.getByText('Histórico de ações', { exact: true }).click();
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
+  await expect(history.getByRole('button', { name: 'Compartilhar na mesa' })).toHaveCount(0);
+
+  const table = new URL(page.url());
+  table.searchParams.set('mode', 'voice');
+  table.searchParams.set('tableId', 'd3000000-0000-4000-8000-000000000003');
+  await page.goto(table.href);
+  const conversation = page.getByRole('region', { name: 'Conversa da mesa' });
+  await expect(conversation.getByText('Nenhuma mensagem ainda.')).toBeVisible();
+  for (let index = 0; index < 2; index++) {
+    await page.getByRole('button', { name: 'Abrir ficha', exact: true }).click();
+    await actions.getByText('Histórico de ações', { exact: true }).click();
+    await history.getByRole('button', { name: 'Compartilhar na mesa' }).click();
+    await expect(history.getByRole('status').filter({ hasText: 'Rolagem compartilhada na mesa.' })).toBeVisible();
+    await expect(record.getByText('2 / 10', { exact: true })).toBeVisible();
+    await record.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(conversation.getByText('🎲 Investida · 3d6 · Total -3', { exact: true })).toHaveCount(1, { timeout: 10_000 });
+  }
 });
 
 test('applies a published maximum formula to the character resource', async ({ page }) => {

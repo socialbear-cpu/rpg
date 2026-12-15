@@ -1,4 +1,4 @@
-import type { VoiceParticipant, VoiceTable, SystemLobbyMessage, VoiceLobbyData, VoiceTableUpdate } from '@rpg/contracts/http/voice';
+import type { SharedActionRoll, VoiceParticipant, VoiceTable, SystemLobbyMessage, VoiceLobbyData, VoiceTableUpdate } from '@rpg/contracts/http/voice';
 export type { VoiceParticipant, VoiceTable, SystemLobbyMessage, VoiceLobbyData, VoiceTableUpdate };
 import type { Chat } from './chats';
 import { authenticatedRequest, jsonRequest } from './client';
@@ -20,3 +20,7 @@ export function leaveVoiceTable(systemId: string, characterId: string, tableId: 
 export function updateVoiceTable(systemId: string, characterId: string, tableId: string, input: VoiceTableUpdate) { return jsonRequest<{ table: VoiceTable }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}`, 'PATCH', input); }
 
 export function rollVoiceTableDice(systemId: string, characterId: string, tableId: string, input: { faces: number; quantity: number; modifier: number }) { return jsonRequest<{ rolls: number[]; total: number }>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}/rolls`, 'POST', input); }
+
+export function shareVoiceTableActionRoll(systemId: string, characterId: string, tableId: string, requestId: string) {
+  return jsonRequest<SharedActionRoll>(voiceLobbyPath(systemId, characterId) + `/tables/${encodeURIComponent(tableId)}/action-rolls`, 'POST', { request_id: requestId });
+}

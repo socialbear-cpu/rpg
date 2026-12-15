@@ -17123,5 +17123,17 @@ export const httpSchemas = {
       }
     },
     "additionalProperties": false
+  },
+  "SharedActionRoll": {
+    "type": "object",
+    "properties": {
+      "message_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "message_id"
+    ],
+    "additionalProperties": false
   }
 } as const;

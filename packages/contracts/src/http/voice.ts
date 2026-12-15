@@ -11,3 +11,5 @@ export interface SystemLobbyMessage { id: string; character_id: string; characte
 export interface VoiceLobbyData { can_manage: boolean; tables: VoiceTable[]; messages: SystemLobbyMessage[]; }
 
 export interface VoiceTableUpdate { phase?: VoiceTable['phase']; scene?: VoiceTable['scene']; scene_image_url?: string | null; tokens?: { character_id: string; x: number; y: number }[]; }
+
+export interface SharedActionRoll { message_id: string; }

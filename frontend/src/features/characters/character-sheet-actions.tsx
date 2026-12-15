@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CharacterActionHistory, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction, getCharacterActionHistory } from '../../api/sheets';
+import { shareVoiceTableActionRoll } from '../../api/voice';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 type ActionContext = {
@@ -108,10 +109,40 @@ type SheetActionCatalog = {
   fields: CharacterSheetComponent[];
 };
 
-function ActionHistory({ systemId, characterId, revision, actions, resources, fields }: SheetActionCatalog & {
+function ShareActionRoll({ systemId, characterId, tableId, requestId }: {
+  systemId: string;
+  characterId: string;
+  tableId: string;
+  requestId: string;
+}) {
+  const [shared, setShared] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function share() {
+    setBusy(true);
+    setError('');
+    try {
+      await shareVoiceTableActionRoll(systemId, characterId, tableId, requestId);
+      setShared(true);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'Não foi possível compartilhar a rolagem.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <div>
+    {shared ? <p role="status">Rolagem compartilhada na mesa.</p>
+      : <button type="button" className="character-record-refresh" disabled={busy}
+        onClick={() => { void share(); }}>Compartilhar na mesa</button>}
+    {error && <p role="alert" className="character-record-notice">{error}</p>}
+  </div>;
+}
+
+function ActionHistory({ systemId, characterId, revision, actions, resources, fields, shareTableId }: SheetActionCatalog & {
   systemId: string;
   characterId: string;
   revision: number;
+  shareTableId: string | null;
 }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [history, setHistory] = useState<CharacterActionHistory | null>(null);
@@ -149,6 +180,8 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
           </time>
           {execution.cost > 0 && <p>Consumo de {execution.cost}{resource ? ` de ${resource.label}` : ''}.</p>}
           {execution.roll && <ActionRollSummary roll={execution.roll} attributeLabel={attribute?.label} />}
+          {execution.roll && shareTableId && <ShareActionRoll key={shareTableId}
+            systemId={systemId} characterId={characterId} tableId={shareTableId} requestId={execution.request_id} />}
         </li>;
       })}
     </ol>}
@@ -158,7 +191,9 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
   </div>;
 }
 
-export function CharacterSheetActions({ actions, resources, fields, ...context }: ActionContext & SheetActionCatalog) {
+export function CharacterSheetActions({ actions, resources, fields, shareTableId, ...context }: ActionContext & SheetActionCatalog & {
+  shareTableId: string | null;
+}) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
@@ -172,7 +207,7 @@ export function CharacterSheetActions({ actions, resources, fields, ...context }
     <details onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
       <summary>Histórico de ações</summary>
       {historyOpen && <ActionHistory systemId={context.systemId} characterId={context.characterId} revision={historyRevision}
-        actions={actions} resources={resources} fields={fields} />}
+        actions={actions} resources={resources} fields={fields} shareTableId={shareTableId} />}
     </details>
   </section>;
 }

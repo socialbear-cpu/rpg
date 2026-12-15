@@ -9,7 +9,13 @@ import { subscribeRoomReconnect, type RoomConnection } from '../chats/room-recon
 import { RoomConnectionNotice } from '../chats/room-connection-notice';
 import { getVoiceTableControls, getVoiceTableWriteNotice } from './voice-table-controls';
 
-export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby }: { systemId: string; characterId: string; tableId: string; onBackToLobby: () => void }) {
+export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, onWritableTableChange }: {
+  systemId: string;
+  characterId: string;
+  tableId: string;
+  onBackToLobby: () => void;
+  onWritableTableChange?: (tableId: string | null) => void;
+}) {
   const [table, setTable] = useState<VoiceTable | null>(null), [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState<string | null>(null), [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [attempt, setAttempt] = useState(0), [draft, setDraft] = useState('');
@@ -17,6 +23,11 @@ export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby }
   const [imageDraft, setImageDraft] = useState('');
   const [connection, setConnection] = useState<RoomConnection>('connecting');
   const alive = useRef(true), pending = useRef(false), generation = useRef(0);
+  const writable = table !== null && getVoiceTableControls(table, connection === 'connected').canWrite;
+  useEffect(() => {
+    onWritableTableChange?.(writable ? tableId : null);
+    return () => { onWritableTableChange?.(null); };
+  }, [onWritableTableChange, tableId, writable]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; generation.current++; }; }, []);
   useEffect(() => {
     let cancelled = false, running = false, rerun = false;

@@ -34,7 +34,7 @@ try {
   await Promise.all(clients.map((client) => client.connect()));
   await admin.query('INSERT INTO auth.users(id, email) VALUES ($1, $1::uuid::text || $2)',
     [user, '@example.invalid']);
-  await admin.query("INSERT INTO public.game_systems(id, slug, name, owner_user_id) VALUES ($1, 'resources-' || $1::uuid::text, 'Resource concurrency', $2)", [system, user]);
+  await admin.query("INSERT INTO public.game_systems(id, slug, name, owner_user_id, play_mode) VALUES ($1, 'resources-' || $1::uuid::text, 'Resource concurrency', $2, ARRAY['text','voice'])", [system, user]);
   await admin.query('INSERT INTO public.game_system_character_sheets(game_system_id, definition) VALUES ($1, $2)', [
     system, { version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [{
       key: 'energy_total', label: 'Total de energia', type: 'number', required: true, position: 0, width: 'full', show_on_card: false,
@@ -216,6 +216,25 @@ try {
     FROM private.character_resources state WHERE state.character_id = $1 AND state.resource_key = 'energy'`, [character]);
   assert.deepEqual(actionState, { current_value: winner - 4, execution_count: 1 });
   console.log('Concurrent retries paid the configured cost once and received the same roll, selected dice and critical result.');
+
+  const { rows: [{ result: voiceTable }] } = await firstSession.query(
+    `SELECT public.voice_lobby('create', $1, $2, NULL, '{"name":"Mesa concorrente","max_players":4}') AS result`,
+    [system, character],
+  );
+  assert.equal(voiceTable.status, 'ok');
+  const tableId = voiceTable.table.chat.id;
+  assert.equal((await firstSession.query("SELECT public.voice_lobby('join', $1, $2, $3) AS result",
+    [system, character, tableId])).rows[0].result.status, 'ok');
+  const shares = await Promise.all([firstSession, secondSession].map((client) => client.query(
+    'SELECT public.share_character_action_roll($1, $2, $3, $4) AS result', [system, character, tableId, actionId],
+  )));
+  const [firstShare, secondShare] = shares.map(({ rows }) => rows[0].result);
+  assert.equal(firstShare.status, 'ok');
+  assert.deepEqual(secondShare, firstShare);
+  const { rows: [post] } = await admin.query('SELECT count(*)::integer, min(content) AS content FROM public.messages WHERE chat_id = $1', [tableId]);
+  assert.equal(post.count, 1);
+  assert.ok(post.content.includes(`Total ${roll.total}`));
+  console.log('Concurrent shares posted one message with the saved roll.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }
