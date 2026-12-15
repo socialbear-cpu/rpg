@@ -38,6 +38,16 @@ describe('resource references in sheet formulas', () => {
 });
 
 describe('versioned sheet resources', () => {
+  it('publishes actions only with unique keys and valid configured player costs', () => {
+    const action = { key: 'dash', label: 'Investida', resource_key: 'energy' };
+    const configured = { ...base, resources: [{ ...resource, spend_amount: 3 }], actions: [action] };
+    expect(characterSheetDefinitionSchema.parse(configured).actions).toEqual([action]);
+    expect(characterSheetDefinitionSchema.safeParse({ ...configured, actions: [action, action] }).success).toBe(false);
+    for (const resources of [[resource], [{ ...resource, spend_amount: 3, edit_mode: 'system_owner' }], []]) {
+      expect(characterSheetDefinitionSchema.safeParse({ ...configured, resources }).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });

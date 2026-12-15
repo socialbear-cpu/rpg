@@ -1,6 +1,7 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
 import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
+import { sheetActionsAreValid } from './sheet-expressions.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -179,6 +180,8 @@ export const characterRestRequestSchema = z.strictObject({ request_id: z.uuid() 
 export const characterRestResultSchema = z.strictObject({
   applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20),
 });
+export const characterActionRequestSchema = z.strictObject({ request_id: z.uuid() });
+export const characterActionResultSchema = z.strictObject({ action_key: keySchema, cost: resourceValueSchema });
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
@@ -192,7 +195,14 @@ export const characterSheetDefinitionSchema = z.strictObject({
     key: keySchema, label: labelSchema, target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
   })).max(20).optional(),
   effects: z.array(effectDefinitionSchema).max(20).optional(),
+  actions: z.array(z.strictObject({
+    key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
+    resource_key: keySchema.optional(),
+  })).max(20).optional(),
 }).superRefine((definition, context) => {
+  if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [])) {
+    context.addIssue({ code: 'custom', message: 'Confira as chaves e os custos das ações.', path: ['actions'] });
+  }
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();
   const componentKeys = new Set<string>();

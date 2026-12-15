@@ -129,6 +129,11 @@ beforeEach(() => {
       if (restResultStatus !== 'ok') return Response.json({ status: restResultStatus });
       return Response.json({ status: 'ok', data: { applied: true, resources_recovered: 2 } });
     }
+    if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
+      const key = (body as { p_key: string }).p_key;
+      if (key === 'blocked') return Response.json({ status: 'insufficient' });
+      return Response.json({ status: 'ok', data: { action_key: key, cost: 3 } });
+    }
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
       return Response.json(membershipsResult);
     }
@@ -265,6 +270,24 @@ describe('character base attribute route', () => {
       expect((await request('PATCH', path, { value: 5, expected_revision: 1 })).statusCode).toBe(code);
     },
   );
+});
+
+describe('character sheet action route', () => {
+  const path = `/api/v1/game-systems/${systemId}/characters/${characterId}/actions`;
+  const id = '57000000-0000-4000-8000-000000000002';
+
+  it('only accepts an action key and a request identifier, with the cost resolved by the database', async () => {
+    expect((await request('POST', path + '/dash', { request_id: id, cost: 0 })).statusCode).toBe(400);
+    expect((await request('POST', path + '/dash', { request_id: id }, false)).statusCode).toBe(401);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))).toBe(false);
+    const response = await request('POST', path + '/dash', { request_id: id });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ action_key: 'dash', cost: 3 });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))?.body).toEqual({
+      p_system: systemId, p_character: characterId, p_key: 'dash', p_request: id,
+    });
+    expect((await request('POST', path + '/blocked', { request_id: id })).statusCode).toBe(422);
+  });
 });
 
 describe('character rest route', () => {

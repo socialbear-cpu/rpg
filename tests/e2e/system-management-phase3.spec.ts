@@ -3,6 +3,68 @@ const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${s
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
+test('publishes character actions and spends their configured cost once across retries', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
+  await editor.getByLabel('Nome do recurso').fill('Energia');
+  const energy = editor.getByRole('group', { name: 'Energia', exact: true });
+  await energy.getByLabel('Valor inicial', { exact: true }).fill('5');
+  await energy.getByLabel('Custo por uso').fill('3');
+  await editor.getByText('Ações da ficha', { exact: true }).click();
+  const addAction = editor.getByRole('button', { name: 'Adicionar ação', exact: true });
+  await addAction.click();
+  const draftAction = editor.getByRole('group', { name: 'Nova ação', exact: true });
+  await draftAction.getByLabel('Nome da ação').fill('Investida');
+  const dash = editor.getByRole('group', { name: 'Investida', exact: true });
+  await dash.getByLabel('Descrição da ação').fill('Avance pela passagem.');
+  await dash.getByRole('combobox', { name: 'Recurso consumido' }).selectOption({ label: 'Energia (3)' });
+  await addAction.click();
+  await draftAction.getByLabel('Nome da ação').fill('Observar');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína de ações');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Heroína de ações' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const resources = record.getByRole('region', { name: 'Recursos do personagem' });
+  const actions = record.getByRole('region', { name: 'Ações do personagem' });
+  await expect(actions.getByText('Avance pela passagem.')).toBeVisible();
+  await actions.getByRole('button', { name: 'Executar Observar' }).click();
+  await expect(actions.getByText('Observar executada.')).toBeVisible();
+  await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
+
+  const commands: Array<{ request_id: string }> = [];
+  await page.route('**/api/v1/game-systems/*/characters/*/actions/*', async (route) => {
+    commands.push(route.request().postDataJSON());
+    const response = await route.fetch();
+    if (commands.length === 1) {
+      expect(response.ok()).toBe(true);
+      await route.abort();
+    } else {
+      await route.fulfill({ response });
+    }
+  });
+  const execute = actions.getByRole('button', { name: 'Executar Investida' });
+  await execute.click();
+  await expect(actions.getByRole('alert')).toBeVisible();
+  await execute.click();
+  await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
+  expect(commands).toHaveLength(2);
+  expect(commands[1]).toEqual(commands[0]);
+  await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
+  await execute.click();
+  await expect(actions.getByRole('alert')).toContainText('Saldo insuficiente');
+  await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
+});
+
 test('applies a published maximum formula to the character resource', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

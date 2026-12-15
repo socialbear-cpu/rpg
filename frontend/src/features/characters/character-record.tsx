@@ -14,6 +14,7 @@ import { CharacterResourcePanel } from './character-resource-panel';
 import { CharacterEffectPanel, useCharacterEffects } from './character-effect-panel';
 import { CharacterBaseAttributeEditor } from './character-base-attribute-editor';
 import { CharacterRestAction } from './character-rest-action';
+import { CharacterSheetActions } from './character-sheet-actions';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -108,6 +109,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
 
   return <>
+    {!!definition.actions?.length && <CharacterSheetActions actions={definition.actions} resources={definition.resources ?? []}
+      systemId={character.game_system_id} characterId={character.id} refreshing={effects.busy} onRefresh={onResourceChange} />}
     {canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
       refreshing={effects.busy} onRefresh={onResourceChange} />}
     {hasEffects && <CharacterEffectPanel {...effects} />}

@@ -6,6 +6,7 @@ import { characterResourcesSchema, characterResourceUpdateSchema } from '@rpg/co
 import { characterEffectsRoutes } from './character-effects.routes.js';
 import { characterBaseAttributeRoutes } from './character-base-attributes.routes.js';
 import { characterRestRoutes } from './character-rest.routes.js';
+import { characterActionRoutes } from './character-action.routes.js';
 const params=z.strictObject({systemId:z.uuid(),versionId:z.uuid().optional()}),empty=z.strictObject({});
 const failure=z.object({status:z.enum(['forbidden','not_found','invalid_input','conflict','incompatible'])});
 export async function characterSheetPublishingRoutes(app:FastifyInstance){
@@ -13,6 +14,7 @@ export async function characterSheetPublishingRoutes(app:FastifyInstance){
  app.register(characterEffectsRoutes);
  app.register(characterBaseAttributeRoutes);
  app.register(characterRestRoutes);
+ app.register(characterActionRoutes);
  for(const route of [
   {method:'GET' as const,url:'/draft',action:'draft',input:empty,output:sheetDraftSchema},
   {method:'PUT' as const,url:'/draft',action:'save_draft',input:sheetSaveSchema,output:sheetDraftSchema},

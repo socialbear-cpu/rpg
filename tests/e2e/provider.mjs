@@ -135,6 +135,17 @@ function crossedFixtureThreshold(rule, before, after) {
   :before<rule.threshold&&after>=rule.threshold;
 }
 
+function updateFixtureResource(entry, resource, value) {
+ const triggered=(entry.definition.effects??[]).filter(({activate_on:rule})=>
+  rule?.event==='resource_threshold' && rule.resource_key===resource.key
+   && crossedFixtureThreshold(rule,resource.current,value));
+ const next=activateFixtureConditions(entry,triggered);
+ try{recalculateFixtureSheet(entry,entry.totalXp,new Map([[resource.key,value]]),next)}
+ catch{return false}
+ entry.effectStates=next;
+ return true;
+}
+
 function creditFixtureXp(entry, amount) {
  const nextXp=entry.totalXp+amount;
  const gainedLevel=calculateProgression(entry.rule,nextXp).level>calculateProgression(entry.rule,entry.totalXp).level;
@@ -273,6 +284,28 @@ const server=createServer(async(req,res)=>{
   }
   res.end(JSON.stringify({status:'ok',data:created.restRequests.get(p_request)}));return;
  }
+ if(rpc==='execute_character_sheet_action'){
+  const {p_system,p_character,p_key,p_request}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const previous=created.actionRequests.get(p_request);
+  if(previous){
+   res.end(JSON.stringify(previous.action_key===p_key?{status:'ok',data:previous}:{status:'conflict'}));return;
+  }
+  const action=created.definition.actions?.find(({key})=>key===p_key);
+  if(!action){res.end('{"status":"not_found"}');return}
+  const resource=created.resources.find(({key})=>key===action.resource_key);
+  const cost=resource?.spend_amount??0;
+  if(resource){
+   if(!expireFixtureEffects(created)){res.end('{"status":"formula_error"}');return}
+   const value=resource.current-cost;
+   if(value<resource.minimum){res.end('{"status":"insufficient"}');return}
+   if(!updateFixtureResource(created,resource,value)){res.end('{"status":"formula_error"}');return}
+  }
+  const data={action_key:p_key,cost};
+  created.actionRequests.set(p_request,data);
+  res.end(JSON.stringify({status:'ok',data}));return;
+ }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){
   const {p_system,p_character,p_key,p_value,p_operation,p_expected_revision}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
@@ -293,15 +326,8 @@ const server=createServer(async(req,res)=>{
     value=resource.recovery.mode==='full'?resource.maximum:Math.min(resource.maximum,resource.current+resource.recovery.amount);
    }
    if(value<resource.minimum||value>resource.maximum){res.end('{"status":"invalid_input"}');return}
-   if(value!==resource.current){
-    const triggered=(created.definition.effects??[]).filter(({activate_on:rule})=>{
-     if(rule?.event!=='resource_threshold'||rule.resource_key!==p_key)return false;
-     return crossedFixtureThreshold(rule,resource.current,value);
-    });
-    const next=activateFixtureConditions(created,triggered);
-    try {recalculateFixtureSheet(created,created.totalXp,new Map([[p_key,value]]),next)}
-    catch {res.end('{"status":"formula_error"}');return}
-    created.effectStates=next;
+   if(value!==resource.current&&!updateFixtureResource(created,resource,value)){
+    res.end('{"status":"formula_error"}');return;
    }
   }
   res.end(JSON.stringify({status:'ok',data:{resources:created.resources}}));return;
@@ -321,7 +347,7 @@ const server=createServer(async(req,res)=>{
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
   createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,
-   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map()});
+   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
   });

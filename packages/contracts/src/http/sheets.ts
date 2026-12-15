@@ -169,6 +169,22 @@ export interface CharacterRestResult {
   resources_recovered: number;
 }
 
+export interface SheetActionDefinition {
+  key: string;
+  label: string;
+  description?: string | undefined;
+  resource_key?: string | undefined;
+}
+
+export interface CharacterActionRequest {
+  request_id: string;
+}
+
+export interface CharacterActionResult {
+  action_key: string;
+  cost: number;
+}
+
 export interface CharacterSheetDefinition {
   version: 1;
   layout_mode?: CharacterSheetLayoutMode;
@@ -176,4 +192,5 @@ export interface CharacterSheetDefinition {
   resources?: SheetResourceDefinition[];
   modifiers?: SheetModifierDefinition[];
   effects?: SheetEffectDefinition[];
+  actions?: SheetActionDefinition[];
 }

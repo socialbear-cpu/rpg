@@ -1,7 +1,13 @@
 import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
+import type { CharacterActionRequest, CharacterActionResult } from '@rpg/contracts/http/sheets';
 import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult } from '@rpg/contracts/http/sheets';
+
+export function executeCharacterAction(systemId: string, characterId: string, key: string, input: CharacterActionRequest) {
+  const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/actions/${encodeURIComponent(key)}`;
+  return jsonRequest<CharacterActionResult>(path, 'POST', input);
+}
 
 export function restCharacter(systemId: string, characterId: string, input: CharacterRestRequest) {
   const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/rest`;

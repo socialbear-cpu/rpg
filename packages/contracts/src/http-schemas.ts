@@ -7250,9 +7250,6 @@ export const httpSchemas = {
       "key": {
         "type": "string"
       },
-      "initial": {
-        "type": "number"
-      },
       "edit_mode": {
         "type": "string",
         "enum": [
@@ -7261,6 +7258,9 @@ export const httpSchemas = {
         ]
       },
       "spend_amount": {
+        "type": "number"
+      },
+      "initial": {
         "type": "number"
       },
       "recovery": {
@@ -7348,8 +7348,8 @@ export const httpSchemas = {
       "maximum",
       "label",
       "key",
-      "initial",
-      "edit_mode"
+      "edit_mode",
+      "initial"
     ],
     "additionalProperties": false
   },
@@ -7382,9 +7382,6 @@ export const httpSchemas = {
             "key": {
               "type": "string"
             },
-            "initial": {
-              "type": "number"
-            },
             "edit_mode": {
               "type": "string",
               "enum": [
@@ -7393,6 +7390,9 @@ export const httpSchemas = {
               ]
             },
             "spend_amount": {
+              "type": "number"
+            },
+            "initial": {
               "type": "number"
             },
             "recovery": {
@@ -7480,8 +7480,8 @@ export const httpSchemas = {
             "maximum",
             "label",
             "key",
-            "initial",
-            "edit_mode"
+            "edit_mode",
+            "initial"
           ],
           "additionalProperties": false
         }
@@ -8086,6 +8086,56 @@ export const httpSchemas = {
     "required": [
       "applied",
       "resources_recovered"
+    ],
+    "additionalProperties": false
+  },
+  "SheetActionDefinition": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "resource_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "label"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterActionRequest": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterActionResult": {
+    "type": "object",
+    "properties": {
+      "action_key": {
+        "type": "string"
+      },
+      "cost": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "action_key",
+      "cost"
     ],
     "additionalProperties": false
   },
@@ -9422,6 +9472,31 @@ export const httpSchemas = {
                   "additionalProperties": false
                 }
               ]
+            }
+          },
+          "required": [
+            "key",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "resource_key": {
+              "type": "string"
             }
           },
           "required": [
@@ -14681,6 +14756,31 @@ export const httpSchemas = {
                       "additionalProperties": false
                     }
                   ]
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "resource_key": {
+                  "type": "string"
                 }
               },
               "required": [

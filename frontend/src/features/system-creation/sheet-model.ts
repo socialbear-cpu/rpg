@@ -1,5 +1,5 @@
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetField, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
-import { sheetEffectsAreValid, sheetModifiersAreValid } from '@rpg/contracts/sheet-expressions';
+import { sheetActionsAreValid, sheetEffectsAreValid, sheetModifiersAreValid } from '@rpg/contracts/sheet-expressions';
 
 const supportedTypes = new Set(['short_text', 'long_text', 'number', 'single_select']);
 
@@ -364,6 +364,7 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   if (definition.modifiers && !sheetModifiersAreValid(definition.steps.flatMap(({ components }) => components), definition.modifiers)) return false;
   if (definition.effects && !sheetEffectsAreValid(definition.steps.flatMap(({ components }) => components), definition.effects, definition.resources)) return false;
   const resources = definition.resources ?? [];
+  if (!sheetActionsAreValid(definition.actions ?? [], resources)) return false;
   if (resources.length > 20 || new Set(resources.map(({ key }) => key)).size !== resources.length) return false;
   if (resources.some(({ key, label, minimum, initial, maximum, edit_mode, spend_amount, recovery, rest_recovery }) =>
     !/^[a-z][a-z0-9_]{0,39}$/.test(key) || !label.trim() || label.trim().length > 80
