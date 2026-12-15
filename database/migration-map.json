@@ -572,6 +572,11 @@
       "canonical": "100_character_action_criticals.sql",
       "supabase": "20261215120500_character_action_criticals.sql",
       "sha256": "e76c7cbf6998990358944eb6eb00aa2bceb46ef76a00612f2d08925d25e2551a"
+    },
+    {
+      "canonical": "101_character_action_history.sql",
+      "supabase": "20261215120600_character_action_history.sql",
+      "sha256": "05c984af7d1aebb274556b1aec51f00143eaae8b6a640cd6c3e6877ab70ecf7d"
     }
   ]
 }

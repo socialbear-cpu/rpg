@@ -284,13 +284,26 @@ const server=createServer(async(req,res)=>{
   }
   res.end(JSON.stringify({status:'ok',data:created.restRequests.get(p_request)}));return;
  }
+ if(rpc==='list_character_sheet_actions'){
+  const {p_system,p_character,p_before}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const executions=[...created.actionRequests].map(([request_id,{data,executed_at}])=>({request_id,executed_at,...data}))
+   .sort((a,b)=>b.executed_at.localeCompare(a.executed_at)||b.request_id.localeCompare(a.request_id));
+  const index=p_before?executions.findIndex(({request_id})=>request_id===p_before):-1;
+  if(p_before&&index<0){res.end('{"status":"invalid_input"}');return}
+  const page=executions.slice(index+1,index+21);
+  res.end(JSON.stringify({status:'ok',data:{
+   executions:page,next_cursor:executions.length>index+21?page.at(-1).request_id:null,
+  }}));return;
+ }
  if(rpc==='execute_character_sheet_action'){
   const {p_system,p_character,p_key,p_request}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
   const previous=created.actionRequests.get(p_request);
   if(previous){
-   res.end(JSON.stringify(previous.action_key===p_key?{status:'ok',data:previous}:{status:'conflict'}));return;
+   res.end(JSON.stringify(previous.data.action_key===p_key?{status:'ok',data:previous.data}:{status:'conflict'}));return;
   }
   const action=created.definition.actions?.find(({key})=>key===p_key);
   if(!action){res.end('{"status":"not_found"}');return}
@@ -323,7 +336,7 @@ const server=createServer(async(req,res)=>{
    if(action.roll.critical)data.roll.critical_result=classifyDiceCritical(counted,action.roll.critical);
    if(attribute)data.roll.attribute_modifier=attributeModifier;
   }
-  created.actionRequests.set(p_request,data);
+  created.actionRequests.set(p_request,{data,executed_at:new Date().toISOString()});
   res.end(JSON.stringify({status:'ok',data}));return;
  }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){

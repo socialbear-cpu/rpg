@@ -129,6 +129,13 @@ beforeEach(() => {
       if (restResultStatus !== 'ok') return Response.json({ status: restResultStatus });
       return Response.json({ status: 'ok', data: { applied: true, resources_recovered: 2 } });
     }
+    if (url.pathname === '/rest/v1/rpc/list_character_sheet_actions') {
+      const { p_before } = body as { p_before: string | null };
+      return Response.json({ status: 'ok', data: {
+        executions: p_before ? [{ request_id: p_before, executed_at: '2026-12-15T09:00:00+00:00', action_key: 'dash', cost: 3 }] : [],
+        next_cursor: null,
+      } });
+    }
     if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
       const key = (body as { p_key: string }).p_key;
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
@@ -285,6 +292,21 @@ describe('character base attribute route', () => {
 describe('character sheet action route', () => {
   const path = `/api/v1/game-systems/${systemId}/characters/${characterId}/actions`;
   const id = '57000000-0000-4000-8000-000000000002';
+
+  it('loads scoped action history with an optional receipt cursor', async () => {
+    expect((await request('GET', path + '?before=invalid')).statusCode).toBe(400);
+    expect((await request('GET', path, undefined, false)).statusCode).toBe(401);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/list_character_sheet_actions'))).toBe(false);
+    const response = await request('GET', path + '?before=' + id);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      executions: [{ request_id: id, executed_at: '2026-12-15T09:00:00+00:00', action_key: 'dash', cost: 3 }],
+      next_cursor: null,
+    });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/list_character_sheet_actions'))?.body).toEqual({
+      p_system: systemId, p_character: characterId, p_before: id,
+    });
+  });
 
   it('only accepts an action key and a request identifier, with the cost resolved by the database', async () => {
     expect((await request('POST', path + '/dash', { request_id: id, cost: 0 })).statusCode).toBe(400);

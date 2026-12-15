@@ -58,8 +58,12 @@ test('publishes character actions and preserves their configured roll and cost a
   const resources = record.getByRole('region', { name: 'Recursos do personagem' });
   const actions = record.getByRole('region', { name: 'Ações do personagem' });
   await expect(actions.getByText('Avance pela passagem.')).toBeVisible();
+  await actions.getByText('Histórico de ações', { exact: true }).click();
+  const history = actions.getByRole('region', { name: 'Histórico de ações' });
+  await expect(history.getByText('Nenhuma ação registrada.', { exact: true })).toBeVisible();
   await actions.getByRole('button', { name: 'Executar Observar' }).click();
   await expect(actions.getByText('Observar executada.')).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(1);
   await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
 
   const commands: Array<{ request_id: string }> = [];
@@ -80,7 +84,9 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(actions.getByRole('alert')).toBeVisible();
   await execute.click();
   await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
-  await expect(actions.getByText('Rolagem 3d6 − 3 · Dados 6 → 1, 5 → 2, 4 · Mantidos 1, 2 · Força -3 · Total -3 · Sucesso crítico e falha crítica', { exact: true })).toBeVisible();
+  const displayedRoll = 'Rolagem 3d6 − 3 · Dados 6 → 1, 5 → 2, 4 · Mantidos 1, 2 · Força -3 · Total -3 · Sucesso crítico e falha crítica';
+  await expect(actions.getByRole('status').filter({ hasText: 'Investida executada.' })
+    .getByText(displayedRoll, { exact: true })).toBeVisible();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   expect(rolls).toEqual(Array(2).fill({
@@ -90,9 +96,16 @@ test('publishes character actions and preserves their configured roll and cost a
     rolls: [6, 5, 4], replacements: [1, 2, null], kept: [1, 2], total: -3,
   }));
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+  await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
   await execute.click();
   await expect(actions.getByRole('alert')).toContainText('Saldo insuficiente');
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await actions.getByText('Histórico de ações', { exact: true }).click();
+  await expect(history.getByRole('listitem')).toHaveCount(2);
+  await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
 });
 
 test('applies a published maximum formula to the character resource', async ({ page }) => {

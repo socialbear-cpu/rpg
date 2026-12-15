@@ -1,12 +1,19 @@
 import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
-import type { CharacterActionRequest, CharacterActionResult } from '@rpg/contracts/http/sheets';
+import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult } from '@rpg/contracts/http/sheets';
 import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult } from '@rpg/contracts/http/sheets';
 
+const characterActionsPath = (systemId: string, characterId: string) =>
+  `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/actions`;
+
 export function executeCharacterAction(systemId: string, characterId: string, key: string, input: CharacterActionRequest) {
-  const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/actions/${encodeURIComponent(key)}`;
-  return jsonRequest<CharacterActionResult>(path, 'POST', input);
+  return jsonRequest<CharacterActionResult>(`${characterActionsPath(systemId, characterId)}/${encodeURIComponent(key)}`, 'POST', input);
+}
+
+export function getCharacterActionHistory(systemId: string, characterId: string, before: string | null, signal: AbortSignal) {
+  const query = before ? `?before=${encodeURIComponent(before)}` : '';
+  return authenticatedRequest<CharacterActionHistory>(characterActionsPath(systemId, characterId) + query, { signal });
 }
 
 export function restCharacter(systemId: string, characterId: string, input: CharacterRestRequest) {

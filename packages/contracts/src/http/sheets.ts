@@ -223,6 +223,16 @@ export interface CharacterActionResult {
   roll?: CharacterActionRollResult | undefined;
 }
 
+export interface CharacterActionExecution extends CharacterActionResult {
+  request_id: string;
+  executed_at: string;
+}
+
+export interface CharacterActionHistory {
+  executions: CharacterActionExecution[];
+  next_cursor: string | null;
+}
+
 export interface CharacterSheetDefinition {
   version: 1;
   layout_mode?: CharacterSheetLayoutMode;

@@ -1,9 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { characterActionRequestSchema, characterActionResultSchema } from '@rpg/contracts/game-systems';
+import { characterActionHistorySchema, characterActionRequestSchema, characterActionResultSchema } from '@rpg/contracts/game-systems';
 import { authOptions, errorSchema } from '../../http/route-options.js';
 
-const paramsSchema = z.strictObject({ systemId: z.uuid(), characterId: z.uuid(), key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/) });
+const characterPath = '/api/v1/game-systems/:systemId/characters/:characterId/actions';
+const characterParams = z.strictObject({ systemId: z.uuid(), characterId: z.uuid() });
+const paramsSchema = characterParams.extend({ key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/) });
+const historyQuerySchema = z.strictObject({ before: z.uuid().optional() });
 const errors = {
   forbidden: { code: 403, message: 'Você não tem permissão para executar esta ação.' },
   not_found: { code: 404, message: 'Personagem ou ação indisponível.' },
@@ -17,9 +20,49 @@ const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionResultSchema }),
   z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'attribute_unavailable', 'formula_error']) }),
 ]);
+const historyResultSchema = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('ok'), data: characterActionHistorySchema }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input']) }),
+]);
 
 export async function characterActionRoutes(app: FastifyInstance) {
-  app.post('/api/v1/game-systems/:systemId/characters/:characterId/actions/:key', {
+  app.get(characterPath, {
+    ...authOptions,
+    schema: {
+      ...authOptions.schema,
+      response: {
+        200: z.toJSONSchema(characterActionHistorySchema, { target: 'draft-7' }),
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+      },
+    },
+    config: {
+      swaggerTransform: ({ schema, url }) => ({
+        url, schema: { ...schema, querystring: z.toJSONSchema(historyQuerySchema, { target: 'draft-7' }) },
+      }),
+    },
+  }, async (request, reply) => {
+    const params = characterParams.safeParse(request.params);
+    const input = historyQuerySchema.safeParse(request.query);
+    if (!params.success || !input.success) return reply.code(400).send({ error: 'Consulta de histórico inválida.' });
+    const { systemId, characterId } = params.data;
+    try {
+      const { data, error } = await request.supabase!.rpc('list_character_sheet_actions', {
+        p_system: systemId, p_character: characterId, p_before: input.data.before ?? null,
+      });
+      if (error) throw error;
+      const result = historyResultSchema.parse(data);
+      switch (result.status) {
+        case 'ok': return reply.send(result.data);
+        case 'forbidden': return reply.code(403).send({ error: 'Você não tem permissão para consultar este histórico.' });
+        case 'not_found': return reply.code(404).send({ error: 'Personagem indisponível.' });
+        case 'invalid_input': return reply.code(400).send({ error: 'Página de histórico indisponível.' });
+      }
+    } catch {
+      return reply.code(500).send({ error: 'Não foi possível carregar o histórico de ações.' });
+    }
+  });
+
+  app.post(characterPath + '/:key', {
     ...authOptions,
     schema: {
       ...authOptions.schema,

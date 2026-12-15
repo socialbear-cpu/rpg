@@ -8572,6 +8572,293 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "CharacterActionExecution": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      },
+      "executed_at": {
+        "type": "string"
+      },
+      "action_key": {
+        "type": "string"
+      },
+      "cost": {
+        "type": "number"
+      },
+      "roll": {
+        "type": "object",
+        "properties": {
+          "rolls": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "replacements": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            }
+          },
+          "critical_result": {
+            "type": "string",
+            "enum": [
+              "success",
+              "none",
+              "failure",
+              "both"
+            ]
+          },
+          "total": {
+            "type": "number"
+          },
+          "attribute_modifier": {
+            "type": "number"
+          },
+          "faces": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "modifier": {
+            "type": "number"
+          },
+          "attribute_key": {
+            "type": "string"
+          },
+          "keep": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "highest",
+                  "lowest"
+                ]
+              },
+              "count": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "reroll": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "direction",
+              "threshold"
+            ],
+            "additionalProperties": false
+          },
+          "critical": {
+            "type": "object",
+            "properties": {
+              "success_at_or_above": {
+                "type": "number"
+              },
+              "failure_at_or_below": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "rolls",
+          "total",
+          "faces",
+          "quantity",
+          "modifier"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "request_id",
+      "executed_at",
+      "action_key",
+      "cost"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterActionHistory": {
+    "type": "object",
+    "properties": {
+      "executions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string"
+            },
+            "executed_at": {
+              "type": "string"
+            },
+            "action_key": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "number"
+            },
+            "roll": {
+              "type": "object",
+              "properties": {
+                "rolls": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "kept": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "replacements": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                },
+                "critical_result": {
+                  "type": "string",
+                  "enum": [
+                    "success",
+                    "none",
+                    "failure",
+                    "both"
+                  ]
+                },
+                "total": {
+                  "type": "number"
+                },
+                "attribute_modifier": {
+                  "type": "number"
+                },
+                "faces": {
+                  "type": "number"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "modifier": {
+                  "type": "number"
+                },
+                "attribute_key": {
+                  "type": "string"
+                },
+                "keep": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "highest",
+                        "lowest"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                },
+                "reroll": {
+                  "type": "object",
+                  "properties": {
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "at_or_below",
+                        "at_or_above"
+                      ]
+                    },
+                    "threshold": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "threshold"
+                  ],
+                  "additionalProperties": false
+                },
+                "critical": {
+                  "type": "object",
+                  "properties": {
+                    "success_at_or_above": {
+                      "type": "number"
+                    },
+                    "failure_at_or_below": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "rolls",
+                "total",
+                "faces",
+                "quantity",
+                "modifier"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "request_id",
+            "executed_at",
+            "action_key",
+            "cost"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "next_cursor": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "executions",
+      "next_cursor"
+    ],
+    "additionalProperties": false
+  },
   "CharacterSheetDefinition": {
     "type": "object",
     "properties": {

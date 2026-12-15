@@ -222,6 +222,12 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
 export const characterActionResultSchema = z.strictObject({
   action_key: keySchema, cost: resourceValueSchema, roll: characterActionRollResultSchema.optional(),
 });
+export const characterActionHistorySchema = z.strictObject({
+  executions: z.array(characterActionResultSchema.extend({
+    request_id: z.uuid(), executed_at: z.iso.datetime({ offset: true }),
+  })).max(20),
+  next_cursor: z.uuid().nullable(),
+});
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),

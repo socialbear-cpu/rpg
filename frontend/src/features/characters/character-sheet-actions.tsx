@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterActionResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionHistory, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
-import { executeCharacterAction } from '../../api/sheets';
+import { executeCharacterAction, getCharacterActionHistory } from '../../api/sheets';
+import { BifrostLoading } from '../loading/bifrost-loading';
 
 type ActionContext = {
   systemId: string;
@@ -30,10 +31,21 @@ function rolledValues(rolls: readonly number[], replacements?: readonly (number 
   }).join(', ');
 }
 
-function CharacterSheetAction({ action, resource, attributeLabel, systemId, characterId, refreshing, onRefresh }: ActionContext & {
+function ActionRollSummary({ roll, attributeLabel }: { roll: CharacterActionRollResult; attributeLabel?: string | undefined }) {
+  return <p>
+    Rolagem {diceNotation(roll)} · Dados {rolledValues(roll.rolls, roll.replacements)}
+    {roll.kept && ` · Mantidos ${roll.kept.join(', ')}`}
+    {roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${roll.attribute_modifier}`}
+    {' · Total '}<strong>{roll.total}</strong>
+    {roll.critical_result && ` · ${criticalLabels[roll.critical_result]}`}
+  </p>;
+}
+
+function CharacterSheetAction({ action, resource, attributeLabel, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
   attributeLabel: string | undefined;
+  onExecuted: () => void;
 }) {
   const [result, setResult] = useState<CharacterActionResult | null>(null);
   const [error, setError] = useState('');
@@ -59,6 +71,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
       request.current = null;
       if (!mounted.current) return;
       setResult(result);
+      onExecuted();
       if (result.cost > 0) onRefresh();
     } catch (cause) {
       if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) request.current = null;
@@ -83,29 +96,83 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
     {result && <div role="status">
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
         : `${action.label} executada.`}</p>
-      {result.roll && <p>
-        Rolagem {diceNotation(result.roll)} · Dados {rolledValues(result.roll.rolls, result.roll.replacements)}
-        {result.roll.kept && ` · Mantidos ${result.roll.kept.join(', ')}`}
-        {result.roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${result.roll.attribute_modifier}`}
-        {' · Total '}<strong>{result.roll.total}</strong>
-        {result.roll.critical_result && ` · ${criticalLabels[result.roll.critical_result]}`}
-      </p>}
+      {result.roll && <ActionRollSummary roll={result.roll} attributeLabel={attributeLabel} />}
     </div>}
     {error && <p role="alert" className="character-record-notice">{error}</p>}
   </article>;
 }
 
-export function CharacterSheetActions({ actions, resources, fields, ...context }: ActionContext & {
+type SheetActionCatalog = {
   actions: SheetActionDefinition[];
   resources: SheetResourceDefinition[];
   fields: CharacterSheetComponent[];
+};
+
+function ActionHistory({ systemId, characterId, revision, actions, resources, fields }: SheetActionCatalog & {
+  systemId: string;
+  characterId: string;
+  revision: number;
 }) {
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [history, setHistory] = useState<CharacterActionHistory | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setHistory(null);
+    setError('');
+    void getCharacterActionHistory(systemId, characterId, cursor, controller.signal).then((page) => {
+      if (!controller.signal.aborted) setHistory(page);
+    }).catch((cause) => {
+      if (!controller.signal.aborted) setError(cause instanceof ApiError ? cause.message : 'Não foi possível carregar o histórico.');
+    });
+    return () => controller.abort();
+  }, [systemId, characterId, cursor, revision, attempt]);
+
+  return <div role="region" aria-label="Histórico de ações">
+    {!history && !error && <BifrostLoading variant="panel" label="Carregando histórico..." />}
+    {error && <>
+      <p role="alert" className="character-record-notice">{error}</p>
+      <button type="button" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</button>
+    </>}
+    {history?.executions.length === 0 && <p>Nenhuma ação registrada.</p>}
+    {!!history?.executions.length && <ol>
+      {history.executions.map((execution) => {
+        const action = actions.find(({ key }) => key === execution.action_key);
+        const resource = resources.find(({ key }) => key === action?.resource_key);
+        const attribute = fields.find(({ key }) => key === execution.roll?.attribute_key);
+        return <li key={execution.request_id}>
+          <strong>{action?.label ?? execution.action_key}</strong>{' · '}
+          <time dateTime={execution.executed_at}>
+            {new Date(execution.executed_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+          </time>
+          {execution.cost > 0 && <p>Consumo de {execution.cost}{resource ? ` de ${resource.label}` : ''}.</p>}
+          {execution.roll && <ActionRollSummary roll={execution.roll} attributeLabel={attribute?.label} />}
+        </li>;
+      })}
+    </ol>}
+    {cursor && <button type="button" className="character-record-refresh" onClick={() => setCursor(null)}>Mais recentes</button>}
+    {history?.next_cursor && <button type="button" className="character-record-refresh"
+      onClick={() => setCursor(history.next_cursor)}>Ver anteriores</button>}
+  </div>;
+}
+
+export function CharacterSheetActions({ actions, resources, fields, ...context }: ActionContext & SheetActionCatalog) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
     <h2>Ações da ficha</h2>
     <div className="character-record-fields">
       {actions.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
+        onExecuted={() => setHistoryRevision((value) => value + 1)}
         resource={resources.find(({ key }) => key === action.resource_key)}
         attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}
     </div>
+    <details onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+      <summary>Histórico de ações</summary>
+      {historyOpen && <ActionHistory systemId={context.systemId} characterId={context.characterId} revision={historyRevision}
+        actions={actions} resources={resources} fields={fields} />}
+    </details>
   </section>;
 }
