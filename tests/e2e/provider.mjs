@@ -1,7 +1,7 @@
 import{resetPhase5,phase5Rpc}from'./phase5-provider.mjs';
 import{resetPhase4,phase4Rpc,phase4Hero}from'./phase4-provider.mjs';
 import { createServer } from 'node:http';
-import { dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
+import { dashboardCoverPath, dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
 import { classifyDiceCritical, evaluateSheetState, matchesDieReroll, selectKeptDice } from '@rpg/contracts/sheet-expressions';
 import { calculateProgression } from '@rpg/contracts/progression-model';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
@@ -24,7 +24,7 @@ const administrationTime='2026-12-07T12:00:00Z';
 const defaultRoles=['owner','mod','user'].map(role=>({role,view:true,enter:true,write:true}));
 let administration;
 function resetAdministration(){
- administration={sequence:10,members:[
+ administration={system:structuredClone(dashboardSystems.find(system=>system.id===administrationSystem)),sequence:10,members:[
   {user_id:id,username:'qa_player',display_name:'QA Player',role:'owner',status:'active',joined_at:administrationTime,characters:[]},
   {user_id:administrationUser,username:'ayla',display_name:'Ayla',role:'user',status:'active',joined_at:administrationTime,characters:[{id:'d5000000-0000-4000-8000-000000000001',name:'Luna',status:'active'}]},
  ],locations:[
@@ -193,7 +193,7 @@ const server=createServer(async(req,res)=>{
    game_system_id:administrationSystem,character_id:p_character_id,item_id:null,item_name:null,quantity:0,
    weekday:1,local_claim_date:'2026-12-14',timezone:'UTC',xp_awarded:xp,currency_awarded:5,currency_name:'Cristais'}));return;
  }
- if(url.pathname==='/storage/v1/object/public/game-system-covers/synthetic/cover.svg'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300"><rect width="800" height="300" fill="#292039"/><circle cx="400" cy="150" r="100" fill="#78688f"/></svg>');return}
+ if(url.pathname==='/storage/v1/object/public/game-system-covers/'+dashboardCoverPath){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300"><rect width="800" height="300" fill="#292039"/><circle cx="400" cy="150" r="100" fill="#78688f"/></svg>');return}
  if(['manage_system_event','manage_event_participation','manage_event_rewards','manage_system_publications','manage_community_participation','manage_system_admission'].includes(rpc)){res.end(JSON.stringify(phase4Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(['manage_system_settings','manage_system_modules','manage_system_audit','read_system_owner_transfer'].includes(rpc)){res.end(JSON.stringify(phase5Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(rpc==='get_game_system_xp_settings'){res.end(JSON.stringify({game_system_id:administrationSystem,xp_per_level:100,sources:[{id:'da000000-0000-4000-8000-000000000009',name:'Missão sintética',source_type:'mission',award_amount:10,is_enabled:true}]}));return}
@@ -467,11 +467,20 @@ const server=createServer(async(req,res)=>{
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_administration'){res.end(JSON.stringify(administrationRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='update_game_system_profile'){
+  const body=JSON.parse(input||'{}');
+  if(body.p_system_id!==administrationSystem){res.end(JSON.stringify({status:'not_owner',system:null}));return}
+  const {p_name:name,p_description:description,p_is_public:is_public,p_play_mode:play_mode,p_tags:tags,
+   p_cover_image_path:cover_image_path,p_cover_focus_x:cover_focus_x,p_cover_focus_y:cover_focus_y}=body;
+  Object.assign(administration.system,{name,description,is_public,play_mode,tags,cover_image_path,cover_focus_x,cover_focus_y});
+  res.end(JSON.stringify({status:'updated',system:administration.system}));return;
+ }
  if(rpc==='list_system_chats'){res.end(JSON.stringify({status:'ok',chats:[]}));return}
  if(rpc==='manage_system_localities'){res.end(JSON.stringify({status:'ok',can_manage:true,rooms:[],messages:[]}));return}
  if(url.pathname==='/rest/v1/game_systems'){
   const systemId=url.searchParams.get('id');
-  const items=dashboardSystems.filter(system=>system.is_active===(url.searchParams.get('is_active')!=='eq.false')&&(!systemId?.startsWith('eq.')||systemId===`eq.${system.id}`));
+  const items=dashboardSystems.map(system=>system.id===administrationSystem?administration.system:system)
+   .filter(system=>system.is_active===(url.searchParams.get('is_active')!=='eq.false')&&(!systemId?.startsWith('eq.')||systemId===`eq.${system.id}`));
   const dailyLogin=url.searchParams.get('select')?.split(',').includes('daily_login_timezone');
   res.end(JSON.stringify(dailyLogin?items.map(system=>({...system,currency_name:'Cristais',daily_login_timezone:'UTC',daily_login_rewards_enabled:true})):items));return;
  }

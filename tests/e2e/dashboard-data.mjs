@@ -1,6 +1,8 @@
 // Synthetic data only. No hosted identities or production campaign content.
+export const dashboardCoverPath = 'd2000000-0000-4000-8000-000000000001/d2000000-0000-4000-8000-000000000010.png';
+
 export const dashboardSystems = [
-  { id: 'd2000000-0000-4000-8000-000000000001', slug: 'orbita', name: 'Órbita de Aço', description: 'Uma aventura sintética com descrição extensa para verificar o limite visual de duas linhas sem deslocar os botões dos demais cards.', play_mode: ['text', 'voice'], cover_image_path: 'synthetic/cover.svg' },
+  { id: 'd2000000-0000-4000-8000-000000000001', slug: 'orbita', name: 'Órbita de Aço', description: 'Uma aventura sintética com descrição extensa para verificar o limite visual de duas linhas sem deslocar os botões dos demais cards.', play_mode: ['text', 'voice'], cover_image_path: dashboardCoverPath },
   { id: 'd2000000-0000-4000-8000-000000000002', slug: 'lunar', name: 'Lunar — A jornada dos navegantes através das constelações esquecidas', description: 'Campanha de texto.', play_mode: ['text'], is_public: false },
   { id: 'd2000000-0000-4000-8000-000000000003', slug: 'vozes', name: 'Vozes do Norte', description: null, play_mode: ['voice'], is_public: false },
   { id: 'd2000000-0000-4000-8000-000000000004', slug: 'horizonte', name: 'Horizonte sem vínculo', description: null, play_mode: ['voice'] },

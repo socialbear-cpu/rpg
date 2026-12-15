@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ManagementDraftsProvider, useManagementDraft, useManagementDrafts } from '../src/features/system-management/management-drafts-provider';
 import { useManagementNavigation } from '../src/features/system-management/use-management-navigation';
+import { installManagementHistoryGuard } from '../src/features/system-management/management-history-guard';
+
+installManagementHistoryGuard();
 
 vi.mock('../src/features/shell/modal', () => ({ Modal: ({ open, children, actions }: { open: boolean; children: unknown; actions: unknown }) => open ? h('div', { role: 'dialog' }, children as never, actions as never) : null }));
 let fail = false;

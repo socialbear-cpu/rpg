@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useManagementDrafts } from './management-drafts-provider';
 import { managementSections, type ManagementCategory } from './management-sections';
+import { managementHistoryIndex as indexKey, registerManagementHistoryGuard } from './management-history-guard';
 
-const indexKey = 'bifrostManagementIndex';
 type NavigationEvent = Event & { navigationType: string; hashChange?: boolean; destination: { key: string; url: string; sameDocument: boolean } };
 type BrowserNavigation = EventTarget & { currentEntry?: { index: number }; traverseTo: (key: string) => { finished: Promise<unknown> } };
 function browserNavigation() { return (window as Window & { navigation?: BrowserNavigation }).navigation; }
@@ -23,36 +23,46 @@ export function useManagementNavigation(roomsOnly: boolean) {
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
   const [section, setSection] = useState<ManagementCategory>('overview');
-  const current = useRef({ href: '', index: 0 });
+  const current = useRef<{ href: string; index: number; state: Record<string, unknown> | null }>({ href: '', index: 0, state: null });
   useEffect(() => {
-    const originalPush = history.pushState;
     let restoring = false;
     let resume: (() => void) | null = null;
     let allowTraversal = false;
     const managementPath = location.pathname;
-    current.current = { href: location.href, index: browserIndex() ?? Number(history.state?.[indexKey] ?? 0) };
-    history.replaceState({ ...history.state, [indexKey]: current.current.index }, '', location.href);
+    const initialIndex = browserIndex() ?? Number(history.state?.[indexKey] ?? 0);
+    history.replaceState({ ...history.state, [indexKey]: initialIndex }, '', location.href);
+    function trackCurrentEntry() {
+      if (location.pathname !== managementPath) return;
+      current.current = {
+        href: location.href,
+        index: browserIndex() ?? Number(history.state?.[indexKey] ?? initialIndex),
+        state: history.state,
+      };
+    }
     function sync() {
       if (location.pathname !== managementPath) return;
       const next = readSection(roomsOnly);
       if (location.hash !== `#${next}`) history.replaceState(history.state, '', `#${next}`);
-      current.current = { href: location.href, index: browserIndex() ?? Number(history.state?.[indexKey] ?? current.current.index) };
+      trackCurrentEntry();
       setSection(next);
     }
     sync();
-    history.pushState = function (state, unused, url) {
-      const index = current.current.index + 1;
-      originalPush.call(history, { ...state, [indexKey]: index }, unused, url);
-      current.current = { href: location.href, index };
-    };
     function pop(event: PopStateEvent) {
       if (restoring) {
         event.stopImmediatePropagation(); restoring = false;
         const next = resume; resume = null; next?.(); return;
       }
+      let targetIndex = browserIndex() ?? event.state?.[indexKey];
+      if (targetIndex == null) {
+        const previous = new URL(current.current.href);
+        if (previous.pathname === location.pathname && previous.search === location.search && previous.hash !== location.hash) {
+          // Carry the router state into native fragment entries so they can be traversed without a reload.
+          targetIndex = current.current.index + 1;
+          history.replaceState({ ...current.current.state, ...history.state, [indexKey]: targetIndex }, '', location.href);
+        }
+      }
       if (!allowTraversal && draftsRef.current?.isPending()) {
         event.stopImmediatePropagation();
-        const targetIndex = browserIndex() ?? event.state?.[indexKey];
         if (targetIndex === undefined || targetIndex === null) {
           // Older browsers expose no traversal direction for unmarked entries.
           // Keep the editor and explicitly recreate the requested destination.
@@ -105,11 +115,11 @@ export function useManagementNavigation(roomsOnly: boolean) {
         else location.assign(url.href);
       });
     }
-    window.addEventListener('popstate', pop, true);
+    const unregisterHistoryGuard = registerManagementHistoryGuard({ pop, pushed: trackCurrentEntry });
     navigation?.addEventListener('navigate', navigate);
     window.addEventListener('hashchange', hash);
     document.addEventListener('click', click, true);
-    return () => { history.pushState = originalPush; navigation?.removeEventListener('navigate', navigate); window.removeEventListener('popstate', pop, true); window.removeEventListener('hashchange', hash); document.removeEventListener('click', click, true); };
+    return () => { unregisterHistoryGuard(); navigation?.removeEventListener('navigate', navigate); window.removeEventListener('hashchange', hash); document.removeEventListener('click', click, true); };
   }, [roomsOnly, router]);
   function selectSection(next: ManagementCategory) {
     if (roomsOnly) next = 'localities';
