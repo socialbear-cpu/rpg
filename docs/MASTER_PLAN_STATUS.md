@@ -2,9 +2,9 @@
 
 ## Checkpoint vigente
 
-- **F00-03 concluído em 15/12/2026.** O lote de uma tarefa complexa validou os fluxos de ficha. F03-04 segue aceito. [Registro de F00-03](#registro-de-f00-03)
-- **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `b8ab003`, migration vigente `106_character_action_targets.sql`. A publicação continua pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
-- **Próxima tarefa elegível.** F00-04, permissões SQL de loja. Localize os casos `006_user_hierarchy` e `018_system_store_economy` no [relatório de validação](validation-report.md) e reproduza apenas esses casos em PostgreSQL local descartável com pgTAP.
+- **F00-04 concluído em 15/12/2026.** O lote de uma tarefa complexa validou permissões de loja e isolamento entre sistemas. [Registro de F00-04](#registro-de-f00-04)
+- **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `207c825`, migration vigente local `107_system_modules_check_permission.sql`. A publicação continua pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
+- **Próxima tarefa elegível em novo lote.** F00-05, transição autorizada de evento em `029_lobby_creator_tools_integrity`. [Diagnóstico histórico](validation-report.md#14122026--evolução-universal-do-bifrost)
 
 Este índice é a referência vigente de estado, escopo e retomada. O [anexo original](plano-mestre-original.md) foi recuperado e confrontado com as fases 0–12 e os 47 IDs. A [correspondência com o anexo](development-roadmap.md#correspondência-com-o-anexo-original) indexa os requisitos por fase, indica lacunas na descrição dos IDs e complementa o aceite de cada fase. Consulte só a seção pertinente. O [checklist de gerenciamento](system-management-checklist.md) tem numeração própria.
 
@@ -38,7 +38,7 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 
 | ID | Pri. | Módulo | Depende de | Estado | Critério de aceite | Testes necessários |
 | --- | --- | --- | --- | --- | --- | --- |
-| F00-04 | P0 | Permissões SQL de loja | Base de loja e papéis | Pendente | Resolver o acesso a `store_products` nos casos `006_user_hierarchy` e `018_system_store_economy`, mantendo as fronteiras de autorização. | pgTAP dos dois arquivos e acessos permitidos/negados. |
+| F00-04 | P0 | Permissões SQL de loja | Base de loja e papéis | Concluído | Resolver o acesso a `store_products` nos casos `006_user_hierarchy` e `018_system_store_economy`, mantendo as fronteiras de autorização. | Migration `107`. pgTAP dos dois arquivos em instalação limpa e atualização. [Registro](#registro-de-f00-04) |
 | F00-05 | P0 | Eventos | Base de eventos | Pendente | Reconciliar a transição de evento em `029_lobby_creator_tools_integrity` com o fluxo autorizado. | pgTAP da transição e recusa de escrita indevida. |
 | F00-06 | P0 | Mesa de voz | Base de voz e papéis | Pendente | Resolver o caso de criação de segunda mesa por moderador em `053_voice_system_lobby`. | pgTAP para moderador e papéis sem permissão. |
 | F00-07 | P0 | Sanções e compras | Base de loja e sanções | Pendente | Resolver a precedência da sanção na compra de `059_system_administration`. | pgTAP com compra bloqueada e saldos preservados. |
@@ -79,6 +79,14 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 | VAL-03 | P0 | Continuidade e publicação | VAL-01, VAL-02, autorização de publicação | Pendente | Consolidar auditoria, evidências e documentação de retomada. Registrar verificação dos incrementos em produção quando publicados. | Revisão de rastreabilidade e verificação pós-publicação. |
 
 As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo à implementação de cada módulo novo.
+
+## Registro de F00-04
+
+- **Estado e escopo.** Concluído localmente em 15/12/2026, branch `codex/bifrost-platform-evolution`, base `207c825`. Os testes usam as RPCs autorizadas para gravar ofertas e verificam isolamento da loja privada, acessos por papel, recusas de escrita direta, compras e rollback. A migration concede a `authenticated` execução do validador de módulos usado pelo `CHECK` de `game_systems`, restaurando a gravação autorizada do nome e da imagem da moeda. As ACLs de `store_products` e as políticas RLS foram preservadas. [Hierarquia](../supabase/tests/006_user_hierarchy.test.sql) · [Economia](../supabase/tests/018_system_store_economy.test.sql) · [Migration canônica](../database/migrations/107_system_modules_check_permission.sql) · [Espelho Supabase](../supabase/migrations/20261215121200_system_modules_check_permission.sql) · [Mapa](../database/migration-map.json)
+- **PostgreSQL portátil 17.12.** `node .test-tools/f0004-sql.mjs supabase/tests/006_user_hierarchy.test.sql supabase/tests/018_system_store_economy.test.sql` reproduziu `42501` em `store_products` nos dois arquivos na base (código 1, `.test-tools/f0004-base.log`). A rodada intermediária revelou a expectativa antiga do erro de atribuição de papel e a falta de execução de `valid_system_modules` na gravação de moeda (código 1, `.test-tools/f0004-final.log`). Na instalação limpa e na atualização de 106 para 107 no banco de base, passaram 31 + 59 asserções por rodada (código 0 em ambas, `.test-tools/f0004-clean.log` e `.test-tools/f0004-upgrade.log`). O servidor descartável foi desligado após cada execução.
+- **Verificações estáticas.** `node database/verify-migrations.mjs`, `node --test database/tests/migration-map.test.mjs` e `git diff --check` passaram (código 0).
+- **Continuidade.** Três tentativas de correção de 12 permitidas, incluindo uma reaplicação de patch após erro de contexto. Sem bloqueio de aceite local. As pendências existentes e a árvore local de navegação foram preservadas. Lote encerrado. F00-05 fica para novo lote.
+- **Tokens.** `F00-04 | 15/12/2026, do checkpoint ao aceite local | telemetria da sessão | indisponível`.
 
 ## Registro de F00-03
 

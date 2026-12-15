@@ -21,9 +21,10 @@ VALUES
 INSERT INTO public.game_systems (id, slug, name, owner_user_id)
 VALUES ('36000000-0000-4000-8000-000000000001', 'hierarchy-system', 'Hierarchy System',
         '26000000-0000-4000-8000-000000000001');
-INSERT INTO public.game_systems (id, slug, name, owner_user_id)
+INSERT INTO public.game_systems (id, slug, name, owner_user_id, is_public, access_password_hash)
 VALUES ('36000000-0000-4000-8000-000000000003', 'hierarchy-other-system', 'Other Hierarchy System',
-        '26000000-0000-4000-8000-000000000002');
+        '26000000-0000-4000-8000-000000000002', false,
+        extensions.crypt('hierarchy fixture password', extensions.gen_salt('bf', 4)));
 
 INSERT INTO public.chats (id, game_system_id, owner_user_id, name)
 VALUES ('46000000-0000-4000-8000-000000000001',
@@ -97,12 +98,19 @@ VALUES ('76000000-0000-4000-8000-000000000001',
 INSERT INTO public.items (id, game_system_id, slug, name)
 VALUES ('46000000-0000-4000-8000-000000000002',
         '36000000-0000-4000-8000-000000000001', 'hierarchy-item', 'Hierarchy Item');
-INSERT INTO public.products (id, game_system_id, ability_id)
+INSERT INTO public.products (id, game_system_id, item_id)
 VALUES ('76000000-0000-4000-8000-000000000002',
-        '36000000-0000-4000-8000-000000000001', '76000000-0000-4000-8000-000000000001');
-INSERT INTO public.store_products (id, game_system_id, product_id, price)
-VALUES ('76000000-0000-4000-8000-000000000003',
-        '36000000-0000-4000-8000-000000000001', '76000000-0000-4000-8000-000000000002', 10);
+        '36000000-0000-4000-8000-000000000001', '46000000-0000-4000-8000-000000000002');
+SELECT throws_ok(
+  $$INSERT INTO public.store_products (game_system_id, product_id, price)
+    VALUES ('36000000-0000-4000-8000-000000000001', '76000000-0000-4000-8000-000000000002', 10)$$,
+  '42501', NULL, 'Owner cannot insert offers directly'
+);
+SELECT is(
+  public.set_game_system_store_offer_field(
+    '36000000-0000-4000-8000-000000000001', '46000000-0000-4000-8000-000000000002', 'price', '10'
+  )->>'status', 'updated', 'Owner can create an offer through the guarded RPC'
+);
 SELECT is(
   public.set_system_moderator(
     '36000000-0000-4000-8000-000000000001',
@@ -126,7 +134,7 @@ SELECT throws_ok(
     VALUES ('26000000-0000-4000-8000-000000000001',
             '36000000-0000-4000-8000-000000000001', 'admin')$$,
   '42501',
-  'new row violates row-level security policy for table "game_system_memberships"',
+  NULL,
   'authenticated users cannot directly assign system roles'
 );
 
@@ -156,6 +164,19 @@ SELECT is(
   'not_owner',
   'Owner of another system cannot manage this system membership'
 );
+SELECT is(
+  public.set_game_system_store_offer_field(
+    '36000000-0000-4000-8000-000000000001', '46000000-0000-4000-8000-000000000002', 'price', '0'
+  )->>'status', 'not_owner', 'Mod cannot change an offer in a system they do not own'
+);
+INSERT INTO public.items (id, game_system_id, slug, name)
+VALUES ('46000000-0000-4000-8000-000000000003',
+        '36000000-0000-4000-8000-000000000003', 'private-item', 'Private Item');
+SELECT is(
+  public.set_game_system_store_offer_field(
+    '36000000-0000-4000-8000-000000000003', '46000000-0000-4000-8000-000000000003', 'price', '20'
+  )->>'status', 'updated', 'the same user can create offers in the private system they own'
+);
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
@@ -174,6 +195,16 @@ SELECT is(
   (SELECT count(*) FROM public.items WHERE id = '46000000-0000-4000-8000-000000000002'),
   1::bigint,
   'a basic system User can read active system content'
+);
+SELECT is(
+  (SELECT price FROM public.store_products WHERE product_id = '76000000-0000-4000-8000-000000000002'),
+  10::numeric,
+  'a system User can read its offer and the rejected Mod update leaves the price unchanged'
+);
+SELECT is(
+  (SELECT count(*) FROM public.store_products WHERE game_system_id = '36000000-0000-4000-8000-000000000003'),
+  0::bigint,
+  'a User outside the private system cannot read its offers'
 );
 SELECT throws_ok(
   $$INSERT INTO public.items (game_system_id, slug, name)
@@ -198,9 +229,9 @@ SELECT is(
   'a global Admin can read every app user'
 );
 SELECT is(
-  (SELECT count(*) FROM public.store_products WHERE id = '76000000-0000-4000-8000-000000000003'),
+  (SELECT count(*) FROM public.store_products WHERE game_system_id = '36000000-0000-4000-8000-000000000003'),
   1::bigint,
-  'a global Admin can read a store listing across systems'
+  'a global Admin can read a private store listing across systems'
 );
 INSERT INTO public.items (id, game_system_id, slug, name)
 VALUES ('46000000-0000-4000-8000-000000000004',

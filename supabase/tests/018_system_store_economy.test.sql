@@ -48,12 +48,43 @@ SELECT ok(NOT has_table_privilege('authenticated','public.character_wallets','IN
 SELECT ok(NOT has_table_privilege('authenticated','public.character_currency_ledger','INSERT'), 'authenticated has no INSERT privilege on currency ledger');
 INSERT INTO products(id,game_system_id,item_id) VALUES ('95000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001');
 INSERT INTO store_products(id,game_system_id,product_id,price) VALUES ('96000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','95000000-0000-4000-8000-000000000001',10);
+SELECT ok(
+  NOT has_any_column_privilege('authenticated','public.store_products','INSERT,UPDATE'),
+  'authenticated has no offer INSERT or UPDATE grants at table or column level'
+);
+SELECT ok(
+  NOT has_function_privilege('anon','public.set_game_system_store_offer_field(uuid,uuid,text,jsonb)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.replace_game_system_store(uuid,text,jsonb)','EXECUTE'),
+  'anonymous callers cannot execute store write RPCs'
+);
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',true);
-SELECT lives_ok($$UPDATE game_systems SET currency_name='Gold' WHERE id='92000000-0000-4000-8000-000000000001'$$,'owner configures currency');
-SELECT lives_ok($$UPDATE store_products SET price=12 WHERE id='96000000-0000-4000-8000-000000000001'$$,'owner configures offer');
+SELECT lives_ok(
+  $$UPDATE game_systems SET currency_name='Silver', currency_image_url='https://example.test/coin.png'
+    WHERE id='92000000-0000-4000-8000-000000000001'$$,
+  'owner can save currency settings while the modules CHECK is enforced'
+);
+SELECT is((SELECT currency_name FROM game_systems WHERE id='92000000-0000-4000-8000-000000000001'),
+  'Silver','owner currency name persists');
+SELECT is((SELECT currency_image_url FROM game_systems WHERE id='92000000-0000-4000-8000-000000000001'),
+  'https://example.test/coin.png','owner currency image persists');
+SELECT throws_ok($$UPDATE game_systems SET modules='{}' WHERE id='92000000-0000-4000-8000-000000000001'$$,
+  '42501',NULL,'owner cannot update module flags directly');
+SELECT throws_ok($$UPDATE store_products SET price=12 WHERE id='96000000-0000-4000-8000-000000000001'$$,
+  '42501',NULL,'owner cannot update offers directly');
+SELECT throws_ok($$DELETE FROM store_products WHERE id='96000000-0000-4000-8000-000000000001'$$,
+  '42501',NULL,'owner cannot delete offers directly');
+SELECT is(
+  set_game_system_store_offer_field(
+    '92000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','price','12'
+  )->>'status','updated','owner configures offer through the guarded RPC'
+);
 SELECT is((SELECT price FROM store_products WHERE id='96000000-0000-4000-8000-000000000001'),12::numeric,'owner offer price persists');
-UPDATE store_products SET price=10 WHERE id='96000000-0000-4000-8000-000000000001';
+SELECT is(
+  set_game_system_store_offer_field(
+    '92000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000002','price','0'
+  )->>'status','invalid_item','owner cannot list another system item in their store'
+);
 SELECT is(set_daily_login_reward_schedule('92000000-0000-4000-8000-000000000001', (SELECT jsonb_agg(jsonb_build_object('weekday',d,'item_id','94000000-0000-4000-8000-000000000001','quantity',1,'currency_amount',-1)) FROM generate_series(1,7) d),true)->>'status','invalid_calendar','negative daily money rejected');
 SELECT is(set_daily_login_reward_schedule('92000000-0000-4000-8000-000000000001', (SELECT jsonb_agg(jsonb_build_object('weekday',d,'item_id','94000000-0000-4000-8000-000000000001','quantity',1)) FROM generate_series(1,7) d),true)->>'status','updated','old calendar payload remains supported');
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000005',true);
@@ -66,6 +97,7 @@ SELECT is(
   'updated',
   'platform Admin can replace a system store'
 );
+SELECT is((SELECT price FROM store_products WHERE id='96000000-0000-4000-8000-000000000001'),10::numeric,'Admin offer price persists');
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',true);
@@ -81,8 +113,14 @@ SELECT is(
 SELECT is((SELECT currency_name FROM public.game_systems WHERE id='92000000-0000-4000-8000-000000000001'),'Gold','rejected store replacement leaves currency unchanged');
 SELECT is((SELECT price FROM public.store_products WHERE id='96000000-0000-4000-8000-000000000001'),10::numeric,'rejected store replacement leaves offer price unchanged');
 UPDATE game_systems SET currency_name='Stolen' WHERE id='92000000-0000-4000-8000-000000000001';
-UPDATE store_products SET price=0 WHERE id='96000000-0000-4000-8000-000000000001';
 SELECT is((SELECT currency_name FROM game_systems WHERE id='92000000-0000-4000-8000-000000000001'),'Gold','player cannot change currency');
+SELECT throws_ok($$UPDATE store_products SET price=0 WHERE id='96000000-0000-4000-8000-000000000001'$$,
+  '42501',NULL,'player cannot update offers directly');
+SELECT is(
+  set_game_system_store_offer_field(
+    '92000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000001','price','0'
+  )->>'status','not_owner','player cannot change an offer through the guarded RPC'
+);
 SELECT is((SELECT price FROM store_products WHERE id='96000000-0000-4000-8000-000000000001'),10::numeric,'player cannot change offer');
 SELECT is((SELECT count(*) FROM character_wallets),3::bigint,'wallet reads scoped to controlled characters');
 SELECT is(claim_daily_login_reward('92000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001')->>'currency_awarded','0.00','zero currency still grants item');
