@@ -53,7 +53,7 @@ try {
       actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy',
         roll: { faces: 20, quantity: 3, modifier: 2, attribute_key: 'strength',
           keep: { mode: 'highest', count: 2 }, reroll: { direction: 'at_or_below', threshold: 20 },
-          critical: { success_at_or_above: 1 }, difficulty: 1 } }],
+          critical: { success_at_or_above: 1 }, difficulty: 1, outcome_effects: { success: 'resolved' } } }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -62,7 +62,8 @@ try {
         { key: 'strained', label: 'Esforço', activate_on: {
           event: 'attribute_threshold', attribute_key: 'strength', direction: 'at_or_below', threshold: 5,
         } },
-        { key: 'rested', label: 'Descansado', duration_minutes: 5, activate_on: 'rest' }] },
+        { key: 'rested', label: 'Descansado', duration_minutes: 5, activate_on: 'rest' },
+        { key: 'resolved', label: 'Resoluto' }] },
   ]);
   await admin.query("INSERT INTO public.characters(id, user_id, game_system_id, character_name) VALUES ($1, $2, $3, 'Concurrent hero')",
     [character, user, system]);
@@ -211,12 +212,17 @@ try {
   assert.equal(roll.total, roll.kept.reduce((sum, value) => sum + value, 2) + winningAttribute);
   assert.equal(roll.critical_result, 'success');
   assert.equal(roll.outcome, 'success');
+  assert.equal(roll.applied_effect_key, 'resolved');
   const { rows: [actionState] } = await admin.query(`
     SELECT state.current_value, (SELECT count(*)::integer FROM private.character_sheet_action_executions
         WHERE character_id = $1) AS execution_count
     FROM private.character_resources state WHERE state.character_id = $1 AND state.resource_key = 'energy'`, [character]);
   assert.deepEqual(actionState, { current_value: winner - 4, execution_count: 1 });
-  console.log('Concurrent retries paid the configured cost once and received the same roll, selected dice and critical result.');
+  const { rows: [resolved] } = await admin.query(`
+    SELECT active, revision::integer FROM private.character_effect_states
+    WHERE character_id = $1 AND effect_key = 'resolved'`, [character]);
+  assert.deepEqual(resolved, { active: true, revision: 1 });
+  console.log('Concurrent retries paid the configured cost and applied the outcome condition once.');
 
   const { rows: [{ result: voiceTable }] } = await firstSession.query(
     `SELECT public.voice_lobby('create', $1, $2, NULL, '{"name":"Mesa concorrente","max_players":4}') AS result`,

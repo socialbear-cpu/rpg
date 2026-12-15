@@ -8150,6 +8150,18 @@ export const httpSchemas = {
       "both"
     ]
   },
+  "SheetActionOutcomeEffects": {
+    "type": "object",
+    "properties": {
+      "success": {
+        "type": "string"
+      },
+      "failure": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
   "SheetActionRoll": {
     "type": "object",
     "properties": {
@@ -8219,6 +8231,18 @@ export const httpSchemas = {
       },
       "difficulty": {
         "type": "number"
+      },
+      "outcome_effects": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "string"
+          },
+          "failure": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8265,6 +8289,9 @@ export const httpSchemas = {
           "success",
           "failure"
         ]
+      },
+      "applied_effect_key": {
+        "type": "string"
       },
       "total": {
         "type": "number"
@@ -8338,6 +8365,18 @@ export const httpSchemas = {
       },
       "difficulty": {
         "type": "number"
+      },
+      "outcome_effects": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "string"
+          },
+          "failure": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8433,6 +8472,18 @@ export const httpSchemas = {
           },
           "difficulty": {
             "type": "number"
+          },
+          "outcome_effects": {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "string"
+              },
+              "failure": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8508,6 +8559,9 @@ export const httpSchemas = {
               "failure"
             ]
           },
+          "applied_effect_key": {
+            "type": "string"
+          },
           "total": {
             "type": "number"
           },
@@ -8580,6 +8634,18 @@ export const httpSchemas = {
           },
           "difficulty": {
             "type": "number"
+          },
+          "outcome_effects": {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "string"
+              },
+              "failure": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8651,6 +8717,9 @@ export const httpSchemas = {
               "failure"
             ]
           },
+          "applied_effect_key": {
+            "type": "string"
+          },
           "total": {
             "type": "number"
           },
@@ -8723,6 +8792,18 @@ export const httpSchemas = {
           },
           "difficulty": {
             "type": "number"
+          },
+          "outcome_effects": {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "string"
+              },
+              "failure": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8801,6 +8882,9 @@ export const httpSchemas = {
                     "failure"
                   ]
                 },
+                "applied_effect_key": {
+                  "type": "string"
+                },
                 "total": {
                   "type": "number"
                 },
@@ -8873,6 +8957,18 @@ export const httpSchemas = {
                 },
                 "difficulty": {
                   "type": "number"
+                },
+                "outcome_effects": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "string"
+                    },
+                    "failure": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -10333,6 +10429,18 @@ export const httpSchemas = {
                 },
                 "difficulty": {
                   "type": "number"
+                },
+                "outcome_effects": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "string"
+                    },
+                    "failure": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -15695,6 +15803,18 @@ export const httpSchemas = {
                     },
                     "difficulty": {
                       "type": "number"
+                    },
+                    "outcome_effects": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "string"
+                        },
+                        "failure": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "required": [

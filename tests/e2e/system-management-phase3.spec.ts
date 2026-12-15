@@ -17,6 +17,11 @@ test('publishes character actions and preserves their configured roll and cost a
   const energy = editor.getByRole('group', { name: 'Energia', exact: true });
   await energy.getByLabel('Valor inicial', { exact: true }).fill('5');
   await energy.getByLabel('Custo por uso').fill('3');
+  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  await editor.getByLabel('Nome da condição').fill('Concentrada');
+  const concentration = await editor.getByRole('group', { name: 'Concentrada', exact: true }).locator('code').innerText();
+  const concentrationKey = /condition_active\(([^)]+)\)/.exec(concentration)![1]!;
   await editor.getByText('Ações da ficha', { exact: true }).click();
   const addAction = editor.getByRole('button', { name: 'Adicionar ação', exact: true });
   await addAction.click();
@@ -43,6 +48,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('spinbutton', { name: 'Sucesso crítico a partir de' }).fill('2');
   await dash.getByRole('spinbutton', { name: 'Falha crítica até' }).fill('1');
   await dash.getByRole('spinbutton', { name: 'Dificuldade da ação' }).fill('-3');
+  await dash.getByRole('combobox', { name: 'Condição em caso de sucesso' }).selectOption({ label: 'Concentrada' });
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -58,10 +64,12 @@ test('publishes character actions and preserves their configured roll and cost a
   const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
   const resources = record.getByRole('region', { name: 'Recursos do personagem' });
   const actions = record.getByRole('region', { name: 'Ações do personagem' });
+  const conditions = record.getByRole('region', { name: 'Condições do personagem' });
   await expect(actions.getByText('Avance pela passagem.')).toBeVisible();
   await actions.getByText('Histórico de ações', { exact: true }).click();
   const history = actions.getByRole('region', { name: 'Histórico de ações' });
   await expect(history.getByText('Nenhuma ação registrada.', { exact: true })).toBeVisible();
+  await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
   await actions.getByRole('button', { name: 'Executar Observar' }).click();
   await expect(actions.getByText('Observar executada.')).toBeVisible();
   await expect(history.getByRole('listitem')).toHaveCount(1);
@@ -95,11 +103,14 @@ test('publishes character actions and preserves their configured roll and cost a
     keep: { mode: 'lowest', count: 2 }, reroll: { direction: 'at_or_above', threshold: 5 },
     critical: { success_at_or_above: 2, failure_at_or_below: 1 }, critical_result: 'both',
     difficulty: -3, outcome: 'success',
+    outcome_effects: { success: concentrationKey }, applied_effect_key: concentrationKey,
     rolls: [6, 5, 4], replacements: [1, 2, null], kept: [1, 2], total: -3,
   }));
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
+  await expect(conditions.getByText('Ativa', { exact: true })).toBeVisible();
+  await expect(history.getByText('Condição aplicada Concentrada', { exact: true })).toBeVisible();
   await execute.click();
   await expect(actions.getByRole('alert')).toContainText('Saldo insuficiente');
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
@@ -108,6 +119,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await actions.getByText('Histórico de ações', { exact: true }).click();
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
+  await expect(history.getByText('Condição aplicada Concentrada', { exact: true })).toBeVisible();
   await expect(history.getByRole('button', { name: 'Compartilhar na mesa' })).toHaveCount(0);
 
   const table = new URL(page.url());

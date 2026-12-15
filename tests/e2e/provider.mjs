@@ -336,12 +336,13 @@ const server=createServer(async(req,res)=>{
  }
  if(rpc==='execute_character_sheet_action'){
   const {p_system,p_character,p_key,p_request}=JSON.parse(input);
-  const created=createdCharacters.get(p_character);
+  let created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
   const previous=created.actionRequests.get(p_request);
   if(previous){
    res.end(JSON.stringify(previous.data.action_key===p_key?{status:'ok',data:previous.data}:{status:'conflict'}));return;
   }
+  created=structuredClone(created);
   const action=created.definition.actions?.find(({key})=>key===p_key);
   if(!action){res.end('{"status":"not_found"}');return}
   const resource=created.resources.find(({key})=>key===action.resource_key);
@@ -373,8 +374,19 @@ const server=createServer(async(req,res)=>{
    if(action.roll.critical)data.roll.critical_result=classifyDiceCritical(counted,action.roll.critical);
    if(action.roll.difficulty!==undefined)data.roll.outcome=data.roll.total>=action.roll.difficulty?'success':'failure';
    if(attribute)data.roll.attribute_modifier=attributeModifier;
+   const condition=created.definition.effects?.find(({key})=>key===action.roll.outcome_effects?.[data.roll.outcome]);
+   if(condition){
+    const next=activateFixtureConditions(created,[condition]);
+    if(next.get(condition.key)!==created.effectStates.get(condition.key)){
+     try{recalculateFixtureSheet(created,created.totalXp,undefined,next)}
+     catch{res.end('{"status":"formula_error"}');return}
+     created.effectStates=next;
+     data.roll.applied_effect_key=condition.key;
+    }
+   }
   }
   created.actionRequests.set(p_request,{data,executed_at:new Date().toISOString()});
+  createdCharacters.set(p_character,created);
   res.end(JSON.stringify({status:'ok',data}));return;
  }
  if(rpc==='character_resource_state'||rpc==='character_resource_action'){

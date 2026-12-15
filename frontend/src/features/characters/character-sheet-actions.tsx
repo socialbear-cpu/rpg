@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterActionHistory, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionHistory, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction, getCharacterActionHistory } from '../../api/sheets';
 import { shareVoiceTableActionRoll } from '../../api/voice';
@@ -32,21 +32,30 @@ function rolledValues(rolls: readonly number[], replacements?: readonly (number 
   }).join(', ');
 }
 
-function ActionRollSummary({ roll, attributeLabel }: { roll: CharacterActionRollResult; attributeLabel?: string | undefined }) {
-  return <p>
-    Rolagem {diceNotation(roll)} · Dados {rolledValues(roll.rolls, roll.replacements)}
-    {roll.kept && ` · Mantidos ${roll.kept.join(', ')}`}
-    {roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${roll.attribute_modifier}`}
-    {' · Total '}<strong>{roll.total}</strong>
-    {roll.outcome && ` · ${roll.outcome === 'success' ? 'Sucesso' : 'Falha'} (dificuldade ${roll.difficulty})`}
-    {roll.critical_result && ` · ${criticalLabels[roll.critical_result]}`}
-  </p>;
+function ActionRollSummary({ roll, attributeLabel, effects }: {
+  roll: CharacterActionRollResult;
+  attributeLabel?: string | undefined;
+  effects: SheetEffectDefinition[];
+}) {
+  const applied = roll.applied_effect_key;
+  return <>
+    <p>
+      Rolagem {diceNotation(roll)} · Dados {rolledValues(roll.rolls, roll.replacements)}
+      {roll.kept && ` · Mantidos ${roll.kept.join(', ')}`}
+      {roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${roll.attribute_modifier}`}
+      {' · Total '}<strong>{roll.total}</strong>
+      {roll.outcome && ` · ${roll.outcome === 'success' ? 'Sucesso' : 'Falha'} (dificuldade ${roll.difficulty})`}
+      {roll.critical_result && ` · ${criticalLabels[roll.critical_result]}`}
+    </p>
+    {applied && <p>Condição aplicada <strong>{effects.find(({ key }) => key === applied)?.label ?? applied}</strong></p>}
+  </>;
 }
 
-function CharacterSheetAction({ action, resource, attributeLabel, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
+function CharacterSheetAction({ action, resource, attributeLabel, effects, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
   attributeLabel: string | undefined;
+  effects: SheetEffectDefinition[];
   onExecuted: () => void;
 }) {
   const [result, setResult] = useState<CharacterActionResult | null>(null);
@@ -74,7 +83,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
       if (!mounted.current) return;
       setResult(result);
       onExecuted();
-      if (result.cost > 0) onRefresh();
+      if (result.cost > 0 || result.roll?.applied_effect_key) onRefresh();
     } catch (cause) {
       if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) request.current = null;
       if (mounted.current) setError(cause instanceof ApiError ? cause.message : 'Não foi possível executar a ação.');
@@ -99,7 +108,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
     {result && <div role="status">
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
         : `${action.label} executada.`}</p>
-      {result.roll && <ActionRollSummary roll={result.roll} attributeLabel={attributeLabel} />}
+      {result.roll && <ActionRollSummary roll={result.roll} attributeLabel={attributeLabel} effects={effects} />}
     </div>}
     {error && <p role="alert" className="character-record-notice">{error}</p>}
   </article>;
@@ -109,6 +118,7 @@ type SheetActionCatalog = {
   actions: SheetActionDefinition[];
   resources: SheetResourceDefinition[];
   fields: CharacterSheetComponent[];
+  effects: SheetEffectDefinition[];
 };
 
 function ShareActionRoll({ systemId, characterId, tableId, requestId }: {
@@ -140,7 +150,7 @@ function ShareActionRoll({ systemId, characterId, tableId, requestId }: {
   </div>;
 }
 
-function ActionHistory({ systemId, characterId, revision, actions, resources, fields, shareTableId }: SheetActionCatalog & {
+function ActionHistory({ systemId, characterId, revision, actions, resources, fields, effects, shareTableId }: SheetActionCatalog & {
   systemId: string;
   characterId: string;
   revision: number;
@@ -181,7 +191,7 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
             {new Date(execution.executed_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
           </time>
           {execution.cost > 0 && <p>Consumo de {execution.cost}{resource ? ` de ${resource.label}` : ''}.</p>}
-          {execution.roll && <ActionRollSummary roll={execution.roll} attributeLabel={attribute?.label} />}
+          {execution.roll && <ActionRollSummary roll={execution.roll} attributeLabel={attribute?.label} effects={effects} />}
           {execution.roll && shareTableId && <ShareActionRoll key={shareTableId}
             systemId={systemId} characterId={characterId} tableId={shareTableId} requestId={execution.request_id} />}
         </li>;
@@ -193,7 +203,7 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
   </div>;
 }
 
-export function CharacterSheetActions({ actions, resources, fields, shareTableId, ...context }: ActionContext & SheetActionCatalog & {
+export function CharacterSheetActions({ actions, resources, fields, effects, shareTableId, ...context }: ActionContext & SheetActionCatalog & {
   shareTableId: string | null;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -202,6 +212,7 @@ export function CharacterSheetActions({ actions, resources, fields, shareTableId
     <h2>Ações da ficha</h2>
     <div className="character-record-fields">
       {actions.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
+        effects={effects}
         onExecuted={() => setHistoryRevision((value) => value + 1)}
         resource={resources.find(({ key }) => key === action.resource_key)}
         attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}
@@ -209,7 +220,7 @@ export function CharacterSheetActions({ actions, resources, fields, shareTableId
     <details onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
       <summary>Histórico de ações</summary>
       {historyOpen && <ActionHistory systemId={context.systemId} characterId={context.characterId} revision={historyRevision}
-        actions={actions} resources={resources} fields={fields} shareTableId={shareTableId} />}
+        actions={actions} resources={resources} fields={fields} effects={effects} shareTableId={shareTableId} />}
     </details>
   </section>;
 }

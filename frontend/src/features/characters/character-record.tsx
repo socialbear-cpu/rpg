@@ -111,6 +111,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
 
   return <>
     {!!definition.actions?.length && <CharacterSheetActions actions={definition.actions} resources={definition.resources ?? []}
+      effects={definition.effects ?? []}
       fields={definition.steps.flatMap(({ components }) => components)}
       shareTableId={shareTableId}
       systemId={character.game_system_id} characterId={character.id} refreshing={effects.busy} onRefresh={onResourceChange} />}

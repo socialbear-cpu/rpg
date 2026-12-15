@@ -53,16 +53,24 @@ export function selectKeptDice(rolls: readonly number[], { mode, count }: SheetA
 }
 
 export function sheetActionsAreValid(actions: readonly SheetActionDefinition[], resources: readonly SheetResourceDefinition[],
- fields: readonly { type: string; key: string }[]): boolean {
+ fields: readonly { type: string; key: string }[], effects: readonly Pick<SheetEffectDefinition, 'key'>[]): boolean {
   const costKeys = new Set(resources.filter(({ edit_mode, spend_amount }) => edit_mode === 'player' && spend_amount !== undefined)
     .map(({ key }) => key));
   const numericKeys = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
+  const effectKeys = new Set(effects.map(({ key }) => key));
+  function outcomeEffectsAreValid({ difficulty, outcome_effects }: SheetActionRoll): boolean {
+    if (outcome_effects === undefined) return true;
+    const { success, failure } = outcome_effects;
+    return difficulty !== undefined && (success !== undefined || failure !== undefined)
+      && [success, failure].every((key) => key === undefined || effectKeys.has(key));
+  }
   return actions.length <= 20 && new Set(actions.map(({ key }) => key)).size === actions.length
     && actions.every(({ key, label, description, resource_key, roll }) => fieldKeyPattern.test(key)
       && label.trim().length > 0 && label.trim().length <= 80 && (description?.trim().length ?? 0) <= 500
       && (resource_key === undefined || costKeys.has(resource_key))
       && (roll === undefined || (actionRollIsValid(roll)
-        && (roll.attribute_key === undefined || numericKeys.has(roll.attribute_key)))));
+        && (roll.attribute_key === undefined || numericKeys.has(roll.attribute_key))
+        && outcomeEffectsAreValid(roll))));
 }
 
 export type SheetExpression =

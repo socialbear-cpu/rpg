@@ -186,6 +186,11 @@ export interface SheetActionCritical {
 
 export type SheetActionCriticalResult = 'none' | 'success' | 'failure' | 'both';
 
+export interface SheetActionOutcomeEffects {
+  success?: string | undefined;
+  failure?: string | undefined;
+}
+
 export interface SheetActionRoll {
   faces: number;
   quantity: number;
@@ -195,6 +200,7 @@ export interface SheetActionRoll {
   reroll?: SheetActionReroll | undefined;
   critical?: SheetActionCritical | undefined;
   difficulty?: number | undefined;
+  outcome_effects?: SheetActionOutcomeEffects | undefined;
 }
 
 export interface CharacterActionRollResult extends SheetActionRoll {
@@ -203,6 +209,7 @@ export interface CharacterActionRollResult extends SheetActionRoll {
   replacements?: Array<number | null> | undefined;
   critical_result?: SheetActionCriticalResult | undefined;
   outcome?: 'success' | 'failure' | undefined;
+  applied_effect_key?: string | undefined;
   total: number;
   attribute_modifier?: number | undefined;
 }

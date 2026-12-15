@@ -1,16 +1,18 @@
 'use client';
 
-import type { CharacterSheetComponent, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { criticalThresholdsAreValid, diceFaces } from '@rpg/contracts/sheet-expressions';
 
 const criticalInputs = [
   ['success_at_or_above', 'Sucesso crítico a partir de'],
   ['failure_at_or_below', 'Falha crítica até'],
 ] as const;
+const outcomeInputs = [['success', 'Condição em caso de sucesso'], ['failure', 'Condição em caso de falha']] as const;
 
-export function SheetActionEditor({ actions, resources, fields, onChange }: {
+export function SheetActionEditor({ actions, resources, effects, fields, onChange }: {
   actions: SheetActionDefinition[];
   resources: SheetResourceDefinition[];
+  effects: SheetEffectDefinition[];
   fields: CharacterSheetComponent[];
   onChange: (actions: SheetActionDefinition[]) => void;
 }) {
@@ -117,6 +119,23 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
             } })} /></label>
           {roll.difficulty !== undefined && !Number.isSafeInteger(roll.difficulty) && <p role="alert">
             Use um número inteiro entre −9.007.199.254.740.991 e 9.007.199.254.740.991.
+          </p>}
+          {(roll.difficulty !== undefined || roll.outcome_effects) && (effects.length > 0 || roll.outcome_effects)
+            && outcomeInputs.map(([key, label]) => {
+              const selected = roll.outcome_effects?.[key];
+              const missing = selected !== undefined && !effects.some((effect) => effect.key === selected);
+              return <label key={key}>{label}<select value={selected ?? ''} aria-invalid={missing}
+                onChange={(event) => {
+                  const next = { ...roll.outcome_effects, [key]: event.target.value || undefined };
+                  patch(action.key, { roll: { ...roll, outcome_effects: next.success || next.failure ? next : undefined } });
+                }}>
+                <option value="">Sem condição</option>
+                {missing && <option value={selected}>Condição indisponível</option>}
+                {effects.map((effect) => <option key={effect.key} value={effect.key}>{effect.label}</option>)}
+              </select></label>;
+            })}
+          {roll.outcome_effects && roll.difficulty === undefined && <p role="alert">
+            Preencha a dificuldade para aplicar uma condição pelo resultado.
           </p>}
         </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>

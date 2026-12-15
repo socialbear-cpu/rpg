@@ -127,6 +127,24 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('links the two outcomes only to conditions in the same published sheet', () => {
+    const roll = { faces: 6, quantity: 1, modifier: 0, difficulty: 4 };
+    const effects = [{ key: 'focus', label: 'Foco' }, { key: 'fatigue', label: 'Fadiga' }];
+    const makeSheet = (patch: Record<string, unknown>) => ({
+      ...base, effects, actions: [{ key: 'dash', label: 'Investida', roll: { ...roll, ...patch } }],
+    });
+    expect(characterSheetDefinitionSchema.safeParse(makeSheet({ outcome_effects: { success: 'focus', failure: 'fatigue' } })).success)
+      .toBe(true);
+    for (const patch of [
+      { outcome_effects: { success: 'missing' } },
+      { outcome_effects: { success: 'focus' }, difficulty: undefined },
+      { outcome_effects: {} },
+      { outcome_effects: { success: 'focus' }, applied_effect_key: 'focus' },
+    ]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(patch)).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });

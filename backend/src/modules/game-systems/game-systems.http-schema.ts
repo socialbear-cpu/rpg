@@ -131,6 +131,10 @@ export const definitionJsonSchema = {
             failure_at_or_below: { type: 'integer', minimum: 1, maximum: 100 },
           } },
           difficulty: { type: 'integer', minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER },
+          outcome_effects: { type: 'object', minProperties: 1, additionalProperties: false, properties: {
+            success: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+            failure: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+          } },
         } },
       },
     } },

@@ -191,6 +191,7 @@ const sheetActionRollSchema = voiceRollInputSchema.extend({
     failure_at_or_below: z.number().int().min(1).max(100).optional(),
   }).optional(),
   difficulty: z.number().int().optional(),
+  outcome_effects: z.strictObject({ success: keySchema.optional(), failure: keySchema.optional() }).optional(),
 });
 const dieValueSchema = z.number().int().min(1).max(100);
 const diceValuesSchema = z.array(dieValueSchema).min(1).max(20);
@@ -200,10 +201,11 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
   replacements: z.array(dieValueSchema.nullable()).min(1).max(20).optional(),
   critical_result: z.enum(['none', 'success', 'failure', 'both']).optional(),
   outcome: z.enum(['success', 'failure']).optional(),
+  applied_effect_key: keySchema.optional(),
   attribute_modifier: z.number().int().optional(),
   total: z.number().int(),
 }).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier, keep, kept, reroll, replacements,
-  critical, critical_result, difficulty, outcome }) => {
+  critical, critical_result, difficulty, outcome, outcome_effects, applied_effect_key }) => {
   if ((attribute_key === undefined) !== (attribute_modifier === undefined)
     || rolls.length !== quantity || rolls.some((value) => value > faces)) return false;
   if (reroll) {
@@ -222,6 +224,8 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
   } else if (critical_result !== undefined) return false;
   const expectedOutcome = difficulty === undefined ? undefined : total >= difficulty ? 'success' : 'failure';
   if (outcome !== expectedOutcome) return false;
+  if (outcome_effects && (!outcome || (outcome_effects.success === undefined && outcome_effects.failure === undefined))) return false;
+  if (applied_effect_key !== undefined && (!outcome || outcome_effects?.[outcome] !== applied_effect_key)) return false;
   return counted.reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total;
 });
 export const characterActionResultSchema = z.strictObject({
@@ -252,8 +256,8 @@ export const characterSheetDefinitionSchema = z.strictObject({
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
-  if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [], fields)) {
-    context.addIssue({ code: 'custom', message: 'Confira os custos, atributos e rolagens das ações.', path: ['actions'] });
+  if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [], fields, definition.effects ?? [])) {
+    context.addIssue({ code: 'custom', message: 'Confira os custos, atributos, rolagens e condições das ações.', path: ['actions'] });
   }
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();
