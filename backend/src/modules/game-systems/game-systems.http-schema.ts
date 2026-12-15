@@ -119,6 +119,9 @@ export const definitionJsonSchema = {
           quantity: { type: 'integer', minimum: 1, maximum: 20 },
           modifier: { type: 'integer', minimum: -100, maximum: 100 },
           attribute_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+          keep: { type: 'object', required: ['mode', 'count'], additionalProperties: false, properties: {
+            mode: { type: 'string', enum: ['highest', 'lowest'] }, count: { type: 'integer', minimum: 1, maximum: 20 },
+          } },
         } },
       },
     } },

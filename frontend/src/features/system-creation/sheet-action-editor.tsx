@@ -21,6 +21,7 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
     {actions.map((action) => {
       const invalidCost = action.resource_key && !costs.some(({ key }) => key === action.resource_key);
       const roll = action.roll;
+      const keep = roll?.keep;
       const missingAttribute = roll?.attribute_key && !numericFields.some(({ key }) => key === roll.attribute_key);
       return <fieldset key={action.key}>
         <legend>{action.label.trim() || 'Ação'}</legend>
@@ -56,6 +57,24 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
             {numericFields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
           </select></label>
           {missingAttribute && <p role="alert">Escolha um campo numérico ou retire o atributo da rolagem.</p>}
+          <label>Dados que entram no total<select value={keep?.mode ?? 'all'} onChange={(event) => {
+            const mode = event.target.value;
+            patch(action.key, { roll: {
+              ...roll, keep: mode === 'highest' || mode === 'lowest' ? { mode, count: keep?.count ?? 1 } : undefined,
+            } });
+          }}>
+            <option value="all">Todos os dados</option>
+            <option value="highest">Maiores resultados</option>
+            <option value="lowest">Menores resultados</option>
+          </select></label>
+          {keep && <label>Quantidade de dados mantidos<input type="number" min={1} max={roll.quantity || 20} step={1}
+            value={Number.isFinite(keep.count) ? keep.count : ''}
+            onChange={(event) => patch(action.key, { roll: {
+              ...roll, keep: { mode: keep.mode, count: event.target.valueAsNumber },
+            } })} /></label>}
+          {keep && keep.count > roll.quantity && <p role="alert">
+            Mantenha no máximo a quantidade de dados rolados.
+          </p>}
         </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>
       </fieldset>;

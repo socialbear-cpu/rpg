@@ -169,15 +169,22 @@ export interface CharacterRestResult {
   resources_recovered: number;
 }
 
+export interface SheetActionRollKeep {
+  mode: 'highest' | 'lowest';
+  count: number;
+}
+
 export interface SheetActionRoll {
   faces: number;
   quantity: number;
   modifier: number;
   attribute_key?: string | undefined;
+  keep?: SheetActionRollKeep | undefined;
 }
 
 export interface CharacterActionRollResult extends SheetActionRoll {
   rolls: number[];
+  kept?: number[] | undefined;
   total: number;
   attribute_modifier?: number | undefined;
 }

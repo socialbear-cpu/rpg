@@ -557,6 +557,11 @@
       "canonical": "097_character_action_roll_attributes.sql",
       "supabase": "20261215120200_character_action_roll_attributes.sql",
       "sha256": "557721af515ead3aef24ba65eed57276a537457bf8a65853e79ddf8c1cb77346"
+    },
+    {
+      "canonical": "098_character_action_keep_dice.sql",
+      "supabase": "20261215120300_character_action_keep_dice.sql",
+      "sha256": "e301ebae1398b41b3e96a30a282f3707c220c2575cdca81263e90834bd15a709"
     }
   ]
 }

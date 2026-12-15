@@ -8089,6 +8089,26 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetActionRollKeep": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": [
+          "highest",
+          "lowest"
+        ]
+      },
+      "count": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "mode",
+      "count"
+    ],
+    "additionalProperties": false
+  },
   "SheetActionRoll": {
     "type": "object",
     "properties": {
@@ -8103,6 +8123,26 @@ export const httpSchemas = {
       },
       "attribute_key": {
         "type": "string"
+      },
+      "keep": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "highest",
+              "lowest"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "count"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8116,6 +8156,12 @@ export const httpSchemas = {
     "type": "object",
     "properties": {
       "rolls": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "kept": {
         "type": "array",
         "items": {
           "type": "number"
@@ -8138,6 +8184,26 @@ export const httpSchemas = {
       },
       "attribute_key": {
         "type": "string"
+      },
+      "keep": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "highest",
+              "lowest"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "count"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8178,6 +8244,26 @@ export const httpSchemas = {
           },
           "attribute_key": {
             "type": "string"
+          },
+          "keep": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "highest",
+                  "lowest"
+                ]
+              },
+              "count": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "count"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8224,6 +8310,12 @@ export const httpSchemas = {
               "type": "number"
             }
           },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
           "total": {
             "type": "number"
           },
@@ -8241,6 +8333,26 @@ export const httpSchemas = {
           },
           "attribute_key": {
             "type": "string"
+          },
+          "keep": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "highest",
+                  "lowest"
+                ]
+              },
+              "count": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "count"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -9632,6 +9744,26 @@ export const httpSchemas = {
                 },
                 "attribute_key": {
                   "type": "string"
+                },
+                "keep": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "highest",
+                        "lowest"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "count"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -14939,6 +15071,26 @@ export const httpSchemas = {
                     },
                     "attribute_key": {
                       "type": "string"
+                    },
+                    "keep": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

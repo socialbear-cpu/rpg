@@ -1,4 +1,4 @@
-import type { SheetActionDefinition, SheetActionRoll, SheetEffectDefinition, SheetModifierDefinition, SheetResourceDefinition } from './http/sheets.js';
+import type { SheetActionDefinition, SheetActionRoll, SheetActionRollKeep, SheetEffectDefinition, SheetModifierDefinition, SheetResourceDefinition } from './http/sheets.js';
 
 export const sheetBinaryOperators = ['+', '-', '*', '/', '<', '<=', '>', '>=', '==', '!=', '&&', '||'] as const;
 export const sheetFunctions = ['min', 'max', 'floor', 'ceil', 'not', 'if'] as const;
@@ -18,10 +18,16 @@ const exactArity: Partial<Record<SheetFunction, number>> = { floor: 1, ceil: 1, 
 const fieldKeyPattern = /^[a-z][a-z0-9_]{0,39}$/;
 export const diceFaces = [4, 6, 8, 10, 12, 20, 100] as const;
 
-function actionRollIsValid({ faces, quantity, modifier }: SheetActionRoll): boolean {
+function actionRollIsValid({ faces, quantity, modifier, keep }: SheetActionRoll): boolean {
   return diceFaces.some((allowed) => allowed === faces)
     && Number.isInteger(quantity) && quantity >= 1 && quantity <= 20
-    && Number.isInteger(modifier) && modifier >= -100 && modifier <= 100;
+    && Number.isInteger(modifier) && modifier >= -100 && modifier <= 100
+    && (keep === undefined || ((keep.mode === 'highest' || keep.mode === 'lowest')
+      && Number.isInteger(keep.count) && keep.count >= 1 && keep.count <= quantity));
+}
+
+export function selectKeptDice(rolls: readonly number[], { mode, count }: SheetActionRollKeep): number[] {
+  return [...rolls].sort((a, b) => mode === 'highest' ? b - a : a - b).slice(0, count);
 }
 
 export function sheetActionsAreValid(actions: readonly SheetActionDefinition[], resources: readonly SheetResourceDefinition[],

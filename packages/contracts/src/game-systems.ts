@@ -1,7 +1,7 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
 import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
-import { sheetActionsAreValid } from './sheet-expressions.js';
+import { selectKeptDice, sheetActionsAreValid } from './sheet-expressions.js';
 import { voiceRollInputSchema } from './voice-lobby.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -182,16 +182,25 @@ export const characterRestResultSchema = z.strictObject({
   applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20),
 });
 export const characterActionRequestSchema = z.strictObject({ request_id: z.uuid() });
-const sheetActionRollSchema = voiceRollInputSchema.extend({ attribute_key: keySchema.optional() });
+const sheetActionRollSchema = voiceRollInputSchema.extend({
+  attribute_key: keySchema.optional(),
+  keep: z.strictObject({ mode: z.enum(['highest', 'lowest']), count: z.number().int().min(1).max(20) }).optional(),
+});
+const diceValuesSchema = z.array(z.number().int().min(1).max(100)).min(1).max(20);
 const characterActionRollResultSchema = sheetActionRollSchema.extend({
-  rolls: z.array(z.number().int().min(1).max(100)).min(1).max(20),
+  rolls: diceValuesSchema,
+  kept: diceValuesSchema.optional(),
   attribute_modifier: z.number().int().optional(),
   total: z.number().int(),
-}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier }) =>
-  (attribute_key === undefined) === (attribute_modifier === undefined)
-    &&
-  rolls.length === quantity && rolls.every((value) => value <= faces)
-    && rolls.reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total);
+}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier, keep, kept }) => {
+  if ((attribute_key === undefined) !== (attribute_modifier === undefined)
+    || rolls.length !== quantity || rolls.some((value) => value > faces)) return false;
+  if (keep) {
+    if (keep.count > quantity || kept?.length !== keep.count
+      || selectKeptDice(rolls, keep).some((value, index) => value !== kept[index])) return false;
+  } else if (kept !== undefined) return false;
+  return (kept ?? rolls).reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total;
+});
 export const characterActionResultSchema = z.strictObject({
   action_key: keySchema, cost: resourceValueSchema, roll: characterActionRollResultSchema.optional(),
 });
@@ -215,7 +224,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
   if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [], fields)) {
-    context.addIssue({ code: 'custom', message: 'Confira os custos e atributos das ações.', path: ['actions'] });
+    context.addIssue({ code: 'custom', message: 'Confira os custos, atributos e rolagens das ações.', path: ['actions'] });
   }
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();

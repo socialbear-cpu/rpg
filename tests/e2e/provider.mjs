@@ -2,7 +2,7 @@ import{resetPhase5,phase5Rpc}from'./phase5-provider.mjs';
 import{resetPhase4,phase4Rpc,phase4Hero}from'./phase4-provider.mjs';
 import { createServer } from 'node:http';
 import { dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
-import { evaluateSheetState } from '@rpg/contracts/sheet-expressions';
+import { evaluateSheetState, selectKeptDice } from '@rpg/contracts/sheet-expressions';
 import { calculateProgression } from '@rpg/contracts/progression-model';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
@@ -314,7 +314,8 @@ const server=createServer(async(req,res)=>{
   const data={action_key:p_key,cost};
   if(action.roll){
    const rolls=Array.from({length:action.roll.quantity},(_,index)=>action.roll.faces-index%action.roll.faces);
-   data.roll={...action.roll,rolls,total:rolls.reduce((sum,value)=>sum+value,action.roll.modifier)+attributeModifier};
+   const kept=action.roll.keep?selectKeptDice(rolls,action.roll.keep):undefined;
+   data.roll={...action.roll,rolls,kept,total:(kept??rolls).reduce((sum,value)=>sum+value,action.roll.modifier)+attributeModifier};
    if(attribute)data.roll.attribute_modifier=attributeModifier;
   }
   created.actionRequests.set(p_request,data);

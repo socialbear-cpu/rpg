@@ -135,8 +135,9 @@ beforeEach(() => {
       if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
       if (key === 'roll' || key === 'invalid_roll') return Response.json({ status: 'ok', data: {
         action_key: key, cost: 0, roll: {
-          faces: 6, quantity: 2, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [2, 5],
-          total: key === 'roll' ? 9 : 100,
+          faces: 6, quantity: 3, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [5, 2, 5],
+          keep: { mode: 'highest', count: 2 }, kept: key === 'roll' ? [5, 5] : [5, 2],
+          total: key === 'roll' ? 12 : 9,
         },
       } });
       return Response.json({ status: 'ok', data: { action_key: key, cost: 3 } });
@@ -304,7 +305,10 @@ describe('character sheet action route', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
       action_key: 'roll', cost: 0,
-      roll: { faces: 6, quantity: 2, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [2, 5], total: 9 },
+      roll: {
+        faces: 6, quantity: 3, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [5, 2, 5],
+        keep: { mode: 'highest', count: 2 }, kept: [5, 5], total: 12,
+      },
     });
     expect((await request('POST', path + '/invalid_roll', { request_id: id })).statusCode).toBe(500);
     const missing = await request('POST', path + '/blank', { request_id: id });

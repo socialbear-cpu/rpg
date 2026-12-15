@@ -59,7 +59,10 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
     <h3>{action.label}</h3>
     {action.description && <p>{action.description}</p>}
     {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
-    {action.roll && <p>Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}</p>}
+    {action.roll && <p>
+      Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}
+      {action.roll.keep && ` · Manter ${action.roll.keep.count} (${action.roll.keep.mode === 'highest' ? 'maiores' : 'menores'})`}
+    </p>}
     <button type="button" className="character-record-refresh" disabled={busy || refreshing}
       onClick={() => { void execute(); }}>Executar {action.label}</button>
     {result && <div role="status">
@@ -67,6 +70,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
         : `${action.label} executada.`}</p>
       {result.roll && <p>
         Rolagem {diceNotation(result.roll)} · Dados {result.roll.rolls.join(', ')}
+        {result.roll.kept && ` · Mantidos ${result.roll.kept.join(', ')}`}
         {result.roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${result.roll.attribute_modifier}`}
         {' · Total '}<strong>{result.roll.total}</strong>
       </p>}

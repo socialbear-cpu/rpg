@@ -27,9 +27,17 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('combobox', { name: 'Recurso consumido' }).selectOption({ label: 'Energia (3)' });
   await dash.getByRole('checkbox', { name: 'Rolar dados ao executar' }).check();
   await dash.getByRole('combobox', { name: 'Tipo de dado' }).selectOption('6');
-  await dash.getByRole('spinbutton', { name: 'Quantidade de dados' }).fill('2');
+  await dash.getByRole('spinbutton', { name: 'Quantidade de dados', exact: true }).fill('3');
   await dash.getByRole('spinbutton', { name: 'Modificador fixo' }).fill('-3');
   await dash.getByRole('combobox', { name: 'Atributo da rolagem' }).selectOption({ label: 'Força' });
+  await dash.getByRole('combobox', { name: 'Dados que entram no total' }).selectOption('lowest');
+  const keptCount = dash.getByRole('spinbutton', { name: 'Quantidade de dados mantidos' });
+  await keptCount.fill('4');
+  await expect(dash.getByRole('alert')).toContainText('Mantenha no máximo a quantidade de dados rolados.');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await expect(page.getByText('Confira campos, valores iniciais, referências e fórmulas antes de salvar.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirmar publicação', exact: true })).toHaveCount(0);
+  await keptCount.fill('2');
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -68,11 +76,12 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(actions.getByRole('alert')).toBeVisible();
   await execute.click();
   await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
-  await expect(actions.getByText('Rolagem 2d6 − 3 · Dados 6, 5 · Força -3 · Total 5', { exact: true })).toBeVisible();
+  await expect(actions.getByText('Rolagem 3d6 − 3 · Dados 6, 5, 4 · Mantidos 4, 5 · Força -3 · Total 3', { exact: true })).toBeVisible();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   expect(rolls).toEqual(Array(2).fill({
-    faces: 6, quantity: 2, modifier: -3, attribute_key: strengthKey, attribute_modifier: -3, rolls: [6, 5], total: 5,
+    faces: 6, quantity: 3, modifier: -3, attribute_key: strengthKey, attribute_modifier: -3,
+    keep: { mode: 'lowest', count: 2 }, rolls: [6, 5, 4], kept: [4, 5], total: 3,
   }));
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
   await execute.click();

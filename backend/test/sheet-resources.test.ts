@@ -68,6 +68,20 @@ describe('versioned sheet resources', () => {
     expect(characterSheetDefinitionSchema.safeParse(makeSheet([])).success).toBe(false);
   });
 
+  it('only keeps a whole number of highest or lowest dice within the rolled quantity', () => {
+    const roll = { faces: 6, quantity: 3, modifier: 0 };
+    const makeSheet = (keep: unknown) => ({
+      ...base, actions: [{ key: 'dash', label: 'Investida', roll: { ...roll, keep } }],
+    });
+    for (const mode of ['highest', 'lowest']) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet({ mode, count: 2 })).success).toBe(true);
+    }
+    for (const keep of [{ mode: 'average', count: 1 }, { mode: 'highest', count: 0 }, { mode: 'lowest', count: 4 },
+      { mode: 'lowest', count: 1.5 }, { mode: 'highest', count: 1, rolls: [6] }]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(keep)).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });
