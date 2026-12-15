@@ -1,7 +1,7 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
 import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
-import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, selectKeptDice, sheetActionsAreValid } from './sheet-expressions.js';
+import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, selectKeptDice, sheetActionsAreValid, sheetRuleEventsAreValid } from './sheet-expressions.js';
 import { voiceRollInputSchema } from './voice-lobby.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -147,9 +147,13 @@ export const characterResourceUpdateSchema = z.union([
   z.strictObject({ operation: z.enum(['spend', 'recover']), expected_revision: resourceRevisionSchema }),
 ]);
 
+const sheetRuleEventsSchema = z.array(z.strictObject({ key: keySchema, label: labelSchema }))
+  .max(20).refine(sheetRuleEventsAreValid, 'As chaves dos eventos devem ser únicas.');
+
 const effectDefinitionSchema = z.strictObject({
   key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
   duration_minutes: z.number().int().min(1).max(1440).optional(),
+  expires_on_event: keySchema.optional(),
   activate_on: z.union([
     z.enum(['level_up', 'rest']),
     z.strictObject({
@@ -161,6 +165,7 @@ const effectDefinitionSchema = z.strictObject({
       direction: z.enum(['at_or_below', 'at_or_above']), threshold: baseAttributeNumberSchema,
     }),
     z.strictObject({ event: z.literal('action_used'), action_key: keySchema }),
+    z.strictObject({ event: z.literal('custom_event'), event_key: keySchema }),
   ]).optional(),
   modifier: z.strictObject({
     target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
@@ -171,11 +176,16 @@ export const characterEffectsSchema = z.strictObject({
   effects: z.array(effectDefinitionSchema.extend({
     active: z.boolean(), revision: effectRevisionSchema, expires_at: z.iso.datetime({ offset: true }).nullable(),
   })).max(20),
+  rule_events: sheetRuleEventsSchema.optional(),
   can_edit: z.boolean(),
   refresh_after_ms: z.number().int().positive().nullable(),
   expiry_blocked: z.boolean(),
 });
 export const characterEffectUpdateSchema = z.strictObject({ active: z.boolean(), expected_revision: effectRevisionSchema });
+export const characterRuleEventRequestSchema = z.strictObject({ event_key: keySchema, request_id: z.uuid() });
+export const characterRuleEventResultSchema = z.strictObject({
+  event_key: keySchema, activated: z.boolean(), expired: z.number().int().min(0).max(20),
+});
 export const characterBaseAttributeUpdateSchema = z.strictObject({ value: baseAttributeNumberSchema, expected_revision: sheetRevisionSchema });
 export const characterBaseAttributeResultSchema = z.strictObject({ sheet_revision: sheetRevisionSchema });
 export const characterRestRequestSchema = z.strictObject({ request_id: z.uuid() });
@@ -258,6 +268,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
     key: keySchema, label: labelSchema, target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
   })).max(20).optional(),
   effects: z.array(effectDefinitionSchema).max(20).optional(),
+  rule_events: sheetRuleEventsSchema.optional(),
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
@@ -351,7 +362,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
   }
-  try{validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects, definition.actions);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
+  try{validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects, definition.actions, definition.rule_events);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {
     context.addIssue({ code: 'custom', message: 'A character sheet cannot have more than 50 components', path: ['steps'] });
   }

@@ -2,7 +2,7 @@ import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
 import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionUses } from '@rpg/contracts/http/sheets';
-import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult } from '@rpg/contracts/http/sheets';
+import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult, CharacterRuleEventRequest, CharacterRuleEventResult } from '@rpg/contracts/http/sheets';
 
 const characterActionsPath = (systemId: string, characterId: string) =>
   `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/actions`;
@@ -23,6 +23,11 @@ export function getCharacterActionUses(systemId: string, characterId: string, si
 export function restCharacter(systemId: string, characterId: string, input: CharacterRestRequest) {
   const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/rest`;
   return jsonRequest<CharacterRestResult>(path, 'POST', input);
+}
+
+export function emitCharacterRuleEvent(systemId: string, characterId: string, input: CharacterRuleEventRequest) {
+  const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/rule-events`;
+  return jsonRequest<CharacterRuleEventResult>(path, 'POST', input);
 }
 
 export function setCharacterBaseAttribute(systemId: string, characterId: string, key: string, input: CharacterBaseAttributeUpdate) {

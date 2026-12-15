@@ -1,4 +1,4 @@
-import type { SheetActionCritical, SheetActionCriticalResult, SheetActionDefinition, SheetActionReroll, SheetActionRoll, SheetActionRollKeep, SheetEffectDefinition, SheetModifierDefinition, SheetResourceDefinition } from './http/sheets.js';
+import type { SheetActionCritical, SheetActionCriticalResult, SheetActionDefinition, SheetActionReroll, SheetActionRoll, SheetActionRollKeep, SheetEffectDefinition, SheetModifierDefinition, SheetResourceDefinition, SheetRuleEventDefinition } from './http/sheets.js';
 
 export const sheetBinaryOperators = ['+', '-', '*', '/', '<', '<=', '>', '>=', '==', '!=', '&&', '||'] as const;
 export const sheetFunctions = ['min', 'max', 'floor', 'ceil', 'not', 'if'] as const;
@@ -205,15 +205,22 @@ export function sheetModifiersAreValid(fields: readonly SheetValueField[], modif
    && Number.isInteger(amount) && Math.abs(amount) <= 1_000_000);
 }
 
+export function sheetRuleEventsAreValid(events: readonly SheetRuleEventDefinition[]): boolean {
+ return events.length <= 20 && new Set(events.map(({ key }) => key)).size === events.length
+  && events.every(({ key, label }) => fieldKeyPattern.test(key) && label.trim().length > 0 && label.trim().length <= 80);
+}
+
 export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects: readonly SheetEffectDefinition[],
  resources: readonly Pick<SheetValueResource, 'key' | 'minimum' | 'maximum'>[] = [],
- actions: readonly Pick<SheetActionDefinition, 'key'>[] = []): boolean {
+ actions: readonly Pick<SheetActionDefinition, 'key'>[] = [], events: readonly SheetRuleEventDefinition[] = []): boolean {
  const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
  const balances = new Map(resources.map((resource) => [resource.key, resource]));
  const baseTargets = new Set(fields.filter(({ type, formula }) => type === 'number' && !formula).map(({ key }) => key));
+ const eventKeys = new Set(events.map(({ key }) => key));
  function activationIsValid(activation: SheetEffectDefinition['activate_on']): boolean {
   if (activation === undefined || activation === 'level_up' || activation === 'rest') return true;
   if (activation.event === 'action_used') return actions.some(({ key }) => key === activation.action_key);
+  if (activation.event === 'custom_event') return eventKeys.has(activation.event_key);
   if (activation.event === 'attribute_threshold') {
    if (!baseTargets.has(activation.attribute_key) || !Number.isFinite(activation.threshold)) return false;
    return activation.direction === 'at_or_below'
@@ -227,9 +234,11 @@ export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects
    : activation.direction === 'at_or_above' && activation.threshold > resource.minimum && activation.threshold <= resource.maximum;
  }
  return effects.length <= 20 && new Set(effects.map(({ key }) => key)).size === effects.length
-  && effects.every(({ key, label, description, modifier, duration_minutes, activate_on }) => fieldKeyPattern.test(key)
+  && effects.every(({ key, label, description, modifier, duration_minutes, expires_on_event, activate_on }) => fieldKeyPattern.test(key)
    && label.trim().length > 0 && label.trim().length <= 80 && (description === undefined || description.trim().length <= 500)
    && (duration_minutes === undefined || (Number.isInteger(duration_minutes) && duration_minutes >= 1 && duration_minutes <= 1440))
+   && (expires_on_event === undefined || (duration_minutes === undefined && eventKeys.has(expires_on_event)
+    && !(typeof activate_on === 'object' && activate_on.event === 'custom_event' && activate_on.event_key === expires_on_event)))
    && activationIsValid(activate_on)
    && (!modifier || (targets.has(modifier.target_key)
     && Number.isInteger(modifier.amount) && Math.abs(modifier.amount) <= 1_000_000)));
@@ -258,9 +267,9 @@ function validateSelectionReference(field: SheetValueField | undefined, node: Ex
 
 export function validateSheetFieldFormulas(fields: readonly SheetValueField[], resources: readonly SheetValueResource[] = [],
  modifiers: readonly SheetModifierDefinition[] = [], effects: readonly SheetEffectDefinition[] = [],
- actions: readonly Pick<SheetActionDefinition, 'key'>[] = []): void {
+ actions: readonly Pick<SheetActionDefinition, 'key'>[] = [], events: readonly SheetRuleEventDefinition[] = []): void {
  if (!sheetModifiersAreValid(fields, modifiers)) throw Error('Modificador inválido ou atributo numérico indisponível.');
- if (!sheetEffectsAreValid(fields, effects, resources, actions)) throw Error('Efeito inválido ou referência indisponível.');
+ if (!sheetEffectsAreValid(fields, effects, resources, actions, events)) throw Error('Efeito inválido ou referência indisponível.');
  const byKey = new Map(fields.map((field) => [field.key, field]));
  const resourcesByKey = new Map(resources.map((resource) => [resource.key, resource]));
  const modifierKeys = new Set(modifiers.map(({ key }) => key));

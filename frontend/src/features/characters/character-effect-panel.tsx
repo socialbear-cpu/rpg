@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterEffect, CharacterEffects } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
-import { getCharacterEffects, setCharacterEffect } from '../../api/sheets';
+import { emitCharacterRuleEvent, getCharacterEffects, setCharacterEffect } from '../../api/sheets';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 export function useCharacterEffects(systemId: string, characterId: string, enabled: boolean, refreshing: boolean, onChange?: () => void) {
   const [state, setState] = useState<CharacterEffects | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [eventNotice, setEventNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(false);
   const refreshRecord = useRef(onChange);
+  const eventRequests = useRef(new Map<string, string>());
+  const writing = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -21,6 +24,7 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
   }, []);
 
   useEffect(() => { refreshRecord.current = onChange; }, [onChange]);
+  useEffect(() => { eventRequests.current.clear(); setEventNotice(''); }, [systemId, characterId]);
 
   useEffect(() => {
     if (!enabled || refreshing || busy) return;
@@ -46,7 +50,8 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
   }, [state, enabled, refreshing, busy, loadError]);
 
   async function toggle(effect: CharacterEffect) {
-    if (!state?.can_edit || busy || refreshing || loadError) return;
+    if (!state?.can_edit || writing.current || busy || refreshing || loadError) return;
+    writing.current = true;
     setBusy(true);
     setActionError('');
     try {
@@ -64,17 +69,48 @@ export function useCharacterEffects(systemId: string, characterId: string, enabl
         onChange?.();
       }
     } finally {
+      writing.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+
+  async function registerEvent(key: string) {
+    if (!state?.can_edit || loadError || busy || refreshing || writing.current) return;
+    const event = state.rule_events?.find((entry) => entry.key === key);
+    if (!event) return;
+    writing.current = true;
+    setBusy(true);
+    setActionError('');
+    setEventNotice('');
+    const requests = eventRequests.current;
+    const requestId = requests.get(key) ?? crypto.randomUUID();
+    requests.set(key, requestId);
+    try {
+      await emitCharacterRuleEvent(systemId, characterId, { event_key: key, request_id: requestId });
+      requests.delete(key);
+      if (!mounted.current) return;
+      setEventNotice(`Evento ${event.label} registrado.`);
+      onChange?.();
+    } catch (cause) {
+      if (cause instanceof ApiError && [400, 403, 404, 409, 422].includes(cause.status)) requests.delete(key);
+      if (mounted.current) setActionError(cause instanceof ApiError ? cause.message : 'Não foi possível registrar o evento.');
+    } finally {
+      writing.current = false;
       if (mounted.current) setBusy(false);
     }
   }
 
   return {
-    state, loadError, actionError, busy: busy || refreshing, toggle,
+    state, loadError, actionError, eventNotice, busy: busy || refreshing, toggle, registerEvent,
     retry: () => { setLoadError(false); setAttempt((previous) => previous + 1); },
   };
 }
 
-export function CharacterEffectPanel({ state, loadError, actionError, busy, toggle, retry }: ReturnType<typeof useCharacterEffects>) {
+export function CharacterEffectPanel({ state, loadError, actionError, eventNotice, busy, toggle, registerEvent, retry }: ReturnType<typeof useCharacterEffects>) {
+  const [selected, setSelected] = useState('');
+  const events = state?.rule_events ?? [];
+  const eventKey = events.some(({ key }) => key === selected) ? selected : '';
+  const eventLabel = (key: string) => events.find((event) => event.key === key)?.label ?? key;
   return <section className="character-record-sheet-section" aria-label="Condições do personagem" aria-busy={busy}>
     <h2>Efeitos e condições</h2>
     {actionError && <p role="alert" className="character-record-notice">{actionError}</p>}
@@ -86,6 +122,18 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
       <button type="button" onClick={retry}>Atualizar condições</button>
     </div>}
     {!state && !loadError && <BifrostLoading variant="panel" label="Carregando condições..." />}
+    {state?.can_edit && events.length > 0 && <form onSubmit={(event) => {
+      event.preventDefault();
+      if (eventKey) void registerEvent(eventKey);
+    }}>
+      <label>Evento personalizado<select value={eventKey} disabled={busy || loadError}
+        onChange={(event) => setSelected(event.target.value)}>
+        <option value="">Selecione um evento</option>
+        {events.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      </select></label>
+      <button type="submit" disabled={!eventKey || busy || loadError}>Registrar evento</button>
+    </form>}
+    {eventNotice && <p role="status">{eventNotice}</p>}
     {state?.effects.length === 0 && <p>Esta ficha não possui condições configuradas.</p>}
     {state && <div className="character-record-fields">
       {state.effects.map((effect) => <article className="character-record-field width-half" key={effect.key}>
@@ -94,9 +142,12 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
         {effect.activate_on === 'level_up' && <p>Ativação ao subir de nível</p>}
         {effect.activate_on === 'rest' && <p>Ativação ao descansar</p>}
         {typeof effect.activate_on === 'object' && effect.activate_on.event === 'action_used' && <p>Ativação ao usar a ação configurada</p>}
+        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'custom_event'
+          && <p>Ativação no evento {eventLabel(effect.activate_on.event_key)}</p>}
         {typeof effect.activate_on === 'object' && effect.activate_on.event === 'resource_threshold' && <p>Ativação ao cruzar um limite de recurso</p>}
         {typeof effect.activate_on === 'object' && effect.activate_on.event === 'attribute_threshold' && <p>Ativação ao cruzar um limite de atributo base</p>}
         <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
+        {effect.expires_on_event && <p>Termina no evento {eventLabel(effect.expires_on_event)}</p>}
         {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
           {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
         </time></p>}

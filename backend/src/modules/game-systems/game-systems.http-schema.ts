@@ -149,6 +149,13 @@ export const definitionJsonSchema = {
         amount: { type: 'integer', minimum: -1_000_000, maximum: 1_000_000 },
       },
     } },
+    rule_events: { type: 'array', maxItems: 20, items: {
+      type: 'object', required: ['key', 'label'], additionalProperties: false,
+      properties: {
+        key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+        label: { type: 'string', minLength: 1, maxLength: 80 },
+      },
+    } },
     effects: { type: 'array', maxItems: 20, items: {
       type: 'object', required: ['key', 'label'], additionalProperties: false,
       properties: {
@@ -156,6 +163,7 @@ export const definitionJsonSchema = {
         label: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', maxLength: 500 },
         duration_minutes: { type: 'integer', minimum: 1, maximum: 1440 },
+        expires_on_event: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         activate_on: { oneOf: [
           { enum: ['level_up', 'rest'] },
           { type: 'object', required: ['event', 'resource_key', 'direction', 'threshold'], additionalProperties: false,
@@ -174,6 +182,11 @@ export const definitionJsonSchema = {
           { type: 'object', required: ['event', 'action_key'], additionalProperties: false,
             properties: {
               event: { const: 'action_used' }, action_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+            },
+          },
+          { type: 'object', required: ['event', 'event_key'], additionalProperties: false,
+            properties: {
+              event: { const: 'custom_event' }, event_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
             },
           },
         ] },

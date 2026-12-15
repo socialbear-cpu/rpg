@@ -1,12 +1,14 @@
 'use client';
 
-import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition, SheetResourceThresholdTrigger } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition, SheetResourceThresholdTrigger, SheetRuleEventDefinition } from '@rpg/contracts/http/sheets';
 
-export function SheetEffectEditor({ fields, resources, actions, effects, onChange }: {
+export function SheetEffectEditor({ fields, resources, actions, effects, events, onEventsChange, onChange }: {
   fields: readonly CharacterSheetComponent[];
   resources: readonly SheetResourceDefinition[];
   actions: readonly SheetActionDefinition[];
+  events: SheetRuleEventDefinition[];
   effects: SheetEffectDefinition[];
+  onEventsChange: (events: SheetRuleEventDefinition[]) => void;
   onChange: (effects: SheetEffectDefinition[]) => void;
 }) {
   const targets = fields.filter(({ type }) => type === 'number');
@@ -19,13 +21,36 @@ export function SheetEffectEditor({ fields, resources, actions, effects, onChang
 
   return <details className="card">
     <summary>Efeitos e condições da ficha</summary>
+    <fieldset>
+      <legend>Eventos personalizados</legend>
+      {events.map((event) => {
+        const referenced = effects.some(({ activate_on, expires_on_event }) => expires_on_event === event.key
+          || (typeof activate_on === 'object' && activate_on.event === 'custom_event' && activate_on.event_key === event.key));
+        return <div key={event.key}>
+          <label>Nome do evento<input maxLength={80} value={event.label} onChange={(change) => {
+            onEventsChange(events.map((item) => item.key === event.key ? { ...item, label: change.target.value } : item));
+          }} /></label>
+          <button type="button" disabled={referenced} onClick={() => onEventsChange(events.filter(({ key }) => key !== event.key))}>
+            Remover evento
+          </button>
+          {referenced && <small>Remova o vínculo com as condições antes de excluir o evento.</small>}
+        </div>;
+      })}
+      <button type="button" disabled={events.length >= 20} onClick={() => onEventsChange([...events, {
+        key: `evt_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Novo evento',
+      }])}>Adicionar evento personalizado</button>
+    </fieldset>
     {effects.map((effect) => {
       const modifier = effect.modifier;
       const eventTrigger = typeof effect.activate_on === 'object' ? effect.activate_on : undefined;
       const resourceTrigger = eventTrigger?.event === 'resource_threshold' ? eventTrigger : undefined;
       const attributeTrigger = eventTrigger?.event === 'attribute_threshold' ? eventTrigger : undefined;
       const actionTrigger = eventTrigger?.event === 'action_used' ? eventTrigger : undefined;
+      const customTrigger = eventTrigger?.event === 'custom_event' ? eventTrigger : undefined;
       const thresholdTrigger = resourceTrigger ?? attributeTrigger;
+      const activationEvents = events.filter(({ key }) => key !== effect.expires_on_event);
+      const expiryEvents = events.filter(({ key }) => key !== customTrigger?.event_key);
+      const duration = effect.expires_on_event ? 'event' : effect.duration_minutes !== undefined ? 'timed' : 'manual';
       const watched = balances.find(({ key }) => key === resourceTrigger?.resource_key);
       const limitMinimum = attributeTrigger ? -Number.MAX_SAFE_INTEGER : (watched?.minimum ?? 0) + Number(resourceTrigger?.direction === 'at_or_above');
       const limitMaximum = attributeTrigger ? Number.MAX_SAFE_INTEGER : (watched?.maximum ?? 1_000_000) - Number(resourceTrigger?.direction === 'at_or_below');
@@ -48,6 +73,8 @@ export function SheetEffectEditor({ fields, resources, actions, effects, onChang
                 direction: 'at_or_below', threshold: 0 } });
             } else if (activation === 'action_used' && actions[0]) {
               patch(effect.key, { activate_on: { event: 'action_used', action_key: actions[0].key } });
+            } else if (activation === 'custom_event' && activationEvents[0]) {
+              patch(effect.key, { activate_on: { event: 'custom_event', event_key: activationEvents[0].key } });
             } else {
               patch(effect.key, { activate_on: activation === 'level_up' || activation === 'rest' ? activation : undefined });
             }
@@ -56,6 +83,7 @@ export function SheetEffectEditor({ fields, resources, actions, effects, onChang
           <option value="level_up">Ao subir de nível</option>
           <option value="rest">Ao descansar</option>
           <option value="action_used" disabled={!actions.length}>Ao usar uma ação</option>
+          <option value="custom_event" disabled={!activationEvents.length}>Ao registrar um evento personalizado</option>
           <option value="resource_threshold" disabled={!balances.length}>Ao cruzar um limite de recurso</option>
           <option value="attribute_threshold" disabled={!baseFields.length}>Ao cruzar um limite de atributo base</option>
         </select></label>
@@ -64,6 +92,10 @@ export function SheetEffectEditor({ fields, resources, actions, effects, onChang
           onChange={(event) => patch(effect.key, { activate_on: { event: 'action_used', action_key: event.target.value } })}>
           <option value="" disabled>Selecione uma ação</option>
           {actions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>}
+        {customTrigger && <label>Evento de ativação<select value={customTrigger.event_key}
+          onChange={(event) => patch(effect.key, { activate_on: { event: 'custom_event', event_key: event.target.value } })}>
+          {activationEvents.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
         </select></label>}
         {resourceTrigger && <label>Recurso observado<select value={watched?.key ?? ''} onChange={(event) => {
             const resource = balances.find(({ key }) => key === event.target.value);
@@ -93,11 +125,19 @@ export function SheetEffectEditor({ fields, resources, actions, effects, onChang
             value={Number.isFinite(thresholdTrigger.threshold) ? thresholdTrigger.threshold : ''}
             onChange={(event) => patch(effect.key, { activate_on: { ...thresholdTrigger, threshold: event.target.valueAsNumber } })} /></label>
         </>}
-        <label>Duração da condição<select value={effect.duration_minutes === undefined ? 'manual' : 'timed'}
-          onChange={(event) => patch(effect.key, { duration_minutes: event.target.value === 'timed' ? 1 : undefined })}>
+        <label>Duração da condição<select value={duration}
+          onChange={(event) => patch(effect.key, {
+            duration_minutes: event.target.value === 'timed' ? 1 : undefined,
+            expires_on_event: event.target.value === 'event' ? expiryEvents[0]?.key : undefined,
+          })}>
           <option value="manual">Até remoção manual</option>
           <option value="timed">Por tempo</option>
+          <option value="event" disabled={!expiryEvents.length}>Até um evento personalizado</option>
         </select></label>
+        {effect.expires_on_event && <label>Evento de encerramento<select value={effect.expires_on_event}
+          onChange={(event) => patch(effect.key, { expires_on_event: event.target.value })}>
+          {expiryEvents.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>}
         {effect.duration_minutes !== undefined && <label>Duração em minutos<input type="number" min={1} max={1440} step={1}
           value={Number.isFinite(effect.duration_minutes) ? effect.duration_minutes : ''}
           onChange={(event) => patch(effect.key, { duration_minutes: event.target.valueAsNumber })} /></label>}

@@ -231,8 +231,38 @@ const server=createServer(async(req,res)=>{
   const effects=definitions.map((definition)=>({...definition,...(created.effectStates.get(definition.key)??{active:false,revision:0,expires_at:null})}));
   const nextExpiry=Math.min(...effects.flatMap(({expires_at})=>expires_at?[Date.parse(expires_at)]:[]));
   res.end(JSON.stringify({status:'ok',data:{effects,can_edit:true,expiry_blocked:expiryBlocked,
+   rule_events:created.definition.rule_events??[],
    refresh_after_ms:!expiryBlocked&&Number.isFinite(nextExpiry)?Math.max(50,nextExpiry-Date.now()):null,
   }}));return;
+ }
+ if(rpc==='emit_character_rule_event'){
+  const {p_system,p_character,p_event,p_request}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const requests=created.ruleEventRequests??=new Map();
+  const saved=requests.get(p_request);
+  if(saved){
+   res.end(JSON.stringify(saved.event_key===p_event?{status:'ok',data:saved}:{status:'conflict'}));return;
+  }
+  if(!created.definition.rule_events?.some(({key})=>key===p_event)){res.end('{"status":"not_found"}');return}
+  const next=new Map(created.effectStates);
+  const definitions=created.definition.effects??[];
+  let expired=0;
+  for(const effect of definitions){
+   const state=next.get(effect.key);
+   if(effect.expires_on_event!==p_event||!state?.active)continue;
+   next.set(effect.key,{active:false,revision:state.revision+1,expires_at:null});
+   expired++;
+  }
+  const activating=definitions.filter(({activate_on:rule})=>rule?.event==='custom_event'&&rule.event_key===p_event);
+  const updated=activateFixtureConditions({...created,effectStates:next},activating);
+  const activated=activating.some(({key})=>updated.get(key)!==next.get(key));
+  try{recalculateFixtureSheet(created,created.totalXp,undefined,updated)}
+  catch{res.end('{"status":"formula_error"}');return}
+  created.effectStates=updated;
+  const data={event_key:p_event,activated,expired};
+  requests.set(p_request,data);
+  res.end(JSON.stringify({status:'ok',data}));return;
  }
  if(rpc==='refresh_my_character_effects'){
   const {p_system}=JSON.parse(input);

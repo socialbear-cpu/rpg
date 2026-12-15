@@ -72,6 +72,7 @@ let resourceResultStatus: string;
 let effectResultStatus: string;
 let attributeResultStatus: string;
 let restResultStatus: string;
+let ruleEventResultStatus: string;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -87,6 +88,7 @@ beforeEach(() => {
   effectResultStatus = 'ok';
   attributeResultStatus = 'ok';
   restResultStatus = 'ok';
+  ruleEventResultStatus = 'ok';
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -129,6 +131,11 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/rest_character') {
       if (restResultStatus !== 'ok') return Response.json({ status: restResultStatus });
       return Response.json({ status: 'ok', data: { applied: true, resources_recovered: 2, actions_restored: 1 } });
+    }
+    if (url.pathname === '/rest/v1/rpc/emit_character_rule_event') {
+      if (ruleEventResultStatus === 'PT429') return Response.json({ code: 'PT429', message: 'Limit' }, { status: 429 });
+      if (ruleEventResultStatus !== 'ok') return Response.json({ status: ruleEventResultStatus });
+      return Response.json({ status: 'ok', data: { event_key: 'start_scene', activated: true, expired: 0 } });
     }
     if (url.pathname === '/rest/v1/rpc/list_character_sheet_actions') {
       const { p_before } = body as { p_before: string | null };
@@ -416,6 +423,36 @@ describe('character rest route', () => {
     'maps rest failure %s to its HTTP status', async (status, code) => {
       restResultStatus = status;
       expect((await request('POST', path, { request_id: requestId })).statusCode).toBe(code);
+    },
+  );
+});
+
+describe('character rule events route', () => {
+  const path = `/api/v1/game-systems/${systemId}/characters/${characterId}/rule-events`;
+  const input = { event_key: 'start_scene', request_id: '57000000-0000-4000-8000-000000000002' };
+
+  it('passes the scoped event and retry identifier to the database', async () => {
+    const response = await request('POST', path, input);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ event_key: 'start_scene', activated: true, expired: 0 });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/emit_character_rule_event'))?.body).toEqual({
+      p_system: systemId, p_character: characterId, p_event: input.event_key, p_request: input.request_id,
+    });
+  });
+
+  it('rejects effect overrides before calling the database', async () => {
+    expect((await request('POST', path, { ...input, amount: 999 })).statusCode).toBe(400);
+    expect((await request('POST', path, { ...input, event_key: 'Start scene' })).statusCode).toBe(400);
+    expect((await request('POST', path, input, false)).statusCode).toBe(401);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/emit_character_rule_event'))).toBe(false);
+  });
+
+  it.each([['forbidden', 403], ['not_found', 404], ['conflict', 409], ['formula_error', 422], ['PT429', 429]] as const)(
+    'maps event failure %s to its HTTP status', async (status, code) => {
+      ruleEventResultStatus = status;
+      const response = await request('POST', path, input);
+      expect(response.statusCode).toBe(code);
+      if (code === 429) expect(response.headers['retry-after']).toBe('60');
     },
   );
 });

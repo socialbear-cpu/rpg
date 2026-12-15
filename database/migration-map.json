@@ -612,6 +612,11 @@
       "canonical": "108_character_action_triggers.sql",
       "supabase": "20261215121300_character_action_triggers.sql",
       "sha256": "8d002ce7aefa39dcf99fdcb09f7f257def01a82f87d1738fa5a777106ab0737b"
+    },
+    {
+      "canonical": "109_character_rule_events.sql",
+      "supabase": "20261215121400_character_rule_events.sql",
+      "sha256": "9ce53cdd3ea885d6ad8a05c735e91cdea69b922491e49c5f8402d661f804f4a0"
     }
   ]
 }

@@ -187,6 +187,56 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(history.getByRole('listitem').filter({ hasText: 'Mirar' })).toContainText('Alvo Aliada da mesa');
 });
 
+test('publishes custom rule events and registers them once across a lost response', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  const events = editor.getByRole('group', { name: 'Eventos personalizados' });
+  const addEvent = events.getByRole('button', { name: 'Adicionar evento personalizado' });
+  await addEvent.click();
+  await events.getByLabel('Nome do evento').first().fill('Início da cena');
+  await addEvent.click();
+  await events.getByLabel('Nome do evento').last().fill('Fim da cena');
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  await editor.getByLabel('Nome da condição').fill('Pronta para a cena');
+  await editor.getByLabel('Ativação da condição').selectOption('custom_event');
+  await editor.getByLabel('Evento de ativação').selectOption({ label: 'Início da cena' });
+  await editor.getByLabel('Duração da condição').selectOption('event');
+  await editor.getByLabel('Evento de encerramento').selectOption({ label: 'Fim da cena' });
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína da cena');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Heroína da cena' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const conditions = page.getByRole('region', { name: 'Condições do personagem' });
+  const event = conditions.getByLabel('Evento personalizado');
+  const register = conditions.getByRole('button', { name: 'Registrar evento' });
+  const requests: Array<{ event_key: string; request_id: string }> = [];
+  await page.route('**/characters/*/rule-events', async (route) => {
+    requests.push(route.request().postDataJSON());
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    if (requests.length === 1) await route.abort();
+    else await route.fulfill({ response });
+  });
+  await event.selectOption({ label: 'Início da cena' });
+  await register.click();
+  await expect(conditions.getByRole('alert')).toContainText('Não foi possível');
+  await register.click();
+  await expect(conditions.getByText('Ativa', { exact: true })).toBeVisible();
+  expect(requests[1]).toEqual(requests[0]);
+  await event.selectOption({ label: 'Fim da cena' });
+  await register.click();
+  await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
+  expect(requests[2]?.request_id).not.toBe(requests[0]?.request_id);
+});
+
 test('applies a published maximum formula to the character resource', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

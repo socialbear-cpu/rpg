@@ -7637,6 +7637,41 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetRuleEventDefinition": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "label"
+    ],
+    "additionalProperties": false
+  },
+  "SheetCustomEventTrigger": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "enum": [
+          "custom_event"
+        ]
+      },
+      "event_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "event",
+      "event_key"
+    ],
+    "additionalProperties": false
+  },
   "SheetEffectDefinition": {
     "type": "object",
     "properties": {
@@ -7667,6 +7702,9 @@ export const httpSchemas = {
       },
       "duration_minutes": {
         "type": "number"
+      },
+      "expires_on_event": {
+        "type": "string"
       },
       "activate_on": {
         "anyOf": [
@@ -7760,6 +7798,25 @@ export const httpSchemas = {
             "required": [
               "event",
               "action_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "custom_event"
+                ]
+              },
+              "event_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "event_key"
             ],
             "additionalProperties": false
           }
@@ -7813,6 +7870,9 @@ export const httpSchemas = {
       "duration_minutes": {
         "type": "number"
       },
+      "expires_on_event": {
+        "type": "string"
+      },
       "activate_on": {
         "anyOf": [
           {
@@ -7905,6 +7965,25 @@ export const httpSchemas = {
             "required": [
               "event",
               "action_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "custom_event"
+                ]
+              },
+              "event_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "event_key"
             ],
             "additionalProperties": false
           }
@@ -7965,6 +8044,9 @@ export const httpSchemas = {
             },
             "duration_minutes": {
               "type": "number"
+            },
+            "expires_on_event": {
+              "type": "string"
             },
             "activate_on": {
               "anyOf": [
@@ -8060,6 +8142,25 @@ export const httpSchemas = {
                     "action_key"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "custom_event"
+                      ]
+                    },
+                    "event_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "event_key"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -8068,6 +8169,25 @@ export const httpSchemas = {
             "active",
             "revision",
             "expires_at",
+            "key",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "rule_events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
             "key",
             "label"
           ],
@@ -8106,6 +8226,42 @@ export const httpSchemas = {
     "required": [
       "active",
       "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterRuleEventRequest": {
+    "type": "object",
+    "properties": {
+      "event_key": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "event_key",
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterRuleEventResult": {
+    "type": "object",
+    "properties": {
+      "event_key": {
+        "type": "string"
+      },
+      "activated": {
+        "type": "boolean"
+      },
+      "expired": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "event_key",
+      "activated",
+      "expired"
     ],
     "additionalProperties": false
   },
@@ -10435,6 +10591,9 @@ export const httpSchemas = {
             "duration_minutes": {
               "type": "number"
             },
+            "expires_on_event": {
+              "type": "string"
+            },
             "activate_on": {
               "anyOf": [
                 {
@@ -10527,6 +10686,25 @@ export const httpSchemas = {
                   "required": [
                     "event",
                     "action_key"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "custom_event"
+                      ]
+                    },
+                    "event_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "event_key"
                   ],
                   "additionalProperties": false
                 }
@@ -10652,6 +10830,25 @@ export const httpSchemas = {
                 "modifier"
               ],
               "additionalProperties": false
+            }
+          },
+          "required": [
+            "key",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "rule_events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
             }
           },
           "required": [
@@ -15834,6 +16031,9 @@ export const httpSchemas = {
                 "duration_minutes": {
                   "type": "number"
                 },
+                "expires_on_event": {
+                  "type": "string"
+                },
                 "activate_on": {
                   "anyOf": [
                     {
@@ -15926,6 +16126,25 @@ export const httpSchemas = {
                       "required": [
                         "event",
                         "action_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "custom_event"
+                          ]
+                        },
+                        "event_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "event_key"
                       ],
                       "additionalProperties": false
                     }
@@ -16051,6 +16270,25 @@ export const httpSchemas = {
                     "modifier"
                   ],
                   "additionalProperties": false
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rule_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
                 }
               },
               "required": [

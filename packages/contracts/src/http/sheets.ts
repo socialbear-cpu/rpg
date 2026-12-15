@@ -129,13 +129,24 @@ export interface SheetActionUsedTrigger {
   action_key: string;
 }
 
+export interface SheetRuleEventDefinition {
+  key: string;
+  label: string;
+}
+
+export interface SheetCustomEventTrigger {
+  event: 'custom_event';
+  event_key: string;
+}
+
 export interface SheetEffectDefinition {
   key: string;
   label: string;
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
-  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | SheetActionUsedTrigger | undefined;
+  expires_on_event?: string | undefined;
+  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | SheetActionUsedTrigger | SheetCustomEventTrigger | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {
@@ -146,6 +157,7 @@ export interface CharacterEffect extends SheetEffectDefinition {
 
 export interface CharacterEffects {
   effects: CharacterEffect[];
+  rule_events?: SheetRuleEventDefinition[] | undefined;
   can_edit: boolean;
   refresh_after_ms: number | null;
   expiry_blocked: boolean;
@@ -154,6 +166,17 @@ export interface CharacterEffects {
 export interface CharacterEffectUpdate {
   active: boolean;
   expected_revision: number;
+}
+
+export interface CharacterRuleEventRequest {
+  event_key: string;
+  request_id: string;
+}
+
+export interface CharacterRuleEventResult {
+  event_key: string;
+  activated: boolean;
+  expired: number;
 }
 
 export interface CharacterBaseAttributeUpdate {
@@ -264,4 +287,5 @@ export interface CharacterSheetDefinition {
   modifiers?: SheetModifierDefinition[];
   effects?: SheetEffectDefinition[];
   actions?: SheetActionDefinition[];
+  rule_events?: SheetRuleEventDefinition[];
 }

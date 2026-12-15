@@ -92,7 +92,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   targetTable: VoiceTable | null;
 }) {
   const hasEffects = !!definition?.effects?.length;
-  const effects = useCharacterEffects(character.game_system_id, character.id, hasEffects && !error, refreshing, onResourceChange);
+  const hasEffectPanel = hasEffects || !!definition?.rule_events?.length;
+  const effects = useCharacterEffects(character.game_system_id, character.id, hasEffectPanel && !error, refreshing, onResourceChange);
   if (error) return <p role="alert" className="character-record-notice">{error}</p>;
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
@@ -120,7 +121,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       systemId={character.game_system_id} characterId={character.id} refreshing={effects.busy} onRefresh={onResourceChange} />}
     {canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
       refreshing={effects.busy} onRefresh={onResourceChange} />}
-    {hasEffects && <CharacterEffectPanel {...effects} />}
+    {hasEffectPanel && <CharacterEffectPanel {...effects} />}
     {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
       systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">

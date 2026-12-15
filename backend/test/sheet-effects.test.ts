@@ -102,6 +102,27 @@ describe('manual sheet effects', () => {
     }
   });
 
+  it('validates custom event references and mutually exclusive condition durations', () => {
+    const effect = {
+      ...inspired, activate_on: { event: 'custom_event', event_key: 'start_scene' } as const,
+      expires_on_event: 'end_scene',
+    };
+    const rule_events = [{ key: 'start_scene', label: 'Iniciar cena' }, { key: 'end_scene', label: 'Encerrar cena' }];
+    const sheet = { ...definition('condition_active(inspired)'), rule_events, effects: [effect] };
+    const parsed = characterSheetDefinitionSchema.parse(sheet);
+    expect(parsed.rule_events).toEqual(rule_events);
+    expect(parsed.effects).toEqual([effect]);
+    expect(characterAttributesSchemaFor(parsed).parse({ strength: 10 })).toEqual({ strength: 10, impact: 0 });
+    for (const changes of [
+      { rule_events: [rule_events[0]] }, { rule_events: [...rule_events, rule_events[0]] },
+      { effects: [{ ...effect, expires_on_event: 'start_scene' }] },
+      { effects: [{ ...effect, duration_minutes: 1 }] },
+      { effects: [{ ...effect, activate_on: { ...effect.activate_on, event_key: 'missing' } }] },
+    ]) {
+      expect(characterSheetDefinitionSchema.safeParse({ ...sheet, ...changes }).success).toBe(false);
+    }
+  });
+
   it('allows decimal thresholds for a base attribute and rejects calculated or unreachable targets', () => {
     const activate_on = {
       event: 'attribute_threshold', attribute_key: 'strength', direction: 'at_or_below', threshold: 2.5,
