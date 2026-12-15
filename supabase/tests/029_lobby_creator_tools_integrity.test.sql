@@ -56,12 +56,29 @@ INSERT INTO public.game_system_events (id, game_system_id, title, starts_at, end
 VALUES ('c4000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'Start guard', now(), now() + interval '1 hour');
 SET LOCAL ROLE authenticated;
 
-SELECT lives_ok($$UPDATE public.game_system_events SET started_at = '2000-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, 'Owner can transition a scheduled event to started');
+SELECT set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000002', true);
+SELECT is(public.manage_system_event(
+  'start', 'c2000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000001',
+  '{"expected_revision":1}'
+)->>'status', 'forbidden', 'member cannot start a scheduled event through the RPC');
+
+SELECT set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000001', true);
+SELECT throws_ok($$UPDATE public.game_system_events SET started_at = '2000-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '42501', NULL, 'Owner cannot start an event through the table API');
+SELECT is(public.manage_system_event(
+  'start', 'c2000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000001',
+  '{"expected_revision":1}'
+)#>>'{data,event,status}', 'in_progress', 'Owner can start a scheduled event through the RPC');
+SELECT is(public.manage_system_event(
+  'start', 'c2000000-0000-4000-8000-000000000001', 'c4000000-0000-4000-8000-000000000001',
+  '{"expected_revision":2}'
+)->>'status', 'conflict', 'Owner cannot restart an event even with the current revision');
+SELECT throws_ok($$UPDATE public.game_system_events SET started_at = NULL WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '42501', NULL, 'Owner cannot clear the start time through the table API');
+SELECT throws_ok($$UPDATE public.game_system_events SET started_at = '2001-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '42501', NULL, 'Owner cannot change the start time through the table API');
+
+RESET ROLE;
 SELECT ok((SELECT started_at BETWEEN now() - interval '1 minute' AND now() + interval '1 minute' FROM public.game_system_events WHERE id = 'c4000000-0000-4000-8000-000000000001'), 'start time is set by the database to the current timestamp');
 SELECT throws_ok($$UPDATE public.game_system_events SET started_at = NULL WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'started timestamp cannot be cleared');
 SELECT throws_ok($$UPDATE public.game_system_events SET started_at = '2001-01-01 00:00:00+00' WHERE id = 'c4000000-0000-4000-8000-000000000001'$$, '23514', NULL, 'started timestamp cannot be changed');
-
-RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000002', true);
