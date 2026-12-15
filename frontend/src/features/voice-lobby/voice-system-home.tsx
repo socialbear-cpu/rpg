@@ -3,7 +3,7 @@ import{SystemModulesProvider,ModuleGate}from'../system-management/system-modules
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { getGameSystemCoverUrl } from '../../api';
+import { getGameSystemCoverUrl, type VoiceTable } from '../../api';
 import type { CharacterHomeProps } from '../characters/character-home';
 import { CharacterRecord } from '../characters/character-record';
 import { LoginBridge } from '../dashboard/login-identity';
@@ -23,6 +23,7 @@ function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
   const [tool, setTool] = useState<'sheet' | 'inventory' | 'store' | null>(null);
   const [tab, setTab] = useState<'sheet' | 'inventory'>('sheet');
   const [writableTable, setWritableTable] = useState<string | null>(null);
+  const [targetTable, setTargetTable] = useState<VoiceTable | null>(null);
   if (!character) return <main className="voice-system-home bifrost-workspace"><AppHeader /><section className="voice-lobby-body"><h1>Personagem indisponível</h1><button type="button" onClick={props.onSwitch}>Voltar aos personagens</button></section></main>;
   const cover = getGameSystemCoverUrl(system.cover_image_path ?? null);
   function openTool(value: 'sheet' | 'inventory' | 'store') { setTool(value); if (value !== 'store') { setTab(value); props.onRefreshRecord(); } }
@@ -34,10 +35,10 @@ function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
       {!tableId && <div className="voice-system-banner">{cover ? <img src={cover} alt={`Banner de ${system.name}`} style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} /> : <img src="/images/codex-landscape.png" alt="" />}</div>}
       <header className="voice-system-overview"><div><h1>{system.name}</h1>{!tableId && system.description && <SystemDescription key={system.id} description={system.description} />}</div>{shortcuts}</header>
       <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao lobby</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenTextLobby && <button type="button" onClick={onOpenTextLobby}>Saguão de texto</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
-      {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} onWritableTableChange={setWritableTable} /> : <VoiceLobby key={character.id} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
+      {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} onWritableTableChange={setWritableTable} onTargetTableChange={setTargetTable} /> : <VoiceLobby key={character.id} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
     </div>
     {tool && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="voice-tool-modal">
-      {tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={tab} onTabChange={setTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} shareTableId={tableId === writableTable ? writableTable : null} />}
+      {tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={tab} onTabChange={setTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} shareTableId={tableId === writableTable ? writableTable : null} targetTable={targetTable?.chat.id === tableId ? targetTable : null} />}
     </Modal>}
   </main>;
 }

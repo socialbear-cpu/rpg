@@ -182,6 +182,9 @@ export const characterRestResultSchema = z.strictObject({
   applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20), actions_restored: z.number().int().min(0).max(20),
 });
 export const characterActionRequestSchema = z.strictObject({ request_id: z.uuid() });
+export const characterActionExecutionRequestSchema = characterActionRequestSchema.extend({
+  target: z.strictObject({ table_id: z.uuid(), character_id: z.uuid() }).optional(),
+});
 const sheetActionRollSchema = voiceRollInputSchema.extend({
   attribute_key: keySchema.optional(),
   keep: z.strictObject({ mode: z.enum(['highest', 'lowest']), count: z.number().int().min(1).max(20) }).optional(),
@@ -230,6 +233,7 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
 });
 export const characterActionResultSchema = z.strictObject({
   action_key: keySchema, cost: resourceValueSchema, roll: characterActionRollResultSchema.optional(),
+  target: z.strictObject({ character_id: z.uuid(), character_name: z.string() }).optional(),
 });
 export const characterActionHistorySchema = z.strictObject({
   executions: z.array(characterActionResultSchema.extend({
@@ -256,6 +260,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
+    requires_target: z.boolean().optional(),
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);

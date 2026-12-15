@@ -221,16 +221,19 @@ export interface SheetActionDefinition {
   description?: string | undefined;
   resource_key?: string | undefined;
   uses_per_rest?: number | undefined;
+  requires_target?: boolean | undefined;
   roll?: SheetActionRoll | undefined;
 }
 
 export interface CharacterActionRequest {
   request_id: string;
+  target?: { table_id: string; character_id: string } | undefined;
 }
 
 export interface CharacterActionResult {
   action_key: string;
   cost: number;
+  target?: { character_id: string; character_name: string } | undefined;
   roll?: CharacterActionRollResult | undefined;
 }
 

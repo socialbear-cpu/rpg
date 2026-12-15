@@ -9,12 +9,13 @@ import { subscribeRoomReconnect, type RoomConnection } from '../chats/room-recon
 import { RoomConnectionNotice } from '../chats/room-connection-notice';
 import { getVoiceTableControls, getVoiceTableWriteNotice } from './voice-table-controls';
 
-export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, onWritableTableChange }: {
+export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, onWritableTableChange, onTargetTableChange }: {
   systemId: string;
   characterId: string;
   tableId: string;
   onBackToLobby: () => void;
   onWritableTableChange?: (tableId: string | null) => void;
+  onTargetTableChange?: (table: VoiceTable | null) => void;
 }) {
   const [table, setTable] = useState<VoiceTable | null>(null), [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState<string | null>(null), [actionError, setActionError] = useState<string | null>(null);
@@ -28,6 +29,11 @@ export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, 
     onWritableTableChange?.(writable ? tableId : null);
     return () => { onWritableTableChange?.(null); };
   }, [onWritableTableChange, tableId, writable]);
+  useEffect(() => {
+    onTargetTableChange?.(connection === 'connected' && table?.chat.is_member && table.chat.permissions.view
+      && table.chat.status === 'active' && table.phase !== 'closed' ? table : null);
+  }, [connection, table, onTargetTableChange]);
+  useEffect(() => () => onTargetTableChange?.(null), [onTargetTableChange]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; generation.current++; }; }, []);
   useEffect(() => {
     let cancelled = false, running = false, rerun = false;

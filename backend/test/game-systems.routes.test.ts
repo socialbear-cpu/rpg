@@ -5,6 +5,7 @@ import { buildApp } from '../src/create-app.js';
 const userId = '27000000-0000-4000-8000-000000000001';
 const systemId = '37000000-0000-4000-8000-000000000001';
 const characterId = '57000000-0000-4000-8000-000000000001';
+const targetTableId = '57000000-0000-4000-8000-000000000003';
 const authorization = 'Bearer accepted-token';
 const system = {
   id: systemId,
@@ -140,7 +141,13 @@ beforeEach(() => {
       return Response.json({ status: 'ok', data: { actions: [{ key: 'dash', remaining: 1 }] } });
     }
     if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
-      const key = (body as { p_key: string }).p_key;
+      const { p_key: key, p_target, p_table } = body as { p_key: string; p_target?: string; p_table?: string };
+      if (key === 'targeted') {
+        if (p_table !== targetTableId || !p_target || p_target === characterId) return Response.json({ status: 'target_unavailable' });
+        return Response.json({ status: 'ok', data: {
+          action_key: key, cost: 3, target: { character_id: p_target, character_name: 'Aliada' },
+        } });
+      }
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
       if (key === 'exhausted') return Response.json({ status: 'uses_exhausted' });
       if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
@@ -327,7 +334,7 @@ describe('character sheet action route', () => {
     expect(exhausted.json().error).toContain('Os usos desta ação se esgotaram');
   });
 
-  it('only accepts an action key and a request identifier, with the cost resolved by the database', async () => {
+  it('accepts the legacy action request with the cost resolved by the database', async () => {
     expect((await request('POST', path + '/dash', { request_id: id, cost: 0 })).statusCode).toBe(400);
     expect((await request('POST', path + '/dash', { request_id: id }, false)).statusCode).toBe(401);
     expect(requests.some(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))).toBe(false);
@@ -338,6 +345,24 @@ describe('character sheet action route', () => {
       p_system: systemId, p_character: characterId, p_key: 'dash', p_request: id,
     });
     expect((await request('POST', path + '/blocked', { request_id: id })).statusCode).toBe(422);
+  });
+
+  it('forwards a selected target and surfaces target refusals from the database', async () => {
+    const target = { table_id: targetTableId, character_id: systemId };
+    const invalid = await request('POST', path + '/targeted', { request_id: id, target: { ...target, character_name: 'Aliada' } });
+    expect(invalid.statusCode).toBe(400);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))).toBe(false);
+    const response = await request('POST', path + '/targeted', { request_id: id, target });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      action_key: 'targeted', cost: 3, target: { character_id: systemId, character_name: 'Aliada' },
+    });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))?.body).toEqual({
+      p_system: systemId, p_character: characterId, p_key: 'targeted', p_request: id, p_table: targetTableId, p_target: systemId,
+    });
+    const denied = await request('POST', path + '/targeted', { request_id: id, target: { ...target, character_id: characterId } });
+    expect(denied.statusCode).toBe(422);
+    expect(denied.json().error).toContain('mesma mesa de voz');
   });
 
   it('returns only consistent server rolls and rejects client-supplied results', async () => {

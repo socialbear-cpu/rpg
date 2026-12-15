@@ -38,6 +38,9 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
           onChange={(event) => patch(action.key, { label: event.target.value })} /></label>
         <label>Descrição da ação<textarea maxLength={500} value={action.description ?? ''}
           onChange={(event) => patch(action.key, { description: event.target.value || undefined })} /></label>
+        <label><input type="checkbox" checked={!!action.requires_target} onChange={(event) => patch(action.key, {
+          requires_target: event.target.checked || undefined,
+        })} />Exigir outro personagem da mesa como alvo</label>
         <label>Usos por descanso<input type="number" min={1} max={100} step={1} placeholder="Sem limite"
           value={action.uses_per_rest ?? ''} onChange={(event) => patch(action.key, {
             uses_per_rest: event.target.value === '' ? undefined : event.target.valueAsNumber,

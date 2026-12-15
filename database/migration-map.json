@@ -597,6 +597,11 @@
       "canonical": "105_character_action_uses.sql",
       "supabase": "20261215121000_character_action_uses.sql",
       "sha256": "33e40eada78586f92eb78826dafeadfd5d7752f4c84a2fb7340f711ed7f1c362"
+    },
+    {
+      "canonical": "106_character_action_targets.sql",
+      "supabase": "20261215121100_character_action_targets.sql",
+      "sha256": "7a51321aec074acc9189ad1fbe5a857e4b7fc32f4b92fd1f63caf51ecb481eda"
     }
   ]
 }

@@ -3,7 +3,7 @@ import {resolve,isAbsolute} from 'node:path';import {pathToFileURL} from 'node:u
 import { parseTapResult } from './tap-result.mjs';
 const source=process.env.RPG_TEST_PG_MODULE;if(!source)throw Error('Set RPG_TEST_PG_MODULE to the locally installed pg client (test tools only).');
 const module=await import(isAbsolute(source)?pathToFileURL(source).href:source),Client=module.default?.Client??module.Client;
-const database=process.env.RPG_TEST_DATABASE??'rpg_phase3_tests',port=55439;
+const database=process.env.RPG_TEST_DATABASE??'rpg_phase3_tests',port=Number(process.env.RPG_TEST_PG_PORT??55439);
 if(!/^rpg_phase[345]_tests(?:_[a-z0-9_]+)?$/.test(database))throw Error('Only disposable phase3/4/5 databases are allowed.');
 const setup=['setup','setup-before-phase3','setup-before-phase4','setup-before-phase5'].includes(process.argv[2]);
 const client=new Client({host:'127.0.0.1',port,user:'postgres',database:setup?'postgres':database});

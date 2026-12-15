@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { characterActionHistorySchema, characterActionRequestSchema, characterActionResultSchema, characterActionUsesSchema } from '@rpg/contracts/game-systems';
+import { characterActionHistorySchema, characterActionExecutionRequestSchema, characterActionResultSchema, characterActionUsesSchema } from '@rpg/contracts/game-systems';
 import { authOptions, errorSchema } from '../../http/route-options.js';
 
 const characterPath = '/api/v1/game-systems/:systemId/characters/:characterId/actions';
@@ -14,12 +14,13 @@ const errors = {
   conflict: { code: 409, message: 'A solicitação conflita com uma ação da ficha. Atualize a ficha e tente novamente.' },
   insufficient: { code: 422, message: 'Saldo insuficiente para executar esta ação.' },
   uses_exhausted: { code: 422, message: 'Os usos desta ação se esgotaram. Descanse para recuperá-los.' },
+  target_unavailable: { code: 422, message: 'O alvo precisa estar disponível na mesma mesa de voz.' },
   attribute_unavailable: { code: 422, message: 'Preencha o atributo vinculado para executar esta ação.' },
   formula_error: { code: 422, message: 'A ação deixaria um cálculo da ficha inválido.' },
 } as const;
 const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionResultSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'attribute_unavailable', 'formula_error']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'target_unavailable', 'attribute_unavailable', 'formula_error']) }),
 ]);
 const historyResultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionHistorySchema }),
@@ -105,17 +106,18 @@ export async function characterActionRoutes(app: FastifyInstance) {
     },
     config: {
       swaggerTransform: ({ schema, url }) => ({
-        url, schema: { ...schema, body: z.toJSONSchema(characterActionRequestSchema, { target: 'draft-7' }) },
+        url, schema: { ...schema, body: z.toJSONSchema(characterActionExecutionRequestSchema, { target: 'draft-7' }) },
       }),
     },
   }, async (request, reply) => {
     const params = paramsSchema.safeParse(request.params);
-    const input = characterActionRequestSchema.safeParse(request.body);
+    const input = characterActionExecutionRequestSchema.safeParse(request.body);
     if (!params.success || !input.success) return reply.code(400).send({ error: errors.invalid_input.message });
     const { systemId, characterId, key } = params.data;
     try {
       const { data, error } = await request.supabase!.rpc('execute_character_sheet_action', {
         p_system: systemId, p_character: characterId, p_key: key, p_request: input.data.request_id,
+        ...(input.data.target && { p_table: input.data.target.table_id, p_target: input.data.target.character_id }),
       });
       if (error) throw error;
       const result = resultSchema.parse(data);

@@ -18,6 +18,7 @@ const administrationSystem='d2000000-0000-4000-8000-000000000001';
 const administrationUser='d4000000-0000-4000-8000-000000000001';
 const administrationRoom='d3000000-0000-4000-8000-000000000001';
 const voiceTable='d3000000-0000-4000-8000-000000000003';
+const voiceTarget={character_id:'d3000000-0000-4000-8000-000000000004',character_name:'Aliada da mesa'};
 const voiceMessages=new Map();
 const administrationTime='2026-12-07T12:00:00Z';
 const defaultRoles=['owner','mod','user'].map(role=>({role,view:true,enter:true,write:true}));
@@ -297,10 +298,10 @@ const server=createServer(async(req,res)=>{
   if(p_table!==voiceTable||p_action!=='table'){res.end('{"status":"not_found"}');return}
   res.end(JSON.stringify({status:'ok',table:{
    chat:{id:voiceTable,game_system_id:administrationSystem,name:'Mesa de voz sintética',description:null,status:'active',
-    created_at:administrationTime,max_players:4,player_count:1,permissions:{view:true,enter:true,write:true},
+    created_at:administrationTime,max_players:4,player_count:2,permissions:{view:true,enter:true,write:true},
     is_member:true,has_player_seat:true,can_manage:true},
    host_name:'QA Player',phase:'playing',scene:'ruins',scene_image_url:null,
-   participants:[{character_id:p_character,character_name:entry.character.character_name,x:50,y:50}],
+   participants:[{character_id:p_character,character_name:entry.character.character_name,x:50,y:50},{...voiceTarget,x:60,y:50}],
   }}));return;
  }
  if(rpc==='room_operation'){
@@ -346,16 +347,20 @@ const server=createServer(async(req,res)=>{
   res.end(JSON.stringify({status:'ok',data:{actions}}));return;
  }
  if(rpc==='execute_character_sheet_action'){
-  const {p_system,p_character,p_key,p_request}=JSON.parse(input);
+  const {p_system,p_character,p_key,p_request,p_table,p_target}=JSON.parse(input);
   let created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
   const previous=created.actionRequests.get(p_request);
   if(previous){
-   res.end(JSON.stringify(previous.data.action_key===p_key?{status:'ok',data:previous.data}:{status:'conflict'}));return;
+   const sameAction=previous.data.action_key===p_key&&previous.table===p_table&&previous.data.target?.character_id===p_target;
+   res.end(JSON.stringify(sameAction?{status:'ok',data:previous.data}:{status:'conflict'}));return;
   }
   created=structuredClone(created);
   const action=created.definition.actions?.find(({key})=>key===p_key);
   if(!action){res.end('{"status":"not_found"}');return}
+  if(action.requires_target&&(p_table!==voiceTable||p_target!==voiceTarget.character_id)){
+   res.end('{"status":"target_unavailable"}');return;
+  }
   const spent=created.actionUses.get(p_key)??0;
   if(action.uses_per_rest!==undefined&&spent>=action.uses_per_rest){res.end('{"status":"uses_exhausted"}');return}
   const resource=created.resources.find(({key})=>key===action.resource_key);
@@ -375,7 +380,7 @@ const server=createServer(async(req,res)=>{
    if(value<resource.minimum){res.end('{"status":"insufficient"}');return}
    if(!updateFixtureResource(created,resource,value)){res.end('{"status":"formula_error"}');return}
   }
-  const data={action_key:p_key,cost};
+  const data={action_key:p_key,cost,...(action.requires_target&&{target:voiceTarget})};
   if(action.roll){
    const rolls=Array.from({length:action.roll.quantity},(_,index)=>action.roll.faces-index%action.roll.faces);
    const replacements=action.roll.reroll?rolls.map((value,index)=>
@@ -398,7 +403,7 @@ const server=createServer(async(req,res)=>{
     }
    }
   }
-  created.actionRequests.set(p_request,{data,executed_at:new Date().toISOString()});
+  created.actionRequests.set(p_request,{data,table:p_table,executed_at:new Date().toISOString()});
   if(action.uses_per_rest!==undefined)created.actionUses.set(p_key,spent+1);
   createdCharacters.set(p_character,created);
   res.end(JSON.stringify({status:'ok',data}));return;

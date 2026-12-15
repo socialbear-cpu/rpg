@@ -6,7 +6,7 @@ import { UiIcon } from '../shell/ui-icon';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
-import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter } from '../../api';
+import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter, VoiceTable } from '../../api';
 import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
 import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
 import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
@@ -81,7 +81,7 @@ function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: Ch
   </div>)}</>;
 }
 
-function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId }: {
+function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId, targetTable }: {
   character: SystemCharacter;
   definition: CharacterSheetDefinition | null;
   experience: { level: number; total_xp: number; xp_in_level: number; xp_to_next_level: number } | null;
@@ -89,6 +89,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   refreshing: boolean;
   onResourceChange: () => void;
   shareTableId: string | null;
+  targetTable: VoiceTable | null;
 }) {
   const hasEffects = !!definition?.effects?.length;
   const effects = useCharacterEffects(character.game_system_id, character.id, hasEffects && !error, refreshing, onResourceChange);
@@ -115,6 +116,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       effects={definition.effects ?? []}
       fields={definition.steps.flatMap(({ components }) => components)}
       shareTableId={shareTableId}
+      targetTable={targetTable}
       systemId={character.game_system_id} characterId={character.id} refreshing={effects.busy} onRefresh={onResourceChange} />}
     {canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
       refreshing={effects.busy} onRefresh={onResourceChange} />}
@@ -225,7 +227,7 @@ export function CharacterInventoryView({ inventory, selectedStackId, onSelect }:
   </>;
 }
 
-export function CharacterRecord({ character, definition, experience, inventory, activeTab:requestedTab, onTabChange, loading, sheetError, inventoryError, onRefresh, onClose, embedded = false, shareTableId = null }: {
+export function CharacterRecord({ character, definition, experience, inventory, activeTab:requestedTab, onTabChange, loading, sheetError, inventoryError, onRefresh, onClose, embedded = false, shareTableId = null, targetTable = null }: {
   character: SystemCharacter;
   definition: CharacterSheetDefinition | null;
   experience: CharacterSheetViewExperience;
@@ -239,6 +241,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
   onClose: () => void;
   embedded?: boolean;
   shareTableId?: string | null;
+  targetTable?: VoiceTable | null;
 }) {
   const inventoryEnabled=useSystemModule('inventory'),experienceEnabled=useSystemModule('experience'),activeTab=requestedTab==='inventory'&&!inventoryEnabled?'sheet':requestedTab;
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
@@ -271,7 +274,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
     </div>
     <div id="character-record-panel" role="tabpanel" aria-labelledby={activeTab === 'sheet' ? 'character-record-tab-sheet' : 'character-record-tab-inventory'} className="character-record-panel" tabIndex={tabPanelNeedsTabStop ? 0 : undefined}>
       {activeTab === 'sheet'
-        ? <CharacterSheetView key={character.id} character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} shareTableId={shareTableId} />
+        ? <CharacterSheetView key={character.id} character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} shareTableId={shareTableId} targetTable={targetTable} />
         : inventoryError
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
           : <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}

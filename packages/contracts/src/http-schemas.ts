@@ -8410,6 +8410,9 @@ export const httpSchemas = {
       "uses_per_rest": {
         "type": "number"
       },
+      "requires_target": {
+        "type": "boolean"
+      },
       "roll": {
         "type": "object",
         "properties": {
@@ -8512,6 +8515,22 @@ export const httpSchemas = {
     "properties": {
       "request_id": {
         "type": "string"
+      },
+      "target": {
+        "type": "object",
+        "properties": {
+          "table_id": {
+            "type": "string"
+          },
+          "character_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "table_id",
+          "character_id"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8527,6 +8546,22 @@ export const httpSchemas = {
       },
       "cost": {
         "type": "number"
+      },
+      "target": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string"
+          },
+          "character_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "additionalProperties": false
       },
       "roll": {
         "type": "object",
@@ -8685,6 +8720,22 @@ export const httpSchemas = {
       },
       "cost": {
         "type": "number"
+      },
+      "target": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string"
+          },
+          "character_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "additionalProperties": false
       },
       "roll": {
         "type": "object",
@@ -8850,6 +8901,22 @@ export const httpSchemas = {
             },
             "cost": {
               "type": "number"
+            },
+            "target": {
+              "type": "object",
+              "properties": {
+                "character_id": {
+                  "type": "string"
+                },
+                "character_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "character_id",
+                "character_name"
+              ],
+              "additionalProperties": false
             },
             "roll": {
               "type": "object",
@@ -10397,6 +10464,9 @@ export const httpSchemas = {
             },
             "uses_per_rest": {
               "type": "number"
+            },
+            "requires_target": {
+              "type": "boolean"
             },
             "roll": {
               "type": "object",
@@ -15774,6 +15844,9 @@ export const httpSchemas = {
                 },
                 "uses_per_rest": {
                   "type": "number"
+                },
+                "requires_target": {
+                  "type": "boolean"
                 },
                 "roll": {
                   "type": "object",

@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterActionHistory, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction, getCharacterActionHistory, getCharacterActionUses } from '../../api/sheets';
-import { shareVoiceTableActionRoll } from '../../api/voice';
+import { shareVoiceTableActionRoll, type VoiceTable } from '../../api/voice';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 type ActionContext = {
@@ -51,20 +51,27 @@ function ActionRollSummary({ roll, attributeLabel, effects }: {
   </>;
 }
 
-function CharacterSheetAction({ action, resource, attributeLabel, effects, remainingUses, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
+function CharacterSheetAction({ action, resource, attributeLabel, effects, remainingUses, targetTable, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
   attributeLabel: string | undefined;
   effects: SheetEffectDefinition[];
   remainingUses: number | undefined;
+  targetTable: VoiceTable | null;
   onExecuted: () => void;
 }) {
   const [result, setResult] = useState<CharacterActionResult | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const request = useRef<string | null>(null);
+  const [selection, setSelection] = useState<CharacterActionRequest['target']>();
+  const [retry, setRetry] = useState<CharacterActionRequest | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(false);
+  const candidates = action.requires_target
+    ? targetTable?.participants.filter((participant) => participant.character_id !== characterId) ?? []
+    : [];
+  const target = selection?.table_id === targetTable?.chat.id
+    && candidates.some((candidate) => candidate.character_id === selection?.character_id) ? selection : undefined;
 
   useEffect(() => {
     mounted.current = true;
@@ -72,22 +79,25 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
   }, []);
 
   async function execute() {
-    if (refreshing || inFlight.current) return;
+    if (refreshing || inFlight.current || (!retry && action.requires_target && !target)) return;
     inFlight.current = true;
     setBusy(true);
     setResult(null);
     setError('');
     try {
-      request.current ??= crypto.randomUUID();
-      const result = await executeCharacterAction(systemId, characterId, action.key, { request_id: request.current });
-      request.current = null;
+      const request = retry ?? { request_id: crypto.randomUUID(), target };
+      setRetry(request);
+      const result = await executeCharacterAction(systemId, characterId, action.key, request);
       if (!mounted.current) return;
+      setRetry(null);
       setResult(result);
       onExecuted();
       if (result.cost > 0 || result.roll?.applied_effect_key) onRefresh();
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) request.current = null;
-      if (mounted.current) setError(cause instanceof ApiError ? cause.message : 'Não foi possível executar a ação.');
+      if (mounted.current) {
+        if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) setRetry(null);
+        setError(cause instanceof ApiError ? cause.message : 'Não foi possível executar a ação.');
+      }
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
@@ -107,11 +117,19 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
       {action.roll.reroll && ` · Repetir ${action.roll.reroll.direction === 'at_or_below' ? 'até' : 'a partir de'} ${action.roll.reroll.threshold}`}
       {action.roll.difficulty !== undefined && ` · Dificuldade ${action.roll.difficulty}`}
     </p>}
-    <button type="button" className="character-record-refresh" disabled={busy || refreshing}
+    {action.requires_target && (candidates.length > 0 && targetTable ? <label>Alvo de {action.label}
+      <select value={target?.character_id ?? ''} disabled={busy || !!retry}
+        onChange={(event) => setSelection({ table_id: targetTable.chat.id, character_id: event.target.value })}>
+        <option value="">Selecione um personagem</option>
+        {candidates.map((candidate) => <option key={candidate.character_id} value={candidate.character_id}>{candidate.character_name}</option>)}
+      </select>
+    </label> : <p>Nenhum outro personagem disponível na mesa.</p>)}
+    <button type="button" className="character-record-refresh" disabled={busy || refreshing || (!retry && !!action.requires_target && !target)}
       onClick={() => { void execute(); }}>Executar {action.label}</button>
     {result && <div role="status">
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
         : `${action.label} executada.`}</p>
+      {result.target && <p>Alvo <strong>{result.target.character_name}</strong></p>}
       {result.roll && <ActionRollSummary roll={result.roll} attributeLabel={attributeLabel} effects={effects} />}
     </div>}
     {error && <p role="alert" className="character-record-notice">{error}</p>}
@@ -195,6 +213,7 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
             {new Date(execution.executed_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
           </time>
           {execution.cost > 0 && <p>Consumo de {execution.cost}{resource ? ` de ${resource.label}` : ''}.</p>}
+          {execution.target && <p>Alvo <strong>{execution.target.character_name}</strong></p>}
           {execution.roll && <ActionRollSummary roll={execution.roll} attributeLabel={attribute?.label} effects={effects} />}
           {execution.roll && shareTableId && <ShareActionRoll key={shareTableId}
             systemId={systemId} characterId={characterId} tableId={shareTableId} requestId={execution.request_id} />}
@@ -207,8 +226,9 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
   </div>;
 }
 
-export function CharacterSheetActions({ actions, resources, fields, effects, shareTableId, ...context }: ActionContext & SheetActionCatalog & {
+export function CharacterSheetActions({ actions, resources, fields, effects, shareTableId, targetTable, ...context }: ActionContext & SheetActionCatalog & {
   shareTableId: string | null;
+  targetTable: VoiceTable | null;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -238,6 +258,7 @@ export function CharacterSheetActions({ actions, resources, fields, effects, sha
     <div className="character-record-fields">
       {actions.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
         effects={effects}
+        targetTable={targetTable}
         remainingUses={remainingUses.get(action.key)}
         onExecuted={() => setHistoryRevision((value) => value + 1)}
         resource={resources.find(({ key }) => key === action.resource_key)}

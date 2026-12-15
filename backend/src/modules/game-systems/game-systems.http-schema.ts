@@ -115,6 +115,7 @@ export const definitionJsonSchema = {
         description: { type: 'string', maxLength: 500 },
         resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         uses_per_rest: { type: 'integer', minimum: 1, maximum: 100 },
+        requires_target: { type: 'boolean' },
         roll: { type: 'object', required: ['faces', 'quantity', 'modifier'], additionalProperties: false, properties: {
           faces: { type: 'integer', enum: diceFaces },
           quantity: { type: 'integer', minimum: 1, maximum: 20 },

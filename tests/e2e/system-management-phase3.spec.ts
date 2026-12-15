@@ -53,6 +53,10 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('combobox', { name: 'Condição em caso de sucesso' }).selectOption({ label: 'Concentrada' });
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
+  await addAction.click();
+  await draftAction.getByLabel('Nome da ação').fill('Mirar');
+  await editor.getByRole('group', { name: 'Mirar', exact: true })
+    .getByRole('checkbox', { name: 'Exigir outro personagem da mesa como alvo' }).check();
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -68,6 +72,8 @@ test('publishes character actions and preserves their configured roll and cost a
   const actions = record.getByRole('region', { name: 'Ações do personagem' });
   const conditions = record.getByRole('region', { name: 'Condições do personagem' });
   await expect(actions.getByText('Avance pela passagem.')).toBeVisible();
+  await expect(actions.getByText('Nenhum outro personagem disponível na mesa.')).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Executar Mirar' })).toBeDisabled();
   await expect(actions.getByText('1 / 1 usos por descanso', { exact: true })).toBeVisible();
   await actions.getByText('Histórico de ações', { exact: true }).click();
   const history = actions.getByRole('region', { name: 'Histórico de ações' });
@@ -151,6 +157,24 @@ test('publishes character actions and preserves their configured roll and cost a
     await record.getByRole('button', { name: 'Fechar', exact: true }).click();
     await expect(conversation.getByText('🎲 Investida · 3d6 · Total -3 · Sucesso (dificuldade -3)', { exact: true })).toHaveCount(1, { timeout: 10_000 });
   }
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).click();
+  const select = actions.getByRole('combobox', { name: 'Alvo de Mirar' });
+  const aim = actions.getByRole('button', { name: 'Executar Mirar' });
+  await expect(aim).toBeDisabled();
+  await expect(select.getByRole('option', { name: 'Heroína de ações' })).toHaveCount(0);
+  await select.selectOption({ label: 'Aliada da mesa' });
+  await page.route('**/actions/*', async (route) => {
+    const input = route.request().postDataJSON();
+    await route.fulfill({ response: await route.fetch({
+      postData: { ...input, target: { ...input.target, table_id: system } },
+    }) });
+  }, { times: 1 });
+  await aim.click();
+  await expect(actions.getByRole('alert')).toContainText('O alvo precisa estar disponível');
+  await aim.click();
+  await expect(actions.getByRole('status').filter({ hasText: 'Mirar executada.' })).toContainText('Alvo Aliada da mesa');
+  await actions.getByText('Histórico de ações', { exact: true }).click();
+  await expect(history.getByRole('listitem').filter({ hasText: 'Mirar' })).toContainText('Alvo Aliada da mesa');
 });
 
 test('applies a published maximum formula to the character resource', async ({ page }) => {
