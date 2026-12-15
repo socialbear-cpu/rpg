@@ -1,45 +1,26 @@
-# AGENTS.md
+# AGENTS.md — Bifrost RPG
 
-## Project operating principles
+## Escopo e autonomia
 
-This repository follows the core ideas from the Superpowers workflow and the Karpathy-inspired coding guidelines:
+- Defina objetivo, restrições, aceite e falhas prováveis. Explicite suposições relevantes e esclareça ambiguidades que comprometam a entrega.
+- Em tarefas não triviais, informe o plano e a verificação previstos antes de grandes mudanças. Execute o escopo autorizado, preserve a árvore local e respeite as suspensões vigentes.
+- Faça a menor alteração suficiente. Priorize componentes, serviços e contratos existentes. Mantenha as fronteiras por domínio e alinhe backend, consumidor e testes quando o comportamento cruzar camadas. Evite refatorações e funcionalidades fora do escopo.
 
-- Start by clarifying the actual goal and the real constraints.
-- Do not guess silently; surface assumptions, tradeoffs, and ambiguities early.
-- Prefer the smallest possible change that solves the request.
-- Avoid speculative abstractions, broad refactors, and unrelated cleanup.
-- Use a brief verification loop: validate with the smallest relevant tests or checks.
-- Keep changes surgical and easy to review.
+## Contexto da sessão
 
-## Working style
+Comece por estas instruções, pela tarefa atual e por `git status --short --branch`. Consulte os `AGENTS.md` dos diretórios afetados. Na retomada do plano, leia seu checkpoint e as linhas da tarefa e das dependências pelo ID. As demais leituras dependem da tarefa.
 
-- Think before coding: explain the intended behavior and the likely failure modes.
-- Simplicity first: prefer direct code over clever abstractions.
-- Goal-driven execution: define the success condition before implementation.
-- Test-first when practical: add or adjust the smallest failing check, then fix it.
-- Keep the implementation aligned with existing project patterns and folder boundaries.
+| Quando precisar de | Leia |
+| --- | --- |
+| Stack, entradas e módulos | [Arquitetura](docs/ARCHITECTURE.md) |
+| Identidade visual e componentes de UI | [Design system](docs/DESIGN_SYSTEM.md) |
+| Prioridades, dependências ou retomada | [Plano mestre](docs/MASTER_PLAN_STATUS.md) |
+| Comandos, ambiente ou evidências de qualidade | [Testes](docs/TESTING.md) |
 
-## Project structure
+- Use `rg` ou `rg --files` no módulo afetado. Reaproveite contexto e abra só o diff ou trecho necessário. Consulte históricos por ID, seção ou assunto. Siga a instrução atual do usuário e o checkpoint vigente.
 
-- `backend/`: API and service logic.
-- `frontend/`: Next.js app and client-side validation UI.
-- `database/`: schema and migration files.
-- `supabase/`: supabase configuration and tests.
+## Verificação e continuidade
 
-When changing behavior across layers, keep the backend contract, frontend consumer, and validation tests aligned.
-
-## Constraints
-
-- Do not make unrelated refactors.
-- Do not add features beyond the requested scope.
-- If a requirement is ambiguous, ask before implementing a likely-but-wrong interpretation.
-- If the task is non-trivial, provide a short plan and verification steps before large edits.
-
-## Verification
-
-Use the smallest relevant validation command for the changed area, such as a focused backend test, frontend typecheck, or a narrow Vitest run. Do not run broad suites unless the task clearly requires it.
-
-## References
-
-- https://github.com/obra/superpowers
-- https://github.com/multica-ai/andrej-karpathy-skills
+- Quando prático, reproduza a falha com a menor verificação relevante. Rode testes direcionados antes de suítes abrangentes. Amplie a cobertura quando o risco, o contrato entre camadas ou a entrega exigir.
+- Filtre logs e registre comando, código de saída, falha relevante e caminho do log, quando houver. Após três tentativas de correção da mesma falha, registre evidência e bloqueio e prossiga com o trabalho independente autorizado.
+- Ao concluir, pausar ou antes de perder contexto, atualize o checkpoint do [plano mestre](docs/MASTER_PLAN_STATUS.md) ou o registro da tarefa. Inclua ID, estado, escopo, branch e base, arquivos, verificações, bloqueios, próximo passo e [uso de tokens](docs/TESTING.md#registro-de-tokens).

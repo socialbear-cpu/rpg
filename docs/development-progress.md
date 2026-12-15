@@ -1,0 +1,177 @@
+# Progresso de desenvolvimento
+
+Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [checkpoint do plano mestre](MASTER_PLAN_STATUS.md#checkpoint-vigente) para retomar a tarefa atual. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
+
+## 10/12/2026 — conclusão do checklist de gerenciamento
+
+- Base: `5725038`, `main`, sem alterações locais. Branch: `codex/management-checklist-completion`.
+- Usuário escolheu `docs/system-management-checklist.md` como roadmap.
+- Auditoria inicial: fases 1–5 entregues; duas pendências da fase 1 e critérios transversais sem fechamento. Correções de layout e revisões posteriores já documentadas, exigindo reconciliação atual.
+- Baseline: contratos e tipos passaram. `npm run quality` parou em três timeouts backend de 5s e uma contagem contaminada por operação sobrevivente ao timeout. Os dois arquivos isolados passaram 27/27; suítes com dois workers passaram backend 520/520 e frontend 684/684. Scripts agora limitam concorrência a dois, sem aumentar timeouts ou remover verificações.
+- Primeiro defeito reproduzido em navegador: entrada via dashboard seguida de Voltar desmontava o formulário antes do listener instalado pela tela. Correção: listener inicializado antes do roteador por `instrumentation-client`, com índices globais de histórico. Caso RED→GREEN; conjunto inicial 14/14 passou.
+- Layout do saguão: oito larguras passaram, incluindo os limites 650/651 e 760/761 px. As duas falhas antigas estão corrigidas.
+- Uma revisão confirmou que o hash nativo deixa uma entrada sem índice e pode duplicar índices em navegação posterior. A regressão foi adicionada. A correção e a validação completa em Chromium, Firefox e WebKit ficaram em aberto. Consulte F00-09 no [plano mestre](MASTER_PLAN_STATUS.md#tarefas-em-aberto).
+- Plano: [development-roadmap.md](development-roadmap.md).
+
+## 14/12/2026 — evolução universal do Bifrost
+
+- Base `5725038`. Branch local `codex/bifrost-platform-evolution`. Alterações preexistentes de navegação, scripts e documentação foram preservadas.
+- Fase 0, recompensas diárias. O botão fazia GET de uma rota documentada, mas sem registro no Fastify. A leitura agora verifica o acesso, consulta apenas os personagens ativos do jogador no sistema e retorna lista vazia quando aplicável. Corrigida também a serialização de resgates só em moeda. O diálogo diferencia carregamento, falha de rede, ausência de personagens, calendário indisponível, recompensa disponível e resgate concluído.
+- Fase 0, fichas. A migration `078` corrige a rejeição de fórmulas que dependem de respostas do jogador. A publicação valida referências, ciclos, constantes e padrões efetivamente configurados. A execução ainda rejeita entradas inválidas, divisão por zero e estouro numérico. A migration `080` alinha escolhas múltiplas padrão entre interface, API e banco, preservando somente as opções padrão visíveis em sua ordem original. Escolhas explícitas inválidas continuam rejeitadas.
+- Fase 1, primeira parte das expressões. A migration `079` mantém o PostgreSQL compatível com a sintaxe oferecida no editor. Estão disponíveis comparações numéricas, `&&`, `||`, `!` (também `not(...)`) e `if(condição, valor, alternativa)`. As condições operam dentro de fórmulas numéricas. Zero representa falso, e comparação ou operação lógica produz `0` ou `1`. Condicionais e operadores lógicos avaliam somente os operandos necessários.
+- Validação executada em PostgreSQL 17 portátil com banco descartável e três conexões independentes no teste de resgate. Nenhum serviço ou dado de produção foi usado.
+- Commits locais desta execução incluem `098f1c2` para o saguão, `d633cba` para a validação de fichas, `d1f2c0e` para expressões e valores padrão, `7275d69` para as regressões integradas, `6a6e116` para o fixture legado do popup e `47c1bd1` para os resultados pgTAP no runner nativo.
+- A primeira lacuna identificada nesta rodada foi permitir fórmulas condicionadas por escolhas da ficha. A seção seguinte registra a entrega. As referências a recursos dependiam do contrato e da persistência desses recursos.
+
+### Incremento de referências a escolhas
+
+- A fórmula `selected(chave, "opção")` retorna `1` quando a resposta corresponde à opção, inclusive em campos de seleção múltipla, e `0` quando ela está ausente. O editor exibe a referência exata à opção configurada por valor ou rótulo.
+- A publicação verifica os campos e as opções referenciados, inclusive em ramos condicionais que poderiam ficar inativos. A prévia, a API e o PostgreSQL normalizam os padrões de escolha antes de calcular os atributos. Uma opção padrão oculta não afeta o resultado, e uma opção explícita inválida não pode ser gravada.
+- A migration `081` foi aplicada e verificada em PostgreSQL 17 portátil, tanto por atualização de um banco anterior quanto por instalação completa em um banco descartável. Os dois cenários de fórmulas passaram no Chromium. O código e os testes estão no commit local `40e3a6f`. A próxima lacuna do motor está nos recursos persistidos.
+
+### Incremento de recursos configuráveis
+
+- A ficha versionada aceita até 20 recursos, com nome, mínimo, máximo, valor inicial e permissão de edição. O primeiro contrato usa inteiros de 0 a 1.000.000. O criador configura e publica pelo editor. Os jogadores autorizados consultam e ajustam o valor na ficha do personagem.
+- A migration `082` inicializa o estado em uma tabela privada na criação do personagem. A atualização verifica sistema, personagem, permissão, limites e revisão. Alterações bem-sucedidas registram valor anterior, novo valor e autor na mesma transação.
+- Cada personagem conserva os limites da versão de ficha em que foi criado. Um novo máximo publicado vale para novos personagens. Capacidade calculada, recuperação, consumo automático e consulta do histórico na interface seguem em aberto.
+- O fluxo com limites fixos está no commit local `e708cec`.
+
+### Incremento de capacidade calculada
+
+- O campo opcional `maximum_formula` usa o interpretador existente e pode consultar atributos e escolhas da ficha. O resultado é arredondado para baixo e limitado pelo mínimo e pelo teto publicados. O valor inicial é limitado pela capacidade efetiva.
+- O PostgreSQL recalcula a capacidade quando os atributos gravados mudam. Uma queda limita o valor atual, uma alta conserva o valor atual e ambas geram revisão e histórico quando a capacidade muda. A publicação de outra ficha conserva a definição à qual cada personagem está vinculado.
+- A migration `083` registra também o máximo anterior e o novo máximo. O código e os testes estão no commit local `749dfc6`. O próximo incremento trata recuperação e consumo de recursos.
+
+### Incremento de consumo e recuperação
+
+- O editor permite configurar um custo inteiro por uso e recuperação por quantidade fixa ou até o máximo. Cada ação é acionada pela ficha e usa somente a política da versão publicada do personagem.
+- A migration `084` reaproveita a autorização, o bloqueio e a revisão da atualização de recursos. O servidor recusa consumo abaixo do mínimo, limita a recuperação à capacidade atual e registra a operação no histórico. Repetições com a mesma revisão recebem conflito após a primeira mudança, e recuperar um recurso cheio não cria revisão.
+- O código e os testes estão no commit local `d5610ea`. O próximo incremento é referenciar recursos em fórmulas. Recuperação por gatilhos e consulta do histórico na interface seguem em aberto.
+
+### Incremento de referências a recursos
+
+- As fórmulas de atributos e de capacidade aceitam `resource_current(chave)` e `resource_max(chave)`. O editor mostra as referências dos recursos configurados e a prévia utiliza o saldo inicial limitado à capacidade calculada.
+- A migration `085` resolve a dependência entre atributos e recursos da publicação vinculada ao personagem. Referências inexistentes e ciclos são recusados na publicação. Uma mudança de saldo recalcula os atributos e as capacidades dependentes na mesma transação. Um cálculo inválido desfaz a alteração e o histórico associado.
+- O código e os testes estão no commit local `41f9474`. O próximo incremento trata referências à progressão.
+
+### Incremento de referências à progressão
+
+- As fórmulas de atributos e de capacidade aceitam `progression_level()` e `progression_xp()`. A prévia e a criação usam nível 1 e 0 XP. A ficha salva usa o XP do livro-razão e a curva vinculada à versão de progressão do personagem.
+- A migration `086` recalcula a ficha e as capacidades dependentes ao registrar um crédito de XP. Cada operação usa o total consolidado no PostgreSQL. Se um cálculo falhar, a transação desfaz o crédito e as alterações derivadas.
+- O código e os testes estão no commit local `08e23ba`. A próxima etapa trata modificadores.
+
+### Incremento de modificadores permanentes
+
+- O criador pode publicar até 20 ajustes inteiros, positivos ou negativos, para atributos numéricos. Os ajustes acumulam por soma, independentemente da ordem. Em fórmulas, `modifier(chave)` retorna o ajuste individual e `effective(campo)` soma os ajustes ao valor do campo. A ficha exibe o valor efetivo junto ao valor do atributo.
+- A migration `087` reaproveita a publicação versionada e o cálculo autoritativo no PostgreSQL. A publicação recusa alvos ausentes e referências circulares. A criação recusa resultados fora dos limites numéricos e entradas que tentam substituir os ajustes publicados. Remover um ajuste passa a valer na nova publicação.
+- O código e os testes estão no commit local `fc65a3b`. A próxima etapa trata efeitos temporários e condições.
+
+### Incremento de efeitos manuais e condições
+
+- O criador define até 20 condições na ficha publicada. Cada condição pode incluir descrição e um ajuste em atributo numérico. A fórmula `condition_active(chave)` consulta se uma condição está ativa. Os ajustes de condições distintas se somam aos modificadores permanentes enquanto ativos.
+- As condições começam inativas. O criador pode aplicar ou remover na ficha do próprio personagem e em **Pessoas**, inclusive nos personagens de outros participantes. O jogador pode consultar as condições do próprio personagem.
+- A migration `088` grava o estado com controle de revisão e recalcula os atributos e capacidades dependentes na mesma transação. Uma condição ativa não acumula consigo mesma. Erros de cálculo desfazem a alteração e o recálculo. Cada personagem conserva a definição da ficha à qual está vinculado.
+- O código e os testes estão no commit local `6f727a8`. O próximo incremento trata expiração automática.
+
+### Incremento de duração em minutos
+
+- O criador pode definir de 1 a 1.440 minutos. O relógio do PostgreSQL fixa o prazo ao aplicar a condição. Repetir a aplicação de uma condição ativa conserva o prazo.
+- A migration `089` reconcilia o prazo ao ler ou alterar a ficha e avança a revisão uma vez por expiração. A ficha aberta se atualiza no vencimento. Com a ficha fechada, a reconciliação ocorre no próximo acesso ou alteração.
+- Expirar um efeito recalcula atributos e capacidades e preserva o valor base. Se a expiração causar erro de fórmula, a transação conserva o último estado válido e a ficha mostra o aviso. O criador pode remover outra condição que esteja bloqueando o recálculo.
+- O código e os testes estão no commit local `1244676`. O próximo incremento trata gatilhos de jogo.
+
+### Incremento de ativação ao subir de nível
+
+- O editor permite configurar uma condição para ser aplicada quando um crédito de XP elevar o nível pela curva vinculada ao personagem. A condição começa inativa, e o criador pode aplicá-la ou removê-la manualmente.
+- A migration `090` agrupa os créditos efetivamente inseridos por personagem antes de comparar os níveis. Um crédito que cruza vários níveis aplica cada condição elegível uma vez. Uma condição ainda ativa conserva sua revisão e prazo. Um nível posterior pode reativar condições removidas ou vencidas.
+- O PostgreSQL grava os créditos e recalcula efeitos, atributos e capacidades na mesma transação. Um cálculo inválido desfaz o crédito e as alterações derivadas. O código e os testes estão no commit local `db0678c`. O próximo incremento trata gatilhos de alteração de recurso.
+
+### Incremento de gatilhos por saldo de recurso
+
+- O editor permite escolher um recurso e um limite de saldo para cada condição. O gatilho dispara ao atingir ou ultrapassar o limite no sentido configurado, após consumo, recuperação ou ajuste manual. A ficha começa com a condição inativa e a publicação exige que o limite seja alcançável a partir do outro lado.
+- A migration `091` registra o saldo, o histórico, as condições e o recálculo na mesma transação. O disparo usa o saldo da alteração explícita. Ajustes de saldo produzidos pelo recálculo da capacidade ficam fora do fluxo de gatilhos para evitar ciclos.
+- Condições já ativas conservam a revisão e o prazo, inclusive após um novo cruzamento. Uma condição removida pode ser aplicada quando o saldo cruzar o limite outra vez. O código e os testes estão no commit local `54a615a`. O próximo incremento trata gatilhos por alteração de atributos.
+
+### Incremento de gatilhos por atributo base
+
+- O editor permite escolher um atributo numérico base e um limite para cada condição. Cruzar o limite no sentido publicado ativa a condição. A criação do personagem, o primeiro preenchimento de um valor vazio e os recálculos de valores derivados não disparam esse gatilho.
+- O jogador pode editar os valores base observados na própria ficha. A migration `092` protege a atualização com uma revisão da ficha e guarda o novo valor, a ativação e os cálculos de atributos e recursos na mesma transação.
+- O código e os testes estão no commit local `6c69bc8`. O próximo incremento trata gatilhos de descanso.
+
+### Incremento de gatilhos de descanso
+
+- O editor de condições oferece a ativação **Ao descansar**. A ação **Descansar** aparece na própria ficha quando a versão publicada do personagem inclui esse gatilho.
+- A migration `093` registra a solicitação e aplica as condições com o recálculo da ficha em uma transação. Repetir a mesma solicitação devolve o resultado original. Um descanso adicional preserva o prazo de uma condição já ativa.
+- A ação aciona as condições configuradas para descanso. A recuperação automática de recursos entrou no incremento seguinte.
+
+### Incremento de recuperação de recursos por descanso
+
+- Cada recurso pode declarar uma recuperação ao descansar com quantidade fixa ou até o máximo vigente. A configuração também disponibiliza **Descansar** em fichas sem condições de descanso.
+- A migration `094` registra os saldos recuperados no histórico e aplica as condições de descanso e de cruzamento de saldo na mesma transação. As recuperações usam o máximo anterior ao descanso. A ficha, incluindo as capacidades, é recalculada após aplicar os gatilhos.
+- Uma solicitação repetida devolve a mesma contagem de recursos recuperados. Solicitações registradas antes da migration mantêm o resultado da condição e exibem zero recursos recuperados.
+
+### Incremento de ações configuráveis da ficha
+
+- O editor profissional permite publicar ações com nome, descrição e, opcionalmente, um recurso consumido. O custo usa o valor por uso definido no recurso e só pode ser vinculado a um recurso disponível ao jogador. Cada personagem executa as ações da sua versão publicada.
+- A migration `095` registra a execução e reaproveita o consumo que já atualiza o histórico, os gatilhos de saldo e os cálculos da ficha. Uma solicitação repetida para a mesma ação recupera seu resultado. Reutilizar o identificador para outra ação gera conflito.
+- O primeiro incremento cobre ações livres e consumo configurado. As rolagens entraram no incremento seguinte.
+
+### Incremento de rolagens nas ações da ficha
+
+- Uma ação publicada pode rolar de 1 a 20 dados do mesmo tipo e somar um modificador fixo entre −100 e 100. Os tipos disponíveis são d4, d6, d8, d10, d12, d20 e d100.
+- A migration `096` gera os dados no PostgreSQL depois de validar a execução e o custo. Os valores individuais e o total são gravados junto da execução. Um reenvio recupera os mesmos valores, e uma execução recusada não deixa rolagem registrada.
+- O jogador vê a rolagem na própria ficha. O vínculo com atributos entrou no incremento seguinte.
+
+### Incremento de atributos nas rolagens de ação
+
+- O criador pode vincular a rolagem a um campo numérico da ficha publicada. No início da ação, o PostgreSQL concilia efeitos vencidos e lê o valor efetivo, com os bônus e penalidades vigentes. A rolagem soma o atributo truncado em direção a zero, o modificador fixo e os dados.
+- A migration `097` registra a contribuição do atributo junto do resultado. Repetições devolvem a contribuição original. Um atributo vazio ou um total fora da faixa de inteiros seguros rejeita a execução e desfaz as alterações da solicitação.
+- A ficha mostra a contribuição do atributo na composição do total. Alvos e publicação de resultados no chat seguem no roteiro.
+
+### Incremento de seleção de dados nas rolagens de ação
+
+- O criador pode somar todos os dados ou indicar quantos dos maiores ou menores resultados entram no cálculo. O editor bloqueia a publicação quando a quantidade mantida excede a quantidade rolada.
+- A migration `098` seleciona os resultados no PostgreSQL, preserva valores repetidos e soma apenas os dados mantidos, junto do modificador fixo e do atributo. O registro da ação guarda todos os dados, a seleção e o total.
+- A ficha mostra os dados rolados e mantidos. Retransmitir a mesma solicitação recupera a seleção original.
+
+### Incremento de repetição condicional de dados
+
+- O criador pode configurar a repetição de dados até um limite ou a partir dele, inclusive. Cada dado elegível é repetido uma vez. O substituto entra no cálculo mesmo que repita o valor original ou piore a rolagem.
+- A migration `099` grava os resultados iniciais e os substitutos na execução. Quando há seleção dos maiores ou menores dados, ela usa os valores após as substituições.
+- A ficha mostra os valores substituídos ao lado dos originais. O mesmo pedido recupera os resultados já gravados.
+
+### Incremento de resultados críticos
+
+- Cada ação pode classificar sucessos críticos, falhas críticas ou ambos, com limites inclusivos nas faces do dado. Se a ação tiver os dois limites, a menor face de sucesso precisa ser maior que a maior face de falha.
+- A migration `100` classifica os dados efetivamente somados após as repetições e a seleção. Se dados diferentes atingirem os dois limites, a ficha exibe os dois resultados. A classificação é registrada junto da execução.
+- A classificação é informativa nesta etapa. Resultados e efeitos aplicados em função de um crítico seguem no roteiro.
+
+### Incremento de histórico de ações da ficha
+
+- A seção **Histórico de ações** exibe as execuções do personagem com data, custo e detalhes gravados da rolagem. O histórico é carregado ao abrir a seção e pode ser consultado depois de recarregar a ficha.
+- A migration `101` adiciona a leitura das execuções da própria ficha em páginas de 20. A consulta usa a data e o identificador da execução para ordenar registros com o mesmo horário e manter a posição quando uma ação mais recente é registrada.
+- Uma repetição da mesma solicitação recupera o resultado anterior e aparece uma única vez no histórico.
+
+### Incremento de compartilhamento na mesa de voz
+
+- O jogador pode compartilhar uma rolagem que já consta no histórico ao abrir a ficha dentro de uma mesa de voz onde tenha permissão de escrita. A ação é voluntária e publica a rolagem original no chat da mesa.
+- A migration `102` associa a publicação à execução e à mesa. Reenvios devolvem o mesmo identificador de mensagem, e a remoção da publicação é preservada. O débito e o resultado original ficam registrados na execução.
+- O chat apresenta os dados, substituições, seleção, modificadores e classificação crítica disponíveis na rolagem compartilhada.
+
+### Incremento de dificuldade nas rolagens
+
+- O editor permite publicar uma dificuldade opcional como número inteiro, incluindo zero e valores negativos. O total após repetições, seleção e modificadores precisa atingir ou superar a dificuldade para a ação ter sucesso.
+- A migration `103` grava a dificuldade e a classificação na execução. A ficha, o histórico e o chat mostram o resultado e o limite junto da rolagem, com a classificação crítica calculada pelas faces mantidas.
+- Uma ação sem dificuldade continua exibindo seus dados e o total. O mesmo identificador recupera o resultado já gravado, inclusive quando a ação falha no teste.
+
+### Incremento de condições por resultado de ação
+
+- O editor permite associar uma condição publicada ao sucesso e outra à falha de uma ação com dificuldade. A condição é aplicada ao personagem que executou a ação.
+- A migration `104` aplica a condição e recalcula a ficha na mesma transação do custo, da rolagem e do registro de execução. Uma condição ainda ativa conserva seu prazo. Se um cálculo ficar inválido, a transação desfaz o gasto e a ativação.
+- A ficha e o histórico indicam quando o resultado aplicou uma condição. Um reenvio devolve o resultado já gravado, inclusive se a condição tiver sido removida depois.
+
+### Incremento de usos por descanso
+
+- O criador pode publicar um limite de 1 a 100 usos por descanso para cada ação. A ficha mostra quantos usos restam. Ações livres e ações com rolagem usam a mesma regra.
+- A migration `105` grava o uso junto da execução e restaura os contadores com o descanso. Uma falha da rolagem consome um uso. Uma execução recusada por falta de saldo ou cálculo inválido preserva o uso.
+- Uma solicitação repetida reaproveita o resultado anterior. Reenviar um descanso anterior não devolve usos que o jogador gastou depois dele.

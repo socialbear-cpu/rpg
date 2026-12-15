@@ -1,251 +1,110 @@
 # Bifrost RPG — estado do plano mestre
 
-**Suspenso em 15/12/2026 após a estabilização do incremento de usos por descanso.** A branch local é `codex/bifrost-platform-evolution`. A base da avaliação foi `572503848570758b14f11e7b05232164b2e4b95a`. O último commit de funcionalidade é `727826b` e a última migration é `105_character_action_uses.sql`. Os testes deste fechamento usaram serviços locais e processos nativos no Windows, sem Docker. A publicação destes incrementos em produção segue pendente.
+## Checkpoint vigente
 
-Este documento usa o plano original anexado, as evidências de validação já registradas e o Git. As fases abaixo são as do plano mestre. O checklist anterior de gerenciamento do sistema tem numeração própria.
+- **Suspenso desde 15/12/2026.** [F03-04, seleção de alvo para ações](#preparação-de-f03-04), é o piloto de retomada. O estado da tarefa é pendente.
+- **Base de retomada.** Branch `codex/bifrost-platform-evolution`, base da avaliação `5725038`, último commit funcional `727826b` e migration `105_character_action_uses.sql`. A publicação continua pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
+- **Primeira leitura.** Use `rg -n 'F03-04|F03-03|F03-01' docs/MASTER_PLAN_STATUS.md` para localizar o aceite e as dependências. Abra a preparação e as seções relevantes dos guias nela indicados. As evidências históricas e fases independentes ficam disponíveis por demanda.
 
-## Objetivos originais
+Este índice é a referência vigente de estado, escopo e retomada. O [anexo original](plano-mestre-original.md) foi recuperado e confrontado com as fases 0–12 e os 47 IDs. A [correspondência com o anexo](development-roadmap.md#correspondência-com-o-anexo-original) indexa os requisitos por fase, indica lacunas na descrição dos IDs e complementa o aceite de cada fase. Consulte só a seção pertinente. O [checklist de gerenciamento](system-management-checklist.md) tem numeração própria.
 
-- Fazer do Bifrost uma plataforma universal para criar, gerenciar e jogar campanhas e sistemas de RPG sem programar regras específicas de cada jogo. A experiência com D&D 5e revisado serviu como referência funcional. O núcleo deve atender sistemas tradicionais, narrativos e autorais, manuais ou automatizados.
-- Integrar fichas, atributos, fórmulas, recursos, ações, habilidades, dados, equipamentos, condições, progressão, combate, NPCs, missões, economia, localidades e templates. Cada sistema deve poder escolher os módulos que utiliza.
-- Preservar personagens, respostas, configurações e dados existentes. Manter versionamento, compatibilidade, separação por sistema, autorização no servidor, persistência quando necessária e alterações atômicas com proteção contra duplicatas.
-- Demonstrar a universalidade com fluxos jogáveis nos três perfis de sistema e fechar a entrega com verificações estáticas, testes, validação no navegador, auditoria final e documentação de retomada.
+## Objetivo e critérios transversais
 
-## Tarefas concluídas
+- Criar, gerenciar e jogar campanhas e sistemas de RPG sem programar regras específicas de cada jogo. D&D 5e revisado é a referência funcional inicial. A plataforma deve atender RPGs tradicionais, narrativos e autorais, manuais ou automatizados.
+- Integrar fichas, atributos, fórmulas, recursos, ações, habilidades, dados, equipamentos, progressão, condições, combate, NPCs, missões, economia, localidades e templates. Cada sistema escolhe seus módulos.
+- Preservar personagens, respostas, configurações e dados existentes. Manter versionamento, compatibilidade, isolamento por sistema, autorização no servidor, persistência quando necessária, atomicidade e proteção contra duplicatas.
+- Demonstrar os três perfis em fluxos jogáveis de criação e jogo. Fechar com verificações estáticas, testes, navegador, auditoria e documentação de retomada.
 
-| Entrega validada | Evidência no Git |
+## Entregas validadas localmente
+
+**P0** indica estabilidade, integridade ou fechamento de entrega. **P1** indica núcleo jogável. **P2** indica expansão modular. As prioridades foram atribuídas na reorganização. A sequência começa pela tarefa do checkpoint. As pendências P0 bloqueiam o aceite dos fluxos em que interferem ou o fechamento correspondente. Um pré-requisito explícito precisa estar atendido para aceitar a tarefa.
+
+| ID | Pri. | Módulo | Depende de | Estado | Aceite entregue | Evidência e testes |
+| --- | --- | --- | --- | --- | --- | --- |
+| F00-01 | P0 | Saguão e resgate diário | Carteiras e personagens existentes | Concluído | Listar personagens elegíveis e resgatar recompensas apenas em moeda, com deduplicação. | `098f1c2` a `47c1bd1`. API, SQL, concorrência e Chromium. |
+| F00-02 | P0 | Publicação de fichas | Editor versionado | Concluído | Validar dependências, ciclos, constantes e padrões configurados. Só usar escolhas padrão visíveis. | Migrations `078`, `080`. Vitest, SQL e publicação no Chromium. |
+| F01-01 | P1 | Expressões, recursos e progressão | F00-02 | Concluído | Comparações, condicionais, escolhas, saldos, capacidades e progressão funcionam nas fórmulas. Recursos versionados têm consumo, recuperação e máximos calculados. | `d1f2c0e`, `40e3a6f` a `08e23ba`, migrations `079`, `081`–`086`. Paridade TS/SQL e rollback. |
+| F01-02 | P1 | Modificadores, condições e descanso | F01-01 | Concluído | Modificadores permanentes, efeitos manuais e em minutos, gatilhos por nível, saldo, atributo base e descanso, e recuperação de recursos ao descansar. | `fc65a3b` a `88bc32b`, migrations `087`–`094`. Vitest, SQL, concorrência e Chromium. |
+| F03-01 | P1 | Ações, habilidades e dados | F01-01 | Concluído | Publicar ações versionadas com custo opcional. Resolver no servidor dados, modificadores fixos e por atributo, seleção, repetição e críticos. | `302bd99` a `e6792e0`, migrations `095`–`100`. API, SQL e Chromium. |
+| F03-02 | P1 | Histórico e mesa de voz | F03-01 | Concluído | Histórico privado do jogador, páginas de 20 por horário e ID. Compartilhamento manual do resultado registrado, com participação e direito de escrita, uma vez por execução e mesa. | `24aa258`, `2b82083`, migrations `101`–`102`. SQL de privacidade, paginação e reenvio, API e Chromium. |
+| F03-03 | P1 | Dificuldade, efeitos e usos | F03-01, F01-02 | Concluído | Dificuldade inclusiva pelo total. Condição de sucesso ou falha no executante e limite opcional de 1 a 100 usos por descanso. | `d664924`, `d09ed7b`, `727826b`, migrations `103`–`105`. SQL, API, editor, Chromium e concorrência. |
+
+Na rolagem, o atributo efetivo é lido antes do débito e truncado em direção a zero. Cada dado elegível é repetido no máximo uma vez. A seleção usa os substitutos e os críticos usam os dados mantidos. Falhar na rolagem gasta o custo e o uso configurados. Saldo insuficiente, limite esgotado ou cálculo inválido rejeitam a operação. Fórmula inválida reverte as alterações. Condição ainda ativa conserva a duração. Reenvios repetem o resultado gravado, inclusive quando já houve novos gastos após o descanso inicial.
+
+## Tarefas em aberto
+
+Cada linha delimita um resultado verificável. **Parcial** indica base existente a preservar ou trabalho iniciado. **Pendente** indica entrega em aberto. Se um aceite exigir vários fluxos, trabalhe um fluxo por vez e registre os aceites parciais sob o mesmo ID. Bases descritas sem ID apontam para capacidades existentes a confirmar no módulo durante a preparação.
+
+| ID | Pri. | Módulo | Depende de | Estado | Critério de aceite | Testes necessários |
+| --- | --- | --- | --- | --- | --- | --- |
+| F00-03 | P0 | Fichas e estabilidade | F00-02 | Pendente | Verificar criação, abertura de ficha vinculada, edição de respostas, publicação e restauração. Registrar lacunas por fluxo e corrigir os defeitos reproduzidos que ameacem uso ou preservação dos dados. | Regressões focadas e fluxo de ficha antiga no navegador. |
+| F00-04 | P0 | Permissões SQL de loja | Base de loja e papéis | Pendente | Resolver o acesso a `store_products` nos casos `006_user_hierarchy` e `018_system_store_economy`, mantendo as fronteiras de autorização. | pgTAP dos dois arquivos e acessos permitidos/negados. |
+| F00-05 | P0 | Eventos | Base de eventos | Pendente | Reconciliar a transição de evento em `029_lobby_creator_tools_integrity` com o fluxo autorizado. | pgTAP da transição e recusa de escrita indevida. |
+| F00-06 | P0 | Mesa de voz | Base de voz e papéis | Pendente | Resolver o caso de criação de segunda mesa por moderador em `053_voice_system_lobby`. | pgTAP para moderador e papéis sem permissão. |
+| F00-07 | P0 | Sanções e compras | Base de loja e sanções | Pendente | Resolver a precedência da sanção na compra de `059_system_administration`. | pgTAP com compra bloqueada e saldos preservados. |
+| F00-08 | P0 | Orçamento de JavaScript | Build reproduzível | Pendente | Medir por rota e chunk e voltar ao teto agregado do gate. Medição histórica da base/entrega: 545.356/545.667 bytes gzip, teto de 500.000. | Build e orçamento comparáveis, regressão nas rotas afetadas. |
+| F00-09 | P0 | Navegação de gerenciamento | Alterações locais de navegação | Parcial | Preservar rascunhos com e sem Navigation API. Cobrir hash sem índice, entradas duplicadas, voltar/avançar, saída de rota, permanecer, descarte e falha ao salvar. | Regressão de fallback e verificação em Chromium, Firefox e WebKit. |
+| F01-03 | P1 | Gatilhos de ações | F01-02, F03-01 | Pendente | Resolver gatilhos configuráveis de ações pelas regras publicadas. | Paridade TS/SQL, rollback e deduplicação. |
+| F01-04 | P1 | Eventos de regras | F01-02 | Pendente | Registrar eventos personalizados e resolver gatilhos e durações por eventos de jogo. | Contrato, SQL de disparo/expiração e reenvio. |
+| F01-05 | P1 | Duração de condições | F01-02, F06-02 | Pendente | Expirar condições no turno ou rodada configurados. | SQL e E2E de avanço, expiração e reenvio. |
+| F01-06 | P1 | Gatilhos de equipamentos | F01-02, F04-02 | Pendente | Integrar eventos de equipamento aos gatilhos configuráveis de condições. | Paridade TS/SQL, rollback e reenvio. |
+| F02-01 | P1 | Permissões de ficha por campo | F00-02 | Pendente | Aplicar regras de leitura e escrita por campo no servidor para a versão vinculada ao personagem. | API/SQL com papéis, versões legadas e acesso negado. |
+| F02-02 | P1 | Componentes do editor | F01-01, F02-01 | Pendente | Ampliar os componentes na definição versionada, com análise de impacto, publicação, histórico e restauração. | Vitest do editor, contratos e E2E de publicação/restauração. |
+| F02-03 | P1 | Criação e ficha de jogo | F02-01 | Pendente | Separar apresentação e edição da criação e da ficha em jogo, preservando respostas e composições. | E2E com criação nova e ficha vinculada a versão antiga. |
+| F03-04 | P1 | Alvos em ações | F03-01, F03-03, participação em mesa de voz | Pendente | Selecionar outro personagem ativo da mesma mesa. Validar participação, sistema, visibilidade e elegibilidade no servidor antes de qualquer débito. Gravar a identidade do alvo e preservá-la no reenvio. | UI/API/SQL para seleção e recusa fora da sessão, reenvio e concorrência com saída da mesa. |
+| F03-05 | P1 | Concessões de habilidades | F03-01, F02-01 | Pendente | Definir habilidades reutilizáveis e conceder acesso a ações na versão correta, dentro do sistema. | API/SQL de concessão, revogação e isolamento. |
+| F03-06 | P1 | Pré-requisitos de ações e habilidades | F03-03, F03-05 | Pendente | Verificar pré-requisitos antes de executar e debitar uma ação. | SQL e API de elegibilidade e ausência de débito na recusa. |
+| F03-07 | P1 | Recargas de ações | F03-03 | Pendente | Executar recargas configuradas além do descanso. | SQL e API de recarga, reenvio e concorrência. |
+| F04-01 | P1 | Slots de equipamento | Inventário, catálogo, estoque, loja e trocas existentes | Pendente | Configurar slots e validar compatibilidade dos itens com o inventário existente. | Contrato, SQL de elegibilidade e interface. |
+| F04-02 | P1 | Equipar e desequipar | F04-01, F01-02 | Pendente | Atualizar ocupação e efeitos de equipamento atomicamente. | SQL de rollback e concorrência, E2E de equipar/desequipar. |
+| F04-03 | P1 | Consumíveis e propriedades | F04-02, F03-01 | Pendente | Aplicar propriedades e consumíveis pelo motor de regras, com débito único. | SQL/API de efeitos, saldo, reenvio e rollback. |
+| F05-01 | P1 | Escolhas de criação | F02-02, F02-03, F01-01 | Pendente | Integrar escolhas à ficha publicada e persistir respostas válidas sem alterar fichas existentes. | E2E de criação, API/SQL de compatibilidade e opções inválidas. |
+| F05-02 | P1 | Marcos e concessões de progressão | F05-01, F03-05, F04-02 nos fluxos com equipamento | Pendente | Usar curvas e fontes de XP versionadas para marcos e escolhas, concedendo atributos, recursos e habilidades sem duplicatas. | E2E de progressão, SQL de integridade e reenvio. |
+| F06-01 | P1 | Encontros e participantes | F03-04, F01-04, F01-02, salas e mesas existentes | Pendente | Criar encontros em salas ou mesas existentes, com participação autorizada e estado transacional. | API/SQL de isolamento e alterações concorrentes. |
+| F06-02 | P1 | Combate, turnos e rodadas | F06-01 | Pendente | Avançar turnos e rodadas em regras configuráveis, integrados a ações e condições. | SQL de ordem e concorrência, E2E de rodada. |
+| F07-01 | P2 | Biblioteca de NPCs e criaturas | F01-01 | Pendente | Definir NPCs e criaturas reutilizáveis por sistema, com visibilidade configurada. | API/SQL de acesso e isolamento. |
+| F07-02 | P2 | Instâncias em encontros | F07-01, F06-01 | Pendente | Instanciar NPCs e criaturas em encontros, preservando a definição e a visibilidade. | E2E de encontro e SQL de independência da instância. |
+| F08-01 | P2 | Carteiras e múltiplas moedas | Carteiras, moeda e histórico existentes | Pendente | Configurar moedas por sistema e preservar saldos e históricos anteriores. | Instalação e atualização, SQL de saldo, isolamento e concorrência. |
+| F08-02 | P2 | Lojas configuráveis | F08-01, F00-04, F00-07 | Pendente | Configurar lojas com catálogo, estoque, moeda e compra coerentes com a contabilidade do sistema. | SQL de compra/sanção/rollback e E2E de loja. |
+| F09-01 | P2 | Objetivos e progresso de missões | F01-04, F03-04, base de eventos | Pendente | Configurar objetivos, estados e permissões, com progresso a partir de ações e eventos elegíveis. | API/SQL de transições, isolamento e deduplicação, E2E. |
+| F09-02 | P2 | Recompensas de missões | F09-01, planos de recompensas existentes | Pendente | Entregar recompensas ao concluir a missão aproveitando os planos existentes e creditando uma vez. | Concorrência SQL, rollback e histórico. |
+| F10-01 | P2 | Salas e localidades | Salas, presença e permissões existentes | Parcial | Preservar administração, arquivo e restauração da base e oferecer vínculos com regras de visibilidade. | API/SQL de vínculos, acesso, arquivo e restauração. |
+| F10-02 | P2 | Conteúdo de localidades | F10-01, F07-02, F08-02, F09-02, F06-01 | Pendente | Vincular NPCs, lojas, encontros e missões a localidades e sessões do mesmo sistema. Aplicar o vínculo de localidade aos objetivos, progresso e recompensas das missões quando configurado. | E2E de localidade com missão e SQL de elegibilidade e isolamento. |
+| F11-01 | P2 | Templates e exportação | Definições versionadas dos módulos exportados | Pendente | Publicar templates e exportar definições versionadas com permissão e proteção dos dados de campanha. | Contratos, autorização e inspeção do conteúdo exportado. |
+| F11-02 | P2 | Importação e referências | F11-01 | Pendente | Importar templates compatíveis e remapear referências de forma atômica. | Round-trip, referência ausente, compatibilidade e rollback. |
+| F12-01 | P0 | Flags e dependências de módulos | Flags e papéis existentes, módulo da entrega | Parcial | Declarar e aplicar dependências e limites de cada módulo novo quando ativado ou desativado. | API/SQL da matriz de flags e módulos incompatíveis. |
+| F12-02 | P0 | Administração e auditoria | Papéis, sanções e auditoria existentes, módulo da entrega | Parcial | Aplicar permissões administrativas, isolamento e trilha de auditoria a cada módulo novo. | SQL de papéis, sanções e auditoria. |
+| VAL-01 | P0 | Validação da plataforma | Fluxos completos das fases 0–12 | Pendente | Jogar de ponta a ponta nos perfis tradicional, narrativo e autoral e concluir verificações estáticas, testes, navegador e auditoria. | Matriz dos três perfis, builds, gates, SQL e E2E. |
+| VAL-02 | P0 | Banco remoto e restauração | Validação local dos fluxos, ambiente autorizado | Pendente | Confirmar políticas e execução em ambiente remoto e demonstrar restauração de registros. | Validação de RLS com identidades descartáveis e ensaio de recuperação autorizado. |
+| VAL-03 | P0 | Continuidade e publicação | VAL-01, VAL-02, autorização de publicação | Pendente | Consolidar auditoria, evidências e documentação de retomada. Registrar verificação dos incrementos em produção quando publicados. | Revisão de rastreabilidade e verificação pós-publicação. |
+
+As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo à implementação de cada módulo novo.
+
+## Preparação de F03-04
+
+**Escopo.** Primeiro recorte com um alvo por execução e participação em uma mesa existente. Preserve ações sem alvo e dados legados. Aplicar efeitos no alvo, selecionar múltiplos alvos, criar encontros e ampliar a publicação no chat ficam fora deste recorte.
+
+**Leitura mínima.** Use as linhas F03-04, F03-01 e F03-03, este checkpoint e os trechos de [testes](TESTING.md) sobre SQL, API e navegador. Consulte [arquitetura](ARCHITECTURE.md#mapa-por-domínio) para fronteiras e [design system](DESIGN_SYSTEM.md#peças-reutilizáveis) para o controle de seleção. No frontend, siga o [AGENTS local](../frontend/AGENTS.md).
+
+**Condições para iniciar o piloto.** Após autorização de retomada, confirme a base funcional `727826b` e a migration `105`. Prepare PostgreSQL local descartável com pgTAP e duas conexões, sem Docker. Preserve as mudanças locais de navegação. Registre a janela inicial de [tokens](TESTING.md#registro-de-tokens). Use uma mesa permitida com dois personagens ativos e valide a presença e a saída pelo fluxo existente.
+
+**Falhas de base.** Reaproveite os diagnósticos de F00-04 a F00-07. F00-06 (`053_voice_system_lobby`, segunda mesa por moderador) é o caso adjacente. Isole o piloto em uma mesa permitida. Se a falha impedir montar o cenário ou comprometer a autorização de entrada ou saída, reproduza apenas o caso relevante na base e registre o bloqueio. Qualquer falha nova ou agravada na execução, participação ou autorização impede o aceite do piloto. Consulte apenas as linhas de diagnóstico pelo nome do teste no [relatório de validação](validation-report.md).
+
+| Camada | Arquivos e trechos |
 | --- | --- |
-| Leitura e resgate diário no saguão, personagens elegíveis, recompensas só em moeda, validação de fórmulas e valores padrão visíveis. | `098f1c2` a `47c1bd1`, migrations `078`–`080` |
-| Expressões condicionais, comparações, referências a escolhas, saldos e capacidades dos recursos e progressão. Recursos versionados com consumo, recuperação e máximos calculados. | `d1f2c0e`, `40e3a6f` a `08e23ba`, migrations `079`, `081`–`086` |
-| Modificadores permanentes, condições manuais e temporizadas, gatilhos por nível, saldo, atributo base e descanso. Recuperação de recursos por descanso. | `fc65a3b` a `88bc32b`, migrations `087`–`094` |
-| Ações versionadas com custo opcional, rolagem no servidor, modificador fixo e por atributo, maiores ou menores dados, repetição condicional e críticos. | `302bd99` a `e6792e0`, migrations `095`–`100` |
-| Histórico privado paginado e compartilhamento manual da rolagem registrada na mesa de voz. | `24aa258`, `2b82083`, migrations `101`–`102` |
-| Dificuldade inclusiva pelo total, condição de sucesso ou de falha aplicada ao executante e limite opcional de 1 a 100 usos por descanso. | `d664924`, `d09ed7b`, `727826b`, migrations `103`–`105` |
+| Ficha | [`character-sheet-actions.tsx`](../frontend/src/features/characters/character-sheet-actions.tsx) na execução, histórico e ID de reenvio. [`sheets.ts`](../frontend/src/api/sheets.ts) e [`voice.ts`](../frontend/src/api/voice.ts) nos clientes. Confira o contexto da mesa em [`voice-table-view.tsx`](../frontend/src/features/voice-lobby/voice-table-view.tsx). |
+| API e contratos | [Rotas de ação](../backend/src/modules/character-sheets/character-action.routes.ts), [rotas de voz](../backend/src/modules/voice-lobby/voice-lobby.routes.ts), [tipos HTTP de fichas](../packages/contracts/src/http/sheets.ts) e [schemas de sistemas](../packages/contracts/src/game-systems.ts). O schema atual de solicitação também atende ao compartilhamento da rolagem. |
+| Dados | [Migration 105](../database/migrations/105_character_action_uses.sql) na execução, deduplicação e bloqueio do personagem. [Migration 102](../database/migrations/102_share_character_action_rolls.sql) para a checagem de mesa e o bloqueio da sala. Siga a operação `leave` do [repositório de voz](../backend/src/modules/voice-lobby/voice-lobby.repository.ts) até o ramo vigente de `room_operation`. Consulte o [mapa](../database/migration-map.json) para migration canônica e espelho. |
+| Evidência | [Testes de rotas de ficha](../backend/test/game-systems.routes.test.ts) e [voz](../backend/test/voice-lobby.routes.test.ts), [SQL dos usos](../supabase/tests/123_character_action_uses.test.sql) e [concorrência](../database/tests/character-resource-concurrency.mjs). Abra o primeiro cenário de [Playwright](../tests/e2e/system-management-phase3.spec.ts) e apenas os RPCs pertinentes do [provedor sintético](../tests/e2e/provider.mjs). |
 
-## Fases parciais e pendentes
+**Decisões a verificar na implementação.** Confirme a fonte de presença e visibilidade da mesa e a ordem de bloqueio entre sala e personagem. Use participação e elegibilidade no momento da primeira execução. A autorização atual do executante continua obrigatória. O reenvio autorizado deve recuperar o alvo gravado mesmo após a saída dele, sem nova execução ou débito. Preserve o contrato de compartilhamento.
 
-| Fase do plano | Estado e escopo em aberto |
-| --- | --- |
-| 0 · Estabilidade e correções | **Parcial.** Correções de recompensas e fichas entregues. A revisão mais ampla de fichas, as falhas de base e o orçamento de JavaScript continuam abertos. |
-| 1 · Motor de regras | **Parcial.** Expressões, recursos e condições já integrados. Faltam durações por turnos, rodadas e eventos de jogo, além de gatilhos ligados a ações, equipamentos e eventos personalizados. |
-| 2 · Editor de fichas | **Parcial.** Rascunho, publicação, análise de impacto, histórico, restauração e configuração das regras entregues têm uma base funcional. Faltam permissões por campo no servidor, ampliação dos componentes e evolução da separação entre criação e ficha de jogo. |
-| 3 · Ações, habilidades e dados | **Parcial.** Execução, rolagem, custo, condições próprias, histórico, compartilhamento e usos por descanso entregues. Faltam alvos, concessões reutilizáveis de habilidades, pré-requisitos e regras de recarga além do descanso. |
-| 4 · Inventário e equipamentos | **Pendente na evolução.** Inventário, catálogo, estoque, loja e trocas são base existente. Faltam slots, equipar e desequipar com efeitos e integração de consumíveis e propriedades às regras. |
-| 5 · Criação e progressão | **Parcial.** A criação por ficha e as curvas e fontes de XP versionadas já existem e alimentam fórmulas e gatilhos. Faltam escolhas e marcos com concessões de atributos, recursos e habilidades em um fluxo completo. |
-| 6 · Combate | **Pendente.** Usar salas e mesas como contexto para encontros, participantes, turnos, rodadas e regras configuráveis. |
-| 7 · NPCs e criaturas | **Pendente.** Criar biblioteca, instâncias, visibilidade e integração com encontros. |
-| 8 · Economia e lojas | **Pendente na evolução.** Preservar carteira, moeda e histórico existentes ao acrescentar múltiplas moedas e lojas configuráveis. |
-| 9 · Missões | **Pendente na evolução.** Reaproveitar eventos e recompensas para objetivos, progresso, estados e entregas de missões. |
-| 10 · Localidades | **Pendente na evolução.** Reaproveitar salas, presença e permissões para vincular NPCs, lojas, encontros e missões. |
-| 11 · Biblioteca e compartilhamento | **Pendente.** Criar templates, importação, exportação e remapeamento de referências com proteção dos dados de campanha. |
-| 12 · Administração e módulos | **Parcial e transversal.** Flags, papéis, sanções e auditoria existentes são a base. Os próximos módulos ainda precisam de dependências, permissões administrativas e caminhos de auditoria próprios. |
-| Validação final | **Pendente.** Falta validar a matriz tradicional, narrativa e autoral de ponta a ponta e concluir a auditoria final do plano. |
+**Aceite verificável.** API e navegador cobrem seleção, ausência de candidatos e recusa por mesa, sistema, visibilidade ou personagem inelegível. SQL cobre versão legada, ação sem alvo e reenvio após a saída do alvo. Com duas conexões, force as duas ordens da corrida. Se a saída vencer, recuse sem débito, uso ou registro de execução. Se a execução vencer, comprove alvo gravado, débito único e saída concluída. Exercite reenvio concorrente e o último uso, com prazo de teste que acuse bloqueio sem resolução. Verifique atualização e instalação limpa, regenere contratos se os tipos HTTP mudarem e use apenas os testes pertinentes. O navegador sintético verifica a interface. A autorização transacional requer evidência SQL.
 
-## Decisões técnicas
+## Evidências e trabalho local preservado
 
-- O monorepo mantém Next.js e React no frontend, Fastify no backend, contratos compartilhados em TypeScript e Zod, e persistência PostgreSQL/Supabase. O editor usa verificações locais e o servidor reaplica as validações de publicação e execução.
-- O personagem usa a versão da ficha à qual foi vinculado. Mudanças no rascunho, publicação e restauração seguem o fluxo versionado e a análise de impacto existentes.
-- O servidor resolve dados, dificuldade e condições. O atributo efetivo é lido antes do débito e truncado em direção a zero. Cada dado elegível pode ser repetido uma vez. A seleção usa os substitutos, e os críticos usam os dados mantidos. A dificuldade compara o total final e aceita igualdade como sucesso.
-- Ações e descansos usam identificadores de solicitação e registros persistentes. O bloqueio por personagem serializa consumo de recurso, usos e descanso. Fórmula inválida desfaz as alterações da operação. Condição ainda ativa conserva sua duração.
-- A falha da rolagem é uma execução válida e consome o custo e o uso configurados. Falta de saldo, limite esgotado ou cálculo inválido rejeitam a operação. Um reenvio de descanso recupera a resposta original e preserva os usos gastos depois do descanso inicial.
-- O histórico de ações é restrito ao jogador do personagem. A paginação de 20 itens usa horário e identificador da execução. O compartilhamento na mesa de voz é manual, verifica participação e permissão de escrita e usa a rolagem registrada. Há uma publicação por execução e mesa.
-- Migrations são incrementais, com espelho em `supabase/migrations/` e hash em `database/migration-map.json`. Alterações de tipos HTTP exigem regenerar `packages/contracts/src/http-schemas.ts`.
-
-## Testes realizados e resultados
-
-### Fechamento em 15/12/2026
-
-| Verificação | Resultado |
-| --- | --- |
-| Backend Vitest | **112 passaram** em `test/sheet-resources.test.ts`, `test/game-systems.routes.test.ts` e `test/sheet-effects.test.ts`. |
-| Frontend Vitest | **16 passaram** em `test/professional-sheet-builder.test.tsx`, `src/features/system-creation/sheet-model.test.ts` e `test/character-home-page.test.ts`. |
-| Tipos, contratos e build | TypeScript do backend, build webpack do Next.js, checagem de **210 contratos HTTP**, checagem dos imports do cliente, mapa e teste do mapa de migrations passaram. |
-| Chromium local | **3 passaram** em `tests/e2e/system-management-phase3.spec.ts`. Os cenários cobriram publicação e execução de ações, consumo e recuperação de usos, repetição sem duplicatas, ativação por atributo e descanso com perda de resposta. O navegador usou o provedor sintético. |
-| PostgreSQL portátil | A instalação completa e a atualização de `104` para `105` passaram. Os **5 arquivos SQL focados** foram `123`, `122`, `121`, `113` e `112` em `supabase/tests/`. A repetição após a atualização executou também a regressão `123`. |
-| Concorrência | `database/tests/character-resource-concurrency.mjs` passou. Duas solicitações distintas pelo último uso produziram uma execução e uma recusa. Reenvios da mesma execução e do mesmo descanso preservaram os resultados. |
-
-### Evidências históricas e sua validade
-
-- A execução ampla anterior passou com 538 testes de backend e 688 de frontend, build das aplicações e 9 cenários Chromium. A etapa de orçamento de JavaScript de `npm run quality` falhou. Esses números são da rodada de estabilidade de 14/12 registrada em `docs/validation-report.md`. O fechamento atual usou a bateria focada acima.
-- A suíte SQL histórica passou em 74 de 79 arquivos. Os cinco diagnósticos que também aparecem na base estão listados abaixo. Os incrementos posteriores verificaram migrations e regressões relevantes em bancos descartáveis.
-- O runner nativo é `database/tests/run-portable-postgres.mjs`. Usa PostgreSQL portátil em `127.0.0.1:55439`, `RPG_TEST_PG_MODULE` apontando para o cliente `pg` local e `RPG_TEST_DATABASE` para um banco descartável. O runner Chromium local é `.test-tools/bifrost-native-e2e.mjs`, quando a instalação de ferramentas de teste da máquina já está disponível.
-
-## Bugs conhecidos e pendências técnicas
-
-- O orçamento anterior de JavaScript gzip estava acima de 500.000 bytes. Foram medidos 545.356 bytes na base e 545.667 bytes na entrega daquela rodada. A análise por rota e por chunk está pendente e os valores atuais ainda precisam ser medidos.
-- As falhas SQL de base `006_user_hierarchy` e `018_system_store_economy` envolvem acesso direto a `store_products`. A falha `029_lobby_creator_tools_integrity` envolve atualização direta de evento. As outras duas são `053_voice_system_lobby` na criação de outra mesa por moderador e `059_system_administration` na precedência de sanção em uma compra.
-- O interpretador ainda tem implementações em TypeScript e PostgreSQL. Extensões precisam de equivalência entre os dois, limites numéricos, validação de referências e cobertura de rollback.
-- Na frente anterior de gerenciamento, a proteção de rascunhos sem Navigation API tem mudanças locais. O registro anterior identifica entradas por hash nativo sem índice e possíveis índices duplicados. A revisão e a validação completa dessa frente, inclusive Firefox e WebKit, continuam pendentes. A simulação em Chromium tem cobertura própria.
-- A verificação de banco remoto, produção, restauração de registros reais e a validação de todos os perfis de RPG continuam pendentes. A última validação local focada passou.
-
-## Dependências e retomada
-
-- A definição versionada e o motor de regras sustentam fichas, ações, condições, recursos e progressão. Os módulos devem referenciar a publicação correta ao ler fichas antigas.
-- Alvos e habilidades dependem da execução autorizada e do isolamento por sistema. Equipamentos, consumíveis e concessões dependem do mesmo motor de condições e recursos.
-- Combate depende de ações, alvos, condições e contexto de sessão. Turnos e rodadas dão base às durações correspondentes. NPCs e criaturas dependem desse contexto para participar de encontros.
-- Economia e lojas dependem dos saldos e históricos existentes. Missões dependem de eventos, progresso e recompensas. Localidades integram sessões, encontros e comerciantes. Templates dependem de contratos versionados, permissões e remapeamento de referências.
-- **Próxima tarefa após autorização para retomar:** implementar a seleção de um alvo para ações na Fase 3, começando por outro personagem ativo participante da mesma mesa. Validar no servidor participação, sistema, visibilidade e elegibilidade antes de qualquer débito. Definir a identidade do alvo no registro da execução para que o reenvio preserve o alvo original. Cobrir seleção, recusa de alvo fora da sessão e concorrência com a saída da mesa. A tarefa permanece em aberto.
-
-## Arquivos criados e modificados
-
-O inventário de código abaixo cobre `5725038..727826b`. Inclui migrations canônicas e espelhadas, contratos gerados, backend, frontend e testes. A mudança atual mais importante está em `database/migrations/105_character_action_uses.sql`, nas rotas de ação e descanso em `backend/src/modules/character-sheets/` e na ficha e no editor em `frontend/src/features/`.
-
-### Arquivos locais preservados fora dos commits de funcionalidade
-
-| Situação | Caminhos |
-| --- | --- |
-| Modificados antes desta evolução | `backend/package.json`, `frontend/package.json`, `frontend/src/features/system-management/use-management-navigation.ts`, `frontend/test/management-navigation.test.tsx` |
-| Criados localmente na frente anterior de navegação | `frontend/instrumentation-client.ts`, `frontend/src/features/system-management/management-history-guard.ts`, `tests/e2e/management-navigation-fallback.spec.ts` |
-| Rascunhos locais de acompanhamento, atualizados ao longo dos incrementos | `docs/development-progress.md`, `docs/development-roadmap.md`, `docs/technical-debt.md`, `docs/validation-report.md` |
-| Relatório criado no fechamento | `docs/MASTER_PLAN_STATUS.md` |
-
-Os dois `package.json` locais limitam o Vitest a dois workers. O hook de navegação modificado importa a proteção de histórico local, então preserve esses arquivos em conjunto ao retomar aquela frente. A lista abaixo é reprodutível com `git diff --name-status 5725038..727826b`.
-
-### Inventário dos commits de funcionalidade
-
-104 arquivos criados e 38 modificados. A indica arquivo criado e M indica arquivo modificado.
-
-```text
-A	backend/src/modules/character-sheets/character-action.routes.ts
-A	backend/src/modules/character-sheets/character-base-attributes.routes.ts
-A	backend/src/modules/character-sheets/character-effects.routes.ts
-A	backend/src/modules/character-sheets/character-rest.routes.ts
-M	backend/src/modules/character-sheets/character-sheets.routes.ts
-M	backend/src/modules/daily-login/daily-login.repository.ts
-M	backend/src/modules/daily-login/daily-login.routes.ts
-M	backend/src/modules/game-systems/game-systems.http-schema.ts
-M	backend/src/modules/game-systems/game-systems.repository.ts
-M	backend/src/modules/voice-lobby/voice-lobby.routes.ts
-M	backend/test/daily-login.routes.test.ts
-M	backend/test/game-systems.routes.test.ts
-M	backend/test/game-systems.schema.test.ts
-A	backend/test/sheet-effects.test.ts
-M	backend/test/sheet-expressions.test.ts
-A	backend/test/sheet-modifiers.test.ts
-A	backend/test/sheet-progression-expressions.test.ts
-A	backend/test/sheet-resources.test.ts
-M	backend/test/voice-lobby.routes.test.ts
-M	database/migration-map.json
-A	database/migrations/078_sheet_formula_dependencies.sql
-A	database/migrations/079_conditional_sheet_expressions.sql
-A	database/migrations/080_visible_sheet_choice_defaults.sql
-A	database/migrations/081_sheet_selection_expressions.sql
-A	database/migrations/082_character_resources.sql
-A	database/migrations/083_character_resource_capacity.sql
-A	database/migrations/084_character_resource_actions.sql
-A	database/migrations/085_sheet_resource_references.sql
-A	database/migrations/086_sheet_progression_references.sql
-A	database/migrations/087_sheet_modifiers.sql
-A	database/migrations/088_sheet_manual_effects.sql
-A	database/migrations/089_timed_sheet_effects.sql
-A	database/migrations/090_level_up_effect_triggers.sql
-A	database/migrations/091_resource_threshold_effect_triggers.sql
-A	database/migrations/092_attribute_threshold_effect_triggers.sql
-A	database/migrations/093_sheet_rest_triggers.sql
-A	database/migrations/094_rest_resource_recovery.sql
-A	database/migrations/095_character_sheet_actions.sql
-A	database/migrations/096_character_action_dice.sql
-A	database/migrations/097_character_action_roll_attributes.sql
-A	database/migrations/098_character_action_keep_dice.sql
-A	database/migrations/099_character_action_rerolls.sql
-A	database/migrations/100_character_action_criticals.sql
-A	database/migrations/101_character_action_history.sql
-A	database/migrations/102_share_character_action_rolls.sql
-A	database/migrations/103_character_action_difficulty.sql
-A	database/migrations/104_character_action_outcome_effects.sql
-A	database/migrations/105_character_action_uses.sql
-A	database/tests/character-resource-concurrency.mjs
-A	database/tests/daily-login-concurrency.mjs
-M	database/tests/run-portable-postgres.mjs
-A	database/tests/sheet-choice-defaults.sql
-A	database/tests/sheet-conditional-expressions.sql
-A	database/tests/sheet-formula-dependencies.sql
-M	frontend/src/api/sheets.ts
-M	frontend/src/api/voice.ts
-M	frontend/src/features/character-sheet/conditions.test.ts
-M	frontend/src/features/character-sheet/expressions.ts
-A	frontend/src/features/characters/character-base-attribute-editor.tsx
-A	frontend/src/features/characters/character-effect-panel.tsx
-M	frontend/src/features/characters/character-home-page.tsx
-M	frontend/src/features/characters/character-record.tsx
-A	frontend/src/features/characters/character-resource-panel.tsx
-A	frontend/src/features/characters/character-rest-action.tsx
-A	frontend/src/features/characters/character-sheet-actions.tsx
-M	frontend/src/features/daily-login/daily-login-card.tsx
-M	frontend/src/features/daily-login/daily-login-popup.tsx
-M	frontend/src/features/system-creation/professional-sheet-builder.tsx
-A	frontend/src/features/system-creation/sheet-action-editor.tsx
-A	frontend/src/features/system-creation/sheet-effect-editor.tsx
-A	frontend/src/features/system-creation/sheet-formula-input.tsx
-M	frontend/src/features/system-creation/sheet-model.ts
-A	frontend/src/features/system-creation/sheet-modifier-editor.tsx
-A	frontend/src/features/system-creation/sheet-resource-editor.tsx
-M	frontend/src/features/system-management/administrative-people.tsx
-M	frontend/src/features/voice-lobby/voice-system-home.tsx
-M	frontend/src/features/voice-lobby/voice-table-view.tsx
-M	frontend/test/daily-login-render.test.ts
-M	packages/contracts/src/game-systems.ts
-M	packages/contracts/src/http-schemas.ts
-M	packages/contracts/src/http/characters.ts
-M	packages/contracts/src/http/sheets.ts
-M	packages/contracts/src/http/voice.ts
-M	packages/contracts/src/sheet-expression-json-schema.ts
-M	packages/contracts/src/sheet-expressions.ts
-M	packages/contracts/src/voice-lobby.ts
-A	supabase/migrations/20261214120000_sheet_formula_dependencies.sql
-A	supabase/migrations/20261214120100_conditional_sheet_expressions.sql
-A	supabase/migrations/20261214120200_visible_sheet_choice_defaults.sql
-A	supabase/migrations/20261214120300_sheet_selection_expressions.sql
-A	supabase/migrations/20261214120400_character_resources.sql
-A	supabase/migrations/20261214120500_character_resource_capacity.sql
-A	supabase/migrations/20261214120600_character_resource_actions.sql
-A	supabase/migrations/20261214120700_sheet_resource_references.sql
-A	supabase/migrations/20261214120800_sheet_progression_references.sql
-A	supabase/migrations/20261214120900_sheet_modifiers.sql
-A	supabase/migrations/20261214121000_sheet_manual_effects.sql
-A	supabase/migrations/20261214121100_timed_sheet_effects.sql
-A	supabase/migrations/20261214121200_level_up_effect_triggers.sql
-A	supabase/migrations/20261214121300_resource_threshold_effect_triggers.sql
-A	supabase/migrations/20261214121400_attribute_threshold_effect_triggers.sql
-A	supabase/migrations/20261214121500_sheet_rest_triggers.sql
-A	supabase/migrations/20261214121600_rest_resource_recovery.sql
-A	supabase/migrations/20261215120000_character_sheet_actions.sql
-A	supabase/migrations/20261215120100_character_action_dice.sql
-A	supabase/migrations/20261215120200_character_action_roll_attributes.sql
-A	supabase/migrations/20261215120300_character_action_keep_dice.sql
-A	supabase/migrations/20261215120400_character_action_rerolls.sql
-A	supabase/migrations/20261215120500_character_action_criticals.sql
-A	supabase/migrations/20261215120600_character_action_history.sql
-A	supabase/migrations/20261215120700_share_character_action_rolls.sql
-A	supabase/migrations/20261215120800_character_action_difficulty.sql
-A	supabase/migrations/20261215120900_character_action_outcome_effects.sql
-A	supabase/migrations/20261215121000_character_action_uses.sql
-M	supabase/tests/008_daily_login_popup.test.sql
-A	supabase/tests/100_sheet_selection_expressions.test.sql
-A	supabase/tests/101_character_resources.test.sql
-A	supabase/tests/102_character_resource_capacity.test.sql
-A	supabase/tests/103_character_resource_actions.test.sql
-A	supabase/tests/104_sheet_resource_references.test.sql
-A	supabase/tests/105_sheet_progression_references.test.sql
-A	supabase/tests/106_sheet_modifiers.test.sql
-A	supabase/tests/107_sheet_manual_effects.test.sql
-A	supabase/tests/108_timed_sheet_effects.test.sql
-A	supabase/tests/109_level_up_effect_triggers.test.sql
-A	supabase/tests/110_resource_threshold_effect_triggers.test.sql
-A	supabase/tests/111_attribute_threshold_effect_triggers.test.sql
-A	supabase/tests/112_sheet_rest_triggers.test.sql
-A	supabase/tests/113_rest_resource_recovery.test.sql
-A	supabase/tests/114_character_sheet_actions.test.sql
-A	supabase/tests/115_character_action_dice.test.sql
-A	supabase/tests/116_character_action_roll_attributes.test.sql
-A	supabase/tests/117_character_action_keep_dice.test.sql
-A	supabase/tests/118_character_action_rerolls.test.sql
-A	supabase/tests/119_character_action_criticals.test.sql
-A	supabase/tests/120_character_action_history.test.sql
-A	supabase/tests/121_share_character_action_rolls.test.sql
-A	supabase/tests/122_character_action_outcome_effects.test.sql
-A	supabase/tests/123_character_action_uses.test.sql
-A	tests/e2e/daily-login.spec.ts
-M	tests/e2e/provider.mjs
-M	tests/e2e/system-management-phase3.spec.ts
-```
+- **Fechamento em 15/12.** 112 testes backend, 16 frontend e 3 cenários Chromium com provedor sintético passaram. Também passaram tipos do backend, build Next.js, 210 contratos HTTP, fronteira de imports, mapa de migrations e teste do mapa. PostgreSQL portátil validou a instalação completa, a atualização `104`→`105`, os arquivos SQL `123`, `122`, `121`, `113`, `112`, repetição de `123` após a atualização e o teste de concorrência de recursos.
+- **Rodada ampla de 14/12.** 538 testes backend, 688 frontend, builds e 9 cenários Chromium passaram. O orçamento JS falhou e 74 de 79 arquivos SQL passaram. As cinco falhas SQL reproduzidas também na base estão em F00-04 a F00-07. Consulte [validação](validation-report.md), [progresso](development-progress.md) e [dívida técnica](technical-debt.md) para os detalhes históricos.
+- **Árvore local.** Manifestos `backend/package.json` e `frontend/package.json` limitam o Vitest a dois workers. A frente de navegação inclui `use-management-navigation.ts`, `management-history-guard.ts`, `instrumentation-client.ts`, `management-navigation.test.tsx` e `management-navigation-fallback.spec.ts`. Preserve essas alterações ao retomar.
+- **Inventário histórico.** Use `git diff --name-status 5725038..727826b` para listar o incremento e `git show 23a43da:docs/MASTER_PLAN_STATUS.md` para recuperar a evidência completa do fechamento.
+- **Validação operacional em 15/12.** Com Vitest por arquivo, passaram 112 testes de backend (`sheet-resources`, `game-systems.routes`, `voice-lobby.routes`) e 10 de frontend (`sheet-model`). O comando de Playwright em [testes](TESTING.md), com `--list`, selecionou um cenário. Passaram o verificador e o teste do mapa de migrations. A conferência documental verificou links, IDs e ciclos explícitos. Os ajustes finais recuperaram o anexo, indexaram os aceites e prepararam o piloto com as evidências existentes. F03-04 segue pendente.
