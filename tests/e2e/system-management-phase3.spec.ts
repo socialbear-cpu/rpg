@@ -522,7 +522,7 @@ test('publishes conditions, restores the sheet on manual removal and refreshes i
   await expect(impact.getByText('10', { exact: true })).toBeVisible();
 });
 
-test('activates an attribute condition after saving a base value and keeps the calculated field read-only', async ({ page }) => {
+test('edits a character on its linked sheet after publication and preserves answers after restoration', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -551,11 +551,30 @@ test('activates an attribute condition after saving a base value and keeps the c
   await page.goto(`/systems/${system}/characters`);
   await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
   await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína de atributos');
+  const history = 'Cresceu na fronteira.';
+  await page.getByRole('textbox', { name: 'História', exact: true }).fill(history);
   await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
   await page.getByRole('button', { name: 'Entrar com Heroína de atributos' }).click();
-  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const openSheet = () => page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await openSheet();
+  const characterUrl = page.url();
   const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
   const effects = record.getByRole('region', { name: 'Condições do personagem' });
+  const strength = record.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Força', exact: true }) });
+  await expect(record.getByText(history, { exact: true })).toBeVisible();
+  await expect(strength.getByText('10', { exact: true })).toBeVisible();
+
+  await page.goto(path + '#sheet');
+  await editor.getByRole('button', { name: 'História', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('História revisada');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Versão 3 ·', { exact: false })).toBeVisible();
+
+  await page.goto(characterUrl);
+  await openSheet();
+  await expect(record.getByRole('heading', { name: 'História', exact: true })).toBeVisible();
+  await expect(record.getByRole('heading', { name: 'História revisada', exact: true })).toHaveCount(0);
   await expect(effects.getByText('Inativa', { exact: true })).toBeVisible();
   await expect(record.getByRole('button', { name: 'Editar Impacto' })).toHaveCount(0);
   await record.getByRole('button', { name: 'Editar Força' }).click();
@@ -565,10 +584,17 @@ test('activates an attribute condition after saving a base value and keeps the c
   const impact = record.locator('.character-record-field').filter({ has: page.getByRole('heading', { name: 'Impacto', exact: true }) });
   await expect(impact.getByText('3.5', { exact: true })).toBeVisible();
 
-  await page.reload();
-  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await page.goto(path + '#sheet');
+  await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
+  await page.getByRole('button', { name: 'Restaurar versão 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar restauração' }).click();
+  await expect(page.getByText('Versão 4 ·', { exact: false })).toBeVisible();
+
+  await page.goto(characterUrl);
+  await openSheet();
+  await expect(record.getByText(history, { exact: true })).toBeVisible();
   await expect(effects.getByText('Ativa', { exact: true })).toBeVisible();
-  await expect(record.getByText('5.5', { exact: true })).toBeVisible();
+  await expect(strength.getByText('5.5', { exact: true })).toBeVisible();
   await expect(impact.getByText('3.5', { exact: true })).toBeVisible();
 });
 
