@@ -174,17 +174,24 @@ export interface SheetActionRollKeep {
   count: number;
 }
 
+export interface SheetActionReroll {
+  direction: 'at_or_below' | 'at_or_above';
+  threshold: number;
+}
+
 export interface SheetActionRoll {
   faces: number;
   quantity: number;
   modifier: number;
   attribute_key?: string | undefined;
   keep?: SheetActionRollKeep | undefined;
+  reroll?: SheetActionReroll | undefined;
 }
 
 export interface CharacterActionRollResult extends SheetActionRoll {
   rolls: number[];
   kept?: number[] | undefined;
+  replacements?: Array<number | null> | undefined;
   total: number;
   attribute_modifier?: number | undefined;
 }

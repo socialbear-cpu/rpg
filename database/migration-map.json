@@ -562,6 +562,11 @@
       "canonical": "098_character_action_keep_dice.sql",
       "supabase": "20261215120300_character_action_keep_dice.sql",
       "sha256": "e301ebae1398b41b3e96a30a282f3707c220c2575cdca81263e90834bd15a709"
+    },
+    {
+      "canonical": "099_character_action_rerolls.sql",
+      "supabase": "20261215120400_character_action_rerolls.sql",
+      "sha256": "b0668f515030482055fa8c3b6875defee4232d8dbb5422f41c1eb3d4b8711e0f"
     }
   ]
 }

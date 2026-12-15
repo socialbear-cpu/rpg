@@ -122,6 +122,10 @@ export const definitionJsonSchema = {
           keep: { type: 'object', required: ['mode', 'count'], additionalProperties: false, properties: {
             mode: { type: 'string', enum: ['highest', 'lowest'] }, count: { type: 'integer', minimum: 1, maximum: 20 },
           } },
+          reroll: { type: 'object', required: ['direction', 'threshold'], additionalProperties: false, properties: {
+            direction: { type: 'string', enum: ['at_or_below', 'at_or_above'] },
+            threshold: { type: 'integer', minimum: 1, maximum: 100 },
+          } },
         } },
       },
     } },

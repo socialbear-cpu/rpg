@@ -16,6 +16,13 @@ function diceNotation({ quantity, faces, modifier }: SheetActionRoll): string {
   return `${quantity}d${faces}${modifier ? ` ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)}` : ''}`;
 }
 
+function rolledValues(rolls: readonly number[], replacements?: readonly (number | null)[]): string {
+  return rolls.map((value, index) => {
+    const replacement = replacements?.[index];
+    return replacement == null ? String(value) : `${value} → ${replacement}`;
+  }).join(', ');
+}
+
 function CharacterSheetAction({ action, resource, attributeLabel, systemId, characterId, refreshing, onRefresh }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
@@ -62,6 +69,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
     {action.roll && <p>
       Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}
       {action.roll.keep && ` · Manter ${action.roll.keep.count} (${action.roll.keep.mode === 'highest' ? 'maiores' : 'menores'})`}
+      {action.roll.reroll && ` · Repetir ${action.roll.reroll.direction === 'at_or_below' ? 'até' : 'a partir de'} ${action.roll.reroll.threshold}`}
     </p>}
     <button type="button" className="character-record-refresh" disabled={busy || refreshing}
       onClick={() => { void execute(); }}>Executar {action.label}</button>
@@ -69,7 +77,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
         : `${action.label} executada.`}</p>
       {result.roll && <p>
-        Rolagem {diceNotation(result.roll)} · Dados {result.roll.rolls.join(', ')}
+        Rolagem {diceNotation(result.roll)} · Dados {rolledValues(result.roll.rolls, result.roll.replacements)}
         {result.roll.kept && ` · Mantidos ${result.roll.kept.join(', ')}`}
         {result.roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${result.roll.attribute_modifier}`}
         {' · Total '}<strong>{result.roll.total}</strong>

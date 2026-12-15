@@ -8109,6 +8109,26 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetActionReroll": {
+    "type": "object",
+    "properties": {
+      "direction": {
+        "type": "string",
+        "enum": [
+          "at_or_below",
+          "at_or_above"
+        ]
+      },
+      "threshold": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "direction",
+      "threshold"
+    ],
+    "additionalProperties": false
+  },
   "SheetActionRoll": {
     "type": "object",
     "properties": {
@@ -8143,6 +8163,26 @@ export const httpSchemas = {
           "count"
         ],
         "additionalProperties": false
+      },
+      "reroll": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "at_or_below",
+              "at_or_above"
+            ]
+          },
+          "threshold": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "direction",
+          "threshold"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8165,6 +8205,13 @@ export const httpSchemas = {
         "type": "array",
         "items": {
           "type": "number"
+        }
+      },
+      "replacements": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "nullable": true
         }
       },
       "total": {
@@ -8202,6 +8249,26 @@ export const httpSchemas = {
         "required": [
           "mode",
           "count"
+        ],
+        "additionalProperties": false
+      },
+      "reroll": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "at_or_below",
+              "at_or_above"
+            ]
+          },
+          "threshold": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "direction",
+          "threshold"
         ],
         "additionalProperties": false
       }
@@ -8264,6 +8331,26 @@ export const httpSchemas = {
               "count"
             ],
             "additionalProperties": false
+          },
+          "reroll": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "direction",
+              "threshold"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8316,6 +8403,13 @@ export const httpSchemas = {
               "type": "number"
             }
           },
+          "replacements": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            }
+          },
           "total": {
             "type": "number"
           },
@@ -8351,6 +8445,26 @@ export const httpSchemas = {
             "required": [
               "mode",
               "count"
+            ],
+            "additionalProperties": false
+          },
+          "reroll": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "at_or_below",
+                  "at_or_above"
+                ]
+              },
+              "threshold": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "direction",
+              "threshold"
             ],
             "additionalProperties": false
           }
@@ -9762,6 +9876,26 @@ export const httpSchemas = {
                   "required": [
                     "mode",
                     "count"
+                  ],
+                  "additionalProperties": false
+                },
+                "reroll": {
+                  "type": "object",
+                  "properties": {
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "at_or_below",
+                        "at_or_above"
+                      ]
+                    },
+                    "threshold": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "threshold"
                   ],
                   "additionalProperties": false
                 }
@@ -15089,6 +15223,26 @@ export const httpSchemas = {
                       "required": [
                         "mode",
                         "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reroll": {
+                      "type": "object",
+                      "properties": {
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "direction",
+                        "threshold"
                       ],
                       "additionalProperties": false
                     }

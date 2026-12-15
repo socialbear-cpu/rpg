@@ -136,6 +136,7 @@ beforeEach(() => {
       if (key === 'roll' || key === 'invalid_roll') return Response.json({ status: 'ok', data: {
         action_key: key, cost: 0, roll: {
           faces: 6, quantity: 3, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [5, 2, 5],
+          reroll: { direction: 'at_or_below', threshold: 2 }, replacements: key === 'roll' ? [null, 1, null] : [null, null, 1],
           keep: { mode: 'highest', count: 2 }, kept: key === 'roll' ? [5, 5] : [5, 2],
           total: key === 'roll' ? 12 : 9,
         },
@@ -307,6 +308,7 @@ describe('character sheet action route', () => {
       action_key: 'roll', cost: 0,
       roll: {
         faces: 6, quantity: 3, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [5, 2, 5],
+        reroll: { direction: 'at_or_below', threshold: 2 }, replacements: [null, 1, null],
         keep: { mode: 'highest', count: 2 }, kept: [5, 5], total: 12,
       },
     });

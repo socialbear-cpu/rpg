@@ -22,6 +22,7 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
       const invalidCost = action.resource_key && !costs.some(({ key }) => key === action.resource_key);
       const roll = action.roll;
       const keep = roll?.keep;
+      const reroll = roll?.reroll;
       const missingAttribute = roll?.attribute_key && !numericFields.some(({ key }) => key === roll.attribute_key);
       return <fieldset key={action.key}>
         <legend>{action.label.trim() || 'Ação'}</legend>
@@ -75,6 +76,23 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
           {keep && keep.count > roll.quantity && <p role="alert">
             Mantenha no máximo a quantidade de dados rolados.
           </p>}
+          <label>Repetição de dados<select value={reroll?.direction ?? ''} onChange={(event) => {
+            const direction = event.target.value;
+            patch(action.key, { roll: {
+              ...roll, reroll: direction === 'at_or_below' || direction === 'at_or_above'
+                ? { direction, threshold: reroll?.threshold ?? (direction === 'at_or_below' ? 1 : roll.faces) } : undefined,
+            } });
+          }}>
+            <option value="">Sem repetição</option>
+            <option value="at_or_below">Repetir valores até o limite</option>
+            <option value="at_or_above">Repetir valores a partir do limite</option>
+          </select></label>
+          {reroll && <label>Limite para repetir<input type="number" min={1} max={roll.faces} step={1}
+            value={Number.isFinite(reroll.threshold) ? reroll.threshold : ''}
+            onChange={(event) => patch(action.key, { roll: {
+              ...roll, reroll: { ...reroll, threshold: event.target.valueAsNumber },
+            } })} /></label>}
+          {reroll && reroll.threshold > roll.faces && <p role="alert">O limite deve caber nas faces do dado.</p>}
         </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>
       </fieldset>;

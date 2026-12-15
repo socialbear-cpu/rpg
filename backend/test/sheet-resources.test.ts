@@ -82,6 +82,21 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('only publishes a reroll trigger with an inclusive threshold on the die', () => {
+    const roll = { faces: 6, quantity: 3, modifier: 0 };
+    const makeSheet = (reroll: unknown) => ({
+      ...base, actions: [{ key: 'dash', label: 'Investida', roll: { ...roll, reroll } }],
+    });
+    for (const reroll of [{ direction: 'at_or_below', threshold: 1 }, { direction: 'at_or_above', threshold: 6 }]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(reroll)).success).toBe(true);
+    }
+    for (const reroll of [{ direction: 'at_or_above', threshold: 7 }, { direction: 'at_or_below', threshold: 0 },
+      { direction: 'at_or_above', threshold: 1.5 }, { direction: 'equal', threshold: 1 },
+      { direction: 'at_or_below', threshold: 1, maximum_repeats: 2 }]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(reroll)).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });
