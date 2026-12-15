@@ -113,6 +113,20 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('accepts signed integer difficulties and only publishes the threshold', () => {
+    const roll = { faces: 6, quantity: 1, modifier: 0 };
+    const makeSheet = (patch: Record<string, unknown>) => ({
+      ...base, actions: [{ key: 'dash', label: 'Investida', roll: { ...roll, ...patch } }],
+    });
+    for (const difficulty of [0, -3, 20, Number.MAX_SAFE_INTEGER]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet({ difficulty })).success).toBe(true);
+    }
+    for (const patch of [{ difficulty: 2.5 }, { difficulty: '2' }, { difficulty: Number.MAX_SAFE_INTEGER + 1 },
+      { difficulty: 1, outcome: 'success' }]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(patch)).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });

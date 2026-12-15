@@ -53,7 +53,7 @@ try {
       actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy',
         roll: { faces: 20, quantity: 3, modifier: 2, attribute_key: 'strength',
           keep: { mode: 'highest', count: 2 }, reroll: { direction: 'at_or_below', threshold: 20 },
-          critical: { success_at_or_above: 1 } } }],
+          critical: { success_at_or_above: 1 }, difficulty: 1 } }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -210,6 +210,7 @@ try {
   assert.deepEqual(roll.kept, [...roll.replacements].sort((a, b) => b - a).slice(0, 2));
   assert.equal(roll.total, roll.kept.reduce((sum, value) => sum + value, 2) + winningAttribute);
   assert.equal(roll.critical_result, 'success');
+  assert.equal(roll.outcome, 'success');
   const { rows: [actionState] } = await admin.query(`
     SELECT state.current_value, (SELECT count(*)::integer FROM private.character_sheet_action_executions
         WHERE character_id = $1) AS execution_count
@@ -234,6 +235,7 @@ try {
   const { rows: [post] } = await admin.query('SELECT count(*)::integer, min(content) AS content FROM public.messages WHERE chat_id = $1', [tableId]);
   assert.equal(post.count, 1);
   assert.ok(post.content.includes(`Total ${roll.total}`));
+  assert.ok(post.content.includes('Sucesso (dificuldade 1)'));
   console.log('Concurrent shares posted one message with the saved roll.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));

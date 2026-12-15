@@ -38,6 +38,7 @@ function ActionRollSummary({ roll, attributeLabel }: { roll: CharacterActionRoll
     {roll.kept && ` · Mantidos ${roll.kept.join(', ')}`}
     {roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${roll.attribute_modifier}`}
     {' · Total '}<strong>{roll.total}</strong>
+    {roll.outcome && ` · ${roll.outcome === 'success' ? 'Sucesso' : 'Falha'} (dificuldade ${roll.difficulty})`}
     {roll.critical_result && ` · ${criticalLabels[roll.critical_result]}`}
   </p>;
 }
@@ -91,6 +92,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
       Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}
       {action.roll.keep && ` · Manter ${action.roll.keep.count} (${action.roll.keep.mode === 'highest' ? 'maiores' : 'menores'})`}
       {action.roll.reroll && ` · Repetir ${action.roll.reroll.direction === 'at_or_below' ? 'até' : 'a partir de'} ${action.roll.reroll.threshold}`}
+      {action.roll.difficulty !== undefined && ` · Dificuldade ${action.roll.difficulty}`}
     </p>}
     <button type="button" className="character-record-refresh" disabled={busy || refreshing}
       onClick={() => { void execute(); }}>Executar {action.label}</button>

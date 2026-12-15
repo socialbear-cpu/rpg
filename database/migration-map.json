@@ -582,6 +582,11 @@
       "canonical": "102_share_character_action_rolls.sql",
       "supabase": "20261215120700_share_character_action_rolls.sql",
       "sha256": "da799dcb21c39ea316805876ce508f0889825ef4aa135dd62c14c2bb394771e9"
+    },
+    {
+      "canonical": "103_character_action_difficulty.sql",
+      "supabase": "20261215120800_character_action_difficulty.sql",
+      "sha256": "a885a3a95540b656eeb721e7b45210b68954e4a3fd03272584beda2595ce2ece"
     }
   ]
 }

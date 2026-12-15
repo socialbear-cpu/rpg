@@ -190,6 +190,7 @@ const sheetActionRollSchema = voiceRollInputSchema.extend({
     success_at_or_above: z.number().int().min(1).max(100).optional(),
     failure_at_or_below: z.number().int().min(1).max(100).optional(),
   }).optional(),
+  difficulty: z.number().int().optional(),
 });
 const dieValueSchema = z.number().int().min(1).max(100);
 const diceValuesSchema = z.array(dieValueSchema).min(1).max(20);
@@ -198,9 +199,11 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
   kept: diceValuesSchema.optional(),
   replacements: z.array(dieValueSchema.nullable()).min(1).max(20).optional(),
   critical_result: z.enum(['none', 'success', 'failure', 'both']).optional(),
+  outcome: z.enum(['success', 'failure']).optional(),
   attribute_modifier: z.number().int().optional(),
   total: z.number().int(),
-}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier, keep, kept, reroll, replacements, critical, critical_result }) => {
+}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier, keep, kept, reroll, replacements,
+  critical, critical_result, difficulty, outcome }) => {
   if ((attribute_key === undefined) !== (attribute_modifier === undefined)
     || rolls.length !== quantity || rolls.some((value) => value > faces)) return false;
   if (reroll) {
@@ -217,6 +220,8 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
   if (critical) {
     if (!criticalThresholdsAreValid(faces, critical) || critical_result !== classifyDiceCritical(counted, critical)) return false;
   } else if (critical_result !== undefined) return false;
+  const expectedOutcome = difficulty === undefined ? undefined : total >= difficulty ? 'success' : 'failure';
+  if (outcome !== expectedOutcome) return false;
   return counted.reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total;
 });
 export const characterActionResultSchema = z.strictObject({

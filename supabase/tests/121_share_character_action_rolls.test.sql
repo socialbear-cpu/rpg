@@ -26,7 +26,8 @@ DECLARE
       "version":1,"steps":[{"key":"main","label":"Ficha","position":0,"components":[]}],
       "resources":[{"key":"energy","label":"Energia","minimum":0,"initial":5,"maximum":10,"edit_mode":"player","spend_amount":3}],
       "actions":[{"key":"dash","label":"Investida","resource_key":"energy","roll":{"faces":6,"quantity":2,"modifier":-1,
-        "reroll":{"direction":"at_or_below","threshold":6},"keep":{"mode":"highest","count":1},"critical":{"success_at_or_above":1}}},
+        "reroll":{"direction":"at_or_below","threshold":6},"keep":{"mode":"highest","count":1},
+        "critical":{"success_at_or_above":1},"difficulty":12}},
         {"key":"observe","label":"Observar"}]}';
 BEGIN
     PERFORM pg_temp.verify(NOT has_function_privilege('anon','public.share_character_action_roll(uuid,uuid,uuid,uuid)','EXECUTE'),
@@ -88,7 +89,7 @@ BEGIN
     RESET ROLE;
     PERFORM pg_temp.verify(
         (SELECT count(*) = 1 AND bool_and(id = sent_message AND character_id = player_hero
-             AND content LIKE '🎲 Investida% · Total ' || (roll->>'total') || ' · Sucesso crítico'
+             AND content LIKE '🎲 Investida% · Total ' || (roll->>'total') || ' · Falha (dificuldade 12) · Sucesso crítico'
              AND content LIKE '% → % · Mantidos %')
             FROM public.messages WHERE chat_id = table_id)
         AND (SELECT current_value = 2 FROM private.character_resources WHERE character_id = player_hero AND resource_key = 'energy')

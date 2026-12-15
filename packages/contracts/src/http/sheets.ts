@@ -194,6 +194,7 @@ export interface SheetActionRoll {
   keep?: SheetActionRollKeep | undefined;
   reroll?: SheetActionReroll | undefined;
   critical?: SheetActionCritical | undefined;
+  difficulty?: number | undefined;
 }
 
 export interface CharacterActionRollResult extends SheetActionRoll {
@@ -201,6 +202,7 @@ export interface CharacterActionRollResult extends SheetActionRoll {
   kept?: number[] | undefined;
   replacements?: Array<number | null> | undefined;
   critical_result?: SheetActionCriticalResult | undefined;
+  outcome?: 'success' | 'failure' | undefined;
   total: number;
   attribute_modifier?: number | undefined;
 }

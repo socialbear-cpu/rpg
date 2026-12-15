@@ -23,9 +23,11 @@ DECLARE
       "actions":[
         {"key":"dash","label":"Investida","resource_key":"energy","roll":{
           "faces":4,"quantity":8,"modifier":0,"reroll":{"direction":"at_or_below","threshold":2},
-          "keep":{"mode":"lowest","count":3},"critical":{"success_at_or_above":3,"failure_at_or_below":2}}},
-        {"key":"listen","label":"Escutar","roll":{"faces":6,"quantity":1,"modifier":-100,"critical":{"success_at_or_above":1}}},
-        {"key":"guard","label":"Proteger","roll":{"faces":6,"quantity":1,"modifier":100,"critical":{"failure_at_or_below":6}}},
+          "keep":{"mode":"lowest","count":3},"critical":{"success_at_or_above":3,"failure_at_or_below":2},"difficulty":6}},
+        {"key":"listen","label":"Escutar","roll":{"faces":6,"quantity":1,"modifier":-100,
+          "critical":{"success_at_or_above":1},"difficulty":-100}},
+        {"key":"guard","label":"Proteger","roll":{"faces":6,"quantity":1,"modifier":100,
+          "critical":{"failure_at_or_below":6},"difficulty":9007199254740991}},
         {"key":"observe","label":"Observar","roll":{"faces":6,"quantity":1,"modifier":0}}
       ]}';
 BEGIN
@@ -40,6 +42,12 @@ BEGIN
         '{actions,0,roll,critical,failure_at_or_below}', '1.5')), 'A fractional critical threshold was accepted');
     PERFORM pg_temp.verify(NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
         '{actions,0,roll,critical_result}', '"success"')), 'A predefined outcome was accepted');
+    PERFORM pg_temp.verify(NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
+        '{actions,0,roll,difficulty}', '6.5')), 'A fractional difficulty was accepted');
+    PERFORM pg_temp.verify(NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
+        '{actions,0,roll,difficulty}', '9007199254740992')), 'Difficulty exceeded the safe integer range');
+    PERFORM pg_temp.verify(NOT private.is_valid_character_sheet_definition(jsonb_set(definition,
+        '{actions,0,roll,outcome}', '"success"')), 'A client-authored difficulty outcome was accepted');
 
     INSERT INTO auth.users(id,email) VALUES (owner_id,owner_id || '@example.invalid'), (player,player || '@example.invalid');
     INSERT INTO public.game_systems(id,slug,name,owner_user_id) VALUES (system_id,'action-critical-' || system_id,'Critical rolls',owner_id);
@@ -55,17 +63,19 @@ BEGIN
         WHEN min(value::integer) <= 2 THEN 'failure' ELSE 'success' END INTO expected
     FROM jsonb_array_elements(rolled->'kept');
     PERFORM pg_temp.verify(result#>'{data,cost}' = '3' AND jsonb_array_length(rolled->'kept') = 3
-        AND rolled->>'critical_result' = expected, 'Critical classification used discarded dice');
+        AND rolled->>'critical_result' = expected
+        AND rolled->>'outcome' = CASE WHEN (rolled->>'total')::integer >= 6 THEN 'success' ELSE 'failure' END,
+        'The classification did not use the final dice or the inclusive difficulty');
     PERFORM pg_temp.verify(public.execute_character_sheet_action(system_id,hero,'dash',command) = result,
         'Retry changed the critical classification');
     rolled := public.execute_character_sheet_action(system_id,hero,'listen',gen_random_uuid())#>'{data,roll}';
-    PERFORM pg_temp.verify(rolled->>'critical_result' = 'success' AND (rolled->>'total')::integer < 0,
-        'Critical success depended on the modified total');
+    PERFORM pg_temp.verify(rolled->>'critical_result' = 'success' AND rolled->>'outcome' = 'success'
+        AND (rolled->>'total')::integer < 0, 'Negative difficulty did not allow a negative total to succeed');
     rolled := public.execute_character_sheet_action(system_id,hero,'guard',gen_random_uuid())#>'{data,roll}';
-    PERFORM pg_temp.verify(rolled->>'critical_result' = 'failure' AND (rolled->>'total')::integer > 100,
-        'Critical failure depended on the modified total');
+    PERFORM pg_temp.verify(rolled->>'critical_result' = 'failure' AND rolled->>'outcome' = 'failure'
+        AND (rolled->>'total')::integer > 100, 'Difficulty did not fail when the total fell short');
     rolled := public.execute_character_sheet_action(system_id,hero,'observe',gen_random_uuid())#>'{data,roll}';
-    PERFORM pg_temp.verify(NOT (rolled ? 'critical_result'), 'A legacy rule acquired a critical result');
+    PERFORM pg_temp.verify(NOT (rolled ?| ARRAY['critical_result','outcome']), 'A legacy rule acquired a new outcome');
     RESET ROLE;
     PERFORM pg_temp.verify(
         (SELECT current_value = 2 FROM private.character_resources WHERE character_id = hero AND resource_key = 'energy')

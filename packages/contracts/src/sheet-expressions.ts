@@ -32,7 +32,7 @@ export function classifyDiceCritical(dice: readonly number[], { success_at_or_ab
   return hasFailure ? 'failure' : 'none';
 }
 
-function actionRollIsValid({ faces, quantity, modifier, keep, reroll, critical }: SheetActionRoll): boolean {
+function actionRollIsValid({ faces, quantity, modifier, keep, reroll, critical, difficulty }: SheetActionRoll): boolean {
   return diceFaces.some((allowed) => allowed === faces)
     && Number.isInteger(quantity) && quantity >= 1 && quantity <= 20
     && Number.isInteger(modifier) && modifier >= -100 && modifier <= 100
@@ -40,7 +40,8 @@ function actionRollIsValid({ faces, quantity, modifier, keep, reroll, critical }
       && Number.isInteger(keep.count) && keep.count >= 1 && keep.count <= quantity))
     && (reroll === undefined || ((reroll.direction === 'at_or_below' || reroll.direction === 'at_or_above')
       && Number.isInteger(reroll.threshold) && reroll.threshold >= 1 && reroll.threshold <= faces))
-    && (critical === undefined || criticalThresholdsAreValid(faces, critical));
+    && (critical === undefined || criticalThresholdsAreValid(faces, critical))
+    && (difficulty === undefined || Number.isSafeInteger(difficulty));
 }
 
 export function matchesDieReroll(value: number, { direction, threshold }: SheetActionReroll): boolean {

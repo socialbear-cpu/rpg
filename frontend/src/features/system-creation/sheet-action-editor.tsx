@@ -111,6 +111,13 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
           {critical && !criticalThresholdsAreValid(roll.faces, critical) && <p role="alert">
             Use valores inteiros nas faces do dado e mantenha o limite de sucesso acima do limite de falha.
           </p>}
+          <label>Dificuldade da ação<input type="number" step={1} min={-Number.MAX_SAFE_INTEGER} max={Number.MAX_SAFE_INTEGER}
+            placeholder="Sem dificuldade" value={roll.difficulty ?? ''} onChange={(event) => patch(action.key, { roll: {
+              ...roll, difficulty: event.target.value === '' ? undefined : event.target.valueAsNumber,
+            } })} /></label>
+          {roll.difficulty !== undefined && !Number.isSafeInteger(roll.difficulty) && <p role="alert">
+            Use um número inteiro entre −9.007.199.254.740.991 e 9.007.199.254.740.991.
+          </p>}
         </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>
       </fieldset>;

@@ -313,8 +313,10 @@ const server=createServer(async(req,res)=>{
   const key=`${p_character}/${p_request}`;
   if(!voiceMessages.has(key)){
    const name=entry.definition.actions.find(({key})=>key===execution.action_key).label;
+   const outcome=execution.roll.outcome
+    ? ` · ${execution.roll.outcome==='success'?'Sucesso':'Falha'} (dificuldade ${execution.roll.difficulty})`:'';
    voiceMessages.set(key,{id:crypto.randomUUID(),chat_id:voiceTable,character_id:p_character,
-    content:`🎲 ${name} · ${execution.roll.quantity}d${execution.roll.faces} · Total ${execution.roll.total}`,
+    content:`🎲 ${name} · ${execution.roll.quantity}d${execution.roll.faces} · Total ${execution.roll.total}${outcome}`,
     created_at:new Date().toISOString()});
   }
   res.end(JSON.stringify({status:'ok',data:{message_id:voiceMessages.get(key).id}}));return;
@@ -369,6 +371,7 @@ const server=createServer(async(req,res)=>{
    const counted=kept??finalRolls;
    data.roll={...action.roll,rolls,kept,replacements,total:counted.reduce((sum,value)=>sum+value,action.roll.modifier)+attributeModifier};
    if(action.roll.critical)data.roll.critical_result=classifyDiceCritical(counted,action.roll.critical);
+   if(action.roll.difficulty!==undefined)data.roll.outcome=data.roll.total>=action.roll.difficulty?'success':'failure';
    if(attribute)data.roll.attribute_modifier=attributeModifier;
   }
   created.actionRequests.set(p_request,{data,executed_at:new Date().toISOString()});

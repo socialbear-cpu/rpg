@@ -130,6 +130,7 @@ export const definitionJsonSchema = {
             success_at_or_above: { type: 'integer', minimum: 1, maximum: 100 },
             failure_at_or_below: { type: 'integer', minimum: 1, maximum: 100 },
           } },
+          difficulty: { type: 'integer', minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER },
         } },
       },
     } },
