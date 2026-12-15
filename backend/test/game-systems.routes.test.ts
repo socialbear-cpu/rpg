@@ -132,6 +132,9 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
       const key = (body as { p_key: string }).p_key;
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
+      if (key === 'roll' || key === 'invalid_roll') return Response.json({ status: 'ok', data: {
+        action_key: key, cost: 0, roll: { faces: 6, quantity: 2, modifier: -3, rolls: [2, 5], total: key === 'roll' ? 4 : 100 },
+      } });
       return Response.json({ status: 'ok', data: { action_key: key, cost: 3 } });
     }
     if (url.pathname === '/rest/v1/rpc/get_my_system_memberships') {
@@ -287,6 +290,18 @@ describe('character sheet action route', () => {
       p_system: systemId, p_character: characterId, p_key: 'dash', p_request: id,
     });
     expect((await request('POST', path + '/blocked', { request_id: id })).statusCode).toBe(422);
+  });
+
+  it('returns only consistent server rolls and rejects client-supplied results', async () => {
+    const injected = await request('POST', path + '/roll', { request_id: id, roll: { rolls: [6, 6], total: 12 } });
+    expect(injected.statusCode).toBe(400);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))).toBe(false);
+    const response = await request('POST', path + '/roll', { request_id: id });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      action_key: 'roll', cost: 0, roll: { faces: 6, quantity: 2, modifier: -3, rolls: [2, 5], total: 4 },
+    });
+    expect((await request('POST', path + '/invalid_roll', { request_id: id })).statusCode).toBe(500);
   });
 });
 

@@ -1,4 +1,5 @@
 // HTTP documentation and response serialization; request validation remains in Zod schemas.
+import { diceFaces } from '@rpg/contracts/sheet-expressions';
 
 export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
 
@@ -113,6 +114,11 @@ export const definitionJsonSchema = {
         label: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: 'string', maxLength: 500 },
         resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+        roll: { type: 'object', required: ['faces', 'quantity', 'modifier'], additionalProperties: false, properties: {
+          faces: { type: 'integer', enum: diceFaces },
+          quantity: { type: 'integer', minimum: 1, maximum: 20 },
+          modifier: { type: 'integer', minimum: -100, maximum: 100 },
+        } },
       },
     } },
     modifiers: { type: 'array', maxItems: 20, items: {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { chatSchema } from './chats.js';
+import { diceFaces } from './sheet-expressions.js';
 
 export const voiceParamsSchema = z.object({ systemId:z.uuid(), characterId:z.uuid(), tableId:z.uuid().optional() });
 export const createVoiceTableSchema = z.strictObject({ name:z.string().trim().min(1).max(80), description:z.string().trim().max(2000).default(''), max_players:z.number().int().min(1).max(30) });
@@ -11,7 +12,7 @@ export const configureVoiceTableSchema = z.strictObject({
   scene_image_url:z.url().max(2048).refine(value=>value.startsWith('https://'),'Use an HTTPS image URL').nullable().optional(),
   tokens:z.array(tokenSchema).min(1).max(30).optional(),
 }).refine(value=>Object.keys(value).length>0,'Empty update');
-export const voiceRollInputSchema = z.strictObject({ faces:z.union([z.literal(4),z.literal(6),z.literal(8),z.literal(10),z.literal(12),z.literal(20),z.literal(100)]), quantity:z.number().int().min(1).max(20), modifier:z.number().int().min(-100).max(100) });
+export const voiceRollInputSchema = z.strictObject({ faces:z.literal(diceFaces), quantity:z.number().int().min(1).max(20), modifier:z.number().int().min(-100).max(100) });
 export const lobbyMessageSchema = z.object({ id:z.uuid(), character_id:z.uuid(), character_name:z.string(), content:z.string(), created_at:z.iso.datetime({offset:true}) });
 export const voiceParticipantSchema = z.object({ character_id:z.uuid(), character_name:z.string(), x:z.number(), y:z.number() });
 export const voiceTableSchema = z.object({

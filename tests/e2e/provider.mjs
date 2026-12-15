@@ -303,6 +303,10 @@ const server=createServer(async(req,res)=>{
    if(!updateFixtureResource(created,resource,value)){res.end('{"status":"formula_error"}');return}
   }
   const data={action_key:p_key,cost};
+  if(action.roll){
+   const rolls=Array.from({length:action.roll.quantity},(_,index)=>action.roll.faces-index%action.roll.faces);
+   data.roll={...action.roll,rolls,total:rolls.reduce((sum,value)=>sum+value,action.roll.modifier)};
+  }
   created.actionRequests.set(p_request,data);
   res.end(JSON.stringify({status:'ok',data}));return;
  }

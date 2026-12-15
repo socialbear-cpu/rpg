@@ -547,6 +547,11 @@
       "canonical": "095_character_sheet_actions.sql",
       "supabase": "20261215120000_character_sheet_actions.sql",
       "sha256": "fb610d4be5e17af61d9b51004cff402b2ed6a290932dc63d4c06ab781b775460"
+    },
+    {
+      "canonical": "096_character_action_dice.sql",
+      "supabase": "20261215120100_character_action_dice.sql",
+      "sha256": "1d99b7ebae771efb8a36fde66a7492692c8b627fd4dad350c9963df545be0dc8"
     }
   ]
 }

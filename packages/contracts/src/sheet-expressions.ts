@@ -1,4 +1,4 @@
-import type { SheetActionDefinition, SheetEffectDefinition, SheetModifierDefinition, SheetResourceDefinition } from './http/sheets.js';
+import type { SheetActionDefinition, SheetActionRoll, SheetEffectDefinition, SheetModifierDefinition, SheetResourceDefinition } from './http/sheets.js';
 
 export const sheetBinaryOperators = ['+', '-', '*', '/', '<', '<=', '>', '>=', '==', '!=', '&&', '||'] as const;
 export const sheetFunctions = ['min', 'max', 'floor', 'ceil', 'not', 'if'] as const;
@@ -16,14 +16,22 @@ const operatorPrecedence: Record<SheetBinaryOperator, number> = {
 };
 const exactArity: Partial<Record<SheetFunction, number>> = { floor: 1, ceil: 1, not: 1, if: 3 };
 const fieldKeyPattern = /^[a-z][a-z0-9_]{0,39}$/;
+export const diceFaces = [4, 6, 8, 10, 12, 20, 100] as const;
+
+function actionRollIsValid({ faces, quantity, modifier }: SheetActionRoll): boolean {
+  return diceFaces.some((allowed) => allowed === faces)
+    && Number.isInteger(quantity) && quantity >= 1 && quantity <= 20
+    && Number.isInteger(modifier) && modifier >= -100 && modifier <= 100;
+}
 
 export function sheetActionsAreValid(actions: readonly SheetActionDefinition[], resources: readonly SheetResourceDefinition[]): boolean {
   const costKeys = new Set(resources.filter(({ edit_mode, spend_amount }) => edit_mode === 'player' && spend_amount !== undefined)
     .map(({ key }) => key));
   return actions.length <= 20 && new Set(actions.map(({ key }) => key)).size === actions.length
-    && actions.every(({ key, label, description, resource_key }) => fieldKeyPattern.test(key)
+    && actions.every(({ key, label, description, resource_key, roll }) => fieldKeyPattern.test(key)
       && label.trim().length > 0 && label.trim().length <= 80 && (description?.trim().length ?? 0) <= 500
-      && (resource_key === undefined || costKeys.has(resource_key)));
+      && (resource_key === undefined || costKeys.has(resource_key))
+      && (roll === undefined || actionRollIsValid(roll)));
 }
 
 export type SheetExpression =

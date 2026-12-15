@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction } from '../../api/sheets';
 
@@ -12,11 +12,15 @@ type ActionContext = {
   onRefresh: () => void;
 };
 
+function diceNotation({ quantity, faces, modifier }: SheetActionRoll): string {
+  return `${quantity}d${faces}${modifier ? ` ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)}` : ''}`;
+}
+
 function CharacterSheetAction({ action, resource, systemId, characterId, refreshing, onRefresh }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
 }) {
-  const [message, setMessage] = useState('');
+  const [result, setResult] = useState<CharacterActionResult | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const request = useRef<string | null>(null);
@@ -32,16 +36,14 @@ function CharacterSheetAction({ action, resource, systemId, characterId, refresh
     if (refreshing || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
-    setMessage('');
+    setResult(null);
     setError('');
     try {
       request.current ??= crypto.randomUUID();
       const result = await executeCharacterAction(systemId, characterId, action.key, { request_id: request.current });
       request.current = null;
       if (!mounted.current) return;
-      setMessage(result.cost && resource
-        ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
-        : `${action.label} executada.`);
+      setResult(result);
       if (result.cost > 0) onRefresh();
     } catch (cause) {
       if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) request.current = null;
@@ -56,9 +58,16 @@ function CharacterSheetAction({ action, resource, systemId, characterId, refresh
     <h3>{action.label}</h3>
     {action.description && <p>{action.description}</p>}
     {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
+    {action.roll && <p>Dados da ação <strong>{diceNotation(action.roll)}</strong></p>}
     <button type="button" className="character-record-refresh" disabled={busy || refreshing}
       onClick={() => { void execute(); }}>Executar {action.label}</button>
-    {message && <p role="status">{message}</p>}
+    {result && <div role="status">
+      <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
+        : `${action.label} executada.`}</p>
+      {result.roll && <p>
+        Rolagem {diceNotation(result.roll)} · Dados {result.roll.rolls.join(', ')} · Total <strong>{result.roll.total}</strong>
+      </p>}
+    </div>}
     {error && <p role="alert" className="character-record-notice">{error}</p>}
   </article>;
 }

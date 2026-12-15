@@ -169,11 +169,23 @@ export interface CharacterRestResult {
   resources_recovered: number;
 }
 
+export interface SheetActionRoll {
+  faces: number;
+  quantity: number;
+  modifier: number;
+}
+
+export interface CharacterActionRollResult extends SheetActionRoll {
+  rolls: number[];
+  total: number;
+}
+
 export interface SheetActionDefinition {
   key: string;
   label: string;
   description?: string | undefined;
   resource_key?: string | undefined;
+  roll?: SheetActionRoll | undefined;
 }
 
 export interface CharacterActionRequest {
@@ -183,6 +195,7 @@ export interface CharacterActionRequest {
 export interface CharacterActionResult {
   action_key: string;
   cost: number;
+  roll?: CharacterActionRollResult | undefined;
 }
 
 export interface CharacterSheetDefinition {

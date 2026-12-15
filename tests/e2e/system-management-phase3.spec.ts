@@ -3,7 +3,7 @@ const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${s
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
-test('publishes character actions and spends their configured cost once across retries', async ({ page }) => {
+test('publishes character actions and preserves their configured roll and cost across retries', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -21,6 +21,10 @@ test('publishes character actions and spends their configured cost once across r
   const dash = editor.getByRole('group', { name: 'Investida', exact: true });
   await dash.getByLabel('Descrição da ação').fill('Avance pela passagem.');
   await dash.getByRole('combobox', { name: 'Recurso consumido' }).selectOption({ label: 'Energia (3)' });
+  await dash.getByRole('checkbox', { name: 'Rolar dados ao executar' }).check();
+  await dash.getByRole('combobox', { name: 'Tipo de dado' }).selectOption('6');
+  await dash.getByRole('spinbutton', { name: 'Quantidade de dados' }).fill('2');
+  await dash.getByRole('spinbutton', { name: 'Modificador fixo' }).fill('-3');
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -42,9 +46,11 @@ test('publishes character actions and spends their configured cost once across r
   await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
 
   const commands: Array<{ request_id: string }> = [];
+  const rolls: unknown[] = [];
   await page.route('**/api/v1/game-systems/*/characters/*/actions/*', async (route) => {
     commands.push(route.request().postDataJSON());
     const response = await route.fetch();
+    if (response.ok()) rolls.push((await response.json()).roll);
     if (commands.length === 1) {
       expect(response.ok()).toBe(true);
       await route.abort();
@@ -57,8 +63,10 @@ test('publishes character actions and spends their configured cost once across r
   await expect(actions.getByRole('alert')).toBeVisible();
   await execute.click();
   await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
+  await expect(actions.getByText('Rolagem 2d6 − 3 · Dados 6, 5 · Total 8', { exact: true })).toBeVisible();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
+  expect(rolls).toEqual(Array(2).fill({ faces: 6, quantity: 2, modifier: -3, rolls: [6, 5], total: 8 }));
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
   await execute.click();
   await expect(actions.getByRole('alert')).toContainText('Saldo insuficiente');

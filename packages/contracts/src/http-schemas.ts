@@ -8089,6 +8089,57 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetActionRoll": {
+    "type": "object",
+    "properties": {
+      "faces": {
+        "type": "number"
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "modifier": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "faces",
+      "quantity",
+      "modifier"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterActionRollResult": {
+    "type": "object",
+    "properties": {
+      "rolls": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "total": {
+        "type": "number"
+      },
+      "faces": {
+        "type": "number"
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "modifier": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "rolls",
+      "total",
+      "faces",
+      "quantity",
+      "modifier"
+    ],
+    "additionalProperties": false
+  },
   "SheetActionDefinition": {
     "type": "object",
     "properties": {
@@ -8103,6 +8154,26 @@ export const httpSchemas = {
       },
       "resource_key": {
         "type": "string"
+      },
+      "roll": {
+        "type": "object",
+        "properties": {
+          "faces": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "modifier": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "faces",
+          "quantity",
+          "modifier"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8131,6 +8202,37 @@ export const httpSchemas = {
       },
       "cost": {
         "type": "number"
+      },
+      "roll": {
+        "type": "object",
+        "properties": {
+          "rolls": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "faces": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "modifier": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rolls",
+          "total",
+          "faces",
+          "quantity",
+          "modifier"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -9497,6 +9599,26 @@ export const httpSchemas = {
             },
             "resource_key": {
               "type": "string"
+            },
+            "roll": {
+              "type": "object",
+              "properties": {
+                "faces": {
+                  "type": "number"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "modifier": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "faces",
+                "quantity",
+                "modifier"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -14781,6 +14903,26 @@ export const httpSchemas = {
                 },
                 "resource_key": {
                   "type": "string"
+                },
+                "roll": {
+                  "type": "object",
+                  "properties": {
+                    "faces": {
+                      "type": "number"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "modifier": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "faces",
+                    "quantity",
+                    "modifier"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [

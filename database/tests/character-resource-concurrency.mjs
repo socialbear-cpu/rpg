@@ -50,7 +50,7 @@ try {
     }, { key: 'strength', label: 'Força', type: 'number', required: false, position: 1, width: 'full', show_on_card: false }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player',
         spend_amount: 3, rest_recovery: { mode: 'fixed', amount: 2 } }],
-      actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy' }],
+      actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy', roll: { faces: 20, quantity: 3, modifier: 2 } }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -196,15 +196,18 @@ try {
   const executions = await Promise.all([firstSession, secondSession].map((client) => client.query(
     "SELECT public.execute_character_sheet_action($1, $2, 'dash', $3) AS result", [system, character, actionId],
   )));
-  for (const { rows: [{ result }] } of executions) {
-    assert.deepEqual(result, { status: 'ok', data: { action_key: 'dash', cost: 3 } });
-  }
+  const [execution, replay] = executions.map(({ rows }) => rows[0].result);
+  assert.deepEqual(replay, execution);
+  const { roll } = execution.data;
+  assert.deepEqual(execution, { status: 'ok', data: { action_key: 'dash', cost: 3, roll } });
+  assert.equal(roll.rolls.length, 3);
+  assert.equal(roll.total, roll.rolls.reduce((sum, value) => sum + value, 2));
   const { rows: [actionState] } = await admin.query(`
     SELECT state.current_value, (SELECT count(*)::integer FROM private.character_sheet_action_executions
         WHERE character_id = $1) AS execution_count
     FROM private.character_resources state WHERE state.character_id = $1 AND state.resource_key = 'energy'`, [character]);
   assert.deepEqual(actionState, { current_value: winner - 4, execution_count: 1 });
-  console.log('Concurrent retries paid the configured cost and recorded the action once.');
+  console.log('Concurrent retries paid the configured cost once and received the same dice and total.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }

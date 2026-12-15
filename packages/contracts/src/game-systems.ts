@@ -2,6 +2,7 @@ import{systemModuleFlagsSchema}from'./system-modules.js';
 import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
 import { sheetActionsAreValid } from './sheet-expressions.js';
+import { voiceRollInputSchema } from './voice-lobby.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -181,7 +182,15 @@ export const characterRestResultSchema = z.strictObject({
   applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20),
 });
 export const characterActionRequestSchema = z.strictObject({ request_id: z.uuid() });
-export const characterActionResultSchema = z.strictObject({ action_key: keySchema, cost: resourceValueSchema });
+const characterActionRollResultSchema = voiceRollInputSchema.extend({
+  rolls: z.array(z.number().int().min(1).max(100)).min(1).max(20),
+  total: z.number().int().min(-99).max(2100),
+}).refine(({ faces, quantity, modifier, rolls, total }) =>
+  rolls.length === quantity && rolls.every((value) => value <= faces)
+    && rolls.reduce((sum, value) => sum + value, modifier) === total);
+export const characterActionResultSchema = z.strictObject({
+  action_key: keySchema, cost: resourceValueSchema, roll: characterActionRollResultSchema.optional(),
+});
 
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
@@ -197,7 +206,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   effects: z.array(effectDefinitionSchema).max(20).optional(),
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
-    resource_key: keySchema.optional(),
+    resource_key: keySchema.optional(), roll: voiceRollInputSchema.optional(),
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [])) {

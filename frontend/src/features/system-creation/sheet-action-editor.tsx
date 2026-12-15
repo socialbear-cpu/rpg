@@ -1,6 +1,7 @@
 'use client';
 
 import type { SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import { diceFaces } from '@rpg/contracts/sheet-expressions';
 
 export function SheetActionEditor({ actions, resources, onChange }: {
   actions: SheetActionDefinition[];
@@ -17,6 +18,7 @@ export function SheetActionEditor({ actions, resources, onChange }: {
     <summary>Ações da ficha</summary>
     {actions.map((action) => {
       const invalidCost = action.resource_key && !costs.some(({ key }) => key === action.resource_key);
+      const roll = action.roll;
       return <fieldset key={action.key}>
         <legend>{action.label.trim() || 'Ação'}</legend>
         <label>Nome da ação<input maxLength={80} value={action.label}
@@ -30,6 +32,21 @@ export function SheetActionEditor({ actions, resources, onChange }: {
           {costs.map(({ key, label, spend_amount }) => <option key={key} value={key}>{label} ({spend_amount})</option>)}
         </select></label>
         {invalidCost && <p role="alert">Escolha um recurso com custo por uso ou selecione Sem custo.</p>}
+        <label><input type="checkbox" checked={!!roll} onChange={(event) => patch(action.key, {
+          roll: event.target.checked ? { faces: 20, quantity: 1, modifier: 0 } : undefined,
+        })} />Rolar dados ao executar</label>
+        {roll && <div>
+          <label>Tipo de dado<select value={roll.faces}
+            onChange={(event) => patch(action.key, { roll: { ...roll, faces: Number(event.target.value) } })}>
+            {diceFaces.map((faces) => <option key={faces} value={faces}>d{faces}</option>)}
+          </select></label>
+          <label>Quantidade de dados<input type="number" min={1} max={20} step={1}
+            value={Number.isFinite(roll.quantity) ? roll.quantity : ''}
+            onChange={(event) => patch(action.key, { roll: { ...roll, quantity: event.target.valueAsNumber } })} /></label>
+          <label>Modificador fixo<input type="number" min={-100} max={100} step={1}
+            value={Number.isFinite(roll.modifier) ? roll.modifier : ''}
+            onChange={(event) => patch(action.key, { roll: { ...roll, modifier: event.target.valueAsNumber } })} /></label>
+        </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>
       </fieldset>;
     })}

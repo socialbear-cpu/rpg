@@ -48,6 +48,16 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('accepts published dice and rejects unsupported or client-resolved rolls', () => {
+    const roll = { faces: 20, quantity: 2, modifier: -3 };
+    const action = { key: 'dash', label: 'Investida', roll };
+    expect(characterSheetDefinitionSchema.parse({ ...base, actions: [action] }).actions).toEqual([action]);
+    for (const invalid of [{ faces: 7 }, { quantity: 0 }, { quantity: 2.5 }, { modifier: 101 }, { rolls: [1, 2], total: 0 }]) {
+      expect(characterSheetDefinitionSchema.safeParse({ ...base, actions: [{ ...action, roll: { ...roll, ...invalid } }] }).success)
+        .toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });
