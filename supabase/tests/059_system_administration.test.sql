@@ -1,6 +1,14 @@
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path = public, extensions;
+SELECT plan(8);
 CREATE FUNCTION pg_temp.require(p_value BOOLEAN,p_label TEXT) RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN IF p_value IS NOT TRUE THEN RAISE EXCEPTION 'System administration: %',p_label; END IF; END $$;
+CREATE FUNCTION pg_temp.require_ok(p_result TEXT) RETURNS TEXT LANGUAGE plpgsql AS $$
+BEGIN
+ IF p_result LIKE 'not ok%' THEN RAISE EXCEPTION '%',p_result; END IF;
+ RETURN p_result;
+END $$;
 CREATE FUNCTION pg_temp.actor(p_id INTEGER) RETURNS VOID LANGUAGE sql AS $$
  SELECT set_config('request.jwt.claim.sub','f2100000-0000-4000-8000-'||lpad(p_id::text,12,'0'),true);
 $$;
@@ -44,6 +52,11 @@ INSERT INTO public.characters(id,user_id,game_system_id,character_name) VALUES
  ('f2300000-0000-4000-8000-000000000005','f2100000-0000-4000-8000-000000000003','f2200000-0000-4000-8000-000000000002','F2 Other World');
 INSERT INTO public.items(id,game_system_id,slug,name) VALUES('f2500000-0000-4000-8000-000000000001','f2200000-0000-4000-8000-000000000001','f2-token','F2 Token');
 INSERT INTO public.character_inventory(character_id,item_id,quantity) VALUES('f2300000-0000-4000-8000-000000000003','f2500000-0000-4000-8000-000000000001',7);
+INSERT INTO public.products(id,game_system_id,item_id)
+VALUES ('f2700000-0000-4000-8000-000000000001','f2200000-0000-4000-8000-000000000001','f2500000-0000-4000-8000-000000000001');
+INSERT INTO public.store_products(id,game_system_id,product_id,price,is_available,stock_remaining)
+VALUES ('f2600000-0000-4000-8000-000000000001','f2200000-0000-4000-8000-000000000001','f2700000-0000-4000-8000-000000000001',10,true,3);
+UPDATE public.character_wallets SET balance=25 WHERE character_id='f2300000-0000-4000-8000-000000000003';
 INSERT INTO public.game_system_events(game_system_id,title,starts_at,ends_at) VALUES
  ('f2200000-0000-4000-8000-000000000001','F2 Upcoming',now()+interval '1 day',now()+interval '2 days'),
  ('f2200000-0000-4000-8000-000000000002','F2 Other secret',now()+interval '1 day',now()+interval '2 days');
@@ -118,7 +131,13 @@ SELECT pg_temp.require(public.system_lobby('send','f2200000-0000-4000-8000-00000
 SELECT pg_temp.require(public.voice_lobby('lobby','f2200000-0000-4000-8000-000000000001','f2300000-0000-4000-8000-000000000003')->>'status'='forbidden','voice RPC sanction enforced');
 SELECT pg_temp.require(public.room_operation('send',(SELECT id FROM f2_rooms WHERE label='text'),'f2300000-0000-4000-8000-000000000003','{"content":"Forbidden"}')->>'status'<>'ok','room RPC sanction enforced');
 SELECT pg_temp.require(public.claim_daily_login_reward('f2200000-0000-4000-8000-000000000001','f2300000-0000-4000-8000-000000000003')->>'status'='forbidden','reward RPC sanction enforced');
-SELECT pg_temp.require(public.purchase_store_product('f2300000-0000-4000-8000-000000000003','f2600000-0000-4000-8000-000000000001',1)->>'status'='forbidden','purchase RPC gate precedes store mutation');
+SELECT pg_temp.require_ok(is(public.purchase_store_product(
+ 'f2300000-0000-4000-8000-000000000003','f2600000-0000-4000-8000-000000000002',1
+)->>'status','system_unavailable','sanction takes precedence over a missing offer in the legacy purchase RPC'));
+SELECT pg_temp.require_ok(is(public.purchase_store_product(
+ 'f2300000-0000-4000-8000-000000000003','f2600000-0000-4000-8000-000000000001',1,
+ 'f2800000-0000-4000-8000-000000000001',10
+)->>'status','system_unavailable','sanction blocks a funded purchase of an available offer'));
 SELECT pg_temp.require(public.get_trade_inventory('f2200000-0000-4000-8000-000000000001','f2300000-0000-4000-8000-000000000003')->>'status'='forbidden','trade inventory RPC sanction enforced');
 SELECT pg_temp.require(public.create_trade_offer('f2300000-0000-4000-8000-000000000003','f2300000-0000-4000-8000-000000000002','[]','[]')->>'status'='forbidden','trade creation RPC sanction enforced');
 SELECT pg_temp.require((SELECT count(*) FROM public.characters WHERE game_system_id='f2200000-0000-4000-8000-000000000001')=0,'REST characters hidden by restrictive policy');
@@ -138,6 +157,9 @@ SELECT pg_temp.actor(1);
 SELECT pg_temp.require(pg_temp.admin('set_member_status','f2100000-0000-4000-8000-000000000003','{"status":"active"}')->>'status'='ok','owner reactivates');
 SELECT pg_temp.actor(3);
 SELECT pg_temp.require((SELECT count(*) FROM public.characters WHERE id='f2300000-0000-4000-8000-000000000003')=1,'reactivation preserves character');
+SELECT pg_temp.require_ok(is(public.purchase_store_product(
+ 'f2300000-0000-4000-8000-000000000003','f2600000-0000-4000-8000-000000000002',1
+)->>'status','offer_unavailable','active member reaches the offer check for the same missing offer'));
 SELECT pg_temp.require((SELECT quantity FROM public.character_inventory WHERE character_id='f2300000-0000-4000-8000-000000000003')=7,'reactivation preserves inventory');
 SELECT pg_temp.require((SELECT count(*) FROM public.messages WHERE chat_id=(SELECT id FROM f2_rooms WHERE label='text'))=1,'reactivation preserves messages');
 SELECT pg_temp.actor(4);
@@ -154,7 +176,12 @@ SELECT pg_temp.actor(5);
 SELECT pg_temp.require(pg_temp.admin('members')->>'status'='forbidden','outsider directory denied');
 SELECT pg_temp.require(pg_temp.admin('image',(SELECT id FROM f2_rooms WHERE label='text'))->>'status'='forbidden','outsider image reference denied');
 SELECT pg_temp.actor(1);
-SELECT pg_temp.require(jsonb_array_length(pg_temp.admin('activity','f2100000-0000-4000-8000-000000000003')->'data'->'activities')>=3,'member history scoped and retained');
+-- The audit trigger consolidates updates to the same membership within this transaction.
+SELECT pg_temp.require(
+ (pg_temp.admin('activity','f2100000-0000-4000-8000-000000000003')->'data'->'activities')
+ @> '[{"action":"member_update","resource_id":"f2100000-0000-4000-8000-000000000003"}]'::jsonb,
+ 'member history retains the consolidated update for the requested member'
+);
 SELECT pg_temp.require(pg_temp.admin('activity','f2100000-0000-4000-8000-000000000005')->>'status'='not_found','history cannot target outsider');
 SELECT pg_temp.require(NOT (pg_temp.admin('activity')::text ~* 'password|token|access_password_hash'),'audit exposes no secrets');
 SELECT pg_temp.require(pg_temp.admin('save_location',(SELECT id FROM f2_rooms WHERE label='text'),(SELECT payload||'{"sort_order":1,"is_visible":false}' FROM f2_rooms WHERE label='text'))->>'status'='ok','owner can hide locality');
@@ -244,11 +271,17 @@ SELECT pg_temp.actor(1);
 SELECT pg_temp.require(pg_temp.admin('set_member_status','f2100000-0000-4000-8000-000000000003','{"status":"active"}')->>'status'='ok','restore after presence regression');
 RESET ROLE;
 -- Trusted inspection proves history and accounts were preserved, not merely hidden.
+SELECT pg_temp.require_ok(is((SELECT balance FROM public.character_wallets WHERE character_id='f2300000-0000-4000-8000-000000000003'),25::numeric,'blocked purchase preserves wallet balance'));
+SELECT pg_temp.require_ok(is((SELECT stock_remaining FROM public.store_products WHERE id='f2600000-0000-4000-8000-000000000001'),3,'blocked purchase preserves finite stock'));
+SELECT pg_temp.require_ok(ok(NOT EXISTS(SELECT 1 FROM public.purchases WHERE character_id='f2300000-0000-4000-8000-000000000003'),'blocked purchase leaves no purchase record'));
+SELECT pg_temp.require_ok(ok(NOT EXISTS(SELECT 1 FROM public.character_currency_ledger WHERE character_id='f2300000-0000-4000-8000-000000000003' AND source_type='purchase'),'blocked purchase leaves no currency debit'));
+SELECT pg_temp.require_ok(ok(NOT EXISTS(SELECT 1 FROM private.store_purchase_requests WHERE actor_user_id='f2100000-0000-4000-8000-000000000003' AND request_key='f2800000-0000-4000-8000-000000000001'),'blocked purchase leaves no idempotency record'));
 SELECT pg_temp.require((SELECT is_active FROM public.users WHERE id='f2100000-0000-4000-8000-000000000003'),'global account remains active');
 SELECT pg_temp.require((SELECT count(*) FROM public.voice_table_tokens WHERE chat_id=(SELECT id FROM f2_rooms WHERE label='voice'))=0,'participant removal clears voice tokens');
 SELECT pg_temp.require((SELECT count(*) FROM public.messages WHERE chat_id=(SELECT id FROM f2_rooms WHERE label='text'))=1,'legacy message retained');
 SELECT pg_temp.require((SELECT count(*) FROM public.characters WHERE id='f2300000-0000-4000-8000-000000000003')=1,'legacy character retained');
 SELECT pg_temp.require((SELECT quantity FROM public.character_inventory WHERE character_id='f2300000-0000-4000-8000-000000000003')=7,'legacy inventory retained');
+SELECT * FROM finish();
 ROLLBACK;
 SELECT 'System administration assertions passed; fixtures rolled back' AS verification;
 

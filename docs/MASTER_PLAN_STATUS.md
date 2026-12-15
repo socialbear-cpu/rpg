@@ -2,9 +2,9 @@
 
 ## Checkpoint vigente
 
-- **F00-06 concluído em 15/12/2026.** O lote de uma tarefa intermediária reconciliou os testes de criação e gestão de mesas de voz com as permissões vigentes no banco. [Registro de F00-06](#registro-de-f00-06)
-- **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `59b6e42`. O commit `618aa8e` de F00-04 está no histórico da branch. A migration local vigente é `107_system_modules_check_permission.sql` e a publicação segue pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
-- **Próxima tarefa elegível em novo lote.** F00-07, precedência da sanção na compra em `059_system_administration`, com pgTAP para compra bloqueada e saldos preservados. [Diagnóstico histórico](validation-report.md#14122026--evolução-universal-do-bifrost)
+- **F00-07 concluído em 15/12/2026.** O lote de uma tarefa intermediária verificou que a sanção bloqueia a compra antes da consulta da oferta e preserva o saldo. [Registro de F00-07](#registro-de-f00-07)
+- **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `d4e01d0`. O commit `618aa8e` de F00-04 está no histórico da branch. A migration local vigente é `107_system_modules_check_permission.sql` e a publicação segue pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
+- **Próxima tarefa elegível em novo lote.** F00-08, orçamento de JavaScript. Produzir build comparável, medir por rota e chunk, voltar ao teto agregado de 500.000 bytes gzip e verificar as rotas afetadas. [Diagnóstico histórico](validation-report.md#14122026--evolução-universal-do-bifrost)
 
 Este índice é a referência vigente de estado, escopo e retomada. O [anexo original](plano-mestre-original.md) foi recuperado e confrontado com as fases 0–12 e os 47 IDs. A [correspondência com o anexo](development-roadmap.md#correspondência-com-o-anexo-original) indexa os requisitos por fase, indica lacunas na descrição dos IDs e complementa o aceite de cada fase. Consulte só a seção pertinente. O [checklist de gerenciamento](system-management-checklist.md) tem numeração própria.
 
@@ -41,7 +41,7 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 | F00-04 | P0 | Permissões SQL de loja | Base de loja e papéis | Concluído | Resolver o acesso a `store_products` nos casos `006_user_hierarchy` e `018_system_store_economy`, mantendo as fronteiras de autorização. | Migration `107`. pgTAP dos dois arquivos em instalação limpa e atualização. [Registro](#registro-de-f00-04) |
 | F00-05 | P0 | Eventos | Base de eventos | Concluído | Reconciliar a transição de evento em `029_lobby_creator_tools_integrity` com o fluxo autorizado. | pgTAP da transição e recusa de escrita indevida. [Registro](#registro-de-f00-05) |
 | F00-06 | P0 | Mesa de voz | Base de voz e papéis | Concluído | Reconciliar o caso da segunda mesa em `053_voice_system_lobby` com a criação exclusiva pelo proprietário. | pgTAP para moderador e papéis sem permissão, com gestão das mesas pelo moderador. [Registro](#registro-de-f00-06) |
-| F00-07 | P0 | Sanções e compras | Base de loja e sanções | Pendente | Resolver a precedência da sanção na compra de `059_system_administration`. | pgTAP com compra bloqueada e saldos preservados. |
+| F00-07 | P0 | Sanções e compras | Base de loja e sanções | Concluído | Resolver a precedência da sanção na compra de `059_system_administration`. | pgTAP com compra bloqueada e saldos preservados. [Registro](#registro-de-f00-07) |
 | F00-08 | P0 | Orçamento de JavaScript | Build reproduzível | Pendente | Medir por rota e chunk e voltar ao teto agregado do gate. Medição histórica da base/entrega: 545.356/545.667 bytes gzip, teto de 500.000. | Build e orçamento comparáveis, regressão nas rotas afetadas. |
 | F00-09 | P0 | Navegação de gerenciamento | Alterações locais de navegação | Parcial | Preservar rascunhos com e sem Navigation API. Cobrir hash sem índice, entradas duplicadas, voltar/avançar, saída de rota, permanecer, descarte e falha ao salvar. | Regressão de fallback e verificação em Chromium, Firefox e WebKit. |
 | F01-03 | P1 | Gatilhos de ações | F01-02, F03-01 | Pendente | Resolver gatilhos configuráveis de ações pelas regras publicadas. | Paridade TS/SQL, rollback e deduplicação. |
@@ -79,6 +79,13 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 | VAL-03 | P0 | Continuidade e publicação | VAL-01, VAL-02, autorização de publicação | Pendente | Consolidar auditoria, evidências e documentação de retomada. Registrar verificação dos incrementos em produção quando publicados. | Revisão de rastreabilidade e verificação pós-publicação. |
 
 As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo à implementação de cada módulo novo.
+
+## Registro de F00-07
+
+- **Estado, escopo e arquivos.** Concluído localmente em 15/12/2026, branch `codex/bifrost-platform-evolution`, base `d4e01d0`. A RPC da migration 062 retorna `system_unavailable` sob sanção antes de consultar a oferta. O teste `059` verifica esse retorno com oferta inexistente e com compra válida e financiada, a progressão para `offer_unavailable` após reativação e a preservação de saldo, estoque, inventário e registros de compra, débito e idempotência. A verificação de histórico agora exige o evento do membro consultado, consolidado pela migration 073 dentro da transação do teste. Alterações limitadas ao [teste SQL](../supabase/tests/059_system_administration.test.sql) e a este checkpoint.
+- **Reprodução.** `node .test-tools/f0004-sql.mjs supabase/tests/059_system_administration.test.sql` confirmou a falha na expectativa de precedência da sanção (código 1, `.test-tools/f0007-base.log`). A primeira correção expôs a expectativa histórica de contagem de eventos de membro (código 1, `.test-tools/f0007-clean.log`).
+- **Verificação.** `node .test-tools/f0004-sql.mjs supabase/tests/059_system_administration.test.sql supabase/tests/018_system_store_economy.test.sql supabase/tests/062_store_administration.test.sql` passou em PostgreSQL portátil 17.12, base descartável até a migration 107 (código 0, `.test-tools/f0007-final.log`). Passaram oito asserções pgTAP em `059`, suas demais verificações de administração, 59 asserções em `018` e as verificações de loja em `062`. `git diff --check` passou.
+- **Continuidade.** Duas tentativas de correção de oito permitidas, sem bloqueio de aceite SQL. Pendências e alterações locais preservadas. F00-08 fica para novo lote.
 
 ## Registro de F00-06
 
