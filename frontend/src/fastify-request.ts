@@ -1,4 +1,4 @@
-import { buildApp } from '../../backend/src/create-app';
+import { buildApp } from '../../backend/dist/create-app.js';
 import { isIP } from 'node:net';
 
 const bodylessStatuses = new Set([204, 205, 304]);

@@ -6,12 +6,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "pretest": "npm run build --workspace @rpg/contracts",
-    "pretypecheck": "npm run build --workspace @rpg/contracts",
-    "prebuild": "npm run build --workspace @rpg/contracts",
-    "predev": "npm run build --workspace @rpg/contracts",
+    "pretest": "npm run build --workspace @rpg/backend",
+    "pretypecheck": "npm run build --workspace @rpg/backend",
+    "prebuild": "npm run build --workspace @rpg/backend",
+    "predev": "npm run build --workspace @rpg/backend",
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "next build --turbopack",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"

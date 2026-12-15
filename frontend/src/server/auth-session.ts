@@ -1,4 +1,4 @@
-import { loadConfig } from '../../../backend/src/config';
+import { loadConfig } from '../../../backend/dist/config.js';
 import { isIP } from 'node:net';
 
 const cookiePath = '/api/auth/session';
