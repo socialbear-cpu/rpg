@@ -206,12 +206,14 @@ export function sheetModifiersAreValid(fields: readonly SheetValueField[], modif
 }
 
 export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects: readonly SheetEffectDefinition[],
- resources: readonly Pick<SheetValueResource, 'key' | 'minimum' | 'maximum'>[] = []): boolean {
+ resources: readonly Pick<SheetValueResource, 'key' | 'minimum' | 'maximum'>[] = [],
+ actions: readonly Pick<SheetActionDefinition, 'key'>[] = []): boolean {
  const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
  const balances = new Map(resources.map((resource) => [resource.key, resource]));
  const baseTargets = new Set(fields.filter(({ type, formula }) => type === 'number' && !formula).map(({ key }) => key));
  function activationIsValid(activation: SheetEffectDefinition['activate_on']): boolean {
   if (activation === undefined || activation === 'level_up' || activation === 'rest') return true;
+  if (activation.event === 'action_used') return actions.some(({ key }) => key === activation.action_key);
   if (activation.event === 'attribute_threshold') {
    if (!baseTargets.has(activation.attribute_key) || !Number.isFinite(activation.threshold)) return false;
    return activation.direction === 'at_or_below'
@@ -255,9 +257,10 @@ function validateSelectionReference(field: SheetValueField | undefined, node: Ex
 }
 
 export function validateSheetFieldFormulas(fields: readonly SheetValueField[], resources: readonly SheetValueResource[] = [],
- modifiers: readonly SheetModifierDefinition[] = [], effects: readonly SheetEffectDefinition[] = []): void {
+ modifiers: readonly SheetModifierDefinition[] = [], effects: readonly SheetEffectDefinition[] = [],
+ actions: readonly Pick<SheetActionDefinition, 'key'>[] = []): void {
  if (!sheetModifiersAreValid(fields, modifiers)) throw Error('Modificador inválido ou atributo numérico indisponível.');
- if (!sheetEffectsAreValid(fields, effects, resources)) throw Error('Efeito inválido ou referência indisponível.');
+ if (!sheetEffectsAreValid(fields, effects, resources, actions)) throw Error('Efeito inválido ou referência indisponível.');
  const byKey = new Map(fields.map((field) => [field.key, field]));
  const resourcesByKey = new Map(resources.map((resource) => [resource.key, resource]));
  const modifierKeys = new Set(modifiers.map(({ key }) => key));

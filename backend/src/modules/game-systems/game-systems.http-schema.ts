@@ -171,6 +171,11 @@ export const definitionJsonSchema = {
               threshold: { type: 'number', minimum: -Number.MAX_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER },
             },
           },
+          { type: 'object', required: ['event', 'action_key'], additionalProperties: false,
+            properties: {
+              event: { const: 'action_used' }, action_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+            },
+          },
         ] },
         modifier: { type: 'object', required: ['target_key', 'amount'], additionalProperties: false,
           properties: {

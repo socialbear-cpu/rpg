@@ -53,6 +53,11 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('combobox', { name: 'Condição em caso de sucesso' }).selectOption({ label: 'Concentrada' });
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  await editor.getByRole('group', { name: 'Nova condição', exact: true }).getByLabel('Nome da condição').fill('Vigilante');
+  const watch = editor.getByRole('group', { name: 'Vigilante', exact: true });
+  await watch.getByLabel('Ativação da condição').selectOption('action_used');
+  await watch.getByLabel('Ação observada').selectOption({ label: 'Observar' });
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Mirar');
   await editor.getByRole('group', { name: 'Mirar', exact: true })
@@ -78,9 +83,14 @@ test('publishes character actions and preserves their configured roll and cost a
   await actions.getByText('Histórico de ações', { exact: true }).click();
   const history = actions.getByRole('region', { name: 'Histórico de ações' });
   await expect(history.getByText('Nenhuma ação registrada.', { exact: true })).toBeVisible();
-  await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
+  const concentrationState = conditions.getByRole('article').filter({ hasText: 'Concentrada' });
+  const watchState = conditions.getByRole('article').filter({ hasText: 'Vigilante' });
+  await expect(concentrationState.getByText('Inativa', { exact: true })).toBeVisible();
+  await expect(watchState.getByText('Inativa', { exact: true })).toBeVisible();
   await actions.getByRole('button', { name: 'Executar Observar' }).click();
   await expect(actions.getByText('Observar executada.')).toBeVisible();
+  await expect(watchState.getByText('Ativa', { exact: true })).toBeVisible();
+  await expect(concentrationState.getByText('Inativa', { exact: true })).toBeVisible();
   await expect(history.getByRole('listitem')).toHaveCount(1);
   await expect(resources.getByText('5 / 10', { exact: true })).toBeVisible();
 
@@ -122,7 +132,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
   await expect(history.getByRole('listitem')).toHaveCount(2);
   await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
-  await expect(conditions.getByText('Ativa', { exact: true })).toBeVisible();
+  await expect(concentrationState.getByText('Ativa', { exact: true })).toBeVisible();
   await expect(history.getByText('Condição aplicada Concentrada', { exact: true })).toBeVisible();
   await expect(actions.getByText('0 / 1 usos por descanso', { exact: true })).toBeVisible();
   await execute.click();

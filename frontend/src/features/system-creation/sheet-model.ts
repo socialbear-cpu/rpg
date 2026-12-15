@@ -362,7 +362,7 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   if (Array.isArray(definition)) return isLegacyCharacterSheetDefinitionValid(definition);
   if (definition.version !== 1 || !['single_page', 'step_by_step'].includes(definition.layout_mode ?? 'step_by_step') || definition.steps.length < 1 || definition.steps.length > 20) return false;
   if (definition.modifiers && !sheetModifiersAreValid(definition.steps.flatMap(({ components }) => components), definition.modifiers)) return false;
-  if (definition.effects && !sheetEffectsAreValid(definition.steps.flatMap(({ components }) => components), definition.effects, definition.resources)) return false;
+  if (definition.effects && !sheetEffectsAreValid(definition.steps.flatMap(({ components }) => components), definition.effects, definition.resources, definition.actions)) return false;
   const resources = definition.resources ?? [];
   if (!sheetActionsAreValid(definition.actions ?? [], resources,
     definition.steps.flatMap(({ components }) => components), definition.effects ?? [])) return false;

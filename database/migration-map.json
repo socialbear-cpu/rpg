@@ -607,6 +607,11 @@
       "canonical": "107_system_modules_check_permission.sql",
       "supabase": "20261215121200_system_modules_check_permission.sql",
       "sha256": "86d1ae7186d415fc400ad9effd74d866c55e73933cfefc4cc01ad1696d5f6bb6"
+    },
+    {
+      "canonical": "108_character_action_triggers.sql",
+      "supabase": "20261215121300_character_action_triggers.sql",
+      "sha256": "8d002ce7aefa39dcf99fdcb09f7f257def01a82f87d1738fa5a777106ab0737b"
     }
   ]
 }

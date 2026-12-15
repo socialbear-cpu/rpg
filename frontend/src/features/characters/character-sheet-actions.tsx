@@ -92,7 +92,9 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
       setRetry(null);
       setResult(result);
       onExecuted();
-      if (result.cost > 0 || result.roll?.applied_effect_key) onRefresh();
+      const hasActionTrigger = effects.some(({ activate_on }) =>
+        typeof activate_on === 'object' && activate_on.event === 'action_used' && activate_on.action_key === action.key);
+      if (result.cost > 0 || result.roll?.applied_effect_key || hasActionTrigger) onRefresh();
     } catch (cause) {
       if (mounted.current) {
         if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) setRetry(null);

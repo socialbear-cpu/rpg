@@ -93,9 +93,9 @@ export function CharacterEffectPanel({ state, loadError, actionError, busy, togg
         {effect.description && <p>{effect.description}</p>}
         {effect.activate_on === 'level_up' && <p>Ativação ao subir de nível</p>}
         {effect.activate_on === 'rest' && <p>Ativação ao descansar</p>}
-        {typeof effect.activate_on === 'object' && <p>
-          {effect.activate_on.event === 'resource_threshold' ? 'Ativação ao cruzar um limite de recurso' : 'Ativação ao cruzar um limite de atributo base'}
-        </p>}
+        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'action_used' && <p>Ativação ao usar a ação configurada</p>}
+        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'resource_threshold' && <p>Ativação ao cruzar um limite de recurso</p>}
+        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'attribute_threshold' && <p>Ativação ao cruzar um limite de atributo base</p>}
         <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
         {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
           {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}

@@ -82,6 +82,26 @@ describe('manual sheet effects', () => {
     }
   });
 
+  it('requires an action-use trigger to reference an action from the same definition', () => {
+    const activate_on = { event: 'action_used', action_key: 'dash' } as const;
+    const sheet = {
+      ...definition('condition_active(inspired)', [{ ...inspired, activate_on }]),
+      actions: [{ key: 'dash', label: 'Investida' }],
+    };
+    const parsed = characterSheetDefinitionSchema.parse(sheet);
+    expect(parsed.effects?.[0]?.activate_on).toEqual(activate_on);
+    expect(characterAttributesSchemaFor(parsed).parse({ strength: 10 })).toEqual({ strength: 10, impact: 0 });
+    expect(characterSheetDefinitionSchema.safeParse({ ...sheet, actions: [] }).success).toBe(false);
+    for (const trigger of [
+      { ...activate_on, action_key: 'missing' }, { action_key: 'dash' },
+      { ...activate_on, action_key: 1 }, { ...activate_on, extra: true },
+    ]) {
+      expect(characterSheetDefinitionSchema.safeParse({
+        ...sheet, effects: [{ ...inspired, activate_on: trigger }],
+      }).success).toBe(false);
+    }
+  });
+
   it('allows decimal thresholds for a base attribute and rejects calculated or unreachable targets', () => {
     const activate_on = {
       event: 'attribute_threshold', attribute_key: 'strength', direction: 'at_or_below', threshold: 2.5,

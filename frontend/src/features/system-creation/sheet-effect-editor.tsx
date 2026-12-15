@@ -1,10 +1,11 @@
 'use client';
 
-import type { CharacterSheetComponent, SheetEffectDefinition, SheetResourceDefinition, SheetResourceThresholdTrigger } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition, SheetResourceThresholdTrigger } from '@rpg/contracts/http/sheets';
 
-export function SheetEffectEditor({ fields, resources, effects, onChange }: {
+export function SheetEffectEditor({ fields, resources, actions, effects, onChange }: {
   fields: readonly CharacterSheetComponent[];
   resources: readonly SheetResourceDefinition[];
+  actions: readonly SheetActionDefinition[];
   effects: SheetEffectDefinition[];
   onChange: (effects: SheetEffectDefinition[]) => void;
 }) {
@@ -20,9 +21,11 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
     <summary>Efeitos e condições da ficha</summary>
     {effects.map((effect) => {
       const modifier = effect.modifier;
-      const thresholdTrigger = typeof effect.activate_on === 'object' ? effect.activate_on : undefined;
-      const resourceTrigger = thresholdTrigger?.event === 'resource_threshold' ? thresholdTrigger : undefined;
-      const attributeTrigger = thresholdTrigger?.event === 'attribute_threshold' ? thresholdTrigger : undefined;
+      const eventTrigger = typeof effect.activate_on === 'object' ? effect.activate_on : undefined;
+      const resourceTrigger = eventTrigger?.event === 'resource_threshold' ? eventTrigger : undefined;
+      const attributeTrigger = eventTrigger?.event === 'attribute_threshold' ? eventTrigger : undefined;
+      const actionTrigger = eventTrigger?.event === 'action_used' ? eventTrigger : undefined;
+      const thresholdTrigger = resourceTrigger ?? attributeTrigger;
       const watched = balances.find(({ key }) => key === resourceTrigger?.resource_key);
       const limitMinimum = attributeTrigger ? -Number.MAX_SAFE_INTEGER : (watched?.minimum ?? 0) + Number(resourceTrigger?.direction === 'at_or_above');
       const limitMaximum = attributeTrigger ? Number.MAX_SAFE_INTEGER : (watched?.maximum ?? 1_000_000) - Number(resourceTrigger?.direction === 'at_or_below');
@@ -43,6 +46,8 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
             } else if (activation === 'attribute_threshold' && baseFields[0]) {
               patch(effect.key, { activate_on: { event: 'attribute_threshold', attribute_key: baseFields[0].key,
                 direction: 'at_or_below', threshold: 0 } });
+            } else if (activation === 'action_used' && actions[0]) {
+              patch(effect.key, { activate_on: { event: 'action_used', action_key: actions[0].key } });
             } else {
               patch(effect.key, { activate_on: activation === 'level_up' || activation === 'rest' ? activation : undefined });
             }
@@ -50,9 +55,16 @@ export function SheetEffectEditor({ fields, resources, effects, onChange }: {
           <option value="manual">Manual</option>
           <option value="level_up">Ao subir de nível</option>
           <option value="rest">Ao descansar</option>
+          <option value="action_used" disabled={!actions.length}>Ao usar uma ação</option>
           <option value="resource_threshold" disabled={!balances.length}>Ao cruzar um limite de recurso</option>
           <option value="attribute_threshold" disabled={!baseFields.length}>Ao cruzar um limite de atributo base</option>
         </select></label>
+        {actionTrigger && <label>Ação observada<select
+          value={actions.some(({ key }) => key === actionTrigger.action_key) ? actionTrigger.action_key : ''}
+          onChange={(event) => patch(effect.key, { activate_on: { event: 'action_used', action_key: event.target.value } })}>
+          <option value="" disabled>Selecione uma ação</option>
+          {actions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>}
         {resourceTrigger && <label>Recurso observado<select value={watched?.key ?? ''} onChange={(event) => {
             const resource = balances.find(({ key }) => key === event.target.value);
             if (resource) patch(effect.key, { activate_on: { ...resourceTrigger, resource_key: resource.key,

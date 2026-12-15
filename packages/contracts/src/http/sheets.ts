@@ -124,13 +124,18 @@ export interface SheetAttributeThresholdTrigger {
   threshold: number;
 }
 
+export interface SheetActionUsedTrigger {
+  event: 'action_used';
+  action_key: string;
+}
+
 export interface SheetEffectDefinition {
   key: string;
   label: string;
   description?: string | undefined;
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
-  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | undefined;
+  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | SheetActionUsedTrigger | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {

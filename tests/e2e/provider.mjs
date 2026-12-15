@@ -403,6 +403,14 @@ const server=createServer(async(req,res)=>{
     }
    }
   }
+  const triggered=(created.definition.effects??[]).filter(({activate_on:rule})=>
+   rule?.event==='action_used'&&rule.action_key===p_key);
+  if(triggered.length){
+   const next=activateFixtureConditions(created,triggered);
+   try{recalculateFixtureSheet(created,created.totalXp,undefined,next)}
+   catch{res.end('{"status":"formula_error"}');return}
+   created.effectStates=next;
+  }
   created.actionRequests.set(p_request,{data,table:p_table,executed_at:new Date().toISOString()});
   if(action.uses_per_rest!==undefined)created.actionUses.set(p_key,spent+1);
   createdCharacters.set(p_character,created);

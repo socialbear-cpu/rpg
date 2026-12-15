@@ -39,7 +39,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
   onFormulaValidity={(key, valid) => formulaValidity('resource:'+key, valid)} />
  <SheetModifierEditor fields={fields} modifiers={definition.modifiers ?? []}
   onChange={(modifiers) => change({...definition, modifiers})} />
- <SheetEffectEditor fields={fields} resources={definition.resources ?? []} effects={definition.effects ?? []}
+ <SheetEffectEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []} effects={definition.effects ?? []}
   onChange={(effects) => change({...definition, effects})} />
  <SheetActionEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []} effects={definition.effects ?? []}
   onChange={(actions) => change({...definition, actions})} />

@@ -7618,6 +7618,25 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetActionUsedTrigger": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "enum": [
+          "action_used"
+        ]
+      },
+      "action_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "event",
+      "action_key"
+    ],
+    "additionalProperties": false
+  },
   "SheetEffectDefinition": {
     "type": "object",
     "properties": {
@@ -7722,6 +7741,25 @@ export const httpSchemas = {
               "attribute_key",
               "direction",
               "threshold"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "action_used"
+                ]
+              },
+              "action_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "action_key"
             ],
             "additionalProperties": false
           }
@@ -7848,6 +7886,25 @@ export const httpSchemas = {
               "attribute_key",
               "direction",
               "threshold"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "action_used"
+                ]
+              },
+              "action_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "action_key"
             ],
             "additionalProperties": false
           }
@@ -7982,6 +8039,25 @@ export const httpSchemas = {
                     "attribute_key",
                     "direction",
                     "threshold"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "action_used"
+                      ]
+                    },
+                    "action_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "action_key"
                   ],
                   "additionalProperties": false
                 }
@@ -10432,6 +10508,25 @@ export const httpSchemas = {
                     "attribute_key",
                     "direction",
                     "threshold"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "action_used"
+                      ]
+                    },
+                    "action_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "action_key"
                   ],
                   "additionalProperties": false
                 }
@@ -15812,6 +15907,25 @@ export const httpSchemas = {
                         "attribute_key",
                         "direction",
                         "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "action_used"
+                          ]
+                        },
+                        "action_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "action_key"
                       ],
                       "additionalProperties": false
                     }
