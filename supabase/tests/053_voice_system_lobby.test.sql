@@ -32,9 +32,10 @@ SELECT pg_temp.require_ok(is(public.voice_lobby('lobby','cb200000-0000-4000-8000
 INSERT INTO voice_test_rooms SELECT 'owner',(public.voice_lobby('create','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000001',NULL,'{"name":"First table","description":"Campaign","max_players":1}')->'table'->'chat'->>'id')::uuid;
 SELECT pg_temp.require_ok(ok((SELECT id IS NOT NULL FROM voice_test_rooms WHERE label='owner'),'owner can create a table'));
 SELECT pg_temp.require_ok(is(public.voice_lobby('lobby','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000003')->>'status','invalid_character','cannot use another user character'));
+INSERT INTO voice_test_rooms SELECT 'second',(public.voice_lobby('create','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000001',NULL,'{"name":"Second table","max_players":3}')->'table'->'chat'->>'id')::uuid;
+SELECT pg_temp.require_ok(ok((SELECT id IS NOT NULL FROM voice_test_rooms WHERE label='second'),'owner can create another table'));
 SELECT set_config('request.jwt.claim.sub','cb100000-0000-4000-8000-000000000002',true);
-INSERT INTO voice_test_rooms SELECT 'mod',(public.voice_lobby('create','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000002',NULL,'{"name":"Second table","max_players":3}')->'table'->'chat'->>'id')::uuid;
-SELECT pg_temp.require_ok(ok((SELECT id IS NOT NULL FROM voice_test_rooms WHERE label='mod'),'moderator can create another table'));
+SELECT pg_temp.require_ok(is(public.voice_lobby('create','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000002',NULL,'{"name":"Denied moderator table","max_players":3}')->>'status','forbidden','moderator cannot create a table'));
 SELECT pg_temp.require_ok(is(jsonb_array_length(public.voice_lobby('lobby','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000002')->'tables'),2,'system supports multiple independent tables'));
 SELECT pg_temp.require_ok(is(jsonb_array_length(public.list_system_chats('cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000002')->'chats'),0,'voice tables do not leak into the text room directory'));
 SELECT set_config('request.jwt.claim.sub','cb100000-0000-4000-8000-000000000003',true);
@@ -61,10 +62,11 @@ SELECT pg_temp.require_ok(is(public.voice_lobby('table','cb200000-0000-4000-8000
 SELECT pg_temp.require_ok(is(public.voice_lobby('leave','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000003',(SELECT id FROM voice_test_rooms WHERE label='owner'))->>'status','ok','revoked member can still release its seat'));
 SELECT set_config('request.jwt.claim.sub','cb100000-0000-4000-8000-000000000004',true);
 SELECT pg_temp.require_ok(is(public.voice_lobby('lobby','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000004')->>'status','forbidden','outsider cannot read another system'));
+SELECT pg_temp.require_ok(is(public.voice_lobby('create','cb200000-0000-4000-8000-000000000001','cb300000-0000-4000-8000-000000000004',NULL,'{"name":"Denied outsider table","max_players":2}')->>'status','forbidden','owner of another system cannot create a table here'));
 SELECT pg_temp.require_ok(is(public.voice_lobby('table','cb200000-0000-4000-8000-000000000002','cb300000-0000-4000-8000-000000000004',(SELECT id FROM voice_test_rooms WHERE label='owner'))->>'status','not_found','table IDs cannot cross system boundaries'));
 SELECT pg_temp.require_ok(ok(NOT has_function_privilege('anon','public.voice_lobby(text,uuid,uuid,uuid,jsonb)','EXECUTE'),'anonymous cannot call the voice lobby RPC'));
 SELECT pg_temp.require_ok(ok(NOT has_table_privilege('authenticated','public.system_lobby_messages','INSERT'),'direct messages cannot bypass the guarded RPC'));
 RESET ROLE;
 SELECT * FROM finish();
 ROLLBACK;
-SELECT '29 voice-lobby assertions passed; fixtures rolled back' AS verification;
+SELECT '31 voice-lobby assertions passed; fixtures rolled back' AS verification;

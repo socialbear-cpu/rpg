@@ -2,9 +2,9 @@
 
 ## Checkpoint vigente
 
-- **F00-05 concluído em 15/12/2026.** O lote de uma tarefa intermediária validou o início de eventos pela RPC autorizada e a recusa de escrita direta. [Registro de F00-05](#registro-de-f00-05)
-- **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `618aa8e`, que versionou F00-04. A migration local vigente é `107_system_modules_check_permission.sql` e a publicação segue pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
-- **Próxima tarefa elegível em novo lote.** F00-06, criação da segunda mesa por moderador em `053_voice_system_lobby`, com pgTAP para moderador e papéis sem permissão. [Diagnóstico histórico](validation-report.md#14122026--evolução-universal-do-bifrost)
+- **F00-06 concluído em 15/12/2026.** O lote de uma tarefa intermediária reconciliou os testes de criação e gestão de mesas de voz com as permissões vigentes no banco. [Registro de F00-06](#registro-de-f00-06)
+- **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `59b6e42`. O commit `618aa8e` de F00-04 está no histórico da branch. A migration local vigente é `107_system_modules_check_permission.sql` e a publicação segue pendente. Confira `git status --short --branch` e preserve a [árvore local](#evidências-e-trabalho-local-preservado).
+- **Próxima tarefa elegível em novo lote.** F00-07, precedência da sanção na compra em `059_system_administration`, com pgTAP para compra bloqueada e saldos preservados. [Diagnóstico histórico](validation-report.md#14122026--evolução-universal-do-bifrost)
 
 Este índice é a referência vigente de estado, escopo e retomada. O [anexo original](plano-mestre-original.md) foi recuperado e confrontado com as fases 0–12 e os 47 IDs. A [correspondência com o anexo](development-roadmap.md#correspondência-com-o-anexo-original) indexa os requisitos por fase, indica lacunas na descrição dos IDs e complementa o aceite de cada fase. Consulte só a seção pertinente. O [checklist de gerenciamento](system-management-checklist.md) tem numeração própria.
 
@@ -40,7 +40,7 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 | --- | --- | --- | --- | --- | --- | --- |
 | F00-04 | P0 | Permissões SQL de loja | Base de loja e papéis | Concluído | Resolver o acesso a `store_products` nos casos `006_user_hierarchy` e `018_system_store_economy`, mantendo as fronteiras de autorização. | Migration `107`. pgTAP dos dois arquivos em instalação limpa e atualização. [Registro](#registro-de-f00-04) |
 | F00-05 | P0 | Eventos | Base de eventos | Concluído | Reconciliar a transição de evento em `029_lobby_creator_tools_integrity` com o fluxo autorizado. | pgTAP da transição e recusa de escrita indevida. [Registro](#registro-de-f00-05) |
-| F00-06 | P0 | Mesa de voz | Base de voz e papéis | Pendente | Resolver o caso de criação de segunda mesa por moderador em `053_voice_system_lobby`. | pgTAP para moderador e papéis sem permissão. |
+| F00-06 | P0 | Mesa de voz | Base de voz e papéis | Concluído | Reconciliar o caso da segunda mesa em `053_voice_system_lobby` com a criação exclusiva pelo proprietário. | pgTAP para moderador e papéis sem permissão, com gestão das mesas pelo moderador. [Registro](#registro-de-f00-06) |
 | F00-07 | P0 | Sanções e compras | Base de loja e sanções | Pendente | Resolver a precedência da sanção na compra de `059_system_administration`. | pgTAP com compra bloqueada e saldos preservados. |
 | F00-08 | P0 | Orçamento de JavaScript | Build reproduzível | Pendente | Medir por rota e chunk e voltar ao teto agregado do gate. Medição histórica da base/entrega: 545.356/545.667 bytes gzip, teto de 500.000. | Build e orçamento comparáveis, regressão nas rotas afetadas. |
 | F00-09 | P0 | Navegação de gerenciamento | Alterações locais de navegação | Parcial | Preservar rascunhos com e sem Navigation API. Cobrir hash sem índice, entradas duplicadas, voltar/avançar, saída de rota, permanecer, descarte e falha ao salvar. | Regressão de fallback e verificação em Chromium, Firefox e WebKit. |
@@ -80,6 +80,13 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 
 As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo à implementação de cada módulo novo.
 
+## Registro de F00-06
+
+- **Estado, escopo e arquivos.** Aceite SQL concluído localmente em 15/12/2026, branch `codex/bifrost-platform-evolution`, base `59b6e42`. A migration 059 restringe a criação de mesas de voz ao proprietário ativo, conforme o teste de administração. O teste `053` confirma duas mesas criadas pelo proprietário, recusa ao moderador, jogador e proprietário de outro sistema, e preserva as asserções de gestão pelo moderador. Alterações limitadas ao [teste pgTAP](../supabase/tests/053_voice_system_lobby.test.sql) e a este checkpoint. [Regra SQL](../database/migrations/059_system_administration.sql) · [Teste de administração](../supabase/tests/059_system_administration.test.sql)
+- **Reprodução.** `node .test-tools/f0004-sql.mjs supabase/tests/053_voice_system_lobby.test.sql` falhou na quarta asserção, que esperava criação pelo moderador (código 1, `.test-tools/f0006-base.log`).
+- **Verificação.** `node .test-tools/f0004-sql.mjs supabase/tests/053_voice_system_lobby.test.sql supabase/tests/054_security_voice_boundaries.test.sql` passou em banco descartável PostgreSQL 17.12 instalado até a migration 107 (31 + 16 asserções, código 0, `.test-tools/f0006-clean.log`). `git diff --check` passou.
+- **Continuidade.** Uma tentativa de correção de oito permitidas, sem bloqueio de aceite SQL. O saguão ainda pode oferecer ao moderador o botão de criar mesa porque usa `can_manage` para exibi-lo. O ajuste de interface fica registrado como pendência. As alterações locais de navegação foram preservadas. F00-07 fica para novo lote.
+
 ## Registro de F00-05
 
 - **Estado, escopo e arquivos.** Concluído localmente em 15/12/2026. Branch `codex/bifrost-platform-evolution`, base `618aa8e`. O teste `029` usa `manage_system_event('start', ...)` para verificar o início pelo proprietário. Cobre recusa ao membro, recusa de início repetido, bloqueio de escrita direta e geração e imutabilidade de `started_at` no banco. Alterações limitadas ao [teste pgTAP](../supabase/tests/029_lobby_creator_tools_integrity.test.sql) e ao checkpoint.
@@ -112,7 +119,7 @@ As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo �
 
 **Condições para iniciar o piloto.** Após autorização de retomada, confirme a base funcional `727826b` e a migration `105`. Prepare PostgreSQL local descartável com pgTAP e duas conexões, sem Docker. Preserve as mudanças locais de navegação. Registre a janela inicial de [tokens](TESTING.md#registro-de-tokens). Use uma mesa permitida com dois personagens ativos e valide a presença e a saída pelo fluxo existente.
 
-**Falhas de base.** Reaproveite os diagnósticos de F00-04 a F00-07. F00-06 (`053_voice_system_lobby`, segunda mesa por moderador) é o caso adjacente. Isole o piloto em uma mesa permitida. Se a falha impedir montar o cenário ou comprometer a autorização de entrada ou saída, reproduza apenas o caso relevante na base e registre o bloqueio. Qualquer falha nova ou agravada na execução, participação ou autorização impede o aceite do piloto. Consulte apenas as linhas de diagnóstico pelo nome do teste no [relatório de validação](validation-report.md).
+**Falhas de base.** Reaproveite os diagnósticos de F00-04 a F00-07. F00-06 reconciliou a criação de mesas de voz com a regra de proprietário ativo. Isole o piloto em uma mesa permitida. Se uma falha impedir montar o cenário ou comprometer a autorização de entrada ou saída, reproduza apenas o caso relevante na base e registre o bloqueio. Qualquer falha nova ou agravada na execução, participação ou autorização impede o aceite do piloto. Consulte apenas as linhas de diagnóstico pelo nome do teste no [relatório de validação](validation-report.md).
 
 | Camada | Arquivos e trechos |
 | --- | --- |
@@ -130,7 +137,7 @@ As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo �
 - **Branch e base.** `codex/bifrost-platform-evolution`, fechamento a partir de `9d68bf6`, com base funcional `727826b` confirmada na ancestralidade e migration `105` presente.
 - **Escopo.** Seleção de outro personagem para ações configuradas com alvo obrigatório. A migration `106_character_action_targets.sql` registra a identidade no histórico, serializa a primeira execução com a saída de mesa e preserva a chamada legada de quatro argumentos. A API mantém o contrato de compartilhamento e a ficha reutiliza os participantes do painel de voz.
 - **Arquivos.** Migration 106 e espelho em Supabase, mapa de migrations, contratos de ficha, rota de ações, editor e execução na ficha, contexto da mesa de voz e testes de API, componente, Chromium sintético e SQL.
-- **Base SQL.** PostgreSQL portátil local 17.12 com pgTAP. `053_voice_system_lobby` reproduziu `not ok 4 - moderator can create another table` (código 1, `.test-tools/f0304-base.log`). A criação pelo proprietário, a entrada e a saída passaram no piloto. F00-06 segue pendente.
+- **Base SQL.** PostgreSQL portátil local 17.12 com pgTAP. `053_voice_system_lobby` reproduziu `not ok 4 - moderator can create another table` (código 1, `.test-tools/f0304-base.log`). A criação pelo proprietário, a entrada e a saída passaram no piloto. A falha histórica foi resolvida em [F00-06](#registro-de-f00-06).
 - **SQL do piloto.** O runner local e o teste `node database/tests/character-action-target-concurrency.mjs` passaram na instalação limpa e na atualização de 105 para 106 (código 0, `.test-tools/f0304-direct-retry.log`). O runner usou `RPG_TEST_PG_PORT=55442` e bancos descartáveis. Passaram as regressões SQL 114 e 123, a recusa sem débito, uso ou registro, a saída após execução, o reenvio concorrente e a concorrência pelo último uso. O teste confirmou o bloqueio com duas sessões independentes. Produção ficou fora da validação.
 - **API e ficha.** `npm test` passou nos arquivos `game-systems.routes.test.ts` e `voice-lobby.routes.test.ts` (73 testes, `.test-tools/f0304-api-retry.log`) e nos arquivos `character-action-targets.test.tsx` e `sheet-model.test.ts` (11 testes, `.test-tools/f0304-frontend.log`). TypeScript do backend e frontend, mapa de migrations, contratos e `git diff --check` passaram.
 - **Provedor sintético.** O bloqueio anterior era de disponibilidade local, com colisão na porta 41901 e timeout no reset (`f0304-e2e-combined.log` e `f0304-e2e-approved.log`). Na retomada, a porta estava livre e o provedor filho respondeu HTTP 200 em `/health`. O runner local iniciou e sondou o provedor e o frontend antes de abrir o Chromium com o binário local.
