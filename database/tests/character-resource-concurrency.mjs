@@ -52,7 +52,8 @@ try {
         spend_amount: 3, rest_recovery: { mode: 'fixed', amount: 2 } }],
       actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy',
         roll: { faces: 20, quantity: 3, modifier: 2, attribute_key: 'strength',
-          keep: { mode: 'highest', count: 2 }, reroll: { direction: 'at_or_below', threshold: 20 } } }],
+          keep: { mode: 'highest', count: 2 }, reroll: { direction: 'at_or_below', threshold: 20 },
+          critical: { success_at_or_above: 1 } } }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -208,12 +209,13 @@ try {
   assert.ok(roll.replacements.every((value) => Number.isInteger(value) && value >= 1 && value <= 20));
   assert.deepEqual(roll.kept, [...roll.replacements].sort((a, b) => b - a).slice(0, 2));
   assert.equal(roll.total, roll.kept.reduce((sum, value) => sum + value, 2) + winningAttribute);
+  assert.equal(roll.critical_result, 'success');
   const { rows: [actionState] } = await admin.query(`
     SELECT state.current_value, (SELECT count(*)::integer FROM private.character_sheet_action_executions
         WHERE character_id = $1) AS execution_count
     FROM private.character_resources state WHERE state.character_id = $1 AND state.resource_key = 'energy'`, [character]);
   assert.deepEqual(actionState, { current_value: winner - 4, execution_count: 1 });
-  console.log('Concurrent retries paid the configured cost once and received the same roll, replacements, kept dice and total.');
+  console.log('Concurrent retries paid the configured cost once and received the same roll, selected dice and critical result.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }

@@ -179,6 +179,13 @@ export interface SheetActionReroll {
   threshold: number;
 }
 
+export interface SheetActionCritical {
+  success_at_or_above?: number | undefined;
+  failure_at_or_below?: number | undefined;
+}
+
+export type SheetActionCriticalResult = 'none' | 'success' | 'failure' | 'both';
+
 export interface SheetActionRoll {
   faces: number;
   quantity: number;
@@ -186,12 +193,14 @@ export interface SheetActionRoll {
   attribute_key?: string | undefined;
   keep?: SheetActionRollKeep | undefined;
   reroll?: SheetActionReroll | undefined;
+  critical?: SheetActionCritical | undefined;
 }
 
 export interface CharacterActionRollResult extends SheetActionRoll {
   rolls: number[];
   kept?: number[] | undefined;
   replacements?: Array<number | null> | undefined;
+  critical_result?: SheetActionCriticalResult | undefined;
   total: number;
   attribute_modifier?: number | undefined;
 }

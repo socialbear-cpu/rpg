@@ -1,7 +1,12 @@
 'use client';
 
 import type { CharacterSheetComponent, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
-import { diceFaces } from '@rpg/contracts/sheet-expressions';
+import { criticalThresholdsAreValid, diceFaces } from '@rpg/contracts/sheet-expressions';
+
+const criticalInputs = [
+  ['success_at_or_above', 'Sucesso crítico a partir de'],
+  ['failure_at_or_below', 'Falha crítica até'],
+] as const;
 
 export function SheetActionEditor({ actions, resources, fields, onChange }: {
   actions: SheetActionDefinition[];
@@ -23,6 +28,7 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
       const roll = action.roll;
       const keep = roll?.keep;
       const reroll = roll?.reroll;
+      const critical = roll?.critical;
       const missingAttribute = roll?.attribute_key && !numericFields.some(({ key }) => key === roll.attribute_key);
       return <fieldset key={action.key}>
         <legend>{action.label.trim() || 'Ação'}</legend>
@@ -93,6 +99,18 @@ export function SheetActionEditor({ actions, resources, fields, onChange }: {
               ...roll, reroll: { ...reroll, threshold: event.target.valueAsNumber },
             } })} /></label>}
           {reroll && reroll.threshold > roll.faces && <p role="alert">O limite deve caber nas faces do dado.</p>}
+          {criticalInputs.map(([key, label]) => <label key={key}>{label}
+            <input type="number" min={1} max={roll.faces} step={1} placeholder="Sem limite"
+              value={critical?.[key] ?? ''} onChange={(event) => {
+                const next = { ...critical, [key]: event.target.value === '' ? undefined : event.target.valueAsNumber };
+                patch(action.key, { roll: {
+                  ...roll, critical: next.success_at_or_above === undefined && next.failure_at_or_below === undefined ? undefined : next,
+                } });
+              }} />
+          </label>)}
+          {critical && !criticalThresholdsAreValid(roll.faces, critical) && <p role="alert">
+            Use valores inteiros nas faces do dado e mantenha o limite de sucesso acima do limite de falha.
+          </p>}
         </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>
       </fieldset>;

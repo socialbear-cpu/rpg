@@ -8129,6 +8129,27 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetActionCritical": {
+    "type": "object",
+    "properties": {
+      "success_at_or_above": {
+        "type": "number"
+      },
+      "failure_at_or_below": {
+        "type": "number"
+      }
+    },
+    "additionalProperties": false
+  },
+  "SheetActionCriticalResult": {
+    "type": "string",
+    "enum": [
+      "success",
+      "none",
+      "failure",
+      "both"
+    ]
+  },
   "SheetActionRoll": {
     "type": "object",
     "properties": {
@@ -8183,6 +8204,18 @@ export const httpSchemas = {
           "threshold"
         ],
         "additionalProperties": false
+      },
+      "critical": {
+        "type": "object",
+        "properties": {
+          "success_at_or_above": {
+            "type": "number"
+          },
+          "failure_at_or_below": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "required": [
@@ -8213,6 +8246,15 @@ export const httpSchemas = {
           "type": "number",
           "nullable": true
         }
+      },
+      "critical_result": {
+        "type": "string",
+        "enum": [
+          "success",
+          "none",
+          "failure",
+          "both"
+        ]
       },
       "total": {
         "type": "number"
@@ -8270,6 +8312,18 @@ export const httpSchemas = {
           "direction",
           "threshold"
         ],
+        "additionalProperties": false
+      },
+      "critical": {
+        "type": "object",
+        "properties": {
+          "success_at_or_above": {
+            "type": "number"
+          },
+          "failure_at_or_below": {
+            "type": "number"
+          }
+        },
         "additionalProperties": false
       }
     },
@@ -8351,6 +8405,18 @@ export const httpSchemas = {
               "threshold"
             ],
             "additionalProperties": false
+          },
+          "critical": {
+            "type": "object",
+            "properties": {
+              "success_at_or_above": {
+                "type": "number"
+              },
+              "failure_at_or_below": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8410,6 +8476,15 @@ export const httpSchemas = {
               "nullable": true
             }
           },
+          "critical_result": {
+            "type": "string",
+            "enum": [
+              "success",
+              "none",
+              "failure",
+              "both"
+            ]
+          },
           "total": {
             "type": "number"
           },
@@ -8466,6 +8541,18 @@ export const httpSchemas = {
               "direction",
               "threshold"
             ],
+            "additionalProperties": false
+          },
+          "critical": {
+            "type": "object",
+            "properties": {
+              "success_at_or_above": {
+                "type": "number"
+              },
+              "failure_at_or_below": {
+                "type": "number"
+              }
+            },
             "additionalProperties": false
           }
         },
@@ -9897,6 +9984,18 @@ export const httpSchemas = {
                     "direction",
                     "threshold"
                   ],
+                  "additionalProperties": false
+                },
+                "critical": {
+                  "type": "object",
+                  "properties": {
+                    "success_at_or_above": {
+                      "type": "number"
+                    },
+                    "failure_at_or_below": {
+                      "type": "number"
+                    }
+                  },
                   "additionalProperties": false
                 }
               },
@@ -15244,6 +15343,18 @@ export const httpSchemas = {
                         "direction",
                         "threshold"
                       ],
+                      "additionalProperties": false
+                    },
+                    "critical": {
+                      "type": "object",
+                      "properties": {
+                        "success_at_or_above": {
+                          "type": "number"
+                        },
+                        "failure_at_or_below": {
+                          "type": "number"
+                        }
+                      },
                       "additionalProperties": false
                     }
                   },

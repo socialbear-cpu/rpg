@@ -133,12 +133,13 @@ beforeEach(() => {
       const key = (body as { p_key: string }).p_key;
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
       if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
-      if (key === 'roll' || key === 'invalid_roll') return Response.json({ status: 'ok', data: {
+      if (['roll', 'invalid_roll', 'invalid_critical'].includes(key)) return Response.json({ status: 'ok', data: {
         action_key: key, cost: 0, roll: {
           faces: 6, quantity: 3, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [5, 2, 5],
-          reroll: { direction: 'at_or_below', threshold: 2 }, replacements: key === 'roll' ? [null, 1, null] : [null, null, 1],
-          keep: { mode: 'highest', count: 2 }, kept: key === 'roll' ? [5, 5] : [5, 2],
-          total: key === 'roll' ? 12 : 9,
+          reroll: { direction: 'at_or_below', threshold: 2 }, replacements: key === 'invalid_roll' ? [null, null, 1] : [null, 1, null],
+          keep: { mode: 'highest', count: 2 }, kept: key === 'invalid_roll' ? [5, 2] : [5, 5],
+          critical: { success_at_or_above: 5, failure_at_or_below: 1 }, critical_result: key === 'invalid_critical' ? 'both' : 'success',
+          total: key === 'invalid_roll' ? 9 : 12,
         },
       } });
       return Response.json({ status: 'ok', data: { action_key: key, cost: 3 } });
@@ -310,9 +311,11 @@ describe('character sheet action route', () => {
         faces: 6, quantity: 3, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [5, 2, 5],
         reroll: { direction: 'at_or_below', threshold: 2 }, replacements: [null, 1, null],
         keep: { mode: 'highest', count: 2 }, kept: [5, 5], total: 12,
+        critical: { success_at_or_above: 5, failure_at_or_below: 1 }, critical_result: 'success',
       },
     });
     expect((await request('POST', path + '/invalid_roll', { request_id: id })).statusCode).toBe(500);
+    expect((await request('POST', path + '/invalid_critical', { request_id: id })).statusCode).toBe(500);
     const missing = await request('POST', path + '/blank', { request_id: id });
     expect(missing.statusCode).toBe(422);
     expect(missing.json().error).toContain('Preencha o atributo');

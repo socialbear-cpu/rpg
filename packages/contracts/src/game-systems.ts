@@ -1,7 +1,7 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
 import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
-import { matchesDieReroll, selectKeptDice, sheetActionsAreValid } from './sheet-expressions.js';
+import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, selectKeptDice, sheetActionsAreValid } from './sheet-expressions.js';
 import { voiceRollInputSchema } from './voice-lobby.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -186,6 +186,10 @@ const sheetActionRollSchema = voiceRollInputSchema.extend({
   attribute_key: keySchema.optional(),
   keep: z.strictObject({ mode: z.enum(['highest', 'lowest']), count: z.number().int().min(1).max(20) }).optional(),
   reroll: z.strictObject({ direction: z.enum(['at_or_below', 'at_or_above']), threshold: z.number().int().min(1).max(100) }).optional(),
+  critical: z.strictObject({
+    success_at_or_above: z.number().int().min(1).max(100).optional(),
+    failure_at_or_below: z.number().int().min(1).max(100).optional(),
+  }).optional(),
 });
 const dieValueSchema = z.number().int().min(1).max(100);
 const diceValuesSchema = z.array(dieValueSchema).min(1).max(20);
@@ -193,9 +197,10 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
   rolls: diceValuesSchema,
   kept: diceValuesSchema.optional(),
   replacements: z.array(dieValueSchema.nullable()).min(1).max(20).optional(),
+  critical_result: z.enum(['none', 'success', 'failure', 'both']).optional(),
   attribute_modifier: z.number().int().optional(),
   total: z.number().int(),
-}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier, keep, kept, reroll, replacements }) => {
+}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier, keep, kept, reroll, replacements, critical, critical_result }) => {
   if ((attribute_key === undefined) !== (attribute_modifier === undefined)
     || rolls.length !== quantity || rolls.some((value) => value > faces)) return false;
   if (reroll) {
@@ -208,7 +213,11 @@ const characterActionRollResultSchema = sheetActionRollSchema.extend({
     if (keep.count > quantity || kept?.length !== keep.count
       || selectKeptDice(finalRolls, keep).some((value, index) => value !== kept[index])) return false;
   } else if (kept !== undefined) return false;
-  return (kept ?? finalRolls).reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total;
+  const counted = kept ?? finalRolls;
+  if (critical) {
+    if (!criticalThresholdsAreValid(faces, critical) || critical_result !== classifyDiceCritical(counted, critical)) return false;
+  } else if (critical_result !== undefined) return false;
+  return counted.reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total;
 });
 export const characterActionResultSchema = z.strictObject({
   action_key: keySchema, cost: resourceValueSchema, roll: characterActionRollResultSchema.optional(),

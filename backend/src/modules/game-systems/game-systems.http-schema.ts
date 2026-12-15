@@ -126,6 +126,10 @@ export const definitionJsonSchema = {
             direction: { type: 'string', enum: ['at_or_below', 'at_or_above'] },
             threshold: { type: 'integer', minimum: 1, maximum: 100 },
           } },
+          critical: { type: 'object', minProperties: 1, additionalProperties: false, properties: {
+            success_at_or_above: { type: 'integer', minimum: 1, maximum: 100 },
+            failure_at_or_below: { type: 'integer', minimum: 1, maximum: 100 },
+          } },
         } },
       },
     } },

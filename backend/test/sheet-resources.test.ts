@@ -97,6 +97,22 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('requires critical thresholds on the chosen die and rejects overlapping outcomes', () => {
+    const roll = { faces: 6, quantity: 3, modifier: 0 };
+    const makeSheet = (critical: unknown) => ({
+      ...base, actions: [{ key: 'dash', label: 'Investida', roll: { ...roll, critical } }],
+    });
+    for (const critical of [{ success_at_or_above: 6 }, { failure_at_or_below: 1 },
+      { success_at_or_above: 4, failure_at_or_below: 3 }]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(critical)).success).toBe(true);
+    }
+    for (const critical of [{}, { success_at_or_above: 7 }, { failure_at_or_below: 0 },
+      { failure_at_or_below: 1.5 }, { success_at_or_above: 3, failure_at_or_below: 3 },
+      { success_at_or_above: 2, failure_at_or_below: 5 }]) {
+      expect(characterSheetDefinitionSchema.safeParse(makeSheet(critical)).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });

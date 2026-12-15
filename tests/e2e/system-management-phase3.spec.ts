@@ -40,6 +40,8 @@ test('publishes character actions and preserves their configured roll and cost a
   await keptCount.fill('2');
   await dash.getByRole('combobox', { name: 'Repetição de dados' }).selectOption('at_or_above');
   await dash.getByRole('spinbutton', { name: 'Limite para repetir' }).fill('5');
+  await dash.getByRole('spinbutton', { name: 'Sucesso crítico a partir de' }).fill('2');
+  await dash.getByRole('spinbutton', { name: 'Falha crítica até' }).fill('1');
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -78,12 +80,13 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(actions.getByRole('alert')).toBeVisible();
   await execute.click();
   await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
-  await expect(actions.getByText('Rolagem 3d6 − 3 · Dados 6 → 1, 5 → 2, 4 · Mantidos 1, 2 · Força -3 · Total -3', { exact: true })).toBeVisible();
+  await expect(actions.getByText('Rolagem 3d6 − 3 · Dados 6 → 1, 5 → 2, 4 · Mantidos 1, 2 · Força -3 · Total -3 · Sucesso crítico e falha crítica', { exact: true })).toBeVisible();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
   expect(rolls).toEqual(Array(2).fill({
     faces: 6, quantity: 3, modifier: -3, attribute_key: strengthKey, attribute_modifier: -3,
     keep: { mode: 'lowest', count: 2 }, reroll: { direction: 'at_or_above', threshold: 5 },
+    critical: { success_at_or_above: 2, failure_at_or_below: 1 }, critical_result: 'both',
     rolls: [6, 5, 4], replacements: [1, 2, null], kept: [1, 2], total: -3,
   }));
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();

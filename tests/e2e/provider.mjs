@@ -2,7 +2,7 @@ import{resetPhase5,phase5Rpc}from'./phase5-provider.mjs';
 import{resetPhase4,phase4Rpc,phase4Hero}from'./phase4-provider.mjs';
 import { createServer } from 'node:http';
 import { dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
-import { evaluateSheetState, matchesDieReroll, selectKeptDice } from '@rpg/contracts/sheet-expressions';
+import { classifyDiceCritical, evaluateSheetState, matchesDieReroll, selectKeptDice } from '@rpg/contracts/sheet-expressions';
 import { calculateProgression } from '@rpg/contracts/progression-model';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
@@ -318,7 +318,9 @@ const server=createServer(async(req,res)=>{
     matchesDieReroll(value,action.roll.reroll)?1+index%action.roll.faces:null):undefined;
    const finalRolls=rolls.map((value,index)=>replacements?.[index]??value);
    const kept=action.roll.keep?selectKeptDice(finalRolls,action.roll.keep):undefined;
-   data.roll={...action.roll,rolls,kept,replacements,total:(kept??finalRolls).reduce((sum,value)=>sum+value,action.roll.modifier)+attributeModifier};
+   const counted=kept??finalRolls;
+   data.roll={...action.roll,rolls,kept,replacements,total:counted.reduce((sum,value)=>sum+value,action.roll.modifier)+attributeModifier};
+   if(action.roll.critical)data.roll.critical_result=classifyDiceCritical(counted,action.roll.critical);
    if(attribute)data.roll.attribute_modifier=attributeModifier;
   }
   created.actionRequests.set(p_request,data);

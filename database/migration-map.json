@@ -567,6 +567,11 @@
       "canonical": "099_character_action_rerolls.sql",
       "supabase": "20261215120400_character_action_rerolls.sql",
       "sha256": "b0668f515030482055fa8c3b6875defee4232d8dbb5422f41c1eb3d4b8711e0f"
+    },
+    {
+      "canonical": "100_character_action_criticals.sql",
+      "supabase": "20261215120500_character_action_criticals.sql",
+      "sha256": "e76c7cbf6998990358944eb6eb00aa2bceb46ef76a00612f2d08925d25e2551a"
     }
   ]
 }

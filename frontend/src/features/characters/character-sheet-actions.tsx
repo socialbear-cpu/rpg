@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterActionResult, CharacterSheetComponent, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction } from '../../api/sheets';
 
@@ -10,6 +10,13 @@ type ActionContext = {
   characterId: string;
   refreshing: boolean;
   onRefresh: () => void;
+};
+
+const criticalLabels: Record<SheetActionCriticalResult, string> = {
+  none: 'Sem crítico',
+  success: 'Sucesso crítico',
+  failure: 'Falha crítica',
+  both: 'Sucesso crítico e falha crítica',
 };
 
 function diceNotation({ quantity, faces, modifier }: SheetActionRoll): string {
@@ -81,6 +88,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, systemId, char
         {result.roll.kept && ` · Mantidos ${result.roll.kept.join(', ')}`}
         {result.roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${result.roll.attribute_modifier}`}
         {' · Total '}<strong>{result.roll.total}</strong>
+        {result.roll.critical_result && ` · ${criticalLabels[result.roll.critical_result]}`}
       </p>}
     </div>}
     {error && <p role="alert" className="character-record-notice">{error}</p>}
