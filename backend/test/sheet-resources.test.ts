@@ -58,6 +58,16 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('only links action rolls to a published numeric field', () => {
+    const field = { key: 'strength', label: 'Força', type: 'number', required: false, position: 0, width: 'full', show_on_card: false };
+    const roll = { faces: 20, quantity: 1, modifier: 0, attribute_key: field.key };
+    const actions = [{ key: 'dash', label: 'Investida', roll }];
+    const makeSheet = (components: unknown[]) => ({ ...base, steps: [{ ...base.steps[0], components }], actions });
+    expect(characterSheetDefinitionSchema.parse(makeSheet([field])).actions).toEqual(actions);
+    expect(characterSheetDefinitionSchema.safeParse(makeSheet([{ ...field, type: 'short_text' }])).success).toBe(false);
+    expect(characterSheetDefinitionSchema.safeParse(makeSheet([])).success).toBe(false);
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });

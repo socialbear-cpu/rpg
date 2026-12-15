@@ -10,11 +10,12 @@ const errors = {
   invalid_input: { code: 400, message: 'Solicitação de ação inválida.' },
   conflict: { code: 409, message: 'A solicitação conflita com uma ação da ficha. Atualize a ficha e tente novamente.' },
   insufficient: { code: 422, message: 'Saldo insuficiente para executar esta ação.' },
+  attribute_unavailable: { code: 422, message: 'Preencha o atributo vinculado para executar esta ação.' },
   formula_error: { code: 422, message: 'A ação deixaria um cálculo da ficha inválido.' },
 } as const;
 const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionResultSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'formula_error']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'attribute_unavailable', 'formula_error']) }),
 ]);
 
 export async function characterActionRoutes(app: FastifyInstance) {

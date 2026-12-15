@@ -182,12 +182,16 @@ export const characterRestResultSchema = z.strictObject({
   applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20),
 });
 export const characterActionRequestSchema = z.strictObject({ request_id: z.uuid() });
-const characterActionRollResultSchema = voiceRollInputSchema.extend({
+const sheetActionRollSchema = voiceRollInputSchema.extend({ attribute_key: keySchema.optional() });
+const characterActionRollResultSchema = sheetActionRollSchema.extend({
   rolls: z.array(z.number().int().min(1).max(100)).min(1).max(20),
-  total: z.number().int().min(-99).max(2100),
-}).refine(({ faces, quantity, modifier, rolls, total }) =>
+  attribute_modifier: z.number().int().optional(),
+  total: z.number().int(),
+}).refine(({ faces, quantity, modifier, rolls, total, attribute_key, attribute_modifier }) =>
+  (attribute_key === undefined) === (attribute_modifier === undefined)
+    &&
   rolls.length === quantity && rolls.every((value) => value <= faces)
-    && rolls.reduce((sum, value) => sum + value, modifier) === total);
+    && rolls.reduce((sum, value) => sum + value, modifier) + (attribute_modifier ?? 0) === total);
 export const characterActionResultSchema = z.strictObject({
   action_key: keySchema, cost: resourceValueSchema, roll: characterActionRollResultSchema.optional(),
 });
@@ -206,11 +210,12 @@ export const characterSheetDefinitionSchema = z.strictObject({
   effects: z.array(effectDefinitionSchema).max(20).optional(),
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
-    resource_key: keySchema.optional(), roll: voiceRollInputSchema.optional(),
+    resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(),
   })).max(20).optional(),
 }).superRefine((definition, context) => {
-  if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [])) {
-    context.addIssue({ code: 'custom', message: 'Confira as chaves e os custos das ações.', path: ['actions'] });
+  const fields = definition.steps.flatMap((step) => step.components);
+  if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [], fields)) {
+    context.addIssue({ code: 'custom', message: 'Confira os custos e atributos das ações.', path: ['actions'] });
   }
   const stepKeys = new Set<string>();
   const stepPositions = new Set<number>();
@@ -292,7 +297,6 @@ export const characterSheetDefinitionSchema = z.strictObject({
 
   });
 
-  const fields=definition.steps.flatMap(step=>step.components);
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
   }

@@ -173,11 +173,13 @@ export interface SheetActionRoll {
   faces: number;
   quantity: number;
   modifier: number;
+  attribute_key?: string | undefined;
 }
 
 export interface CharacterActionRollResult extends SheetActionRoll {
   rolls: number[];
   total: number;
+  attribute_modifier?: number | undefined;
 }
 
 export interface SheetActionDefinition {

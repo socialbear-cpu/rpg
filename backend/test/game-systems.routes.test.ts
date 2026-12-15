@@ -132,8 +132,12 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
       const key = (body as { p_key: string }).p_key;
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
+      if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
       if (key === 'roll' || key === 'invalid_roll') return Response.json({ status: 'ok', data: {
-        action_key: key, cost: 0, roll: { faces: 6, quantity: 2, modifier: -3, rolls: [2, 5], total: key === 'roll' ? 4 : 100 },
+        action_key: key, cost: 0, roll: {
+          faces: 6, quantity: 2, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [2, 5],
+          total: key === 'roll' ? 9 : 100,
+        },
       } });
       return Response.json({ status: 'ok', data: { action_key: key, cost: 3 } });
     }
@@ -299,9 +303,13 @@ describe('character sheet action route', () => {
     const response = await request('POST', path + '/roll', { request_id: id });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({
-      action_key: 'roll', cost: 0, roll: { faces: 6, quantity: 2, modifier: -3, rolls: [2, 5], total: 4 },
+      action_key: 'roll', cost: 0,
+      roll: { faces: 6, quantity: 2, modifier: -3, attribute_key: 'strength', attribute_modifier: 5, rolls: [2, 5], total: 9 },
     });
     expect((await request('POST', path + '/invalid_roll', { request_id: id })).statusCode).toBe(500);
+    const missing = await request('POST', path + '/blank', { request_id: id });
+    expect(missing.statusCode).toBe(422);
+    expect(missing.json().error).toContain('Preencha o atributo');
   });
 });
 

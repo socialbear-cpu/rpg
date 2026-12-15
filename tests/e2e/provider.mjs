@@ -296,8 +296,17 @@ const server=createServer(async(req,res)=>{
   if(!action){res.end('{"status":"not_found"}');return}
   const resource=created.resources.find(({key})=>key===action.resource_key);
   const cost=resource?.spend_amount??0;
+  const attribute=action.roll?.attribute_key;
+  let attributeModifier=0;
+  if((resource||attribute)&&!expireFixtureEffects(created)){res.end('{"status":"formula_error"}');return}
+  if(attribute){
+   const value=created.character.attributes[attribute];
+   if(typeof value!=='number'){res.end('{"status":"attribute_unavailable"}');return}
+   const modifiers=[...(created.definition.modifiers??[]),...(created.definition.effects??[])
+    .filter(({key,modifier})=>modifier&&created.effectStates.get(key)?.active).map(({modifier})=>modifier)];
+   attributeModifier=Math.trunc(modifiers.reduce((sum,modifier)=>modifier.target_key===attribute?sum+modifier.amount:sum,value));
+  }
   if(resource){
-   if(!expireFixtureEffects(created)){res.end('{"status":"formula_error"}');return}
    const value=resource.current-cost;
    if(value<resource.minimum){res.end('{"status":"insufficient"}');return}
    if(!updateFixtureResource(created,resource,value)){res.end('{"status":"formula_error"}');return}
@@ -305,7 +314,8 @@ const server=createServer(async(req,res)=>{
   const data={action_key:p_key,cost};
   if(action.roll){
    const rolls=Array.from({length:action.roll.quantity},(_,index)=>action.roll.faces-index%action.roll.faces);
-   data.roll={...action.roll,rolls,total:rolls.reduce((sum,value)=>sum+value,action.roll.modifier)};
+   data.roll={...action.roll,rolls,total:rolls.reduce((sum,value)=>sum+value,action.roll.modifier)+attributeModifier};
+   if(attribute)data.roll.attribute_modifier=attributeModifier;
   }
   created.actionRequests.set(p_request,data);
   res.end(JSON.stringify({status:'ok',data}));return;

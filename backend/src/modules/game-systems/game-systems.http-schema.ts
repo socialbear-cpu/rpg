@@ -118,6 +118,7 @@ export const definitionJsonSchema = {
           faces: { type: 'integer', enum: diceFaces },
           quantity: { type: 'integer', minimum: 1, maximum: 20 },
           modifier: { type: 'integer', minimum: -100, maximum: 100 },
+          attribute_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         } },
       },
     } },

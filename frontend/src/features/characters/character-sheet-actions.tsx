@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterActionResult, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionResult, CharacterSheetComponent, SheetActionRoll, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction } from '../../api/sheets';
 
@@ -16,9 +16,10 @@ function diceNotation({ quantity, faces, modifier }: SheetActionRoll): string {
   return `${quantity}d${faces}${modifier ? ` ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)}` : ''}`;
 }
 
-function CharacterSheetAction({ action, resource, systemId, characterId, refreshing, onRefresh }: ActionContext & {
+function CharacterSheetAction({ action, resource, attributeLabel, systemId, characterId, refreshing, onRefresh }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
+  attributeLabel: string | undefined;
 }) {
   const [result, setResult] = useState<CharacterActionResult | null>(null);
   const [error, setError] = useState('');
@@ -58,29 +59,33 @@ function CharacterSheetAction({ action, resource, systemId, characterId, refresh
     <h3>{action.label}</h3>
     {action.description && <p>{action.description}</p>}
     {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
-    {action.roll && <p>Dados da ação <strong>{diceNotation(action.roll)}</strong></p>}
+    {action.roll && <p>Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}</p>}
     <button type="button" className="character-record-refresh" disabled={busy || refreshing}
       onClick={() => { void execute(); }}>Executar {action.label}</button>
     {result && <div role="status">
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
         : `${action.label} executada.`}</p>
       {result.roll && <p>
-        Rolagem {diceNotation(result.roll)} · Dados {result.roll.rolls.join(', ')} · Total <strong>{result.roll.total}</strong>
+        Rolagem {diceNotation(result.roll)} · Dados {result.roll.rolls.join(', ')}
+        {result.roll.attribute_modifier !== undefined && ` · ${attributeLabel ?? 'Atributo'} ${result.roll.attribute_modifier}`}
+        {' · Total '}<strong>{result.roll.total}</strong>
       </p>}
     </div>}
     {error && <p role="alert" className="character-record-notice">{error}</p>}
   </article>;
 }
 
-export function CharacterSheetActions({ actions, resources, ...context }: ActionContext & {
+export function CharacterSheetActions({ actions, resources, fields, ...context }: ActionContext & {
   actions: SheetActionDefinition[];
   resources: SheetResourceDefinition[];
+  fields: CharacterSheetComponent[];
 }) {
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
     <h2>Ações da ficha</h2>
     <div className="character-record-fields">
       {actions.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
-        resource={resources.find(({ key }) => key === action.resource_key)} />)}
+        resource={resources.find(({ key }) => key === action.resource_key)}
+        attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}
     </div>
   </section>;
 }

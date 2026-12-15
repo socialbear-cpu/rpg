@@ -41,7 +41,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
   onChange={(modifiers) => change({...definition, modifiers})} />
  <SheetEffectEditor fields={fields} resources={definition.resources ?? []} effects={definition.effects ?? []}
   onChange={(effects) => change({...definition, effects})} />
- <SheetActionEditor resources={definition.resources ?? []} actions={definition.actions ?? []}
+ <SheetActionEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []}
   onChange={(actions) => change({...definition, actions})} />
  <header className="sheet-command-bar"><button type="button" disabled={!undo.length} onClick={()=>travel(true)}>Desfazer</button><button type="button" disabled={!redo.length} onClick={()=>travel(false)}>Refazer</button><button type="button" onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button><button type="button" onClick={()=>{setTestResult('');setPreview(true);}}>Prévia e teste</button><label>Modo de preenchimento<select value={definition.layout_mode??'single_page'} onChange={e=>change({...definition,layout_mode:e.target.value as 'single_page'|'step_by_step'})}><option value="single_page">Página única</option><option value="step_by_step">Por etapas</option></select></label></header>
  <nav className="sheet-mobile-panels" aria-label="Painéis do editor">{[['palette','Paleta'],['canvas','Ficha'],['properties','Propriedades']].map(([key,label])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>setPanel(key!)}>{label}</button>)}</nav>

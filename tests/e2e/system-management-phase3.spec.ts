@@ -7,6 +7,10 @@ test('publishes character actions and preserves their configured roll and cost a
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Força');
+  await editor.getByLabel('Valor inicial', { exact: true }).fill('-3.75');
+  const strengthKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
   await editor.getByText('Recursos da ficha', { exact: true }).click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Energia');
@@ -25,6 +29,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('combobox', { name: 'Tipo de dado' }).selectOption('6');
   await dash.getByRole('spinbutton', { name: 'Quantidade de dados' }).fill('2');
   await dash.getByRole('spinbutton', { name: 'Modificador fixo' }).fill('-3');
+  await dash.getByRole('combobox', { name: 'Atributo da rolagem' }).selectOption({ label: 'Força' });
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -63,10 +68,12 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(actions.getByRole('alert')).toBeVisible();
   await execute.click();
   await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
-  await expect(actions.getByText('Rolagem 2d6 − 3 · Dados 6, 5 · Total 8', { exact: true })).toBeVisible();
+  await expect(actions.getByText('Rolagem 2d6 − 3 · Dados 6, 5 · Força -3 · Total 5', { exact: true })).toBeVisible();
   expect(commands).toHaveLength(2);
   expect(commands[1]).toEqual(commands[0]);
-  expect(rolls).toEqual(Array(2).fill({ faces: 6, quantity: 2, modifier: -3, rolls: [6, 5], total: 8 }));
+  expect(rolls).toEqual(Array(2).fill({
+    faces: 6, quantity: 2, modifier: -3, attribute_key: strengthKey, attribute_modifier: -3, rolls: [6, 5], total: 5,
+  }));
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
   await execute.click();
   await expect(actions.getByRole('alert')).toContainText('Saldo insuficiente');

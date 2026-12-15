@@ -1,14 +1,16 @@
 'use client';
 
-import type { SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetComponent, SheetActionDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { diceFaces } from '@rpg/contracts/sheet-expressions';
 
-export function SheetActionEditor({ actions, resources, onChange }: {
+export function SheetActionEditor({ actions, resources, fields, onChange }: {
   actions: SheetActionDefinition[];
   resources: SheetResourceDefinition[];
+  fields: CharacterSheetComponent[];
   onChange: (actions: SheetActionDefinition[]) => void;
 }) {
   const costs = resources.filter(({ edit_mode, spend_amount }) => edit_mode === 'player' && spend_amount !== undefined);
+  const numericFields = fields.filter(({ type }) => type === 'number');
 
   function patch(key: string, changes: Partial<SheetActionDefinition>) {
     onChange(actions.map((action) => action.key === key ? { ...action, ...changes } : action));
@@ -19,6 +21,7 @@ export function SheetActionEditor({ actions, resources, onChange }: {
     {actions.map((action) => {
       const invalidCost = action.resource_key && !costs.some(({ key }) => key === action.resource_key);
       const roll = action.roll;
+      const missingAttribute = roll?.attribute_key && !numericFields.some(({ key }) => key === roll.attribute_key);
       return <fieldset key={action.key}>
         <legend>{action.label.trim() || 'Ação'}</legend>
         <label>Nome da ação<input maxLength={80} value={action.label}
@@ -46,6 +49,13 @@ export function SheetActionEditor({ actions, resources, onChange }: {
           <label>Modificador fixo<input type="number" min={-100} max={100} step={1}
             value={Number.isFinite(roll.modifier) ? roll.modifier : ''}
             onChange={(event) => patch(action.key, { roll: { ...roll, modifier: event.target.valueAsNumber } })} /></label>
+          <label>Atributo da rolagem<select value={roll.attribute_key ?? ''} aria-invalid={!!missingAttribute}
+            onChange={(event) => patch(action.key, { roll: { ...roll, attribute_key: event.target.value || undefined } })}>
+            <option value="">Sem atributo</option>
+            {missingAttribute && <option value={roll.attribute_key}>Atributo indisponível</option>}
+            {numericFields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+          </select></label>
+          {missingAttribute && <p role="alert">Escolha um campo numérico ou retire o atributo da rolagem.</p>}
         </div>}
         <button type="button" onClick={() => onChange(actions.filter(({ key }) => key !== action.key))}>Remover ação</button>
       </fieldset>;

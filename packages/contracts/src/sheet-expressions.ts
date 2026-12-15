@@ -24,14 +24,17 @@ function actionRollIsValid({ faces, quantity, modifier }: SheetActionRoll): bool
     && Number.isInteger(modifier) && modifier >= -100 && modifier <= 100;
 }
 
-export function sheetActionsAreValid(actions: readonly SheetActionDefinition[], resources: readonly SheetResourceDefinition[]): boolean {
+export function sheetActionsAreValid(actions: readonly SheetActionDefinition[], resources: readonly SheetResourceDefinition[],
+ fields: readonly { type: string; key: string }[]): boolean {
   const costKeys = new Set(resources.filter(({ edit_mode, spend_amount }) => edit_mode === 'player' && spend_amount !== undefined)
     .map(({ key }) => key));
+  const numericKeys = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
   return actions.length <= 20 && new Set(actions.map(({ key }) => key)).size === actions.length
     && actions.every(({ key, label, description, resource_key, roll }) => fieldKeyPattern.test(key)
       && label.trim().length > 0 && label.trim().length <= 80 && (description?.trim().length ?? 0) <= 500
       && (resource_key === undefined || costKeys.has(resource_key))
-      && (roll === undefined || actionRollIsValid(roll)));
+      && (roll === undefined || (actionRollIsValid(roll)
+        && (roll.attribute_key === undefined || numericKeys.has(roll.attribute_key)))));
 }
 
 export type SheetExpression =

@@ -8100,6 +8100,9 @@ export const httpSchemas = {
       },
       "modifier": {
         "type": "number"
+      },
+      "attribute_key": {
+        "type": "string"
       }
     },
     "required": [
@@ -8121,6 +8124,9 @@ export const httpSchemas = {
       "total": {
         "type": "number"
       },
+      "attribute_modifier": {
+        "type": "number"
+      },
       "faces": {
         "type": "number"
       },
@@ -8129,6 +8135,9 @@ export const httpSchemas = {
       },
       "modifier": {
         "type": "number"
+      },
+      "attribute_key": {
+        "type": "string"
       }
     },
     "required": [
@@ -8166,6 +8175,9 @@ export const httpSchemas = {
           },
           "modifier": {
             "type": "number"
+          },
+          "attribute_key": {
+            "type": "string"
           }
         },
         "required": [
@@ -8215,6 +8227,9 @@ export const httpSchemas = {
           "total": {
             "type": "number"
           },
+          "attribute_modifier": {
+            "type": "number"
+          },
           "faces": {
             "type": "number"
           },
@@ -8223,6 +8238,9 @@ export const httpSchemas = {
           },
           "modifier": {
             "type": "number"
+          },
+          "attribute_key": {
+            "type": "string"
           }
         },
         "required": [
@@ -9611,6 +9629,9 @@ export const httpSchemas = {
                 },
                 "modifier": {
                   "type": "number"
+                },
+                "attribute_key": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -14915,6 +14936,9 @@ export const httpSchemas = {
                     },
                     "modifier": {
                       "type": "number"
+                    },
+                    "attribute_key": {
+                      "type": "string"
                     }
                   },
                   "required": [

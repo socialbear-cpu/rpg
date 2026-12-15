@@ -50,7 +50,8 @@ try {
     }, { key: 'strength', label: 'Força', type: 'number', required: false, position: 1, width: 'full', show_on_card: false }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player',
         spend_amount: 3, rest_recovery: { mode: 'fixed', amount: 2 } }],
-      actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy', roll: { faces: 20, quantity: 3, modifier: 2 } }],
+      actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy',
+        roll: { faces: 20, quantity: 3, modifier: 2, attribute_key: 'strength' } }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -201,13 +202,14 @@ try {
   const { roll } = execution.data;
   assert.deepEqual(execution, { status: 'ok', data: { action_key: 'dash', cost: 3, roll } });
   assert.equal(roll.rolls.length, 3);
-  assert.equal(roll.total, roll.rolls.reduce((sum, value) => sum + value, 2));
+  assert.equal(roll.attribute_modifier, winningAttribute);
+  assert.equal(roll.total, roll.rolls.reduce((sum, value) => sum + value, 2) + winningAttribute);
   const { rows: [actionState] } = await admin.query(`
     SELECT state.current_value, (SELECT count(*)::integer FROM private.character_sheet_action_executions
         WHERE character_id = $1) AS execution_count
     FROM private.character_resources state WHERE state.character_id = $1 AND state.resource_key = 'energy'`, [character]);
   assert.deepEqual(actionState, { current_value: winner - 4, execution_count: 1 });
-  console.log('Concurrent retries paid the configured cost once and received the same dice and total.');
+  console.log('Concurrent retries paid the configured cost once and received the same dice, attribute and total.');
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
 }
