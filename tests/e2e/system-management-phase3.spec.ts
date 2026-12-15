@@ -4,6 +4,7 @@ async function login(page:Page){await page.goto('/');await page.getByLabel('E-ma
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
 test('publishes character actions and preserves their configured roll and cost across retries', async ({ page }) => {
+  test.setTimeout(45_000);
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -29,6 +30,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await draftAction.getByLabel('Nome da ação').fill('Investida');
   const dash = editor.getByRole('group', { name: 'Investida', exact: true });
   await dash.getByLabel('Descrição da ação').fill('Avance pela passagem.');
+  await dash.getByRole('spinbutton', { name: 'Usos por descanso' }).fill('1');
   await dash.getByRole('combobox', { name: 'Recurso consumido' }).selectOption({ label: 'Energia (3)' });
   await dash.getByRole('checkbox', { name: 'Rolar dados ao executar' }).check();
   await dash.getByRole('combobox', { name: 'Tipo de dado' }).selectOption('6');
@@ -66,6 +68,7 @@ test('publishes character actions and preserves their configured roll and cost a
   const actions = record.getByRole('region', { name: 'Ações do personagem' });
   const conditions = record.getByRole('region', { name: 'Condições do personagem' });
   await expect(actions.getByText('Avance pela passagem.')).toBeVisible();
+  await expect(actions.getByText('1 / 1 usos por descanso', { exact: true })).toBeVisible();
   await actions.getByText('Histórico de ações', { exact: true }).click();
   const history = actions.getByRole('region', { name: 'Histórico de ações' });
   await expect(history.getByText('Nenhuma ação registrada.', { exact: true })).toBeVisible();
@@ -78,6 +81,10 @@ test('publishes character actions and preserves their configured roll and cost a
   const commands: Array<{ request_id: string }> = [];
   const rolls: unknown[] = [];
   await page.route('**/api/v1/game-systems/*/characters/*/actions/*', async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.continue();
+      return;
+    }
     commands.push(route.request().postDataJSON());
     const response = await route.fetch();
     if (response.ok()) rolls.push((await response.json()).roll);
@@ -111,8 +118,15 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(history.getByText(displayedRoll, { exact: true })).toBeVisible();
   await expect(conditions.getByText('Ativa', { exact: true })).toBeVisible();
   await expect(history.getByText('Condição aplicada Concentrada', { exact: true })).toBeVisible();
+  await expect(actions.getByText('0 / 1 usos por descanso', { exact: true })).toBeVisible();
+  await execute.click();
+  await expect(actions.getByRole('alert')).toContainText('Os usos desta ação se esgotaram');
+  await record.getByRole('button', { name: 'Descansar', exact: true }).click();
+  await expect(record.getByRole('status').filter({ hasText: 'Usos de 1 ação restaurados.' })).toBeVisible();
+  await expect(actions.getByText('1 / 1 usos por descanso', { exact: true })).toBeVisible();
   await execute.click();
   await expect(actions.getByRole('alert')).toContainText('Saldo insuficiente');
+  await expect(actions.getByText('1 / 1 usos por descanso', { exact: true })).toBeVisible();
   await expect(resources.getByText('2 / 10', { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();

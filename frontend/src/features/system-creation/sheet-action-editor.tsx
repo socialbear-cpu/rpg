@@ -38,6 +38,12 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
           onChange={(event) => patch(action.key, { label: event.target.value })} /></label>
         <label>Descrição da ação<textarea maxLength={500} value={action.description ?? ''}
           onChange={(event) => patch(action.key, { description: event.target.value || undefined })} /></label>
+        <label>Usos por descanso<input type="number" min={1} max={100} step={1} placeholder="Sem limite"
+          value={action.uses_per_rest ?? ''} onChange={(event) => patch(action.key, {
+            uses_per_rest: event.target.value === '' ? undefined : event.target.valueAsNumber,
+          })} /></label>
+        {action.uses_per_rest !== undefined && (!Number.isInteger(action.uses_per_rest)
+          || action.uses_per_rest < 1 || action.uses_per_rest > 100) && <p role="alert">Informe de 1 a 100 usos por descanso.</p>}
         <label>Recurso consumido<select value={action.resource_key ?? ''} aria-invalid={!!invalidCost}
           onChange={(event) => patch(action.key, { resource_key: event.target.value || undefined })}>
           <option value="">Sem custo</option>

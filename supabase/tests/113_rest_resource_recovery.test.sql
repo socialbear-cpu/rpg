@@ -52,9 +52,9 @@ BEGIN
     PERFORM set_config('request.jwt.claim.sub',player::text,true);
     SET LOCAL ROLE authenticated;
     result := public.rest_character(system,hero,legacy_request);
-    PERFORM pg_temp.verify(result->'data' = '{"applied":true,"resources_recovered":0}', 'Old receipt acquired new recovery');
+    PERFORM pg_temp.verify(result->'data' = '{"applied":true,"resources_recovered":0,"actions_restored":0}', 'Old receipt acquired new recovery');
     result := public.rest_character(system,hero,first_request);
-    PERFORM pg_temp.verify(result->'data' = '{"applied":true,"resources_recovered":2}'
+    PERFORM pg_temp.verify(result->'data' = '{"applied":true,"resources_recovered":2,"actions_restored":0}'
         AND (SELECT attributes->'impact' = '4'::jsonb FROM public.characters WHERE id = hero),
         'Rest could not recover both resources and recalculate from the resulting threshold effect');
     PERFORM pg_temp.verify(public.rest_character(system,hero,first_request) = result,
@@ -78,11 +78,11 @@ BEGIN
         'Failed rest left changes in the balance, history, effects or request receipt');
 
     SET LOCAL ROLE authenticated;
-    PERFORM pg_temp.verify(public.rest_character(system,hero,gen_random_uuid())->'data' = '{"applied":false,"resources_recovered":1}',
+    PERFORM pg_temp.verify(public.rest_character(system,hero,gen_random_uuid())->'data' = '{"applied":false,"resources_recovered":1,"actions_restored":0}',
         'A subsequent rest failed to top up the fixed resource independently');
-    PERFORM pg_temp.verify(public.rest_character(system,hero,gen_random_uuid())->'data' = '{"applied":false,"resources_recovered":1}',
+    PERFORM pg_temp.verify(public.rest_character(system,hero,gen_random_uuid())->'data' = '{"applied":false,"resources_recovered":1,"actions_restored":0}',
         'A fixed recovery could not reach a cap with a partial amount');
-    PERFORM pg_temp.verify(public.rest_character(system,hero,gen_random_uuid())->'data' = '{"applied":false,"resources_recovered":0}',
+    PERFORM pg_temp.verify(public.rest_character(system,hero,gen_random_uuid())->'data' = '{"applied":false,"resources_recovered":0,"actions_restored":0}',
         'Resources already at capacity were counted as recovered');
     RESET ROLE;
     PERFORM pg_temp.verify((SELECT current_value = 10 FROM private.character_resources WHERE character_id = hero AND resource_key = 'energy'),

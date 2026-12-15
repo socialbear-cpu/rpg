@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterActionHistory, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
-import { executeCharacterAction, getCharacterActionHistory } from '../../api/sheets';
+import { executeCharacterAction, getCharacterActionHistory, getCharacterActionUses } from '../../api/sheets';
 import { shareVoiceTableActionRoll } from '../../api/voice';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
@@ -51,11 +51,12 @@ function ActionRollSummary({ roll, attributeLabel, effects }: {
   </>;
 }
 
-function CharacterSheetAction({ action, resource, attributeLabel, effects, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
+function CharacterSheetAction({ action, resource, attributeLabel, effects, remainingUses, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
   attributeLabel: string | undefined;
   effects: SheetEffectDefinition[];
+  remainingUses: number | undefined;
   onExecuted: () => void;
 }) {
   const [result, setResult] = useState<CharacterActionResult | null>(null);
@@ -97,6 +98,9 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, syste
     <h3>{action.label}</h3>
     {action.description && <p>{action.description}</p>}
     {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
+    {action.uses_per_rest !== undefined && <p>{remainingUses !== undefined
+      ? `${remainingUses} / ${action.uses_per_rest} usos por descanso`
+      : `Limite de ${action.uses_per_rest} usos por descanso`}</p>}
     {action.roll && <p>
       Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}
       {action.roll.keep && ` · Manter ${action.roll.keep.count} (${action.roll.keep.mode === 'highest' ? 'maiores' : 'menores'})`}
@@ -208,11 +212,33 @@ export function CharacterSheetActions({ actions, resources, fields, effects, sha
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
+  const [remainingUses, setRemainingUses] = useState<Map<string, number>>(new Map());
+  const [usesError, setUsesError] = useState(false);
+  const hasLimitedActions = actions.some(({ uses_per_rest }) => uses_per_rest !== undefined);
+  const { systemId, characterId, refreshing } = context;
+
+  useEffect(() => {
+    if (!hasLimitedActions || refreshing) return;
+    const controller = new AbortController();
+    void getCharacterActionUses(systemId, characterId, controller.signal).then(({ actions }) => {
+      if (controller.signal.aborted) return;
+      setRemainingUses(new Map(actions.map(({ key, remaining }) => [key, remaining])));
+      setUsesError(false);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setRemainingUses(new Map());
+      setUsesError(true);
+    });
+    return () => controller.abort();
+  }, [systemId, characterId, refreshing, hasLimitedActions, historyRevision]);
+
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
     <h2>Ações da ficha</h2>
+    {usesError && <p role="alert" className="character-record-notice">Não foi possível consultar os usos das ações.</p>}
     <div className="character-record-fields">
       {actions.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
         effects={effects}
+        remainingUses={remainingUses.get(action.key)}
         onExecuted={() => setHistoryRevision((value) => value + 1)}
         resource={resources.find(({ key }) => key === action.resource_key)}
         attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}

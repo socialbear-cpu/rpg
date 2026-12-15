@@ -50,10 +50,11 @@ try {
     }, { key: 'strength', label: 'Força', type: 'number', required: false, position: 1, width: 'full', show_on_card: false }] }],
       resources: [{ key: 'energy', label: 'Energia', minimum: 0, initial: 5, maximum: 10, edit_mode: 'player',
         spend_amount: 3, rest_recovery: { mode: 'fixed', amount: 2 } }],
-      actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy',
+      actions: [{ key: 'dash', label: 'Investida', resource_key: 'energy', uses_per_rest: 1,
         roll: { faces: 20, quantity: 3, modifier: 2, attribute_key: 'strength',
           keep: { mode: 'highest', count: 2 }, reroll: { direction: 'at_or_below', threshold: 20 },
-          critical: { success_at_or_above: 1 }, difficulty: 1, outcome_effects: { success: 'resolved' } } }],
+          critical: { success_at_or_above: 1 }, difficulty: 1, outcome_effects: { success: 'resolved' } } },
+        { key: 'observe', label: 'Observar', uses_per_rest: 1 }],
       effects: [{ key: 'inspired', label: 'Inspirado', duration_minutes: 1 },
         { key: 'momentum', label: 'Impulso', activate_on: 'level_up' },
         { key: 'depleted', label: 'Exaustão', activate_on: {
@@ -183,7 +184,7 @@ try {
     'SELECT public.rest_character($1, $2, $3) AS result', [system, character, requestId],
   )));
   for (const { rows: [{ result }] } of rests) {
-    assert.deepEqual(result, { status: 'ok', data: { applied: true, resources_recovered: 1 } });
+    assert.deepEqual(result, { status: 'ok', data: { applied: true, resources_recovered: 1, actions_restored: 0 } });
   }
   const { rows: restRows } = await admin.query(`
     SELECT state.active, state.revision::integer, receipt.applied
@@ -222,6 +223,13 @@ try {
     SELECT active, revision::integer FROM private.character_effect_states
     WHERE character_id = $1 AND effect_key = 'resolved'`, [character]);
   assert.deepEqual(resolved, { active: true, revision: 1 });
+  const attempts = await Promise.all([firstSession, secondSession].map((client) => client.query(
+    "SELECT public.execute_character_sheet_action($1, $2, 'observe', $3) AS result", [system, character, randomUUID()],
+  )));
+  assert.deepEqual(attempts.map(({ rows }) => rows[0].result.status).sort(), ['ok', 'uses_exhausted']);
+  const { rows: [used] } = await admin.query(`
+    SELECT count(*)::integer AS count FROM private.character_action_uses WHERE character_id = $1 AND spent = 1`, [character]);
+  assert.deepEqual(used, { count: 2 });
   console.log('Concurrent retries paid the configured cost and applied the outcome condition once.');
 
   const { rows: [{ result: voiceTable }] } = await firstSession.query(

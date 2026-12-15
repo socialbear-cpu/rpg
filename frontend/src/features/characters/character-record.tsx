@@ -96,7 +96,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
   const canRest = definition.effects?.some(({ activate_on }) => activate_on === 'rest')
-    || definition.resources?.some(({ rest_recovery }) => !!rest_recovery);
+    || definition.resources?.some(({ rest_recovery }) => !!rest_recovery)
+    || definition.actions?.some(({ uses_per_rest }) => uses_per_rest !== undefined);
   const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
   const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers]);
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>

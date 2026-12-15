@@ -127,7 +127,7 @@ beforeEach(() => {
     }
     if (url.pathname === '/rest/v1/rpc/rest_character') {
       if (restResultStatus !== 'ok') return Response.json({ status: restResultStatus });
-      return Response.json({ status: 'ok', data: { applied: true, resources_recovered: 2 } });
+      return Response.json({ status: 'ok', data: { applied: true, resources_recovered: 2, actions_restored: 1 } });
     }
     if (url.pathname === '/rest/v1/rpc/list_character_sheet_actions') {
       const { p_before } = body as { p_before: string | null };
@@ -136,9 +136,13 @@ beforeEach(() => {
         next_cursor: null,
       } });
     }
+    if (url.pathname === '/rest/v1/rpc/get_character_sheet_action_uses') {
+      return Response.json({ status: 'ok', data: { actions: [{ key: 'dash', remaining: 1 }] } });
+    }
     if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
       const key = (body as { p_key: string }).p_key;
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
+      if (key === 'exhausted') return Response.json({ status: 'uses_exhausted' });
       if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
       if (['roll', 'invalid_roll', 'invalid_critical', 'invalid_outcome', 'invalid_effect'].includes(key)) return Response.json({ status: 'ok', data: {
         action_key: key, cost: 0, roll: {
@@ -311,6 +315,18 @@ describe('character sheet action route', () => {
     });
   });
 
+  it('reads the remaining uses and maps exhausted actions to a gameplay rejection', async () => {
+    const response = await request('GET', path + '/uses');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ actions: [{ key: 'dash', remaining: 1 }] });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/get_character_sheet_action_uses'))?.body).toEqual({
+      p_system: systemId, p_character: characterId,
+    });
+    const exhausted = await request('POST', path + '/exhausted', { request_id: id });
+    expect(exhausted.statusCode).toBe(422);
+    expect(exhausted.json().error).toContain('Os usos desta ação se esgotaram');
+  });
+
   it('only accepts an action key and a request identifier, with the cost resolved by the database', async () => {
     expect((await request('POST', path + '/dash', { request_id: id, cost: 0 })).statusCode).toBe(400);
     expect((await request('POST', path + '/dash', { request_id: id }, false)).statusCode).toBe(401);
@@ -358,7 +374,7 @@ describe('character rest route', () => {
   it('passes the retry identifier and scoped identity to the database', async () => {
     const response = await request('POST', path, { request_id: requestId });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ applied: true, resources_recovered: 2 });
+    expect(response.json()).toEqual({ applied: true, resources_recovered: 2, actions_restored: 1 });
     expect(requests.find(({ url }) => url.pathname.endsWith('/rest_character'))?.body).toEqual({
       p_system: systemId, p_character: characterId, p_request: requestId,
     });

@@ -37,7 +37,7 @@ DECLARE
           "difficulty":7,"outcome_effects":{"success":"focus","failure":"fatigue"}}},
         {"key":"repeat","label":"Repetir","roll":{"faces":6,"quantity":1,"modifier":0,
           "difficulty":1,"outcome_effects":{"success":"focus"}}},
-        {"key":"invalid","label":"Inválida","resource_key":"energy","roll":{"faces":6,"quantity":1,"modifier":0,
+        {"key":"invalid","label":"Inválida","resource_key":"energy","uses_per_rest":1,"roll":{"faces":6,"quantity":1,"modifier":0,
           "difficulty":1,"outcome_effects":{"success":"broken"}}}
       ]}';
 BEGIN
@@ -89,6 +89,7 @@ BEGIN
         (SELECT current_value = 2 FROM private.character_resources WHERE character_id = hero AND resource_key = 'energy')
         AND (SELECT count(*) = 2 FROM private.character_resource_history WHERE character_id = hero AND operation = 'spend')
         AND NOT EXISTS (SELECT 1 FROM private.character_sheet_action_executions WHERE character_id = hero AND request_id = rejected)
+        AND NOT EXISTS (SELECT 1 FROM private.character_action_uses WHERE character_id = hero AND action_key = 'invalid')
         AND NOT EXISTS (SELECT 1 FROM private.character_effect_states WHERE character_id = hero AND effect_key = 'broken'),
         'A formula failure or retry left a partial debit, outcome, or execution');
 END;

@@ -1,7 +1,7 @@
 import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
-import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult } from '@rpg/contracts/http/sheets';
+import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionUses } from '@rpg/contracts/http/sheets';
 import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult } from '@rpg/contracts/http/sheets';
 
 const characterActionsPath = (systemId: string, characterId: string) =>
@@ -14,6 +14,10 @@ export function executeCharacterAction(systemId: string, characterId: string, ke
 export function getCharacterActionHistory(systemId: string, characterId: string, before: string | null, signal: AbortSignal) {
   const query = before ? `?before=${encodeURIComponent(before)}` : '';
   return authenticatedRequest<CharacterActionHistory>(characterActionsPath(systemId, characterId) + query, { signal });
+}
+
+export function getCharacterActionUses(systemId: string, characterId: string, signal: AbortSignal) {
+  return authenticatedRequest<CharacterActionUses>(characterActionsPath(systemId, characterId) + '/uses', { signal });
 }
 
 export function restCharacter(systemId: string, characterId: string, input: CharacterRestRequest) {

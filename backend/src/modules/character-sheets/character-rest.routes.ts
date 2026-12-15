@@ -8,7 +8,7 @@ const errors = {
   forbidden: { code: 403, message: 'Você não tem permissão para descansar neste sistema.' },
   not_found: { code: 404, message: 'Personagem indisponível.' },
   invalid_input: { code: 400, message: 'Solicitação de descanso inválida.' },
-  unavailable: { code: 409, message: 'Esta ficha não possui condições ou recursos configurados para descanso.' },
+  unavailable: { code: 409, message: 'Esta ficha não possui regras configuradas para descanso.' },
   formula_error: { code: 422, message: 'O descanso deixaria um cálculo da ficha inválido.' },
 } as const;
 const resultSchema = z.discriminatedUnion('status', [

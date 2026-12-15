@@ -145,6 +145,15 @@ describe('versioned sheet resources', () => {
     }
   });
 
+  it('allows limits of 1 to 100 uses per rest on actions with or without dice', () => {
+    const free = { key: 'observe', label: 'Observar', uses_per_rest: 1 };
+    const rolled = { key: 'dash', label: 'Investida', uses_per_rest: 100, roll: { faces: 6, quantity: 1, modifier: 0 } };
+    expect(characterSheetDefinitionSchema.parse({ ...base, actions: [free, rolled] }).actions).toEqual([free, rolled]);
+    for (const uses_per_rest of [0, 101, -1, 2.5, '3', null]) {
+      expect(characterSheetDefinitionSchema.safeParse({ ...base, actions: [{ ...free, uses_per_rest }] }).success).toBe(false);
+    }
+  });
+
   it('preserves optional resource definitions and accepts legacy sheets', () => {
     expect(characterSheetDefinitionSchema.parse(base)).toEqual(base);
     const definition = characterSheetDefinitionSchema.parse({ ...base, resources: [resource] });

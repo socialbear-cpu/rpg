@@ -263,7 +263,8 @@ const server=createServer(async(req,res)=>{
   if(!created.restRequests.has(p_request)){
    const recoveryResources=created.resources.filter(({rest_recovery})=>rest_recovery);
    const effects=created.definition.effects??[];
-   if(!recoveryResources.length&&!effects.some(({activate_on})=>activate_on==='rest')){
+   if(!recoveryResources.length&&!effects.some(({activate_on})=>activate_on==='rest')
+    &&!created.definition.actions?.some(({uses_per_rest})=>uses_per_rest!==undefined)){
     res.end('{"status":"unavailable"}');return;
    }
    if(recoveryResources.length&&!expireFixtureEffects(created)){res.end('{"status":"formula_error"}');return}
@@ -282,7 +283,9 @@ const server=createServer(async(req,res)=>{
     catch{res.end('{"status":"formula_error"}');return}
     created.effectStates=next;
    }
-   created.restRequests.set(p_request,{applied,resources_recovered:balances.size});
+   const actionsRestored=created.actionUses.size;
+   created.actionUses.clear();
+   created.restRequests.set(p_request,{applied,resources_recovered:balances.size,actions_restored:actionsRestored});
   }
   res.end(JSON.stringify({status:'ok',data:created.restRequests.get(p_request)}));return;
  }
@@ -334,6 +337,14 @@ const server=createServer(async(req,res)=>{
    executions:page,next_cursor:executions.length>index+21?page.at(-1).request_id:null,
   }}));return;
  }
+ if(rpc==='get_character_sheet_action_uses'){
+  const {p_system,p_character}=JSON.parse(input);
+  const created=createdCharacters.get(p_character);
+  if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const actions=(created.definition.actions??[]).filter(({uses_per_rest})=>uses_per_rest!==undefined)
+   .map(({key,uses_per_rest})=>({key,remaining:uses_per_rest-(created.actionUses.get(key)??0)}));
+  res.end(JSON.stringify({status:'ok',data:{actions}}));return;
+ }
  if(rpc==='execute_character_sheet_action'){
   const {p_system,p_character,p_key,p_request}=JSON.parse(input);
   let created=createdCharacters.get(p_character);
@@ -345,6 +356,8 @@ const server=createServer(async(req,res)=>{
   created=structuredClone(created);
   const action=created.definition.actions?.find(({key})=>key===p_key);
   if(!action){res.end('{"status":"not_found"}');return}
+  const spent=created.actionUses.get(p_key)??0;
+  if(action.uses_per_rest!==undefined&&spent>=action.uses_per_rest){res.end('{"status":"uses_exhausted"}');return}
   const resource=created.resources.find(({key})=>key===action.resource_key);
   const cost=resource?.spend_amount??0;
   const attribute=action.roll?.attribute_key;
@@ -386,6 +399,7 @@ const server=createServer(async(req,res)=>{
    }
   }
   created.actionRequests.set(p_request,{data,executed_at:new Date().toISOString()});
+  if(action.uses_per_rest!==undefined)created.actionUses.set(p_key,spent+1);
   createdCharacters.set(p_character,created);
   res.end(JSON.stringify({status:'ok',data}));return;
  }
@@ -430,7 +444,7 @@ const server=createServer(async(req,res)=>{
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
   createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,
-   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map()});
+   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
   });

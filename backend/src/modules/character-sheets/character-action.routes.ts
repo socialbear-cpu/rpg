@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { characterActionHistorySchema, characterActionRequestSchema, characterActionResultSchema } from '@rpg/contracts/game-systems';
+import { characterActionHistorySchema, characterActionRequestSchema, characterActionResultSchema, characterActionUsesSchema } from '@rpg/contracts/game-systems';
 import { authOptions, errorSchema } from '../../http/route-options.js';
 
 const characterPath = '/api/v1/game-systems/:systemId/characters/:characterId/actions';
@@ -13,19 +13,51 @@ const errors = {
   invalid_input: { code: 400, message: 'Solicitação de ação inválida.' },
   conflict: { code: 409, message: 'A solicitação conflita com uma ação da ficha. Atualize a ficha e tente novamente.' },
   insufficient: { code: 422, message: 'Saldo insuficiente para executar esta ação.' },
+  uses_exhausted: { code: 422, message: 'Os usos desta ação se esgotaram. Descanse para recuperá-los.' },
   attribute_unavailable: { code: 422, message: 'Preencha o atributo vinculado para executar esta ação.' },
   formula_error: { code: 422, message: 'A ação deixaria um cálculo da ficha inválido.' },
 } as const;
 const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionResultSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'attribute_unavailable', 'formula_error']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'attribute_unavailable', 'formula_error']) }),
 ]);
 const historyResultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionHistorySchema }),
   z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input']) }),
 ]);
+const usesResultSchema = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('ok'), data: characterActionUsesSchema }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found']) }),
+]);
 
 export async function characterActionRoutes(app: FastifyInstance) {
+  app.get(characterPath + '/uses', {
+    ...authOptions,
+    schema: {
+      ...authOptions.schema,
+      response: {
+        200: z.toJSONSchema(characterActionUsesSchema, { target: 'draft-7' }),
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+      },
+    },
+  }, async (request, reply) => {
+    const params = characterParams.safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: 'Personagem inválido.' });
+    try {
+      const { systemId, characterId } = params.data;
+      const { data, error } = await request.supabase!.rpc('get_character_sheet_action_uses', {
+        p_system: systemId, p_character: characterId,
+      });
+      if (error) throw error;
+      const result = usesResultSchema.parse(data);
+      if (result.status === 'ok') return reply.send(result.data);
+      const unavailable = errors[result.status];
+      return reply.code(unavailable.code).send({ error: unavailable.message });
+    } catch {
+      return reply.code(500).send({ error: 'Não foi possível consultar os usos das ações.' });
+    }
+  });
+
   app.get(characterPath, {
     ...authOptions,
     schema: {

@@ -8081,11 +8081,15 @@ export const httpSchemas = {
       },
       "resources_recovered": {
         "type": "number"
+      },
+      "actions_restored": {
+        "type": "number"
       }
     },
     "required": [
       "applied",
-      "resources_recovered"
+      "resources_recovered",
+      "actions_restored"
     ],
     "additionalProperties": false
   },
@@ -8402,6 +8406,9 @@ export const httpSchemas = {
       },
       "resource_key": {
         "type": "string"
+      },
+      "uses_per_rest": {
+        "type": "number"
       },
       "roll": {
         "type": "object",
@@ -8998,6 +9005,34 @@ export const httpSchemas = {
     "required": [
       "executions",
       "next_cursor"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterActionUses": {
+    "type": "object",
+    "properties": {
+      "actions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "remaining": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "key",
+            "remaining"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "actions"
     ],
     "additionalProperties": false
   },
@@ -10359,6 +10394,9 @@ export const httpSchemas = {
             },
             "resource_key": {
               "type": "string"
+            },
+            "uses_per_rest": {
+              "type": "number"
             },
             "roll": {
               "type": "object",
@@ -15733,6 +15771,9 @@ export const httpSchemas = {
                 },
                 "resource_key": {
                   "type": "string"
+                },
+                "uses_per_rest": {
+                  "type": "number"
                 },
                 "roll": {
                   "type": "object",

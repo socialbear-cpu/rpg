@@ -54,7 +54,9 @@ export function CharacterRestAction({ systemId, characterId, refreshing, onRefre
       {result.applied && ' As condições foram aplicadas.'}
       {result.resources_recovered === 1 && ' 1 recurso recuperado.'}
       {result.resources_recovered > 1 && ` ${result.resources_recovered} recursos recuperados.`}
-      {!result.applied && result.resources_recovered === 0 && ' Nenhuma condição ou saldo mudou.'}
+      {result.actions_restored === 1 && ' Usos de 1 ação restaurados.'}
+      {result.actions_restored > 1 && ` Usos de ${result.actions_restored} ações restaurados.`}
+      {!result.applied && result.resources_recovered === 0 && result.actions_restored === 0 && ' Nenhuma condição, saldo ou uso mudou.'}
     </p>}
   </div>;
 }

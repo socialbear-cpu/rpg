@@ -167,6 +167,7 @@ export interface CharacterRestRequest {
 export interface CharacterRestResult {
   applied: boolean;
   resources_recovered: number;
+  actions_restored: number;
 }
 
 export interface SheetActionRollKeep {
@@ -219,6 +220,7 @@ export interface SheetActionDefinition {
   label: string;
   description?: string | undefined;
   resource_key?: string | undefined;
+  uses_per_rest?: number | undefined;
   roll?: SheetActionRoll | undefined;
 }
 
@@ -240,6 +242,10 @@ export interface CharacterActionExecution extends CharacterActionResult {
 export interface CharacterActionHistory {
   executions: CharacterActionExecution[];
   next_cursor: string | null;
+}
+
+export interface CharacterActionUses {
+  actions: Array<{ key: string; remaining: number }>;
 }
 
 export interface CharacterSheetDefinition {
