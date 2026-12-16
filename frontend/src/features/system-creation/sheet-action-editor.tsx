@@ -18,6 +18,7 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
 }) {
   const costs = resources.filter(({ edit_mode, spend_amount }) => edit_mode === 'player' && spend_amount !== undefined);
   const numericFields = fields.filter(({ type }) => type === 'number');
+  const actionFields = fields.filter((field) => field.type === 'number' && !field.formula && field.access?.write === 'action');
 
   function patch(key: string, changes: Partial<SheetActionDefinition>) {
     onChange(actions.map((action) => action.key === key ? { ...action, ...changes } : action));
@@ -38,6 +39,18 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
           onChange={(event) => patch(action.key, { label: event.target.value })} /></label>
         <label>Descrição da ação<textarea maxLength={500} value={action.description ?? ''}
           onChange={(event) => patch(action.key, { description: event.target.value || undefined })} /></label>
+        {(actionFields.length > 0 || action.field_change) && <label>Campo alterado pela ação<select
+          value={action.field_change?.key ?? ''} onChange={(event) => patch(action.key, {
+            field_change: event.target.value ? { key: event.target.value, delta: action.field_change?.delta ?? 1 } : undefined,
+          })}>
+          <option value="">Nenhum campo</option>
+          {action.field_change && !actionFields.some(({ key }) => key === action.field_change?.key)
+            && <option value={action.field_change.key}>Campo indisponível</option>}
+          {actionFields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>}
+        {action.field_change && <label>Variação do campo<input type="number" step={1} min={-1_000_000} max={1_000_000}
+          value={Number.isFinite(action.field_change.delta) ? action.field_change.delta : ''}
+          onChange={(event) => patch(action.key, { field_change: { key: action.field_change!.key, delta: event.target.valueAsNumber } })} /></label>}
         <label><input type="checkbox" checked={!!action.requires_target} onChange={(event) => patch(action.key, {
           requires_target: event.target.checked || undefined,
         })} />Exigir outro personagem da mesa como alvo</label>

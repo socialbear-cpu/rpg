@@ -72,7 +72,9 @@ function CharacterSheetField({ component, values, onValueChange, mode, error, er
     </select>;
   }
   if (component.type === 'long_text') return <textarea aria-label={component.label} {...errorProps} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'} />;
-  return <input aria-label={component.label} {...errorProps} type={component.type === 'number' ? 'number' : 'text'} value={String(value ?? '')} onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview'||(component.type==='number'&&!!component.formula)} />;
+  return <input aria-label={component.label} {...errorProps} type={component.type === 'number' ? 'number' : 'text'}
+    step={component.type === 'number' ? 'any' : undefined} value={String(value ?? '')}
+    onChange={(event) => onValueChange(component.key, event.target.value)} disabled={mode === 'preview' || (component.type === 'number' && !!component.formula)} />;
 }
 
 function VisualElement({ element }: { element: CharacterSheetVisualElement }) {
@@ -81,15 +83,17 @@ function VisualElement({ element }: { element: CharacterSheetVisualElement }) {
   </div>;
 }
 
-export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, errors = {} }: {
+export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, errors = {}, readOnlyFields }: {
   step: CharacterSheetStep;
   values: Record<string, unknown>;
   onValueChange: (key: string, value: unknown) => void;
   mode: 'preview' | 'entry';
   errors?: Readonly<Record<string, string>>;
+  readOnlyFields?: ReadonlySet<string>;
 }) {
   const errorPrefix = useId();
   const errorId = (key: string) => `${errorPrefix}-${key}-error`;
+  const fieldMode = (key: string) => readOnlyFields?.has(key) ? 'preview' : mode;
   const elements = step.elements ?? [];
   const canvasComponents = step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'single_select' }> => component.type === 'single_select' && component.presentation === 'canvas');
   const visualComponents = step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition').sort((a, b) => a.position - b.position);
@@ -117,7 +121,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, 
   function renderComposition(compositionKey: string, key?: string) {
     return <div key={key} className="character-sheet-visual-stage" aria-label="Composição visual da ficha">
       {elements.filter((element) => sheetVisualElementCompositionKey(step, element) === compositionKey).map((element) => <VisualElement key={element.key} element={element} />)}
-      {canvasComponents.filter((component) => canvasChoiceCompositionKey(step, component) === compositionKey).map((component) => <CanvasChoiceOptions key={component.key} component={component} values={values} onValueChange={onValueChange} mode={mode} error={errors[component.key]} errorId={errorId(component.key)} />)}
+      {canvasComponents.filter((component) => canvasChoiceCompositionKey(step, component) === compositionKey).map((component) => <CanvasChoiceOptions key={component.key} component={component} values={values} onValueChange={onValueChange} mode={fieldMode(component.key)} error={errors[component.key]} errorId={errorId(component.key)} />)}
     </div>;
   }
 
@@ -149,7 +153,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, 
       </section>
       : <fieldset className={`character-sheet-component width-${component.width}`} key={component.key}>
         <legend>{component.label}{component.required ? ' *' : ''}</legend>
-        <CharacterSheetField component={component} values={values} onValueChange={onValueChange} mode={mode} error={errors[component.key]} errorId={errorId(component.key)} />
+        <CharacterSheetField component={component} values={values} onValueChange={onValueChange} mode={fieldMode(component.key)} error={errors[component.key]} errorId={errorId(component.key)} />
         {errors[component.key] && <p id={errorId(component.key)} role="alert" className="character-sheet-field-error">{errors[component.key]}</p>}
       </fieldset>)}</div>
   </>;

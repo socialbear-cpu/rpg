@@ -617,6 +617,11 @@
       "canonical": "109_character_rule_events.sql",
       "supabase": "20261215121400_character_rule_events.sql",
       "sha256": "9ce53cdd3ea885d6ad8a05c735e91cdea69b922491e49c5f8402d661f804f4a0"
+    },
+    {
+      "canonical": "110_character_sheet_field_access.sql",
+      "supabase": "20261215121500_character_sheet_field_access.sql",
+      "sha256": "eaa095d87bc2166f685c4dd43585b18e2bfff3bce08c82b2596e42fa65954745"
     }
   ]
 }

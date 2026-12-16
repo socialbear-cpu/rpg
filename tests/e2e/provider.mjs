@@ -197,10 +197,12 @@ const server=createServer(async(req,res)=>{
  if(['manage_system_event','manage_event_participation','manage_event_rewards','manage_system_publications','manage_community_participation','manage_system_admission'].includes(rpc)){res.end(JSON.stringify(phase4Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(['manage_system_settings','manage_system_modules','manage_system_audit','read_system_owner_transfer'].includes(rpc)){res.end(JSON.stringify(phase5Rpc(rpc,JSON.parse(input||'{}'))));return}
  if(rpc==='get_game_system_xp_settings'){res.end(JSON.stringify({game_system_id:administrationSystem,xp_per_level:100,sources:[{id:'da000000-0000-4000-8000-000000000009',name:'Missão sintética',source_type:'mission',award_amount:10,is_enabled:true}]}));return}
- if(rpc==='get_character_sheet_version'){
+ if(rpc==='get_character_sheet_version'||rpc==='get_character_sheet_record'){
   const {p_character}=JSON.parse(input);
-  const version=createdCharacters.get(p_character)?.definition??publicationHistory[0].definition;
-  res.end(JSON.stringify({game_system_id:administrationSystem,definition:version}));return;
+  const entry=createdCharacters.get(p_character);
+  const version=entry?.definition??publicationHistory[0].definition;
+  const record=rpc==='get_character_sheet_record'?{character:entry?.character??phase4Hero,can_manage:true}:{};
+  res.end(JSON.stringify({game_system_id:administrationSystem,definition:version,...record}));return;
  }
  if(rpc==='get_character_xp_summary'){
   const {p_character_id}=JSON.parse(input);
@@ -286,6 +288,18 @@ const server=createServer(async(req,res)=>{
    created.effectStates=next;
   }
   res.end(JSON.stringify({status:'ok',data:{sheet_revision:created.character.sheet_revision}}));return;
+ }
+ if(rpc==='set_character_sheet_field'){
+  const {p_system,p_character,p_key,p_value,p_revision}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  if(!entry||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const field=entry.definition.steps.flatMap(({components})=>components).find(({key})=>key===p_key);
+  if(!field||field.formula||(field.access&&!['player','master'].includes(field.access.write))){res.end('{"status":"forbidden"}');return}
+  if(entry.character.sheet_revision!==p_revision){res.end('{"status":"conflict"}');return}
+  const answers={...entry.character.attributes,[p_key]:p_value};
+  try{recalculateFixtureSheet(entry,entry.totalXp,undefined,undefined,answers)}
+  catch{res.end('{"status":"formula_error"}');return}
+  res.end(JSON.stringify({status:'ok',data:{sheet_revision:entry.character.sheet_revision}}));return;
  }
  if(rpc==='rest_character'){
   const {p_system,p_character,p_request}=JSON.parse(input);
@@ -472,17 +486,22 @@ const server=createServer(async(req,res)=>{
   }
   res.end(JSON.stringify({status:'ok',data:{resources:created.resources}}));return;
  }
- if(url.pathname==='/rest/v1/game_system_character_sheets'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){
-  res.end(JSON.stringify([{game_system_id:administrationSystem,definition:publicationHistory.find(({active})=>active).definition}]));return;
+ if(rpc==='get_current_character_sheet'){
+  const {p_system}=JSON.parse(input);
+  const definition=publicationHistory.find(({active})=>active).definition;
+  const steps=definition.steps.map(step=>({...step,components:step.components.filter(({access})=>access?.read!=='master')}));
+  res.end(JSON.stringify(p_system===administrationSystem?{game_system_id:administrationSystem,definition:{...definition,steps}}:null));return;
  }
- if(url.pathname==='/rest/v1/characters'&&req.method==='POST'){
-  const {game_system_id,character_name,attributes,status}=JSON.parse(input);
+ if(rpc==='create_sheet_character'){
+  const {p_system:game_system_id,p_name:character_name,p_attributes:attributes}=JSON.parse(input);
+  const status='active';
   if(game_system_id!==administrationSystem){res.writeHead(400);res.end('{}');return}
   const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status,sheet_revision:1};
   const published=publicationHistory.find(({active})=>active).definition;
   const fields=published.steps.flatMap(({components})=>components);
   const state=evaluateSheetState(fields,attributes,undefined,undefined,published.resources,undefined,published.modifiers,
    {definitions:published.effects??[]});
+  character.attributes=state.values;
   const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
@@ -491,7 +510,11 @@ const server=createServer(async(req,res)=>{
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
   });
-  res.end(JSON.stringify(character));return;
+  res.end(JSON.stringify({character}));return;
+ }
+ if(rpc==='list_my_sheet_characters'){
+  const {p_system}=JSON.parse(input);
+  res.end(JSON.stringify({characters:p_system===administrationSystem?[phase4Hero,...Array.from(createdCharacters.values(),({character})=>character)]:[]}));return;
  }
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){
   res.end(JSON.stringify([phase4Hero,...Array.from(createdCharacters.values(),({character})=>character)]));return;

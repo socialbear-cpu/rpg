@@ -19,7 +19,6 @@ import { readMySystemMemberships } from '../system-membership/system-membership.
 import { resolveManagementCapabilities } from '@rpg/contracts/system-membership';
 
 const systemColumns = 'id,slug,name,description,is_active,is_public,access_mode,access_revision,modules,modules_revision,cover_image_path,cover_focus_x,cover_focus_y,tags,play_mode';
-const characterColumns = 'id,game_system_id,character_name,attributes,status,sheet_revision';
 
 export async function readSystemManagementContext(client: SupabaseClient, systemId: string) {
   const access = await readMySystemMemberships(client);
@@ -173,8 +172,7 @@ export async function readActiveGameSystem(client: SupabaseClient, systemId: str
 }
 
 export async function readGameSystemCharacterSheet(client: SupabaseClient, systemId: string) {
-  const { data, error } = await client.from('game_system_character_sheets')
-    .select('game_system_id,definition').eq('game_system_id', systemId).maybeSingle();
+  const { data, error } = await client.rpc('get_current_character_sheet', { p_system: systemId });
   if (error) throw error;
   if (!data) return null;
   const result = characterSheetResponseSchema.safeParse(data);
@@ -182,39 +180,26 @@ export async function readGameSystemCharacterSheet(client: SupabaseClient, syste
   return result.data;
 }
 
-export async function listSystemCharacters(client: SupabaseClient, userId: string, systemId: string) {
+export async function listSystemCharacters(client: SupabaseClient, systemId: string) {
   const { error: expiryError } = await client.rpc('refresh_my_character_effects', { p_system: systemId });
   if (expiryError) throw expiryError;
-  const { data, error } = await client.from('characters')
-    .select(characterColumns)
-    .eq('user_id', userId)
-    .eq('game_system_id', systemId)
-    .eq('status', 'active')
-    .order('character_name');
+  const { data, error } = await client.rpc('list_my_sheet_characters', { p_system: systemId });
   if (error) throw error;
-  const result = systemCharactersResponseSchema.safeParse({ characters: data ?? [] });
+  const result = systemCharactersResponseSchema.safeParse(data);
   if (!result.success) throw new Error('Invalid system characters response');
   return result.data;
 }
 
 export async function createSystemCharacter(
   client: SupabaseClient,
-  userId: string,
   systemId: string,
   input: CreateCharacterInput,
 ) {
-  const { data, error } = await client.from('characters')
-    .insert({
-      user_id: userId,
-      game_system_id: systemId,
-      character_name: input.character_name,
-      attributes: input.attributes,
-      status: 'active',
-    })
-    .select(characterColumns)
-    .single();
+  const { data, error } = await client.rpc('create_sheet_character', {
+    p_system: systemId, p_name: input.character_name, p_attributes: input.attributes,
+  });
   if (error) throw error;
-  const result = createSystemCharacterResultSchema.safeParse({ character: data });
+  const result = createSystemCharacterResultSchema.safeParse(data);
   if (!result.success) throw new Error('Invalid character creation response');
   return result.data;
 }

@@ -1,3 +1,4 @@
+import type { CharacterSheetDefinition } from './sheets.js';
 
 export interface SystemCharacter {
   id: string;
@@ -12,4 +13,11 @@ export interface CreateCharacterInput {
   character_name: string;
   attributes: Record<string, unknown>;
   system_password?: string;
+}
+
+export interface CharacterSheetRecord {
+  game_system_id: string;
+  character: SystemCharacter;
+  definition: CharacterSheetDefinition;
+  can_manage: boolean;
 }

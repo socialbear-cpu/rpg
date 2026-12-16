@@ -63,6 +63,10 @@ const componentJsonSchema = {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
     show_on_card: { type: 'boolean' },
+    access: { type: 'object', required: ['read', 'write'], additionalProperties: false, properties: {
+      read: { enum: ['player', 'master'] },
+      write: { enum: ['creation', 'player', 'master', 'evolution', 'read_only', 'action'] },
+    } },
     default_value:{anyOf:[{type:'string'},{type:'number'},{type:'array',items:{type:'string'}}]},
     formula:{$ref:'SheetExpression#'}, type: { type: 'string', enum: ['short_text', 'long_text', 'number', 'single_select', 'visual_composition'] },
     presentation: { type: 'string', enum: ['select', 'cards', 'canvas'] }, selection_mode: { type: 'string', enum: ['single', 'multiple'] }, composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, condition: conditionJsonSchema,
@@ -116,6 +120,10 @@ export const definitionJsonSchema = {
         resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         uses_per_rest: { type: 'integer', minimum: 1, maximum: 100 },
         requires_target: { type: 'boolean' },
+        field_change: { type: 'object', required: ['key', 'delta'], additionalProperties: false, properties: {
+          key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+          delta: { type: 'integer', minimum: -1_000_000, maximum: 1_000_000 },
+        } },
         roll: { type: 'object', required: ['faces', 'quantity', 'modifier'], additionalProperties: false, properties: {
           faces: { type: 'integer', enum: diceFaces },
           quantity: { type: 'integer', minimum: 1, maximum: 20 },

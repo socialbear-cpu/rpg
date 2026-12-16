@@ -29,6 +29,10 @@ const componentBaseSchema = {
   width: z.enum(['full', 'half', 'third']),
   show_on_card: z.boolean(),
   default_value:z.union([z.string().max(10000),z.number().finite().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),z.array(z.string().max(80)).max(50)]).optional(),
+  access: z.strictObject({
+    read: z.enum(['player', 'master']),
+    write: z.enum(['creation', 'player', 'master', 'evolution', 'read_only', 'action']),
+  }).optional(),
 };
 
 const conditionSchema = z.strictObject({
@@ -188,6 +192,10 @@ export const characterRuleEventResultSchema = z.strictObject({
 });
 export const characterBaseAttributeUpdateSchema = z.strictObject({ value: baseAttributeNumberSchema, expected_revision: sheetRevisionSchema });
 export const characterBaseAttributeResultSchema = z.strictObject({ sheet_revision: sheetRevisionSchema });
+export const characterSheetFieldUpdateSchema = z.strictObject({
+  value: z.union([z.null(), z.string().max(10000), baseAttributeNumberSchema, z.array(z.string().max(80)).max(50)]),
+  expected_revision: sheetRevisionSchema,
+});
 export const characterRestRequestSchema = z.strictObject({ request_id: z.uuid() });
 export const characterRestResultSchema = z.strictObject({
   applied: z.boolean(), resources_recovered: z.number().int().min(0).max(20), actions_restored: z.number().int().min(0).max(20),
@@ -273,9 +281,36 @@ export const characterSheetDefinitionSchema = z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
     requires_target: z.boolean().optional(),
+    field_change: z.strictObject({ key: keySchema, delta: z.number().int().min(-1_000_000).max(1_000_000).refine((value) => value !== 0) }).optional(),
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
+  const hiddenFields = fields.filter(({ access }) => access?.read === 'master');
+  const canCreate = (field: CharacterSheetComponent) => !field.access || ['creation', 'player'].includes(field.access.write);
+  for (const field of fields) {
+    if (!field.access) continue;
+    const calculated = field.type === 'number' && !!field.formula;
+    const { read, write } = field.access;
+    if (field.type === 'visual_composition' || (calculated && write !== 'read_only')
+      || (read === 'master' && (field.show_on_card || !['master', 'read_only'].includes(write)))
+      || (write === 'action' && field.type !== 'number')
+      || (field.required && !calculated && !canCreate(field) && field.default_value === undefined)) {
+      context.addIssue({ code: 'custom', message: 'Confira o acesso e o valor inicial do campo.', path: ['steps', field.key, 'access'] });
+    }
+  }
+  for (const action of definition.actions ?? []) {
+    if (action.field_change && !fields.some((field) => field.key === action.field_change?.key
+      && field.type === 'number' && !field.formula && field.access?.write === 'action')) {
+      context.addIssue({ code: 'custom', message: 'A ação deve alterar um campo numérico autorizado.', path: ['actions', action.key] });
+    }
+  }
+  if (hiddenFields.length && !characterSheetDefinitionSchema.safeParse({
+    ...definition, steps: definition.steps.map((step) => ({
+      ...step, components: step.components.filter(({ access }) => access?.read !== 'master'),
+    })),
+  }).success) {
+    context.addIssue({ code: 'custom', message: 'A parte visível da ficha não pode depender de campos ocultos.', path: ['steps'] });
+  }
   if (!sheetActionsAreValid(definition.actions ?? [], definition.resources ?? [], fields, definition.effects ?? [])) {
     context.addIssue({ code: 'custom', message: 'Confira os custos, atributos, rolagens e condições das ações.', path: ['actions'] });
   }
@@ -522,6 +557,9 @@ export const systemCharacterSchema = z.strictObject({
 
 export const systemCharactersResponseSchema = z.strictObject({
   characters: z.array(systemCharacterSchema),
+});
+export const characterSheetRecordSchema = z.strictObject({
+  game_system_id: z.uuid(), definition: characterSheetDefinitionSchema, character: systemCharacterSchema, can_manage: z.boolean(),
 });
 
 export const createSystemCharacterResultSchema = z.strictObject({

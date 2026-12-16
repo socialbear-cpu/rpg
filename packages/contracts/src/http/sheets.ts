@@ -46,6 +46,11 @@ export type CharacterSheetVisualElement =
   | (CharacterSheetVisualElementBase & { type: 'text'; text: string })
   | (CharacterSheetVisualElementBase & { type: 'image'; image_url: string; description?: string });
 
+export interface SheetFieldAccess {
+  read: 'player' | 'master';
+  write: 'creation' | 'player' | 'master' | 'evolution' | 'read_only' | 'action';
+}
+
 export interface CharacterSheetComponentBase {
   key: string;
   label: string;
@@ -54,6 +59,7 @@ export interface CharacterSheetComponentBase {
   width: 'full' | 'half' | 'third';
   show_on_card: boolean;
   default_value?:string|number|string[]|undefined;
+  access?: SheetFieldAccess | undefined;
 }
 
 export type CharacterSheetComponent =
@@ -183,6 +189,10 @@ export interface CharacterBaseAttributeUpdate {
   value: number;
   expected_revision: number;
 }
+export interface CharacterSheetFieldUpdate {
+  value: string | number | string[] | null;
+  expected_revision: number;
+}
 
 export interface CharacterBaseAttributeResult {
   sheet_revision: number;
@@ -251,6 +261,7 @@ export interface SheetActionDefinition {
   uses_per_rest?: number | undefined;
   requires_target?: boolean | undefined;
   roll?: SheetActionRoll | undefined;
+  field_change?: { key: string; delta: number } | undefined;
 }
 
 export interface CharacterActionRequest {

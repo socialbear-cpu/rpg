@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import {
   characterAttributesSchemaFor,
+  characterSheetRecordSchema,
   createCharacterInputSchema,
   createSystemInputSchema,
   updateGameSystemInputSchema,
@@ -345,7 +346,31 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       const accessStatus = await authorizeSystemAccess(request.supabase!, systemId);
       const accessError = rejectSystemAccess(reply, accessStatus);
       if (accessError) return accessError;
-      return reply.send(await listSystemCharacters(request.supabase!, request.userId!, systemId));
+      return reply.send(await listSystemCharacters(request.supabase!, systemId));
+    } catch {
+      return databaseError(reply);
+    }
+  });
+
+  app.get('/api/v1/game-systems/:systemId/characters/:characterId/sheet', {
+    ...authOptions,
+    schema: { ...authOptions.schema, response: {
+      200: { type: 'object', required: ['game_system_id', 'definition', 'character', 'can_manage'], additionalProperties: false,
+        properties: { game_system_id: { type: 'string', format: 'uuid' }, definition: definitionJsonSchema,
+          character: characterJsonSchema, can_manage: { type: 'boolean' } } },
+      400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 500: errorSchema,
+    } },
+  }, async (request, reply) => {
+    const params = z.strictObject({ systemId: z.uuid(), characterId: z.uuid() }).safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: 'Invalid character ID' });
+    try {
+      const { data, error } = await request.supabase!.rpc('get_character_sheet_record', {
+        p_system: params.data.systemId, p_character: params.data.characterId,
+      });
+      if (error?.code === '42501') return reply.code(403).send({ error: 'Forbidden' });
+      if (error?.code === 'P0002') return reply.code(404).send({ error: 'Character not found' });
+      if (error) throw error;
+      return reply.send(characterSheetRecordSchema.parse(data));
     } catch {
       return databaseError(reply);
     }
@@ -382,14 +407,23 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       if (accessError) return accessError;
       const sheet = await readGameSystemCharacterSheet(request.supabase!, systemId);
       if (!sheet) return reply.code(404).send({ error: 'Game system character sheet not found' });
+      if (sheet.definition.steps.some(({ components }) => components.some((field) => field.access
+        && !['creation', 'player'].includes(field.access.write) && Object.hasOwn(input.data.attributes, field.key)))) {
+        return reply.code(403).send({ error: 'Field cannot be set during creation' });
+      }
       const attributes = characterAttributesSchemaFor(sheet.definition).safeParse(input.data.attributes);
       if (!attributes.success) return reply.code(400).send({ error: 'Invalid character attributes' });
-      const result = await createSystemCharacter(request.supabase!, request.userId!, systemId, {
+      const submitted = Object.fromEntries(Object.entries(attributes.data).filter(([key]) => Object.hasOwn(input.data.attributes, key)));
+      const result = await createSystemCharacter(request.supabase!, systemId, {
         ...input.data,
-        attributes: attributes.data,
+        attributes: submitted,
       });
       return reply.code(201).send(result);
     } catch (error) {
+      const sqlCode = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+      if (sqlCode === '42501') return reply.code(403).send({ error: 'Forbidden' });
+      if (sqlCode === 'P0002') return reply.code(404).send({ error: 'Game system character sheet not found' });
+      if (sqlCode === '22023' || sqlCode === '22003') return reply.code(400).send({ error: 'Invalid character attributes' });
       request.log.error(error);
       return databaseError(reply);
     }

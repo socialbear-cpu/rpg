@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { characterBaseAttributeResultSchema, characterBaseAttributeUpdateSchema } from '@rpg/contracts/game-systems';
+import { characterBaseAttributeResultSchema, characterBaseAttributeUpdateSchema, characterSheetFieldUpdateSchema } from '@rpg/contracts/game-systems';
 import { authOptions, errorSchema } from '../../http/route-options.js';
 
 const paramsSchema = z.strictObject({
@@ -19,38 +19,43 @@ const resultSchema = z.discriminatedUnion('status', [
 ]);
 
 export async function characterBaseAttributeRoutes(app: FastifyInstance) {
-  app.patch('/api/v1/game-systems/:systemId/characters/:characterId/attributes/:key', {
-    ...authOptions,
-    schema: {
-      ...authOptions.schema,
-      response: {
-        200: z.toJSONSchema(characterBaseAttributeResultSchema, { target: 'draft-7' }),
-        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 422: errorSchema, 500: errorSchema,
+  for (const legacy of [true, false]) {
+    const path = legacy ? 'attributes' : 'fields';
+    const inputSchema = legacy ? characterBaseAttributeUpdateSchema : characterSheetFieldUpdateSchema;
+    app.patch(`/api/v1/game-systems/:systemId/characters/:characterId/${path}/:key`, {
+      ...authOptions,
+      schema: {
+        ...authOptions.schema,
+        response: {
+          200: z.toJSONSchema(characterBaseAttributeResultSchema, { target: 'draft-7' }),
+          400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 422: errorSchema, 500: errorSchema,
+        },
       },
-    },
-    config: {
-      swaggerTransform: ({ schema, url }) => ({
-        url, schema: { ...schema, body: z.toJSONSchema(characterBaseAttributeUpdateSchema, { target: 'draft-7' }) },
-      }),
-    },
-  }, async (request, reply) => {
-    const params = paramsSchema.safeParse(request.params);
-    const input = characterBaseAttributeUpdateSchema.safeParse(request.body);
-    if (!params.success || !input.success) return reply.code(400).send({ error: errors.invalid_input.message });
+      config: {
+        swaggerTransform: ({ schema, url }) => ({
+          url, schema: { ...schema, body: z.toJSONSchema(inputSchema, { target: 'draft-7' }) },
+        }),
+      },
+    }, async (request, reply) => {
+      const params = paramsSchema.safeParse(request.params);
+      const input = inputSchema.safeParse(request.body);
+      if (!params.success || !input.success) return reply.code(400).send({ error: errors.invalid_input.message });
 
-    try {
-      const { systemId, characterId, key } = params.data;
-      const { value, expected_revision } = input.data;
-      const { data, error } = await request.supabase!.rpc('set_character_base_attribute', {
-        p_system: systemId, p_character: characterId, p_key: key, p_value: value, p_expected_revision: expected_revision,
-      });
-      if (error) throw error;
-      const result = resultSchema.parse(data);
-      if (result.status === 'ok') return reply.send(result.data);
-      const failure = errors[result.status];
-      return reply.code(failure.code).send({ error: failure.message });
-    } catch {
-      return reply.code(500).send({ error: 'Não foi possível salvar o atributo.' });
-    }
-  });
+      try {
+        const { systemId, characterId, key } = params.data;
+        const { value, expected_revision } = input.data;
+        const { data, error } = await request.supabase!.rpc(legacy ? 'set_character_base_attribute' : 'set_character_sheet_field', {
+          p_system: systemId, p_character: characterId, p_key: key, p_value: value,
+          ...(legacy ? { p_expected_revision: expected_revision } : { p_revision: expected_revision }),
+        });
+        if (error) throw error;
+        const result = resultSchema.parse(data);
+        if (result.status === 'ok') return reply.send(result.data);
+        const failure = errors[result.status];
+        return reply.code(failure.code).send({ error: failure.message });
+      } catch {
+        return reply.code(500).send({ error: 'Não foi possível salvar o atributo.' });
+      }
+    });
+  }
 }

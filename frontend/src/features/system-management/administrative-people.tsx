@@ -7,6 +7,7 @@ import {
 } from '../../api/system-administration';
 import {Modal} from '../shell/modal';
 import {CharacterEffectPanel,useCharacterEffects} from '../characters/character-effect-panel';
+import { AdministrativeSheetFields } from '../characters/administrative-sheet-fields';
 import {administrativeActionLabel} from './administrative-labels';
 import {useAdministrativeResource,useAdministrativeSearch} from './use-administrative-resource';
 
@@ -97,6 +98,7 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
 function AdministrativeCharacterEffects({systemId,id,name,onClose}: {systemId:string;id:string;name:string;onClose:()=>void}) {
  const effects=useCharacterEffects(systemId,id,true,false);
  return <Modal open title={`Condições de ${name}`} busy={effects.busy} onClose={onClose}>
+  <AdministrativeSheetFields systemId={systemId} characterId={id} />
   <CharacterEffectPanel {...effects} />
  </Modal>;
 }

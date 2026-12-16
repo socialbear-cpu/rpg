@@ -237,6 +237,41 @@ test('publishes custom rule events and registers them once across a lost respons
   expect(requests[2]?.request_id).not.toBe(requests[0]?.request_id);
 });
 
+test('publishes field permissions and edits only the allowed field during play', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Vigor de jogo');
+  await editor.getByLabel('Valor inicial', { exact: true }).fill('3');
+  await editor.getByText('Permissões de Vigor de jogo', { exact: true }).click();
+  await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
+  await editor.getByRole('button', { name: 'Texto curto', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Anotação privada');
+  await editor.getByText('Permissões de Anotação privada', { exact: true }).click();
+  await editor.getByLabel('Quem pode ver o campo').selectOption('master');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína de permissões');
+  await expect(page.getByLabel('Anotação privada', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Heroína de permissões' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const field = record.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Vigor de jogo', exact: true }) });
+  await field.getByRole('button', { name: 'Editar Vigor de jogo' }).click();
+  await field.getByRole('spinbutton', { name: 'Vigor de jogo' }).fill('6.5');
+  const changed = page.waitForResponse((response) => response.url().includes('/fields/') && response.request().method() === 'PATCH');
+  await field.getByRole('button', { name: 'Salvar Vigor de jogo' }).click();
+  expect((await changed).ok()).toBe(true);
+  await expect(field.getByText('6.5', { exact: true }).first()).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Editar Anotação privada' })).toHaveCount(0);
+});
+
 test('applies a published maximum formula to the character resource', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

@@ -13,6 +13,7 @@ import { characterSheetComponentIsVisible } from '../character-sheet/conditions'
 import { CharacterResourcePanel } from './character-resource-panel';
 import { CharacterEffectPanel, useCharacterEffects } from './character-effect-panel';
 import { CharacterBaseAttributeEditor } from './character-base-attribute-editor';
+import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
 import { CharacterRestAction } from './character-rest-action';
 import { CharacterSheetActions } from './character-sheet-actions';
 
@@ -141,9 +142,12 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
               <h3>{component.label}</h3>
               <CharacterSheetValue component={component} value={character.attributes[component.key]}
                 modifier={pendingModifiers ? undefined : modifierTotals.get(component.key)} />
-              {component.type === 'number' && !component.formula && watchedAttributes.has(component.key) && character.sheet_revision !== undefined
+              {!component.access && component.type === 'number' && !component.formula && watchedAttributes.has(component.key) && character.sheet_revision !== undefined
                 && <CharacterBaseAttributeEditor systemId={character.game_system_id} characterId={character.id} fieldKey={component.key}
                   label={component.label} value={character.attributes[component.key]} revision={character.sheet_revision}
+                  refreshing={refreshing} onRefresh={onResourceChange} />}
+              {(component.access?.write === 'player' || (component.access?.write === 'evolution' && (experience?.level ?? 0) > 1))
+                && <CharacterSheetFieldEditor character={character} component={component} step={step}
                   refreshing={refreshing} onRefresh={onResourceChange} />}
             </article>)}
         </div>

@@ -62,6 +62,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const layoutMode = definition.layout_mode ?? 'single_page';
   const visibleComponents = [...definition.steps].sort((a, b) => a.position - b.position)
     .flatMap((step) => [...step.components].sort((a, b) => a.position - b.position).filter((component) => component.type !== 'visual_composition').map((component) => ({ step, component })));
+  const readOnlyFields = new Set(visibleComponents.flatMap(({ component }) =>
+    component.access && !['creation', 'player'].includes(component.access.write) ? [component.key] : []));
   const visibleSteps = [...definition.steps].sort((a, b) => a.position - b.position)
     .map((step) => ({
       ...step,
@@ -85,6 +87,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   function attributesForSubmit(): Record<string, unknown> {
     const attributes: Record<string, unknown> = {};
     for (const { step, component } of visibleComponents) {
+      if (readOnlyFields.has(component.key)) continue;
       if (!characterSheetComponentIsVisible(step, component, values)) continue;
       const value = values[component.key];
       if (!isFilled(value)) continue;
@@ -148,7 +151,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
       {visibleSteps.map((step, index) => <section className="character-creation-section" key={step.key} aria-labelledby={`character-step-${step.key}`}>
         <div className="character-creation-section-heading"><span aria-hidden="true">{['ᚱ', 'ᛟ', 'ᛉ'][index % 3]}</span><h2 id={`character-step-${step.key}`}>{step.label}</h2></div>
-        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} />
+        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
       </section>)}
 
       {error && <p role="alert" className="character-form-error">{error}</p>}
@@ -169,7 +172,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     {page.kind === 'name' && <label className="character-form-field character-wizard-question"><span>Como seu personagem se chama?</span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} autoFocus value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} />{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>}
     {page.kind === 'step' && <section className="character-wizard-question" aria-label={page.step.label}>
       <h2>{page.step.label}</h2>
-      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} />
+      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
     </section>}
     {page.kind === 'summary' && <section className="character-wizard-summary" aria-labelledby="character-summary-title">
       <h2 id="character-summary-title">Confira as informações antes de criar</h2>

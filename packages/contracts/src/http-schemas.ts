@@ -184,6 +184,1746 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "CharacterSheetRecord": {
+    "type": "object",
+    "properties": {
+      "game_system_id": {
+        "type": "string"
+      },
+      "character": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "game_system_id": {
+            "type": "string"
+          },
+          "character_name": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          },
+          "sheet_revision": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "game_system_id",
+          "character_name",
+          "attributes",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "definition": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "layout_mode": {
+            "type": "string",
+            "enum": [
+              "single_page",
+              "step_by_step"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "number"
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "short_text"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "long_text"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "number"
+                            ]
+                          },
+                          "formula": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "number"
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "field"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "selection"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "option": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "option"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "condition"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "resource"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "resource_current",
+                                      "resource_max"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "progression"
+                                    ]
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "progression_level",
+                                      "progression_xp"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "modifier"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "modifier",
+                                      "effective"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "binary"
+                                    ]
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "enum": [
+                                      "+",
+                                      "-",
+                                      "*",
+                                      "/",
+                                      "<",
+                                      "<=",
+                                      ">",
+                                      ">=",
+                                      "==",
+                                      "!=",
+                                      "&&",
+                                      "||"
+                                    ]
+                                  },
+                                  "left": {
+                                    "$ref": "SheetExpression#"
+                                  },
+                                  "right": {
+                                    "$ref": "SheetExpression#"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "operator",
+                                  "left",
+                                  "right"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "call"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "enum": [
+                                      "min",
+                                      "max",
+                                      "floor",
+                                      "ceil",
+                                      "not",
+                                      "if"
+                                    ]
+                                  },
+                                  "args": {
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "SheetExpression#"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "name",
+                                  "args"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "single_select"
+                            ]
+                          },
+                          "presentation": {
+                            "type": "string",
+                            "enum": [
+                              "select",
+                              "cards",
+                              "canvas"
+                            ]
+                          },
+                          "selection_mode": {
+                            "type": "string",
+                            "enum": [
+                              "single",
+                              "multiple"
+                            ]
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                },
+                                "condition": {
+                                  "type": "object",
+                                  "properties": {
+                                    "logic": {
+                                      "type": "string",
+                                      "enum": [
+                                        "any",
+                                        "all"
+                                      ]
+                                    },
+                                    "rules": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "component_key": {
+                                            "type": "string"
+                                          },
+                                          "operator": {
+                                            "type": "string",
+                                            "enum": [
+                                              "equals",
+                                              "not_equals",
+                                              "contains",
+                                              "not_contains",
+                                              "is_filled",
+                                              "is_empty"
+                                            ]
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "component_key",
+                                          "operator"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "logic",
+                                    "rules"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "image_url": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": "string"
+                                },
+                                "x": {
+                                  "type": "number"
+                                },
+                                "y": {
+                                  "type": "number"
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "height": {
+                                  "type": "number"
+                                },
+                                "rotation": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "label"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type",
+                          "presentation",
+                          "options"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "visual_composition"
+                            ]
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "condition": {
+                            "type": "object",
+                            "properties": {
+                              "logic": {
+                                "type": "string",
+                                "enum": [
+                                  "any",
+                                  "all"
+                                ]
+                              },
+                              "rules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "component_key": {
+                                      "type": "string"
+                                    },
+                                    "operator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "equals",
+                                        "not_equals",
+                                        "contains",
+                                        "not_contains",
+                                        "is_filled",
+                                        "is_empty"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "component_key",
+                                    "operator"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "logic",
+                              "rules"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type",
+                          "composition_key"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "elements": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
+                          "rotation": {
+                            "type": "number"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "x",
+                          "y",
+                          "width",
+                          "height",
+                          "rotation",
+                          "type",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
+                          "rotation": {
+                            "type": "number"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "image"
+                            ]
+                          },
+                          "image_url": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "x",
+                          "y",
+                          "width",
+                          "height",
+                          "rotation",
+                          "type",
+                          "image_url"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "position",
+                "components"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "initial": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                },
+                "maximum_formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil",
+                            "not",
+                            "if"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "edit_mode": {
+                  "type": "string",
+                  "enum": [
+                    "player",
+                    "system_owner"
+                  ]
+                },
+                "spend_amount": {
+                  "type": "number"
+                },
+                "recovery": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "fixed"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "full"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "rest_recovery": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "fixed"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "full"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "minimum",
+                "initial",
+                "maximum",
+                "edit_mode"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "target_key": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "target_key",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "modifier": {
+                  "type": "object",
+                  "properties": {
+                    "target_key": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "target_key",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "duration_minutes": {
+                  "type": "number"
+                },
+                "expires_on_event": {
+                  "type": "string"
+                },
+                "activate_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "level_up"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rest"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "resource_threshold"
+                          ]
+                        },
+                        "resource_key": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "resource_key",
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "attribute_threshold"
+                          ]
+                        },
+                        "attribute_key": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "attribute_key",
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "action_used"
+                          ]
+                        },
+                        "action_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "action_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "custom_event"
+                          ]
+                        },
+                        "event_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "event_key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "resource_key": {
+                  "type": "string"
+                },
+                "uses_per_rest": {
+                  "type": "number"
+                },
+                "requires_target": {
+                  "type": "boolean"
+                },
+                "roll": {
+                  "type": "object",
+                  "properties": {
+                    "faces": {
+                      "type": "number"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "modifier": {
+                      "type": "number"
+                    },
+                    "attribute_key": {
+                      "type": "string"
+                    },
+                    "keep": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reroll": {
+                      "type": "object",
+                      "properties": {
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "critical": {
+                      "type": "object",
+                      "properties": {
+                        "success_at_or_above": {
+                          "type": "number"
+                        },
+                        "failure_at_or_below": {
+                          "type": "number"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "difficulty": {
+                      "type": "number"
+                    },
+                    "outcome_effects": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "string"
+                        },
+                        "failure": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "faces",
+                    "quantity",
+                    "modifier"
+                  ],
+                  "additionalProperties": false
+                },
+                "field_change": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "delta": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "delta"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rule_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "version",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "can_manage": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "game_system_id",
+      "character",
+      "definition",
+      "can_manage"
+    ],
+    "additionalProperties": false
+  },
   "Chat": {
     "type": "object",
     "properties": {
@@ -5250,6 +6990,34 @@ export const httpSchemas = {
       }
     ]
   },
+  "SheetFieldAccess": {
+    "type": "object",
+    "properties": {
+      "read": {
+        "type": "string",
+        "enum": [
+          "player",
+          "master"
+        ]
+      },
+      "write": {
+        "type": "string",
+        "enum": [
+          "player",
+          "master",
+          "creation",
+          "evolution",
+          "read_only",
+          "action"
+        ]
+      }
+    },
+    "required": [
+      "read",
+      "write"
+    ],
+    "additionalProperties": false
+  },
   "CharacterSheetComponentBase": {
     "type": "object",
     "properties": {
@@ -5291,6 +7059,34 @@ export const httpSchemas = {
             }
           }
         ]
+      },
+      "access": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "string",
+            "enum": [
+              "player",
+              "master"
+            ]
+          },
+          "write": {
+            "type": "string",
+            "enum": [
+              "player",
+              "master",
+              "creation",
+              "evolution",
+              "read_only",
+              "action"
+            ]
+          }
+        },
+        "required": [
+          "read",
+          "write"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -5346,6 +7142,34 @@ export const httpSchemas = {
                 }
               }
             ]
+          },
+          "access": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master"
+                ]
+              },
+              "write": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master",
+                  "creation",
+                  "evolution",
+                  "read_only",
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "read",
+              "write"
+            ],
+            "additionalProperties": false
           },
           "type": {
             "type": "string",
@@ -5407,6 +7231,34 @@ export const httpSchemas = {
               }
             ]
           },
+          "access": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master"
+                ]
+              },
+              "write": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master",
+                  "creation",
+                  "evolution",
+                  "read_only",
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "read",
+              "write"
+            ],
+            "additionalProperties": false
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -5466,6 +7318,34 @@ export const httpSchemas = {
                 }
               }
             ]
+          },
+          "access": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master"
+                ]
+              },
+              "write": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master",
+                  "creation",
+                  "evolution",
+                  "read_only",
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "read",
+              "write"
+            ],
+            "additionalProperties": false
           },
           "type": {
             "type": "string",
@@ -5763,6 +7643,34 @@ export const httpSchemas = {
               }
             ]
           },
+          "access": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master"
+                ]
+              },
+              "write": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master",
+                  "creation",
+                  "evolution",
+                  "read_only",
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "read",
+              "write"
+            ],
+            "additionalProperties": false
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -5929,6 +7837,34 @@ export const httpSchemas = {
               }
             ]
           },
+          "access": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master"
+                ]
+              },
+              "write": {
+                "type": "string",
+                "enum": [
+                  "player",
+                  "master",
+                  "creation",
+                  "evolution",
+                  "read_only",
+                  "action"
+                ]
+              }
+            },
+            "required": [
+              "read",
+              "write"
+            ],
+            "additionalProperties": false
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -6058,6 +7994,34 @@ export const httpSchemas = {
                     }
                   ]
                 },
+                "access": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master"
+                      ]
+                    },
+                    "write": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master",
+                        "creation",
+                        "evolution",
+                        "read_only",
+                        "action"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "write"
+                  ],
+                  "additionalProperties": false
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -6118,6 +8082,34 @@ export const httpSchemas = {
                     }
                   ]
                 },
+                "access": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master"
+                      ]
+                    },
+                    "write": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master",
+                        "creation",
+                        "evolution",
+                        "read_only",
+                        "action"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "write"
+                  ],
+                  "additionalProperties": false
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -6177,6 +8169,34 @@ export const httpSchemas = {
                       }
                     }
                   ]
+                },
+                "access": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master"
+                      ]
+                    },
+                    "write": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master",
+                        "creation",
+                        "evolution",
+                        "read_only",
+                        "action"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "write"
+                  ],
+                  "additionalProperties": false
                 },
                 "type": {
                   "type": "string",
@@ -6474,6 +8494,34 @@ export const httpSchemas = {
                     }
                   ]
                 },
+                "access": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master"
+                      ]
+                    },
+                    "write": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master",
+                        "creation",
+                        "evolution",
+                        "read_only",
+                        "action"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "write"
+                  ],
+                  "additionalProperties": false
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -6639,6 +8687,34 @@ export const httpSchemas = {
                       }
                     }
                   ]
+                },
+                "access": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master"
+                      ]
+                    },
+                    "write": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "master",
+                        "creation",
+                        "evolution",
+                        "read_only",
+                        "action"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "write"
+                  ],
+                  "additionalProperties": false
                 },
                 "type": {
                   "type": "string",
@@ -7244,10 +9320,10 @@ export const httpSchemas = {
       "maximum": {
         "type": "number"
       },
-      "label": {
+      "key": {
         "type": "string"
       },
-      "key": {
+      "label": {
         "type": "string"
       },
       "edit_mode": {
@@ -7346,8 +9422,8 @@ export const httpSchemas = {
       "can_edit",
       "minimum",
       "maximum",
-      "label",
       "key",
+      "label",
       "edit_mode",
       "initial"
     ],
@@ -7376,10 +9452,10 @@ export const httpSchemas = {
             "maximum": {
               "type": "number"
             },
-            "label": {
+            "key": {
               "type": "string"
             },
-            "key": {
+            "label": {
               "type": "string"
             },
             "edit_mode": {
@@ -7478,8 +9554,8 @@ export const httpSchemas = {
             "can_edit",
             "minimum",
             "maximum",
-            "label",
             "key",
+            "label",
             "edit_mode",
             "initial"
           ],
@@ -7687,16 +9763,16 @@ export const httpSchemas = {
       "modifier": {
         "type": "object",
         "properties": {
-          "amount": {
-            "type": "number"
-          },
           "target_key": {
             "type": "string"
+          },
+          "amount": {
+            "type": "number"
           }
         },
         "required": [
-          "amount",
-          "target_key"
+          "target_key",
+          "amount"
         ],
         "additionalProperties": false
       },
@@ -7854,16 +9930,16 @@ export const httpSchemas = {
       "modifier": {
         "type": "object",
         "properties": {
-          "amount": {
-            "type": "number"
-          },
           "target_key": {
             "type": "string"
+          },
+          "amount": {
+            "type": "number"
           }
         },
         "required": [
-          "amount",
-          "target_key"
+          "target_key",
+          "amount"
         ],
         "additionalProperties": false
       },
@@ -8029,16 +10105,16 @@ export const httpSchemas = {
             "modifier": {
               "type": "object",
               "properties": {
-                "amount": {
-                  "type": "number"
-                },
                 "target_key": {
                   "type": "string"
+                },
+                "amount": {
+                  "type": "number"
                 }
               },
               "required": [
-                "amount",
-                "target_key"
+                "target_key",
+                "amount"
               ],
               "additionalProperties": false
             },
@@ -8270,6 +10346,36 @@ export const httpSchemas = {
     "properties": {
       "value": {
         "type": "number"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "value",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterSheetFieldUpdate": {
+    "type": "object",
+    "properties": {
+      "value": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ],
+        "nullable": true
       },
       "expected_revision": {
         "type": "number"
@@ -8732,6 +10838,22 @@ export const httpSchemas = {
           "faces",
           "quantity",
           "modifier"
+        ],
+        "additionalProperties": false
+      },
+      "field_change": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "delta"
         ],
         "additionalProperties": false
       }
@@ -9411,6 +11533,34 @@ export const httpSchemas = {
                           }
                         ]
                       },
+                      "access": {
+                        "type": "object",
+                        "properties": {
+                          "read": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master"
+                            ]
+                          },
+                          "write": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master",
+                              "creation",
+                              "evolution",
+                              "read_only",
+                              "action"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "read",
+                          "write"
+                        ],
+                        "additionalProperties": false
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -9471,6 +11621,34 @@ export const httpSchemas = {
                           }
                         ]
                       },
+                      "access": {
+                        "type": "object",
+                        "properties": {
+                          "read": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master"
+                            ]
+                          },
+                          "write": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master",
+                              "creation",
+                              "evolution",
+                              "read_only",
+                              "action"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "read",
+                          "write"
+                        ],
+                        "additionalProperties": false
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -9530,6 +11708,34 @@ export const httpSchemas = {
                             }
                           }
                         ]
+                      },
+                      "access": {
+                        "type": "object",
+                        "properties": {
+                          "read": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master"
+                            ]
+                          },
+                          "write": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master",
+                              "creation",
+                              "evolution",
+                              "read_only",
+                              "action"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "read",
+                          "write"
+                        ],
+                        "additionalProperties": false
                       },
                       "type": {
                         "type": "string",
@@ -9827,6 +12033,34 @@ export const httpSchemas = {
                           }
                         ]
                       },
+                      "access": {
+                        "type": "object",
+                        "properties": {
+                          "read": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master"
+                            ]
+                          },
+                          "write": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master",
+                              "creation",
+                              "evolution",
+                              "read_only",
+                              "action"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "read",
+                          "write"
+                        ],
+                        "additionalProperties": false
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -9992,6 +12226,34 @@ export const httpSchemas = {
                             }
                           }
                         ]
+                      },
+                      "access": {
+                        "type": "object",
+                        "properties": {
+                          "read": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master"
+                            ]
+                          },
+                          "write": {
+                            "type": "string",
+                            "enum": [
+                              "player",
+                              "master",
+                              "creation",
+                              "evolution",
+                              "read_only",
+                              "action"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "read",
+                          "write"
+                        ],
+                        "additionalProperties": false
                       },
                       "type": {
                         "type": "string",
@@ -10575,16 +12837,16 @@ export const httpSchemas = {
             "modifier": {
               "type": "object",
               "properties": {
-                "amount": {
-                  "type": "number"
-                },
                 "target_key": {
                   "type": "string"
+                },
+                "amount": {
+                  "type": "number"
                 }
               },
               "required": [
-                "amount",
-                "target_key"
+                "target_key",
+                "amount"
               ],
               "additionalProperties": false
             },
@@ -10828,6 +13090,22 @@ export const httpSchemas = {
                 "faces",
                 "quantity",
                 "modifier"
+              ],
+              "additionalProperties": false
+            },
+            "field_change": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "delta": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "delta"
               ],
               "additionalProperties": false
             }
@@ -13448,8 +15726,8 @@ export const httpSchemas = {
       "availability": {
         "type": "string",
         "enum": [
-          "available",
-          "full"
+          "full",
+          "available"
         ]
       }
     },
@@ -13719,10 +15997,10 @@ export const httpSchemas = {
       "resource_type": {
         "type": "string",
         "enum": [
+          "progression",
+          "event",
           "poll",
           "suggestion",
-          "event",
-          "progression",
           "experience",
           "daily_rewards",
           "locality",
@@ -14851,6 +17129,34 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -14911,6 +17217,34 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -14970,6 +17304,34 @@ export const httpSchemas = {
                                 }
                               }
                             ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
                           },
                           "type": {
                             "type": "string",
@@ -15267,6 +17629,34 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -15432,6 +17822,34 @@ export const httpSchemas = {
                                 }
                               }
                             ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
                           },
                           "type": {
                             "type": "string",
@@ -16015,16 +18433,16 @@ export const httpSchemas = {
                 "modifier": {
                   "type": "object",
                   "properties": {
-                    "amount": {
-                      "type": "number"
-                    },
                     "target_key": {
                       "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
                     }
                   },
                   "required": [
-                    "amount",
-                    "target_key"
+                    "target_key",
+                    "amount"
                   ],
                   "additionalProperties": false
                 },
@@ -16268,6 +18686,22 @@ export const httpSchemas = {
                     "faces",
                     "quantity",
                     "modifier"
+                  ],
+                  "additionalProperties": false
+                },
+                "field_change": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "delta": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "delta"
                   ],
                   "additionalProperties": false
                 }

@@ -1,6 +1,8 @@
 import type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption, CharacterSheetCondition, CharacterSheetVisualElementBase, CharacterSheetVisualElement, CharacterSheetComponentBase, CharacterSheetComponent, CharacterSheetStep, CharacterSheetLayoutMode, CharacterSheetDefinition };
 import { authenticatedRequest, jsonRequest } from './client';
+import type { CharacterSheetRecord } from '@rpg/contracts/http/characters';
+import type { CharacterSheetFieldUpdate } from '@rpg/contracts/http/sheets';
 import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionUses } from '@rpg/contracts/http/sheets';
 import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult, CharacterRuleEventRequest, CharacterRuleEventResult } from '@rpg/contracts/http/sheets';
 
@@ -32,6 +34,16 @@ export function emitCharacterRuleEvent(systemId: string, characterId: string, in
 
 export function setCharacterBaseAttribute(systemId: string, characterId: string, key: string, input: CharacterBaseAttributeUpdate) {
   const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/attributes/${encodeURIComponent(key)}`;
+  return jsonRequest<CharacterBaseAttributeResult>(path, 'PATCH', input);
+}
+
+export function getCharacterSheetRecord(systemId: string, characterId: string, signal?: AbortSignal) {
+  const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/sheet`;
+  return authenticatedRequest<CharacterSheetRecord>(path, { signal });
+}
+
+export function setCharacterSheetField(systemId: string, characterId: string, key: string, input: CharacterSheetFieldUpdate) {
+  const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/fields/${encodeURIComponent(key)}`;
   return jsonRequest<CharacterBaseAttributeResult>(path, 'PATCH', input);
 }
 

@@ -208,11 +208,18 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/game_system_tag_catalog') {
       return Response.json(url.searchParams.has('is_active') ? [] : [{ slug: 'fantasia', label: 'Fantasia' }]);
     }
-    if (url.pathname === '/rest/v1/game_system_character_sheets') {
-      if (missingSystem) {
-        return Response.json({ code: 'PGRST116', details: 'The result contains 0 rows', message: 'Cannot coerce the result to a single JSON object' }, { status: 406 });
-      }
-      return Response.json({ game_system_id: systemId, definition });
+    if (url.pathname === '/rest/v1/rpc/get_current_character_sheet') {
+      return Response.json(missingSystem ? null : { game_system_id: systemId, definition });
+    }
+    if (url.pathname === '/rest/v1/rpc/list_my_sheet_characters') return Response.json({ characters: [character] });
+    if (url.pathname === '/rest/v1/rpc/create_sheet_character') return Response.json({ character });
+    if (url.pathname === '/rest/v1/rpc/get_character_sheet_record') {
+      if (effectResultStatus === 'forbidden') return Response.json({ code: '42501' }, { status: 403 });
+      return Response.json({ game_system_id: systemId, definition, character, can_manage: false });
+    }
+    if (url.pathname === '/rest/v1/rpc/set_character_sheet_field') {
+      if (attributeResultStatus !== 'ok') return Response.json({ status: attributeResultStatus });
+      return Response.json({ status: 'ok', data: { sheet_revision: 2 } });
     }
     if (url.pathname === '/rest/v1/characters' && method === 'GET') return Response.json([character]);
     if (url.pathname === '/rest/v1/characters' && method === 'POST') return Response.json(character);
@@ -688,7 +695,7 @@ describe('game system and character API', () => {
     const response = await request('GET', `/api/v1/game-systems/${systemId}/character-sheet`);
     expect(response.statusCode).toBe(403);
     expect(response.json()).toEqual({ error: 'Este sistema exige uma senha de acesso.' });
-    expect(requests.some(({ url }) => url.pathname === '/rest/v1/game_system_character_sheets')).toBe(false);
+    expect(requests.some(({ url }) => url.pathname === '/rest/v1/rpc/get_current_character_sheet')).toBe(false);
   });
 
   it('validates a password through the backend access endpoint', async () => {
@@ -740,14 +747,12 @@ describe('game system and character API', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ characters: [character] });
     const expiry = requests.findIndex(({ url }) => url.pathname.endsWith('/refresh_my_character_effects'));
-    const listing = requests.findIndex(({ url }) => url.pathname === '/rest/v1/characters');
+    const listing = requests.findIndex(({ url }) => url.pathname === '/rest/v1/rpc/list_my_sheet_characters');
     expect(expiry).toBeGreaterThanOrEqual(0);
     expect(listing).toBeGreaterThan(expiry);
     expect(requests[expiry]?.body).toEqual({ p_system: systemId });
-    const query = requests[listing]!.url.searchParams;
-    expect(query.get('user_id')).toBe(`eq.${userId}`);
-    expect(query.get('game_system_id')).toBe(`eq.${systemId}`);
-    expect(query.get('status')).toBe('eq.active');
+    expect(requests[listing]?.body).toEqual({ p_system: systemId });
+    expect(requests.some(({ url }) => url.pathname === '/rest/v1/characters')).toBe(false);
   });
 
   it('rejects invalid characters before insert', async () => {
@@ -759,7 +764,7 @@ describe('game system and character API', () => {
       character_name: 'Liora', attributes: { origin: 'Floresta' }, sheet_revision: 99,
     });
     expect(forgedRevision.statusCode).toBe(400);
-    expect(requests.some(({ url, method }) => url.pathname === '/rest/v1/characters' && method === 'POST')).toBe(false);
+    expect(requests.some(({ url }) => url.pathname === '/rest/v1/rpc/create_sheet_character')).toBe(false);
   });
 
   it('creates a character with the authenticated user ID', async () => {
@@ -768,10 +773,26 @@ describe('game system and character API', () => {
     });
     expect(response.statusCode).toBe(201);
     expect(response.json()).toEqual({ character });
-    const insert = requests.find(({ url, method }) => url.pathname === '/rest/v1/characters' && method === 'POST')!;
+    const insert = requests.find(({ url }) => url.pathname === '/rest/v1/rpc/create_sheet_character')!;
     expect(insert.body).toEqual({
-      user_id: userId, game_system_id: systemId, character_name: 'Liora', attributes: { origin: 'Floresta' }, status: 'active',
+      p_system: systemId, p_name: 'Liora', p_attributes: { origin: 'Floresta' },
     });
+  });
+
+  it('reads a projected sheet and respects a denied versioned field update', async () => {
+    const path = `/api/v1/game-systems/${systemId}/characters/${characterId}`;
+    const record = await request('GET', path + '/sheet');
+    expect(record.statusCode).toBe(200);
+    expect(record.json()).toEqual({ game_system_id: systemId, definition, character, can_manage: false });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/get_character_sheet_record'))?.body)
+      .toEqual({ p_system: systemId, p_character: characterId });
+    attributeResultStatus = 'forbidden';
+    const edit = await request('PATCH', path + '/fields/origin', { value: 'Outra', expected_revision: 1 });
+    expect(edit.statusCode).toBe(403);
+    expect(requests.find(({ url }) => url.pathname.endsWith('/set_character_sheet_field'))?.body)
+      .toEqual({ p_system: systemId, p_character: characterId, p_key: 'origin', p_value: 'Outra', p_revision: 1 });
+    effectResultStatus = 'forbidden';
+    expect((await request('GET', path + '/sheet')).statusCode).toBe(403);
   });
 
   it('requires authentication before reading or writing systems and characters', async () => {
