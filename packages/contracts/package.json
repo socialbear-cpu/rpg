@@ -24,6 +24,10 @@
       "types": "./dist/game-systems.d.ts",
       "import": "./dist/game-systems.js"
     },
+    "./sheet-field-controls": {
+      "types": "./dist/sheet-field-controls.d.ts",
+      "import": "./dist/sheet-field-controls.js"
+    },
     "./lobby-presence": {
       "types": "./dist/lobby-presence.d.ts",
       "import": "./dist/lobby-presence.js"

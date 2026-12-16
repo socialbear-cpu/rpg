@@ -3,6 +3,7 @@ import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierRef
 import { z } from 'zod';
 import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, selectKeptDice, sheetActionsAreValid, sheetRuleEventsAreValid } from './sheet-expressions.js';
 import { voiceRollInputSchema } from './voice-lobby.js';
+import { isSheetRepeaterValue, normalizeSheetRepeater, sheetFieldControlIsValid, sheetReferenceSources } from './sheet-field-controls.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -33,6 +34,11 @@ const componentBaseSchema = {
     read: z.enum(['player', 'master']),
     write: z.enum(['creation', 'player', 'master', 'evolution', 'read_only', 'action']),
   }).optional(),
+  control: z.union([
+    z.strictObject({ kind: z.literal('checkbox') }),
+    z.strictObject({ kind: z.literal('repeater') }),
+    z.strictObject({ kind: z.enum(['reference', 'collection']), source: z.enum(sheetReferenceSources) }),
+  ]).optional(),
 };
 
 const conditionSchema = z.strictObject({
@@ -288,6 +294,9 @@ export const characterSheetDefinitionSchema = z.strictObject({
   const hiddenFields = fields.filter(({ access }) => access?.read === 'master');
   const canCreate = (field: CharacterSheetComponent) => !field.access || ['creation', 'player'].includes(field.access.write);
   for (const field of fields) {
+    if (!sheetFieldControlIsValid(field, definition)) {
+      context.addIssue({ code: 'custom', message: 'Confira o controle e as referências do campo.', path: ['steps', field.key, 'control'] });
+    }
     if (!field.access) continue;
     const calculated = field.type === 'number' && !!field.formula;
     const { read, write } = field.access;
@@ -657,7 +666,8 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
         if (!component.required && !hasValue(value)) continue;
 
         if (component.type === 'short_text' || component.type === 'long_text') {
-          if (typeof value !== 'string' || (component.required && value.trim().length === 0)) {
+          if (typeof value !== 'string' || (component.required && value.trim().length === 0)
+            || (component.control?.kind === 'repeater' && !isSheetRepeaterValue(value))) {
             context.addIssue({ code: 'custom', message: 'Character attribute must be nonblank text', path: [component.key] });
           }
           continue;
@@ -692,7 +702,7 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
         const value = attributes[component.key];
         if (value === undefined || value === null) continue;
         if (typeof value === 'string') {
-          const trimmed = value.trim();
+          const trimmed = component.control?.kind === 'repeater' ? normalizeSheetRepeater(value) : value.trim();
           if (!trimmed) continue;
           normalized[component.key] = trimmed;
         } else if (Array.isArray(value)) {

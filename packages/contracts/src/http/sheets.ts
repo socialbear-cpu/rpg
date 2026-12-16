@@ -51,6 +51,13 @@ export interface SheetFieldAccess {
   write: 'creation' | 'player' | 'master' | 'evolution' | 'read_only' | 'action';
 }
 
+export type SheetReferenceSource = 'actions' | 'effects' | 'resources';
+
+export type SheetFieldControl =
+  | { kind: 'checkbox' }
+  | { kind: 'repeater' }
+  | { kind: 'reference' | 'collection'; source: SheetReferenceSource };
+
 export interface CharacterSheetComponentBase {
   key: string;
   label: string;
@@ -60,6 +67,7 @@ export interface CharacterSheetComponentBase {
   show_on_card: boolean;
   default_value?:string|number|string[]|undefined;
   access?: SheetFieldAccess | undefined;
+  control?: SheetFieldControl | undefined;
 }
 
 export type CharacterSheetComponent =

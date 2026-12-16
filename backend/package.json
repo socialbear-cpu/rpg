@@ -13,7 +13,7 @@
     "predev": "npm run build --workspace @rpg/contracts",
     "dev": "node --env-file=.env --import tsx src/server.ts",
     "start": "node dist/server.js",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=2",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json"
   },

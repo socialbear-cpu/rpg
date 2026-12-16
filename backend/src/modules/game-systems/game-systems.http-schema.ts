@@ -63,6 +63,12 @@ const componentJsonSchema = {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
     show_on_card: { type: 'boolean' },
+    control: { oneOf: [
+      { type: 'object', required: ['kind'], additionalProperties: false, properties: { kind: { enum: ['checkbox', 'repeater'] } } },
+      { type: 'object', required: ['kind', 'source'], additionalProperties: false, properties: {
+        kind: { enum: ['reference', 'collection'] }, source: { enum: ['actions', 'effects', 'resources'] },
+      } },
+    ] },
     access: { type: 'object', required: ['read', 'write'], additionalProperties: false, properties: {
       read: { enum: ['player', 'master'] },
       write: { enum: ['creation', 'player', 'master', 'evolution', 'read_only', 'action'] },

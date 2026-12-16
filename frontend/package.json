@@ -14,7 +14,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --maxWorkers=2"
   },
   "dependencies": {
     "@rpg/backend": "0.1.0",
