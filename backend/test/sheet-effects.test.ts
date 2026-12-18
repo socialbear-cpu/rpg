@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { characterAttributesSchemaFor, characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
-import { evaluateSheetState, formatSheetExpression, parseSheetExpression } from '@rpg/contracts/sheet-expressions';
+import { evaluateSheetState, formatSheetExpression, parseSheetExpression, sheetEquipmentTriggerMatches } from '@rpg/contracts/sheet-expressions';
 import type { SheetEffectDefinition } from '@rpg/contracts/http/sheets';
 
 const strength = { key: 'strength', label: 'Força', type: 'number', required: true, position: 0, width: 'full', show_on_card: false };
@@ -100,6 +100,28 @@ describe('manual sheet effects', () => {
         ...sheet, effects: [{ ...inspired, activate_on: trigger }],
       }).success).toBe(false);
     }
+  });
+
+  it('validates equipment triggers against the versioned slots and matches equipment transitions', () => {
+    const equip = { event: 'equipment_changed', operation: 'equip', slot_key: 'left' } as const;
+    const unequip = { event: 'equipment_changed', operation: 'unequip' } as const;
+    const effects = [{ ...inspired, activate_on: equip }, { ...fatigue, activate_on: unequip }];
+    const sheet = { ...definition('condition_active(inspired)', effects), equipment_slots: [{ key: 'left', label: 'Mão esquerda' }] };
+    const parsed = characterSheetDefinitionSchema.parse(sheet);
+    expect(parsed.effects).toEqual(effects);
+    expect(characterAttributesSchemaFor(parsed).parse({ strength: 10 })).toEqual({ strength: 10, impact: 0 });
+    expect(characterSheetDefinitionSchema.safeParse({ ...sheet, equipment_slots: [] }).success).toBe(false);
+    for (const activate_on of [
+      { ...equip, operation: 'swap' }, { ...equip, operation: null }, { ...equip, slot_key: null },
+      { ...equip, slot_key: 'right' }, { ...equip, other: true },
+    ]) {
+      expect(characterSheetDefinitionSchema.safeParse({ ...sheet, effects: [{ ...inspired, activate_on }] }).success).toBe(false);
+    }
+    expect(sheetEquipmentTriggerMatches(equip, 'equip', ['left', 'right'])).toBe(true);
+    expect(sheetEquipmentTriggerMatches(equip, 'equip', ['right'])).toBe(false);
+    expect(sheetEquipmentTriggerMatches(equip, 'unequip', ['left'])).toBe(false);
+    expect(sheetEquipmentTriggerMatches(unequip, 'unequip', ['right'])).toBe(true);
+    expect(sheetEquipmentTriggerMatches(unequip, 'unequip', [])).toBe(false);
   });
 
   it('validates custom event references and mutually exclusive condition durations', () => {

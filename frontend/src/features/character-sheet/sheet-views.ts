@@ -1,7 +1,18 @@
 import { sheetFieldAppearsIn } from '@rpg/contracts/sheet-views';
-import type { CharacterSheetDefinition, CharacterSheetView } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetDefinition, CharacterSheetField, CharacterSheetView } from '@rpg/contracts/http/sheets';
 import { canvasChoiceCompositionKey, sheetVisualElementCompositionKey } from './composition';
 import { characterSheetComponentIsVisible } from './conditions';
+
+export function definitionToLegacyFields(definition: CharacterSheetDefinition): CharacterSheetField[] {
+  return definition.steps.flatMap((step) => step.components).filter((component) => component.type !== 'visual_composition').sort((a, b) => a.position - b.position).map((component, position) => ({
+    key: component.key, label: component.label, type: component.type, required: component.required,
+    position, show_on_card: component.show_on_card,
+    ...(component.type === 'single_select' ? {
+      options: component.options.map((option) => option.label),
+      option_labels: Object.fromEntries(component.options.map((option) => [option.value ?? option.label, option.label])),
+    } : {}),
+  }));
+}
 
 export function sheetViewSteps(
   definition: CharacterSheetDefinition,

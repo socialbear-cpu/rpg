@@ -1,12 +1,14 @@
 'use client';
 
+import type { SheetEquipmentSlot } from '@rpg/contracts/http/equipment';
 import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition, SheetResourceThresholdTrigger, SheetRuleEventDefinition } from '@rpg/contracts/http/sheets';
 
-export function SheetEffectEditor({ fields, resources, actions, effects, events, onEventsChange, onChange }: {
+export function SheetEffectEditor({ fields, resources, actions, effects, events, slots, onEventsChange, onChange }: {
   fields: readonly CharacterSheetComponent[];
   resources: readonly SheetResourceDefinition[];
   actions: readonly SheetActionDefinition[];
   events: SheetRuleEventDefinition[];
+  slots: readonly SheetEquipmentSlot[];
   effects: SheetEffectDefinition[];
   onEventsChange: (events: SheetRuleEventDefinition[]) => void;
   onChange: (effects: SheetEffectDefinition[]) => void;
@@ -47,6 +49,7 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
       const attributeTrigger = eventTrigger?.event === 'attribute_threshold' ? eventTrigger : undefined;
       const actionTrigger = eventTrigger?.event === 'action_used' ? eventTrigger : undefined;
       const customTrigger = eventTrigger?.event === 'custom_event' ? eventTrigger : undefined;
+      const equipmentTrigger = eventTrigger?.event === 'equipment_changed' ? eventTrigger : undefined;
       const thresholdTrigger = resourceTrigger ?? attributeTrigger;
       const activationEvents = events.filter(({ key }) => key !== effect.expires_on_event);
       const expiryEvents = events.filter(({ key }) => key !== customTrigger?.event_key);
@@ -61,7 +64,7 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
         <label>Descrição da condição<textarea maxLength={500} value={effect.description ?? ''}
           onChange={(event) => patch(effect.key, { description: event.target.value || undefined })} /></label>
         <label>Ativação da condição<select
-          value={typeof effect.activate_on === 'object' ? effect.activate_on.event : effect.activate_on ?? 'manual'}
+          value={equipmentTrigger?.operation ?? (typeof effect.activate_on === 'object' ? effect.activate_on.event : effect.activate_on ?? 'manual')}
           onChange={(event) => {
             const activation = event.target.value;
             const first = balances[0];
@@ -75,6 +78,8 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
               patch(effect.key, { activate_on: { event: 'action_used', action_key: actions[0].key } });
             } else if (activation === 'custom_event' && activationEvents[0]) {
               patch(effect.key, { activate_on: { event: 'custom_event', event_key: activationEvents[0].key } });
+            } else if (activation === 'equip' || activation === 'unequip') {
+              patch(effect.key, { activate_on: { event: 'equipment_changed', operation: activation, slot_key: equipmentTrigger?.slot_key } });
             } else {
               patch(effect.key, { activate_on: activation === 'level_up' || activation === 'rest' ? activation : undefined });
             }
@@ -84,6 +89,8 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
           <option value="rest">Ao descansar</option>
           <option value="action_used" disabled={!actions.length}>Ao usar uma ação</option>
           <option value="custom_event" disabled={!activationEvents.length}>Ao registrar um evento personalizado</option>
+          <option value="equip">Ao equipar</option>
+          <option value="unequip">Ao desequipar</option>
           <option value="resource_threshold" disabled={!balances.length}>Ao cruzar um limite de recurso</option>
           <option value="attribute_threshold" disabled={!baseFields.length}>Ao cruzar um limite de atributo base</option>
         </select></label>
@@ -96,6 +103,13 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
         {customTrigger && <label>Evento de ativação<select value={customTrigger.event_key}
           onChange={(event) => patch(effect.key, { activate_on: { event: 'custom_event', event_key: event.target.value } })}>
           {activationEvents.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>}
+        {equipmentTrigger && <label>Slot observado<select value={equipmentTrigger.slot_key ?? ''}
+          onChange={(event) => patch(effect.key, { activate_on: { ...equipmentTrigger, slot_key: event.target.value || undefined } })}>
+          <option value="">Qualquer slot</option>
+          {equipmentTrigger.slot_key && !slots.some(({ key }) => key === equipmentTrigger.slot_key)
+            && <option value={equipmentTrigger.slot_key} disabled>Slot removido</option>}
+          {slots.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
         </select></label>}
         {resourceTrigger && <label>Recurso observado<select value={watched?.key ?? ''} onChange={(event) => {
             const resource = balances.find(({ key }) => key === event.target.value);

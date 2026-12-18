@@ -93,17 +93,6 @@ export function legacyFieldsToDefinition(fields: CharacterSheetField[]): Charact
   return { version: 1, steps: [{ key: 'step_1', label: 'Etapa 1', position: 0, components }] };
 }
 
-export function definitionToLegacyFields(definition: CharacterSheetDefinition): CharacterSheetField[] {
-  return definition.steps.flatMap((step) => step.components).filter((component) => component.type !== 'visual_composition').sort((a, b) => a.position - b.position).map((component, position) => ({
-    key: component.key, label: component.label, type: component.type, required: component.required,
-    position, show_on_card: component.show_on_card,
-    ...(component.type === 'single_select' ? {
-      options: component.options.map((option) => option.label),
-      option_labels: Object.fromEntries(component.options.map((option) => [option.value ?? option.label, option.label])),
-    } : {}),
-  }));
-}
-
 function orderedSteps(definition: CharacterSheetDefinition) {
   return [...definition.steps].sort((a, b) => a.position - b.position);
 }
@@ -370,7 +359,7 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   if (definition.modifiers && !sheetModifiersAreValid(definition.steps.flatMap(({ components }) => components), definition.modifiers)) return false;
   if (definition.rule_events && !sheetRuleEventsAreValid(definition.rule_events)) return false;
   if (definition.effects && !sheetEffectsAreValid(definition.steps.flatMap(({ components }) => components), definition.effects,
-    definition.resources, definition.actions, definition.rule_events)) return false;
+    definition.resources, definition.actions, definition.rule_events, slots)) return false;
   const resources = definition.resources ?? [];
   const abilities = definition.abilities ?? [];
   const actionKeys = new Set(definition.actions?.map(({ key }) => key));

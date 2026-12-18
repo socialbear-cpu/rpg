@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterSheetDefinition } from '../../api';
 import { canvasChoiceCompositionKey, activeSheetCompositionKey, normalizeSingleVisualComposition, sheetCompositionKeys, unassignedSheetVisualElements } from '../character-sheet/composition';
-import { addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, createDefaultCharacterSheetDefinition, definitionToLegacyFields, isCharacterSheetDefinitionValid, removeSheetComposition } from './sheet-model';
+import { definitionToLegacyFields } from '../character-sheet/sheet-views';
+import { addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, createDefaultCharacterSheetDefinition, isCharacterSheetDefinitionValid, removeSheetComposition } from './sheet-model';
 
 describe('character-sheet model', () => {
   it('retains option labels for characters saved with stable option values', () => {

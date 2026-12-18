@@ -2098,6 +2098,32 @@ export const httpSchemas = {
                         "event_key"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "equipment_changed"
+                          ]
+                        },
+                        "operation": {
+                          "type": "string",
+                          "enum": [
+                            "equip",
+                            "unequip"
+                          ]
+                        },
+                        "slot_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "operation"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -11634,6 +11660,32 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetEquipmentTrigger": {
+    "type": "object",
+    "properties": {
+      "event": {
+        "type": "string",
+        "enum": [
+          "equipment_changed"
+        ]
+      },
+      "operation": {
+        "type": "string",
+        "enum": [
+          "equip",
+          "unequip"
+        ]
+      },
+      "slot_key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "event",
+      "operation"
+    ],
+    "additionalProperties": false
+  },
   "SheetEffectDefinition": {
     "type": "object",
     "properties": {
@@ -11779,6 +11831,32 @@ export const httpSchemas = {
             "required": [
               "event",
               "event_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "equipment_changed"
+                ]
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "equip",
+                  "unequip"
+                ]
+              },
+              "slot_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "operation"
             ],
             "additionalProperties": false
           }
@@ -11946,6 +12024,32 @@ export const httpSchemas = {
             "required": [
               "event",
               "event_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
+                  "equipment_changed"
+                ]
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "equip",
+                  "unequip"
+                ]
+              },
+              "slot_key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "event",
+              "operation"
             ],
             "additionalProperties": false
           }
@@ -12121,6 +12225,32 @@ export const httpSchemas = {
                   "required": [
                     "event",
                     "event_key"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "equipment_changed"
+                      ]
+                    },
+                    "operation": {
+                      "type": "string",
+                      "enum": [
+                        "equip",
+                        "unequip"
+                      ]
+                    },
+                    "slot_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "operation"
                   ],
                   "additionalProperties": false
                 }
@@ -15522,6 +15652,32 @@ export const httpSchemas = {
                   "required": [
                     "event",
                     "event_key"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "equipment_changed"
+                      ]
+                    },
+                    "operation": {
+                      "type": "string",
+                      "enum": [
+                        "equip",
+                        "unequip"
+                      ]
+                    },
+                    "slot_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "operation"
                   ],
                   "additionalProperties": false
                 }
@@ -22109,6 +22265,32 @@ export const httpSchemas = {
                       "required": [
                         "event",
                         "event_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "equipment_changed"
+                          ]
+                        },
+                        "operation": {
+                          "type": "string",
+                          "enum": [
+                            "equip",
+                            "unequip"
+                          ]
+                        },
+                        "slot_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "operation"
                       ],
                       "additionalProperties": false
                     }

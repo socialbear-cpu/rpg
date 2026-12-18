@@ -3,7 +3,7 @@ import type { CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 import { describe, expect, it } from 'vitest';
 
 const base = { width: 'full', show_on_card: false, required: false } as const;
-const definition: CharacterSheetDefinition = {
+const definition = {
   version: 1,
   actions: [{ key: 'inspect', label: 'Inspecionar' }],
   steps: [{ key: 'main', label: 'Ficha', position: 0, components: [
@@ -16,7 +16,7 @@ const definition: CharacterSheetDefinition = {
       selection_mode: 'multiple', options: [{ value: 'inspect', label: 'Inspecionar' }],
       control: { kind: 'collection', source: 'actions' } },
   ] }],
-};
+} satisfies CharacterSheetDefinition;
 
 describe('versioned sheet field controls', () => {
   it('keeps the original answer types and rejects values outside the published choices', () => {
@@ -31,7 +31,7 @@ describe('versioned sheet field controls', () => {
   });
 
   it('rejects invalid editor metadata and preserves legacy long text', () => {
-    const broken = structuredClone(definition);
+    const broken: CharacterSheetDefinition = structuredClone(definition);
     broken.actions = [];
     expect(characterSheetDefinitionSchema.safeParse(broken).success).toBe(false);
     broken.actions = definition.actions;

@@ -657,6 +657,11 @@
       "canonical": "117_character_equipment_occupancy.sql",
       "supabase": "20261215122200_character_equipment_occupancy.sql",
       "sha256": "13bca677eea82235d3f33142a0fb8e848d877c5ee1e5ce429e96b253186a599c"
+    },
+    {
+      "canonical": "118_character_equipment_condition_triggers.sql",
+      "supabase": "20261215122300_character_equipment_condition_triggers.sql",
+      "sha256": "09eda98c7aba2258af6216dc2d46d67dac9ec2877710f37d7e3509ca4f333512"
     }
   ]
 }

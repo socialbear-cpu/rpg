@@ -2,7 +2,7 @@ import{resetPhase5,phase5Rpc}from'./phase5-provider.mjs';
 import{resetPhase4,phase4Rpc,phase4Hero}from'./phase4-provider.mjs';
 import { createServer } from 'node:http';
 import { dashboardCoverPath, dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
-import { classifyDiceCritical, evaluateSheetState, matchesDieReroll, selectKeptDice } from '@rpg/contracts/sheet-expressions';
+import { classifyDiceCritical, evaluateSheetState, matchesDieReroll, selectKeptDice, sheetEquipmentTriggerMatches } from '@rpg/contracts/sheet-expressions';
 import { calculateProgression } from '@rpg/contracts/progression-model';
 import { sheetPrerequisitesAreMet } from '@rpg/contracts/sheet-prerequisites';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
@@ -618,6 +618,7 @@ const server=createServer(async(req,res)=>{
     ?{status:'ok',data:{equipped:p_equipped}}:{status:'conflict'}));return;
   }
   const next=structuredClone(entry);
+  let changedSlots=[];
   if(p_equipped&&!next.equipped.has(p_stack)){
    const item=catalog.find(({id})=>id===stack.item_id);
    if(!item?.equipment||!fixtureMeetsPrerequisites(next,item.equipment.prerequisites)){res.end('{"status":"ineligible"}');return}
@@ -625,7 +626,16 @@ const server=createServer(async(req,res)=>{
     res.end('{"status":"slot_occupied"}');return;
    }
    next.equipped.set(p_stack,item.equipment);
-  }else if(!p_equipped)next.equipped.delete(p_stack);
+   changedSlots=item.equipment.slot_keys;
+  }else if(!p_equipped){
+   changedSlots=next.equipped.get(p_stack)?.slot_keys??[];
+   next.equipped.delete(p_stack);
+  }
+  if(changedSlots.length){
+   const operation=p_equipped?'equip':'unequip';
+   const effects=(next.definition.effects??[]).filter(({activate_on})=>sheetEquipmentTriggerMatches(activate_on,operation,changedSlots));
+   next.effectStates=activateFixtureConditions(next,effects);
+  }
   try{recalculateFixtureSheet(next,next.totalXp)}catch{res.end('{"status":"formula_error"}');return}
   next.equipmentRequests.set(p_request,{stack:p_stack,equipped:p_equipped});
   createdCharacters.set(p_character,next);

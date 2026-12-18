@@ -6,6 +6,16 @@ import { ApiError } from '../../api/client';
 import { emitCharacterRuleEvent, getCharacterEffects, setCharacterEffect } from '../../api/sheets';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
+const activationLabels = {
+  level_up: 'ao subir de nível',
+  rest: 'ao descansar',
+  action_used: 'ao usar a ação configurada',
+  resource_threshold: 'ao cruzar um limite de recurso',
+  attribute_threshold: 'ao cruzar um limite de atributo base',
+  equip: 'ao equipar',
+  unequip: 'ao desequipar',
+};
+
 export function useCharacterEffects(systemId: string, characterId: string, enabled: boolean, refreshing: boolean, onChange?: () => void) {
   const [state, setState] = useState<CharacterEffects | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -136,24 +146,24 @@ export function CharacterEffectPanel({ state, loadError, actionError, eventNotic
     {eventNotice && <p role="status">{eventNotice}</p>}
     {state?.effects.length === 0 && <p>Esta ficha não possui condições configuradas.</p>}
     {state && <div className="character-record-fields">
-      {state.effects.map((effect) => <article className="character-record-field width-half" key={effect.key}>
-        <h3>{effect.label}</h3>
-        {effect.description && <p>{effect.description}</p>}
-        {effect.activate_on === 'level_up' && <p>Ativação ao subir de nível</p>}
-        {effect.activate_on === 'rest' && <p>Ativação ao descansar</p>}
-        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'action_used' && <p>Ativação ao usar a ação configurada</p>}
-        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'custom_event'
-          && <p>Ativação no evento {eventLabel(effect.activate_on.event_key)}</p>}
-        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'resource_threshold' && <p>Ativação ao cruzar um limite de recurso</p>}
-        {typeof effect.activate_on === 'object' && effect.activate_on.event === 'attribute_threshold' && <p>Ativação ao cruzar um limite de atributo base</p>}
-        <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
-        {effect.expires_on_event && <p>Termina no evento {eventLabel(effect.expires_on_event)}</p>}
-        {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
-          {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
-        </time></p>}
-        {state.can_edit && <button type="button" disabled={busy || loadError}
-          onClick={() => { void toggle(effect); }}>{effect.active ? 'Remover' : 'Aplicar'} {effect.label}</button>}
-      </article>)}
+      {state.effects.map((effect) => {
+        const trigger = effect.activate_on;
+        const activation = typeof trigger !== 'object' ? trigger && activationLabels[trigger]
+          : trigger.event === 'custom_event' ? `no evento ${eventLabel(trigger.event_key)}`
+          : activationLabels[trigger.event === 'equipment_changed' ? trigger.operation : trigger.event];
+        return <article className="character-record-field width-half" key={effect.key}>
+          <h3>{effect.label}</h3>
+          {effect.description && <p>{effect.description}</p>}
+          {activation && <p>Ativação {activation}</p>}
+          <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
+          {effect.expires_on_event && <p>Termina no evento {eventLabel(effect.expires_on_event)}</p>}
+          {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
+            {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+          </time></p>}
+          {state.can_edit && <button type="button" disabled={busy || loadError}
+            onClick={() => { void toggle(effect); }}>{effect.active ? 'Remover' : 'Aplicar'} {effect.label}</button>}
+        </article>;
+      })}
     </div>}
   </section>;
 }

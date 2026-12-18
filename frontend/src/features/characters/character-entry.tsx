@@ -10,7 +10,7 @@ import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
 import './characters.css';
 import { CharacterCreationPage } from './character-creation-page';
-import { definitionToLegacyFields } from '../system-creation/sheet-model';
+import { definitionToLegacyFields } from '../character-sheet/sheet-views';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import Link from 'next/link';
 import{AdmissionLauncher}from'../system-community/community-requests';

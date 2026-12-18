@@ -173,7 +173,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(aim).toBeDisabled();
   await expect(select.getByRole('option', { name: 'Heroína de ações' })).toHaveCount(0);
   await select.selectOption({ label: 'Aliada da mesa' });
-  await page.route('**/actions/*', async (route) => {
+  await page.route(/\/actions\/(?!uses$)[a-z][a-z0-9_]*$/, async (route) => {
     const input = route.request().postDataJSON();
     await route.fulfill({ response: await route.fetch({
       postData: { ...input, target: { ...input.target, table_id: system } },
@@ -1085,7 +1085,7 @@ test('publishes a rest trigger and retries the same rest when its response is lo
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
-test('publishes equipment slots, equips a multi-slot item and removes its modifier', async ({ page, request }) => {
+test('publishes equipment triggers and equips and removes a multi-slot item', async ({ page, request }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -1101,6 +1101,14 @@ test('publishes equipment slots, equips a multi-slot item and removes its modifi
   }
   const mainSlot = editor.getByRole('group', { name: 'Mão principal', exact: true });
   await mainSlot.getByRole('listbox', { name: 'Categorias aceitas' }).selectOption({ label: 'Armas de teste' });
+  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  for (const [label, operation] of [['Postura de combate', 'equip'], ['Guarda baixada', 'unequip']]) {
+    await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+    await editor.getByRole('group', { name: 'Nova condição', exact: true }).getByLabel('Nome da condição').fill(label);
+    const condition = editor.getByRole('group', { name: label, exact: true });
+    await condition.getByLabel('Ativação da condição').selectOption(operation);
+    if (operation === 'unequip') await condition.getByLabel('Slot observado').selectOption({ label: 'Mão secundária' });
+  }
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -1155,12 +1163,18 @@ test('publishes equipment slots, equips a multi-slot item and removes its modifi
   await expect(panel.getByRole('list', { name: 'Slots da ficha' }).getByText(/Espadão de treino/)).toHaveCount(2);
   await record.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(record.getByText('Valor efetivo 5')).toBeVisible();
+  const conditions = record.getByRole('region', { name: 'Condições do personagem' });
+  const equippedCondition = conditions.getByRole('article').filter({ hasText: 'Postura de combate' });
+  const removedCondition = conditions.getByRole('article').filter({ hasText: 'Guarda baixada' });
+  await expect(equippedCondition.getByText('Ativa', { exact: true })).toBeVisible();
+  await expect(removedCondition.getByText('Inativa', { exact: true })).toBeVisible();
   await record.getByRole('tab', { name: /^Inventário/ }).click();
   await panel.getByRole('button', { name: 'Desequipar Espadão de treino' }).click();
   await expect(panel.getByRole('button', { name: 'Equipar Espadão de treino', exact: true })).toBeVisible();
   await expect(panel.getByRole('list', { name: 'Slots da ficha' }).getByText(/Espadão de treino/)).toHaveCount(0);
   await record.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(record.getByText('Valor efetivo 5')).toHaveCount(0);
+  await expect(removedCondition.getByText('Ativa', { exact: true })).toBeVisible();
 });
 
 test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});

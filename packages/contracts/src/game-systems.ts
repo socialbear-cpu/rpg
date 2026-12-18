@@ -180,6 +180,7 @@ const effectDefinitionSchema = z.strictObject({
     }),
     z.strictObject({ event: z.literal('action_used'), action_key: keySchema }),
     z.strictObject({ event: z.literal('custom_event'), event_key: keySchema }),
+    z.strictObject({ event: z.literal('equipment_changed'), operation: z.enum(['equip', 'unequip']), slot_key: keySchema.optional() }),
   ]).optional(),
   modifier: z.strictObject({
     target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
@@ -486,7 +487,12 @@ export const characterSheetDefinitionSchema = z.strictObject({
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
   }
-  try{validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects, definition.actions, definition.rule_events);}catch(error){context.addIssue({code:'custom',message:String(error),path:['steps']});}
+  try {
+    validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects,
+      definition.actions, definition.rule_events, definition.equipment_slots);
+  } catch (error) {
+    context.addIssue({ code: 'custom', message: String(error), path: ['steps'] });
+  }
   if (definition.steps.reduce((total, step) => total + step.components.length, 0) > 50) {
     context.addIssue({ code: 'custom', message: 'A character sheet cannot have more than 50 components', path: ['steps'] });
   }

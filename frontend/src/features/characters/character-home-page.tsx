@@ -8,7 +8,7 @@ import { UnifiedSystemHome } from '../system-lobby/unified-system-home';
 import { VoiceSystemHome } from '../voice-lobby/voice-system-home';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
-import { definitionToLegacyFields } from '../system-creation/sheet-model';
+import { definitionToLegacyFields } from '../character-sheet/sheet-views';
 
 export async function loadCharacterHomePageData(systemId: string, characterId: string) {
   const [systemsResult, charactersResult, sheetResult, experienceResult] = await Promise.allSettled([

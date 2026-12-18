@@ -253,6 +253,12 @@ export const definitionJsonSchema = {
               event: { const: 'custom_event' }, event_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
             },
           },
+          { type: 'object', required: ['event', 'operation'], additionalProperties: false,
+            properties: {
+              event: { const: 'equipment_changed' }, operation: { type: 'string', enum: ['equip', 'unequip'] },
+              slot_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+            },
+          },
         ] },
         modifier: { type: 'object', required: ['target_key', 'amount'], additionalProperties: false,
           properties: {

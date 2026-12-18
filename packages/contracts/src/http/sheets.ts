@@ -156,6 +156,12 @@ export interface SheetCustomEventTrigger {
   event_key: string;
 }
 
+export interface SheetEquipmentTrigger {
+  event: 'equipment_changed';
+  operation: 'equip' | 'unequip';
+  slot_key?: string | undefined;
+}
+
 export interface SheetEffectDefinition {
   key: string;
   label: string;
@@ -163,7 +169,8 @@ export interface SheetEffectDefinition {
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
   expires_on_event?: string | undefined;
-  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger | SheetActionUsedTrigger | SheetCustomEventTrigger | undefined;
+  activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger
+    | SheetActionUsedTrigger | SheetCustomEventTrigger | SheetEquipmentTrigger | undefined;
 }
 
 export interface CharacterEffect extends SheetEffectDefinition {

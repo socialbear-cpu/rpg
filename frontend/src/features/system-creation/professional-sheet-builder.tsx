@@ -66,7 +66,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  <SheetModifierEditor fields={fields} modifiers={definition.modifiers ?? []}
   onChange={(modifiers) => change({...definition, modifiers})} />
  <SheetEffectEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []} effects={definition.effects ?? []}
-  events={definition.rule_events ?? []} onEventsChange={(rule_events) => change({...definition, rule_events})}
+  events={definition.rule_events ?? []} slots={definition.equipment_slots ?? []}
+  onEventsChange={(rule_events) => change({...definition, rule_events})}
   onChange={(effects) => change({...definition, effects})} />
  <SheetActionEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []} effects={definition.effects ?? []}
   onChange={(actions) => change({...definition, actions})} />
