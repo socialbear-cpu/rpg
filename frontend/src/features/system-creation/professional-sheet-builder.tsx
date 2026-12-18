@@ -16,7 +16,7 @@ import { SheetViewEditor } from './sheet-view-editor';
 import { SheetActionEditor } from './sheet-action-editor';
 import { SheetAbilityEditor } from './sheet-ability-editor';
 import { SheetEquipmentSlotEditor } from './sheet-equipment-slot-editor';
-import { SheetCreationEditor } from './sheet-creation-editor';
+import { SheetCreationEditor, SheetMilestoneEditor } from './sheet-creation-editor';
 import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
 import { SheetControlPalette, SheetReferenceProperty } from './sheet-control-palette';
@@ -79,6 +79,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
   onSetsChange={(equipment_sets) => change({ ...definition, equipment_sets })} />}
  {systemId && <SheetCreationEditor key={JSON.stringify(definition.creation)} systemId={systemId} definition={definition}
   onChange={(creation) => change({ ...latest.current.definition, creation })} />}
+ {systemId && <SheetMilestoneEditor key={'milestones:'+JSON.stringify(definition.milestones)} systemId={systemId} definition={definition}
+  onChange={(milestones) => change({ ...latest.current.definition, milestones })} />}
  {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
  {selected && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}
  <header className="sheet-command-bar"><button type="button" disabled={!undo.length} onClick={()=>travel(true)}>Desfazer</button><button type="button" disabled={!redo.length} onClick={()=>travel(false)}>Refazer</button><button type="button" onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button><button type="button" onClick={()=>{setTestResult('');setPreview(true);}}>Prévia e teste</button><label>Modo de preenchimento<select value={definition.layout_mode??'single_page'} onChange={e=>change({...definition,layout_mode:e.target.value as 'single_page'|'step_by_step'})}><option value="single_page">Página única</option><option value="step_by_step">Por etapas</option></select></label></header>

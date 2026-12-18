@@ -18,6 +18,13 @@ describe('versioned progression calculations',()=>{
   expect(calculateProgression({mode:'progressive',base:100,increment:50},450)).toEqual({level:4,xp_in_level:0,xp_to_next_level:250});
   expect(calculateProgression({mode:'linear',cost:1},1_000_000_000).level).toBe(1_000_000_001);
  });
+ it('caps levels at the configured maximum or the last custom threshold',()=>{
+  expect(calculateProgression({mode:'linear',cost:100,max_level:2},350))
+   .toEqual({level:2,xp_in_level:250,xp_to_next_level:0});
+  expect(calculateProgression({mode:'custom',thresholds:[0,50,90],extrapolate:false},350))
+   .toEqual({level:3,xp_in_level:260,xp_to_next_level:0});
+  expect(calculateProgression({mode:'custom',thresholds:[0,50,90],max_level:1},90).level).toBe(1);
+ });
  it.each([{mode:'linear',cost:0},{mode:'progressive',base:1,increment:-1},{mode:'custom',thresholds:[1,10]},{mode:'custom',thresholds:[0,10,10]},{mode:'custom',thresholds:[0]},{mode:'linear',cost:1,code:'eval'}])('rejects invalid rule %j',rule=>expect(progressionRuleSchema.safeParse(rule).success).toBe(false));
  it('rejects unsafe XP and accepts the bounded contract',()=>{
   expect(()=>calculateProgression({mode:'linear',cost:100},-1)).toThrow();

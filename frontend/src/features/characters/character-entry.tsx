@@ -20,12 +20,13 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   const generation = useRef(0);
   const [sheetLoadErrors, setSheetLoadErrors] = useState<Record<string, true>>({});
   const [system, setSystem] = useState<GameSystem | null>(null);
-  const [definition, setDefinition] = useState<CharacterSheetDefinition>({version:1,steps:[{key:'step_1',label:'Etapa 1',position:0,components:[]}]});
+  const [definition, setDefinition] = useState<CharacterSheetDefinition | null>(null);
   const [characterDefinitions,setCharacterDefinitions]=useState<Record<string,CharacterSheetDefinition>>({});
   const [characters, setCharacters] = useState<SystemCharacter[]>([]);
   const [experienceByCharacterId, setExperienceByCharacterId] = useState<Record<string, number>>({});
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [creating, setCreating] = useState(false);
   const [creationPending, setCreationPending] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,8 +38,14 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
 
   useEffect(() => {
     generation.current++;
+    setLoading(true);
+    setDefinition(null);
+    setAccessRequired(false);
+    setCreating(false);
+    setSaving(false);
     setSheetLoadErrors({});
     setCreationPending(false);
+    setError(null);
     let cancelled = false;
     async function load() {
       try {
@@ -61,14 +68,14 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
         }
         await loadSystemContent(() => cancelled);
       } catch {
-        if (!cancelled) setError('Não foi possível abrir este sistema.');
+        if (!cancelled) setError('Não foi possível carregar a ficha e os personagens deste sistema.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
     void load();
     return () => { cancelled = true; generation.current++; };
-  }, [systemId]);
+  }, [systemId, loadAttempt]);
 
   async function loadSystemContent(isCancelled: () => boolean = () => false) {
     const [sheet, characterResult] = await Promise.all([
@@ -152,6 +159,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       setSaving(false);
       if (invitationId && invitationChatId) await enterWithCharacter(character.id);
     } catch (error) {
+      if (request !== generation.current) return;
       setError(error instanceof Error ? error.message : 'Não foi possível criar o personagem. Confira a senha do sistema e os campos da ficha.');
       setSaving(false);
     }
@@ -169,9 +177,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   }
 
   if (loading) return <main className="character-entry-page"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" label="Carregando sistema..." /></main>;
-  if (error && !system) return <main className="character-entry-page"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" /><p role="alert">{error}</p></main>;
-  if (!system) return null;
-  if (accessRequired) return <main className="character-entry-page character-access-page">
+  if (system && accessRequired) return <main className="character-entry-page character-access-page">
     <AppHeader activeItem="Meus Sistemas" />
     <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <section className="character-access-card" aria-labelledby="character-access-title">
@@ -186,6 +192,12 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
         <button type="submit" className="character-primary-button" disabled={accessSaving}>{accessSaving ? 'Validando...' : 'Entrar no sistema'}</button>
       </form>}{invitationId&&<button type="button" disabled={accessSaving} onClick={()=>void acceptEntryInvitation()}>Aceitar convite</button>}{system.access_mode==='approval'&&<AdmissionLauncher systemId={systemId}/ >}{accessError&&system.access_mode!=='password'&&<p role="alert">{accessError}</p>}
     </section>
+  </main>;
+  if (!system || !definition) return <main className="character-entry-page">
+    <AppHeader activeItem="Meus Sistemas" />
+    <PageNavigation backHref="/dashboard" backLabel="Voltar ao dashboard" />
+    <p role="alert">{error ?? 'Não foi possível carregar a ficha e os personagens deste sistema.'}</p>
+    <button type="button" className="character-secondary-button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button>
   </main>;
   if (creating) return <CharacterCreationPage systemName={system.name}>
     <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => setCreating(false)} />

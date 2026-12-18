@@ -677,6 +677,11 @@
       "canonical": "121_character_sheet_composition_association_validation.sql",
       "supabase": "20261209100000_character_sheet_composition_association_validation.sql",
       "sha256": "3ec8953c07b36242f9cf9e2db4736c4237a09d3458e3b87b2d32722da2b4d56a"
+    },
+    {
+      "canonical": "122_character_progression_milestones.sql",
+      "supabase": "20261215122600_character_progression_milestones.sql",
+      "sha256": "0efe731b0af3fb7532fed140f36be898a194579102b473c8cf480e3223892d4f"
     }
   ]
 }

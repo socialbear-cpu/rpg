@@ -21,6 +21,7 @@ import { CharacterSheetActions } from './character-sheet-actions';
 import { CharacterEquipmentPanel, useCharacterEquipment } from './character-equipment-panel';
 import { consumeCharacterItem } from '../../api/inventory';
 import { ApiError } from '../../api/client';
+import { CharacterMilestonePanel } from '../experience/character-milestones';
 
 function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId, targetTable }: {
   character: SystemCharacter;
@@ -50,7 +51,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
     typeof activate_on === 'object' && activate_on.event === 'attribute_threshold' ? [activate_on.attribute_key] : []));
   const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
-  const hasEvolution = definition.steps.some((step) => step.components.some((field) => sheetFieldAppearsIn(field, 'evolution')));
+  const hasMilestones = !!experience && !!definition.milestones?.length;
+  const hasEvolution = hasMilestones || definition.steps.some((step) => step.components.some((field) => sheetFieldAppearsIn(field, 'evolution')));
   const view = selectedView === 'evolution' && !hasEvolution ? 'session' : selectedView;
   const visibleSteps = sheetViewSteps(definition, view, character.attributes);
 
@@ -75,11 +77,15 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
       <div><span>Experiência total</span><strong>{experience.total_xp} XP</strong></div>
-      <div><span>Próximo nível</span><strong>{experience.xp_in_level} / {experience.xp_in_level + experience.xp_to_next_level} XP</strong></div>
-      <progress aria-label="Progresso para o próximo nível" max={100} value={experience.xp_in_level + experience.xp_to_next_level > 0 ? Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100)) : 0} />
+      {experience.xp_to_next_level === 0 ? <div><strong>Nível máximo</strong></div> : <>
+        <div><span>Próximo nível</span><strong>{experience.xp_in_level} / {experience.xp_in_level + experience.xp_to_next_level} XP</strong></div>
+        <progress aria-label="Progresso para o próximo nível" max={100} value={Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100))} />
+      </>}
     </section>}
     {view === 'evolution' && (experience?.level ?? 0) < 2
       && <p className="character-record-notice">Os campos de evolução podem ser alterados a partir do nível 2.</p>}
+    {view === 'evolution' && hasMilestones && <CharacterMilestonePanel key={character.id} systemId={character.game_system_id}
+      characterId={character.id} milestones={definition.milestones!} refreshing={refreshing} onChange={onResourceChange} />}
     {!visibleSteps.length && <p className="character-record-notice">Nenhum campo visível nesta apresentação.</p>}
     <CharacterSheetSections key={view} steps={visibleSteps} values={character.attributes}
       modifiers={pendingModifiers ? undefined : modifierTotals} renderEditor={(component, step) => {

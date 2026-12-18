@@ -637,6 +637,35 @@ const server=createServer(async(req,res)=>{
  }
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='character_progression_events'){
+  const {p_character,p_action,p_payload}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  if(!entry){res.end('{"status":"not_found"}');return}
+  const milestones=entry.definition.milestones??[];
+  const level=calculateProgression(entry.rule,entry.totalXp).level;
+  const choices=entry.milestoneChoices??=new Map();
+  const available=(item)=>level>=(item.level??1)&&(!item.after||
+    (choices.get(item.after.milestone_key)?.status==='granted'&&choices.get(item.after.milestone_key)?.choice_key===item.after.choice_key));
+  if(p_action==='status'){
+   res.end(JSON.stringify({status:'ok',data:{entries:milestones.map(item=>({
+    key:item.key,...(choices.get(item.key)??{status:available(item)?'available':'locked'}),
+   }))}}));return;
+  }
+  const milestone=milestones.find(({key})=>key===p_payload.milestone_key);
+  const choice=milestone?.choices.find(({key})=>key===p_payload.choice_key);
+  if(p_action!=='claim'||!milestone||!choice||!available(milestone)){res.end('{"status":"unavailable"}');return}
+  const previous=choices.get(milestone.key);
+  if(previous&&previous.choice_key!==choice.key){res.end('{"status":"conflict"}');return}
+  const status=previous?.status??(milestone.level&&!milestone.requires_approval?'granted':'pending');
+  if(!previous&&status==='granted'){
+   for(const [key,amount] of Object.entries(choice.resources??{})){
+    const balance=entry.resources.find((item)=>item.key===key);
+    if(balance)updateFixtureResource(entry,balance,Math.min(balance.maximum,balance.current+amount));
+   }
+  }
+  choices.set(milestone.key,{status,choice_key:choice.key});
+  res.end(JSON.stringify({status:'ok',data:{status}}));return;
+ }
  if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='consume_character_item'){
   const {p_system,p_character,p_stack,p_request}=JSON.parse(input);

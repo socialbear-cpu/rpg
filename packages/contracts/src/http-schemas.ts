@@ -2886,6 +2886,87 @@ export const httpSchemas = {
               }
             },
             "additionalProperties": false
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "number"
+                },
+                "requires_approval": {
+                  "type": "boolean"
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {
+                    "milestone_key": {
+                      "type": "string"
+                    },
+                    "choice_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "milestone_key",
+                    "choice_key"
+                  ],
+                  "additionalProperties": false
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "attributes": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      },
+                      "resources": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      },
+                      "ability_keys": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "choices"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -8963,6 +9044,9 @@ export const httpSchemas = {
           },
           "cost": {
             "type": "number"
+          },
+          "max_level": {
+            "type": "number"
           }
         },
         "required": [
@@ -8984,6 +9068,9 @@ export const httpSchemas = {
             "type": "number"
           },
           "increment": {
+            "type": "number"
+          },
+          "max_level": {
             "type": "number"
           }
         },
@@ -9008,6 +9095,12 @@ export const httpSchemas = {
             "items": {
               "type": "number"
             }
+          },
+          "extrapolate": {
+            "type": "boolean"
+          },
+          "max_level": {
+            "type": "number"
           }
         },
         "required": [
@@ -9060,6 +9153,9 @@ export const httpSchemas = {
               },
               "cost": {
                 "type": "number"
+              },
+              "max_level": {
+                "type": "number"
               }
             },
             "required": [
@@ -9081,6 +9177,9 @@ export const httpSchemas = {
                 "type": "number"
               },
               "increment": {
+                "type": "number"
+              },
+              "max_level": {
                 "type": "number"
               }
             },
@@ -9105,6 +9204,12 @@ export const httpSchemas = {
                 "items": {
                   "type": "number"
                 }
+              },
+              "extrapolate": {
+                "type": "boolean"
+              },
+              "max_level": {
+                "type": "number"
               }
             },
             "required": [
@@ -9152,6 +9257,9 @@ export const httpSchemas = {
                   },
                   "cost": {
                     "type": "number"
+                  },
+                  "max_level": {
+                    "type": "number"
                   }
                 },
                 "required": [
@@ -9173,6 +9281,9 @@ export const httpSchemas = {
                     "type": "number"
                   },
                   "increment": {
+                    "type": "number"
+                  },
+                  "max_level": {
                     "type": "number"
                   }
                 },
@@ -9197,6 +9308,12 @@ export const httpSchemas = {
                     "items": {
                       "type": "number"
                     }
+                  },
+                  "extrapolate": {
+                    "type": "boolean"
+                  },
+                  "max_level": {
+                    "type": "number"
                   }
                 },
                 "required": [
@@ -9298,6 +9415,9 @@ export const httpSchemas = {
               },
               "cost": {
                 "type": "number"
+              },
+              "max_level": {
+                "type": "number"
               }
             },
             "required": [
@@ -9319,6 +9439,9 @@ export const httpSchemas = {
                 "type": "number"
               },
               "increment": {
+                "type": "number"
+              },
+              "max_level": {
                 "type": "number"
               }
             },
@@ -9343,6 +9466,12 @@ export const httpSchemas = {
                 "items": {
                   "type": "number"
                 }
+              },
+              "extrapolate": {
+                "type": "boolean"
+              },
+              "max_level": {
+                "type": "number"
               }
             },
             "required": [
@@ -9367,6 +9496,235 @@ export const httpSchemas = {
       "rule",
       "expected_revision",
       "application"
+    ],
+    "additionalProperties": false
+  },
+  "MilestoneChoice": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "attributes": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "resources": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "ability_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "key",
+      "label"
+    ],
+    "additionalProperties": false
+  },
+  "SheetMilestone": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "level": {
+        "type": "number"
+      },
+      "requires_approval": {
+        "type": "boolean"
+      },
+      "after": {
+        "type": "object",
+        "properties": {
+          "milestone_key": {
+            "type": "string"
+          },
+          "choice_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestone_key",
+          "choice_key"
+        ],
+        "additionalProperties": false
+      },
+      "choices": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "resources": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "ability_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "key",
+            "label"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "key",
+      "label",
+      "choices"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterMilestones": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "rejected",
+                "locked",
+                "available",
+                "granted"
+              ]
+            },
+            "choice_key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "additionalProperties": false
+  },
+  "MilestoneReviewQueue": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "character_id": {
+              "type": "string"
+            },
+            "character_name": {
+              "type": "string"
+            },
+            "milestone_key": {
+              "type": "string"
+            },
+            "milestone_label": {
+              "type": "string"
+            },
+            "choice_label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "character_id",
+            "character_name",
+            "milestone_key",
+            "milestone_label",
+            "choice_label"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "additionalProperties": false
+  },
+  "MilestoneDecisionResult": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "rejected",
+          "granted"
+        ]
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "ProgressionCredit": {
+    "type": "object",
+    "properties": {
+      "character_id": {
+        "type": "string"
+      },
+      "source_id": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "character_id",
+      "source_id",
+      "request_id"
     ],
     "additionalProperties": false
   },
@@ -18048,6 +18406,87 @@ export const httpSchemas = {
           }
         },
         "additionalProperties": false
+      },
+      "milestones": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "level": {
+              "type": "number"
+            },
+            "requires_approval": {
+              "type": "boolean"
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "milestone_key": {
+                  "type": "string"
+                },
+                "choice_key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "milestone_key",
+                "choice_key"
+              ],
+              "additionalProperties": false
+            },
+            "choices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "resources": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "ability_keys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "choices"
+          ],
+          "additionalProperties": false
+        }
       }
     },
     "required": [
@@ -21520,8 +21959,8 @@ export const httpSchemas = {
       "availability": {
         "type": "string",
         "enum": [
-          "full",
-          "available"
+          "available",
+          "full"
         ]
       }
     },
@@ -25436,6 +25875,87 @@ export const httpSchemas = {
               }
             },
             "additionalProperties": false
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "number"
+                },
+                "requires_approval": {
+                  "type": "boolean"
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {
+                    "milestone_key": {
+                      "type": "string"
+                    },
+                    "choice_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "milestone_key",
+                    "choice_key"
+                  ],
+                  "additionalProperties": false
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "attributes": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      },
+                      "resources": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      },
+                      "ability_keys": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "choices"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

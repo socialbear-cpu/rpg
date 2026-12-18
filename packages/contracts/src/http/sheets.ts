@@ -347,4 +347,5 @@ export interface CharacterSheetDefinition {
   equipment_sets?: SheetEquipmentSet[];
   rule_events?: SheetRuleEventDefinition[];
   creation?: import('./creation.js').SheetCreation | undefined;
+  milestones?: import('./progression.js').SheetMilestone[] | undefined;
 }

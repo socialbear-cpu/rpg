@@ -8,6 +8,7 @@ import { characterSheetViews, sheetCreationFieldMissing } from './sheet-views.js
 import { maxPrerequisiteMinimum, maxSheetPrerequisites, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
 import { sheetCreationSchema } from './creation-schema.js';
 import { creationReferencesAreValid } from './sheet-creation.js';
+import { sheetMilestonesSchema } from './progression.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -323,6 +324,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   layout_mode: z.enum(['single_page', 'step_by_step']).optional(),
   steps: z.array(characterSheetStepSchema).min(1).max(20),
   creation: sheetCreationSchema.optional(),
+  milestones: sheetMilestonesSchema.optional(),
   resources: z.array(sheetResourceDefinitionSchema).max(20).refine(
     (resources) => new Set(resources.map(({ key }) => key)).size === resources.length,
     'As chaves dos recursos devem ser únicas.',
@@ -493,6 +495,12 @@ export const characterSheetDefinitionSchema = z.strictObject({
   if (!creationReferencesAreValid(definition)) {
     context.addIssue({ code: 'custom', message: 'Referência inválida nas regras de criação', path: ['creation'] });
   }
+  if (definition.milestones?.some(({choices})=>choices.some((choice)=>
+    Object.keys(choice.attributes??{}).some((key)=>!fields.some((field)=>field.key===key&&field.type==='number'
+      &&!field.formula&&field.access?.read==='player'&&field.access.write==='evolution'))
+    || Object.keys(choice.resources??{}).some((key)=>!definition.resources?.some((entry)=>entry.key===key))
+    || choice.ability_keys?.some((key)=>!definition.abilities?.some((entry)=>entry.key===key))
+  ))) context.addIssue({code:'custom',message:'Referência inválida nas recompensas de evolução',path:['milestones']});
   try {
     validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects,
       definition.actions, definition.rule_events, definition.equipment_slots);

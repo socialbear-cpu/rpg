@@ -480,6 +480,14 @@ test('activates a level-up condition and updates progression formulas after clai
   await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
     .getByRole('spinbutton', { name: 'Bônus de progressão' })).toHaveValue('10');
   await page.keyboard.press('Escape');
+  await editor.getByText('Marcos de evolução', { exact: true }).click();
+  await editor.getByLabel('Configuração de marcos (JSON)').fill(JSON.stringify([
+    { key: 'path', label: 'Trilha de campanha', level: 2, choices: [{ key: 'scout', label: 'Batedor' }] },
+    { key: 'next', label: 'Especialização', after: { milestone_key: 'path', choice_key: 'scout' },
+      choices: [{ key: 'expert', label: 'Especialista' }] },
+  ]));
+  await editor.getByRole('button', { name: 'Validar e aplicar marcos' }).click();
+  await expect(editor.getByLabel('Configuração de marcos (JSON)')).toBeHidden();
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -495,6 +503,10 @@ test('activates a level-up condition and updates progression formulas after clai
   const conditions = page.getByRole('region', { name: 'Condições do personagem' });
   await expect(field.getByText('10', { exact: true })).toBeVisible();
   await expect(conditions.getByText('Inativa', { exact: true })).toBeVisible();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  await record.getByRole('button', { name: 'Evolução', exact: true }).click();
+  const milestones = record.getByRole('region', { name: 'Marcos de evolução' });
+  await expect(milestones.getByRole('group', { name: 'Trilha de campanha' })).toContainText('Bloqueado');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Recompensa diária', exact: true }).click();
   const rewards = page.getByRole('dialog', { name: 'Recompensa de login diário' });
@@ -503,8 +515,15 @@ test('activates a level-up condition and updates progression formulas after clai
   await expect(rewards.getByText(/\+150 XP/)).toBeVisible();
   await rewards.getByRole('button', { name: 'Fechar login diário' }).click();
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await record.getByRole('button', { name: 'Em jogo', exact: true }).click();
   await expect(field.getByText('175', { exact: true })).toBeVisible();
   await expect(conditions.getByText('Ativa', { exact: true })).toBeVisible();
+  await record.getByRole('button', { name: 'Evolução', exact: true }).click();
+  const trail = milestones.getByRole('group', { name: 'Trilha de campanha' });
+  await trail.getByLabel('Escolha para Trilha de campanha').selectOption({ label: 'Batedor' });
+  await trail.getByRole('button', { name: 'Confirmar escolha' }).click();
+  await expect(trail).toContainText('Concedido');
+  await expect(milestones.getByRole('group', { name: 'Especialização' })).toContainText('Disponível');
 });
 
 test('publishes a modifier formula and displays the base and effective attribute independently', async ({ page }) => {
@@ -1092,8 +1111,9 @@ test('applies a creation template, checks the budget and waits for approval', as
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Agilidade inicial');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
-  await editor.getByText('Regras de criação', { exact: true }).click();
-  await editor.getByText('Formato e chaves disponíveis', { exact: true }).click();
+  const creationSummary = editor.getByText('Regras de criação', { exact: true });
+  await creationSummary.click();
+  await creationSummary.locator('..').getByText('Formato e chaves disponíveis', { exact: true }).click();
   const key = await editor.getByRole('listitem').filter({ hasText: 'Agilidade inicial' }).locator('code').innerText();
   await editor.getByLabel('Configuração de criação (JSON)').fill(JSON.stringify({
     budgets: [{ key: 'attributes', label: 'Atributos iniciais', points: 3, fields: [

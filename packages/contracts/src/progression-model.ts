@@ -1,4 +1,4 @@
-export type ProgressionRule = {mode:'linear';cost:number}|{mode:'progressive';base:number;increment:number}|{mode:'custom';thresholds:number[]};
+export type ProgressionRule = ({mode:'linear';cost:number}|{mode:'progressive';base:number;increment:number}|{mode:'custom';thresholds:number[];extrapolate?:boolean|undefined}) & {max_level?:number|undefined};
 export interface ProgressionValues {level:number;xp_in_level:number;xp_to_next_level:number}
 
 /** Integer arithmetic shared by the editor preview and contract tests. */
@@ -18,7 +18,9 @@ export function calculateProgression(rule:ProgressionRule,totalXp:number):Progre
   const points=rule.thresholds.map(BigInt),last=BigInt(points.length-1),interval=points.at(-1)!-points.at(-2)!;
   threshold=n=>n<=last?points[Number(n)]!:points.at(-1)!+(n-last)*interval;
  }
- let low=0n,high=xp+1n;
+ if(rule.max_level!==undefined&&(!Number.isInteger(rule.max_level)||rule.max_level<1||rule.max_level>1_000_000))throw Error('Nível máximo inválido.');
+ const limit=Math.min(rule.max_level??Number.MAX_SAFE_INTEGER,rule.mode==='custom'&&rule.extrapolate===false?rule.thresholds.length:Number.MAX_SAFE_INTEGER);
+ let low=0n,high=xp+1n<BigInt(limit)?xp+1n:BigInt(limit);
  while(low+1n<high){const mid=(low+high)/2n;if(threshold(mid)<=xp)low=mid;else high=mid;}
- return{level:Number(low+1n),xp_in_level:Number(xp-threshold(low)),xp_to_next_level:Number(threshold(low+1n)-xp)};
+ return{level:Number(low+1n),xp_in_level:Number(xp-threshold(low)),xp_to_next_level:low+1n===BigInt(limit)?0:Number(threshold(low+1n)-xp)};
 }

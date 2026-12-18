@@ -66,7 +66,7 @@ export const characterExperienceSummarySchema = z.strictObject({
   total_xp: z.number().int().nonnegative(),
   level: z.number().int().min(1),
   xp_in_level: z.number().int().nonnegative(),
-  xp_to_next_level: z.number().int().positive(),
+  xp_to_next_level: z.number().int().nonnegative(),
   history: z.array(experienceHistoryItemSchema).max(50),
 });
 
@@ -99,7 +99,7 @@ export const characterExperienceSummaryResponseSchema = {
   properties: {
     character_id: { type: 'string', format: 'uuid' }, game_system_id: { type: 'string', format: 'uuid' },
     total_xp: { type: 'integer', minimum: 0 }, level: { type: 'integer', minimum: 1 },
-    xp_in_level: { type: 'integer', minimum: 0 }, xp_to_next_level: { type: 'integer', minimum: 1 },
+    xp_in_level: { type: 'integer', minimum: 0 }, xp_to_next_level: { type: 'integer', minimum: 0 },
     history: { type: 'array', maxItems: 50, items: {
       type: 'object', required: ['id', 'source_type', 'source_name', 'amount', 'created_at'], additionalProperties: false,
       properties: {

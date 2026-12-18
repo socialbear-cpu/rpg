@@ -91,7 +91,7 @@ BEGIN
     SET LOCAL ROLE authenticated;
     PERFORM pg_temp.verify(public.claim_daily_login_reward(system_id, hero)->>'xp_awarded' = '10',
         'Daily reward did not credit XP');
-    PERFORM pg_temp.verify((SELECT attributes->>'total' FROM public.characters WHERE id = hero) = '160',
+    PERFORM pg_temp.verify(public.get_character_sheet_record(system_id,hero)#>>'{character,attributes,total}' = '160',
         'Daily reward left the saved XP formula stale');
     RESET ROLE;
 END;
