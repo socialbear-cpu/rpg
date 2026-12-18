@@ -2,6 +2,7 @@ import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetF
 import { sheetActionsAreValid, sheetEffectsAreValid, sheetModifiersAreValid, sheetRuleEventsAreValid } from '@rpg/contracts/sheet-expressions';
 import { sheetFieldControlIsValid } from '@rpg/contracts/sheet-field-controls';
 import { sheetPrerequisitesAreValid } from '@rpg/contracts/sheet-prerequisites';
+import { creationReferencesAreValid } from '@rpg/contracts/sheet-creation';
 
 const supportedTypes = new Set(['short_text', 'long_text', 'number', 'single_select']);
 
@@ -351,6 +352,7 @@ export function moveSheetComponentToStep(definition: CharacterSheetDefinition, s
 
 export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefinition | CharacterSheetField[]): boolean {
   if (Array.isArray(definition)) return isLegacyCharacterSheetDefinitionValid(definition);
+  if (!creationReferencesAreValid(definition)) return false;
   if (definition.steps.some(({ components }) => components.some((field) => !sheetFieldControlIsValid(field, definition)))) return false;
   const slots = definition.equipment_slots ?? [];
   if (slots.length > 20 || new Set(slots.map(({ key }) => key)).size !== slots.length

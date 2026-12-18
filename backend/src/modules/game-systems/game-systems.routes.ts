@@ -421,6 +421,9 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       const creationError = creationAnswerError(sheet.definition.creation, attributes.data);
       if (creationError) return reply.code(400).send({ error: creationError });
       const submitted = Object.fromEntries(Object.entries(attributes.data).filter(([key]) => Object.hasOwn(input.data.attributes, key)));
+      for (const key of Object.keys(template?.values ?? {})) {
+        if (input.data.attributes[key] === null) submitted[key] = null;
+      }
       const result = await createSystemCharacter(request.supabase!, systemId, {
         ...input.data,
         attributes: submitted,

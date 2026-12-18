@@ -10,6 +10,7 @@ import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
 import './characters.css';
 import { CharacterCreationPage } from './character-creation-page';
+import { CharacterCreationRequests } from './character-creation-requests';
 import { definitionToLegacyFields } from '../character-sheet/sheet-views';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import Link from 'next/link';
@@ -191,6 +192,10 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   </CharacterCreationPage>;
   return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<>
     {creationPending && <p role="status">Pedido de criação enviado para aprovação.</p>}
+    <CharacterCreationRequests key={systemId} systemId={systemId} submitted={creationPending} onApproved={() => {
+      const request = generation.current;
+      void loadSystemContent(() => request !== generation.current).catch(() => undefined);
+    }} />
     {Object.keys(sheetLoadErrors).map(characterId => <div key={characterId}><p role="alert">Não foi possível carregar a ficha do novo personagem. {characters.find(character => character.id === characterId)?.character_name}</p><button type="button" onClick={()=>void loadNewCharacterDefinition(characterId)}>Tentar carregar ficha novamente</button></div>)}
     <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de localidades</Link><InviteFriendControl systemId={systemId} />
   </>} />;

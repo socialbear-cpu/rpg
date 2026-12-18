@@ -73,6 +73,8 @@ let effectResultStatus: string;
 let attributeResultStatus: string;
 let restResultStatus: string;
 let ruleEventResultStatus: string;
+let creationDefinition: unknown;
+let creationResult: unknown;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -89,6 +91,8 @@ beforeEach(() => {
   attributeResultStatus = 'ok';
   restResultStatus = 'ok';
   ruleEventResultStatus = 'ok';
+  creationDefinition = definition;
+  creationResult = { character };
   vi.stubGlobal('fetch', withActiveAccount(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -214,10 +218,14 @@ beforeEach(() => {
       return Response.json(url.searchParams.has('is_active') ? [] : [{ slug: 'fantasia', label: 'Fantasia' }]);
     }
     if (url.pathname === '/rest/v1/rpc/get_current_character_sheet') {
-      return Response.json(missingSystem ? null : { game_system_id: systemId, definition });
+      return Response.json(missingSystem ? null : { game_system_id: systemId, definition: creationDefinition });
     }
     if (url.pathname === '/rest/v1/rpc/list_my_sheet_characters') return Response.json({ characters: [character] });
-    if (url.pathname === '/rest/v1/rpc/create_sheet_character') return Response.json({ character });
+    if (url.pathname === '/rest/v1/rpc/create_sheet_character') return Response.json(creationResult);
+    if (url.pathname === '/rest/v1/rpc/character_creation_requests') {
+      return Response.json(method === 'POST' && (body as { p_request?: string }).p_request
+        ? { status: 'forbidden' } : { status: 'ok', data: { can_review: false, requests: [] } });
+    }
     if (url.pathname === '/rest/v1/rpc/get_character_sheet_record') {
       if (effectResultStatus === 'forbidden') return Response.json({ code: '42501' }, { status: 403 });
       return Response.json({ game_system_id: systemId, definition, character, can_manage: false });
@@ -797,6 +805,43 @@ describe('game system and character API', () => {
     expect(insert.body).toEqual({
       p_system: systemId, p_name: 'Liora', p_attributes: { origin: 'Floresta' },
     });
+  });
+
+  it('checks creation budgets, selection and prerequisites before submitting a published template for approval', async () => {
+    const field = { position: 0, width: 'full', required: false, show_on_card: false };
+    creationDefinition = {
+      version: 1, steps: [{ key: 'main', label: 'Ficha', position: 0, components: [
+        { ...field, key: 'strength', label: 'Força', type: 'number', default_value: 1 },
+        { ...field, position: 1, key: 'skills', label: 'Talentos', type: 'single_select', presentation: 'select',
+          selection_mode: 'multiple', options: [{ label: 'Escalada', value: 'climb' }, { label: 'Saber', value: 'lore' }] },
+        { ...field, position: 2, key: 'motto', label: 'Lema', type: 'short_text' },
+      ] }],
+      creation: {
+        requires_approval: true,
+        budgets: [{ key: 'body', label: 'Corpo', points: 3, fields: [{ field_key: 'strength', minimum: 1, maximum: 4, costs: [1, 2, 3] }] }],
+        groups: [{ field_key: 'skills', minimum: 1, maximum: 1, options: [
+          { value: 'climb', prerequisites: [{ kind: 'attribute', field_key: 'strength', minimum: 3 }] },
+        ] }],
+        templates: [{ key: 'scout', label: 'Batedor', values: { strength: 3, skills: ['climb'], motto: 'Sempre em frente' } }],
+      },
+    };
+    const path = `/api/v1/game-systems/${systemId}/characters`;
+    const payload = { character_name: 'Liora', creation_template: 'scout' };
+    for (const attributes of [{ strength: 4 }, { strength: 2 }, { skills: ['unknown'] }, { skills: ['climb', 'lore'] }, { skills: null }]) {
+      expect((await request('POST', path, { ...payload, attributes })).statusCode).toBe(400);
+    }
+    expect((await request('POST', path, { ...payload, creation_template: 'unknown', attributes: {} })).statusCode).toBe(400);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/create_sheet_character'))).toBe(false);
+    creationResult = { status: 'pending', request_id: characterId };
+    const pending = await request('POST', path, { ...payload, attributes: { motto: null } });
+    expect(pending.statusCode).toBe(202);
+    expect(pending.json()).toEqual(creationResult);
+    expect(requests.find(({ url }) => url.pathname.endsWith('/create_sheet_character'))?.body).toEqual({
+      p_system: systemId, p_name: 'Liora', p_attributes: { motto: null }, p_template: 'scout',
+    });
+    const listing = `/api/v1/game-systems/${systemId}/character-creation-requests`;
+    expect((await request('GET', listing)).json()).toEqual({ can_review: false, requests: [] });
+    expect((await request('POST', `${listing}/${characterId}`, { decision: 'approved' })).statusCode).toBe(403);
   });
 
   it('reads a projected sheet and respects a denied versioned field update', async () => {

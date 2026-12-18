@@ -1085,6 +1085,53 @@ test('publishes a rest trigger and retries the same rest when its response is lo
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
+test('applies a creation template, checks the budget and waits for approval', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Agilidade inicial');
+  await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
+  await editor.getByText('Regras de criação', { exact: true }).click();
+  await editor.getByText('Formato e chaves disponíveis', { exact: true }).click();
+  const key = await editor.getByRole('listitem').filter({ hasText: 'Agilidade inicial' }).locator('code').innerText();
+  await editor.getByLabel('Configuração de criação (JSON)').fill(JSON.stringify({
+    budgets: [{ key: 'attributes', label: 'Atributos iniciais', points: 3, fields: [
+      { field_key: key, minimum: 1, maximum: 4, costs: [1, 2, 3] },
+    ] }],
+    templates: [{ key: 'scout', label: 'Batedora', values: { [key]: 3 } }],
+    requires_approval: true,
+  }));
+  await editor.getByRole('button', { name: 'Validar e aplicar regras' }).click();
+  await expect(editor.getByRole('button', { name: 'Remover regras de criação', includeHidden: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByLabel('Como seu personagem se chama?').fill('Liora Batedora');
+  await page.getByLabel('Modelo de criação').selectOption({ label: 'Batedora' });
+  await page.getByRole('button', { name: 'Próxima etapa', exact: true }).click();
+  const agility = page.getByRole('spinbutton', { name: 'Agilidade inicial' });
+  await expect(agility).toHaveValue('3');
+  await expect(page.getByText('Atributos iniciais · 3 de 3 pontos')).toBeVisible();
+  await agility.fill('4');
+  await page.getByRole('button', { name: 'Revisar ficha' }).click();
+  await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'O orçamento de Atributos iniciais foi excedido.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await agility.fill('3');
+  await page.getByRole('button', { name: 'Revisar ficha' }).click();
+  await expect(page.getByRole('heading', { name: 'Confira as informações antes de criar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
+  await expect(page.getByText('Pedido de criação enviado para aprovação.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entrar com Liora Batedora' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Aprovar Liora Batedora' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar com Liora Batedora' })).toBeVisible();
+  await expect(page.getByText('Aprovado', { exact: true })).toBeVisible();
+});
+
 test('configures a consumable and recovers its effects once after a lost response', async ({ page, request }) => {
   await login(page);
   await page.goto(path + '#sheet');

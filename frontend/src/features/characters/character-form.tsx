@@ -82,10 +82,14 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
   function attributesForSubmit(): Record<string, unknown> {
     const attributes: Record<string, unknown> = {};
+    const preset = definition.creation?.templates?.find(({ key }) => key === templateKey)?.values;
     for (const { component } of visibleComponents) {
       if (readOnlyFields.has(component.key)) continue;
       const value = values[component.key];
-      if (!isFilled(value)) continue;
+      if (!isFilled(value)) {
+        if (preset && Object.hasOwn(preset, component.key)) attributes[component.key] = null;
+        continue;
+      }
       if (component.type === 'number') {
         attributes[component.key] = Number(value);
       } else if (component.type === 'single_select' && component.selection_mode === 'multiple' && Array.isArray(value)) {
@@ -133,7 +137,11 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     if (validateAll) {
       const error = creationAnswerError(definition.creation, values);
       setCreationError(error ?? '');
-      if (!error) onSubmit(name.trim(), attributesForSubmit(), templateKey || undefined);
+      if (!error) {
+        const attributes = attributesForSubmit();
+        if (templateKey) onSubmit(name.trim(), attributes, templateKey);
+        else onSubmit(name.trim(), attributes);
+      }
     }
     else setActivePageKey(pages[activePageIndex + 1]!.key);
   }

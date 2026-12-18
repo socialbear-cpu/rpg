@@ -31,9 +31,12 @@ export function sheetViewSteps(
       const key = canvasChoiceCompositionKey(step, field);
       return key !== undefined && !hiddenCompositions.has(key);
     }).sort((first, second) => first.position - second.position);
+    // A legacy creation step can have a standalone visual group beside its only conditional canvas.
+    const standaloneCreation = view === 'creation' && compositionKeys.size === 1 && hiddenCompositions.size === 1;
     const elements = step.elements?.filter((element) => {
       const key = sheetVisualElementCompositionKey(step, element);
-      if (key === undefined || hiddenCompositions.has(key) || (compositionKeys.size > 0 && !compositionKeys.has(key))) return false;
+      if (key === undefined || hiddenCompositions.has(key)
+        || (compositionKeys.size > 0 && !compositionKeys.has(key) && !standaloneCreation)) return false;
       if (view !== 'master' && view !== 'evolution') return true;
       return components.some((field) =>
         (field.type === 'visual_composition' && field.composition_key === key)
