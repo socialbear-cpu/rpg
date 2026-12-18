@@ -931,6 +931,57 @@ test('grants and revokes published abilities while preserving completed actions'
   await expect(record.getByText('Investida de treino', { exact: true })).toBeVisible();
 });
 
+test('publishes prerequisites and unlocks an action when the saved attribute meets its threshold', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Força de treino');
+  await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
+  await editor.getByText('Permissões de Força de treino', { exact: true }).click();
+  await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
+  await editor.getByText('Ações da ficha', { exact: true }).click();
+  for (const label of ['Impulso', 'Golpe avançado']) {
+    await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
+    await editor.getByRole('group', { name: 'Nova ação', exact: true }).getByLabel('Nome da ação').fill(label);
+  }
+  const impulse = editor.getByRole('group', { name: 'Impulso', exact: true });
+  await impulse.getByText('Pré-requisitos', { exact: true }).click();
+  await impulse.getByRole('button', { name: 'Exigir atributo' }).click();
+  await impulse.getByRole('spinbutton', { name: 'Valor mínimo' }).fill('2');
+  await editor.getByText('Habilidades da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar habilidade', exact: true }).click();
+  await editor.getByRole('group', { name: 'Nova habilidade', exact: true }).getByLabel('Nome da habilidade').fill('Treino avançado');
+  const ability = editor.getByRole('group', { name: 'Treino avançado', exact: true });
+  await ability.getByRole('listbox', { name: 'Ações vinculadas' }).selectOption({ label: 'Golpe avançado' });
+  await ability.getByRole('checkbox', { name: 'Conceder na criação' }).check();
+  await ability.getByText('Pré-requisitos', { exact: true }).click();
+  await ability.getByRole('button', { name: 'Exigir nível' }).click();
+  await ability.getByRole('spinbutton', { name: 'Nível mínimo' }).fill('2');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Atleta em treino');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Atleta em treino' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  await expect(record.getByRole('heading', { name: 'Ações da ficha' })).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Executar Impulso' })).toHaveCount(0);
+  await expect(record.getByRole('button', { name: 'Executar Golpe avançado' })).toHaveCount(0);
+  await record.getByRole('button', { name: 'Editar Força de treino' }).click();
+  await record.getByRole('spinbutton', { name: 'Força de treino' }).fill('2');
+  await record.getByRole('button', { name: 'Salvar Força de treino' }).click();
+  await record.getByRole('button', { name: 'Executar Impulso' }).click();
+  await expect(record.getByText('Impulso executada.', { exact: true })).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Executar Golpe avançado' })).toHaveCount(0);
+  await page.goto(path + '#people');
+  await page.getByRole('button', { name: 'Condições de Atleta em treino' }).click();
+  await expect(page.getByRole('region', { name: 'Habilidades do personagem' }).getByText('Pré-requisitos pendentes', { exact: false })).toBeVisible();
+});
+
 test('publishes a rest trigger and retries the same rest when its response is lost', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

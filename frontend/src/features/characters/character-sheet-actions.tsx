@@ -240,7 +240,10 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
   const [usesError, setUsesError] = useState(false);
   const [abilityError, setAbilityError] = useState(false);
   const [availableActions, setAvailableActions] = useState<Set<string> | null>(null);
-  const restricted = new Set(abilities?.flatMap(({ action_keys }) => action_keys));
+  const restricted = new Set([
+    ...(abilities?.flatMap(({ action_keys }) => action_keys) ?? []),
+    ...actions.filter(({ prerequisites }) => prerequisites?.length).map(({ key }) => key),
+  ]);
   const hasRestricted = restricted.size > 0;
   const hasLimitedActions = actions.some(({ uses_per_rest }) => uses_per_rest !== undefined);
   const { systemId, characterId, refreshing } = context;

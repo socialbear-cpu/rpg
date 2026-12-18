@@ -5,6 +5,7 @@ import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, sel
 import { voiceRollInputSchema } from './voice-lobby.js';
 import { isSheetRepeaterValue, normalizeSheetRepeater, sheetFieldControlIsValid, sheetReferenceSources } from './sheet-field-controls.js';
 import { characterSheetViews, sheetCreationFieldMissing } from './sheet-views.js';
+import { maxPrerequisiteMinimum, maxSheetPrerequisites, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -273,17 +274,24 @@ export const characterActionUsesSchema = z.strictObject({
   actions: z.array(z.strictObject({ key: keySchema, remaining: z.number().int().min(0).max(100) })).max(20),
 });
 
+const sheetPrerequisitesSchema = z.array(z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('level'), minimum: z.number().int().min(1).max(maxPrerequisiteMinimum) }),
+  z.strictObject({ kind: z.literal('attribute'), field_key: keySchema, minimum: z.number().finite().min(-maxPrerequisiteMinimum).max(maxPrerequisiteMinimum) }),
+  z.strictObject({ kind: z.literal('choice'), field_key: keySchema, value: z.string().min(1).max(80) }),
+])).min(1).max(maxSheetPrerequisites).optional();
+
 const sheetAbilitySchema = z.strictObject({
   key: keySchema,
   label: labelSchema,
   description: z.string().trim().max(500).optional(),
   action_keys: z.array(keySchema).min(1).max(20).refine((keys) => new Set(keys).size === keys.length),
   grant_on_creation: z.boolean().optional(),
+  prerequisites: sheetPrerequisitesSchema,
 });
 
 export const characterAbilitiesSchema = z.strictObject({
   can_manage: z.boolean(),
-  abilities: z.array(z.strictObject({ key: keySchema, active: z.boolean(), manual: z.boolean() })).max(20),
+  abilities: z.array(z.strictObject({ key: keySchema, active: z.boolean(), manual: z.boolean(), eligible: z.boolean().optional() })).max(20),
   available_action_keys: z.array(keySchema).max(20),
 });
 export const characterAbilityUpdateSchema = z.strictObject({ granted: z.boolean() });
@@ -306,11 +314,20 @@ export const characterSheetDefinitionSchema = z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
     requires_target: z.boolean().optional(),
+    prerequisites: sheetPrerequisitesSchema,
     field_change: z.strictObject({ key: keySchema, delta: z.number().int().min(-1_000_000).max(1_000_000).refine((value) => value !== 0) }).optional(),
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
   const abilities = definition.abilities ?? [];
+  for (const catalog of ['actions', 'abilities'] as const) {
+    for (const entry of definition[catalog] ?? []) {
+      if (entry.prerequisites && !sheetPrerequisitesAreValid(entry.prerequisites, fields)) {
+        context.addIssue({ code: 'custom', message: 'Confira os campos, opções e valores dos pré-requisitos.',
+          path: [catalog, entry.key, 'prerequisites'] });
+      }
+    }
+  }
   const actionKeys = new Set(definition.actions?.map(({ key }) => key));
   if (new Set(abilities.map(({ key }) => key)).size !== abilities.length
     || abilities.some(({ action_keys }) => action_keys.some((key) => !actionKeys.has(key)))) {

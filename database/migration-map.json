@@ -637,6 +637,11 @@
       "canonical": "113_character_sheet_abilities.sql",
       "supabase": "20261215121800_character_sheet_abilities.sql",
       "sha256": "fca61caa957260885aad09373bf34bfa6b3ef0c58290835744ba2f0f1e8a5425"
+    },
+    {
+      "canonical": "114_character_sheet_prerequisites.sql",
+      "supabase": "20261215121900_character_sheet_prerequisites.sql",
+      "sha256": "a4ff2316fa0b2329d9b20352dba6edb052e2ed70ac6db153a790d335be72610f"
     }
   ]
 }

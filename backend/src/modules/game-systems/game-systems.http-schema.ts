@@ -1,6 +1,7 @@
 // HTTP documentation and response serialization; request validation remains in Zod schemas.
 import { diceFaces } from '@rpg/contracts/sheet-expressions';
 import { characterSheetViews } from '@rpg/contracts/sheet-views';
+import { maxPrerequisiteMinimum, maxSheetPrerequisites } from '@rpg/contracts/sheet-prerequisites';
 
 export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
 
@@ -115,6 +116,20 @@ const sheetResourceJsonSchema = {
   },
 } as const;
 
+const prerequisiteFieldKey = { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' } as const;
+const prerequisitesJsonSchema = { type: 'array', minItems: 1, maxItems: maxSheetPrerequisites, items: { oneOf: [
+  { type: 'object', required: ['kind', 'minimum'], additionalProperties: false, properties: {
+    kind: { const: 'level' }, minimum: { type: 'integer', minimum: 1, maximum: maxPrerequisiteMinimum },
+  } },
+  { type: 'object', required: ['kind', 'field_key', 'minimum'], additionalProperties: false, properties: {
+    kind: { const: 'attribute' }, field_key: prerequisiteFieldKey,
+    minimum: { type: 'number', minimum: -maxPrerequisiteMinimum, maximum: maxPrerequisiteMinimum },
+  } },
+  { type: 'object', required: ['kind', 'field_key', 'value'], additionalProperties: false, properties: {
+    kind: { const: 'choice' }, field_key: prerequisiteFieldKey, value: { type: 'string', minLength: 1, maxLength: 80 },
+  } },
+] } } as const;
+
 export const definitionJsonSchema = {
   type: 'object', required: ['version', 'steps'], additionalProperties: false,
   properties: {
@@ -130,6 +145,7 @@ export const definitionJsonSchema = {
         action_keys: { type: 'array', minItems: 1, maxItems: 20, uniqueItems: true,
           items: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' } },
         grant_on_creation: { type: 'boolean' },
+        prerequisites: prerequisitesJsonSchema,
       },
     } },
     actions: { type: 'array', maxItems: 20, items: {
@@ -141,6 +157,7 @@ export const definitionJsonSchema = {
         resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         uses_per_rest: { type: 'integer', minimum: 1, maximum: 100 },
         requires_target: { type: 'boolean' },
+        prerequisites: prerequisitesJsonSchema,
         field_change: { type: 'object', required: ['key', 'delta'], additionalProperties: false, properties: {
           key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
           delta: { type: 'integer', minimum: -1_000_000, maximum: 1_000_000 },

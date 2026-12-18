@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { dashboardCoverPath, dashboardSystems, dashboardMemberships, dashboardThemes } from './dashboard-data.mjs';
 import { classifyDiceCritical, evaluateSheetState, matchesDieReroll, selectKeptDice } from '@rpg/contracts/sheet-expressions';
 import { calculateProgression } from '@rpg/contracts/progression-model';
+import { sheetPrerequisitesAreMet } from '@rpg/contracts/sheet-prerequisites';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
 const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
@@ -108,9 +109,18 @@ function recalculateFixtureSheet(entry, xp, balances, effectStates = entry.effec
  }
 }
 
-function fixtureAllowsAction(entry, key) {
- const linked=(entry.definition.abilities??[]).filter(({action_keys})=>action_keys.includes(key));
- return !linked.length||linked.some((ability)=>ability.grant_on_creation||entry.manualAbilities.has(ability.key));
+function fixtureMeetsPrerequisites(entry, prerequisites) {
+ const {level}=calculateProgression(entry.rule,entry.totalXp);
+ return sheetPrerequisitesAreMet(prerequisites,entry.character.attributes,level);
+}
+
+function fixtureActionEligibility(entry, action) {
+ const linked=(entry.definition.abilities??[]).filter(({action_keys})=>action_keys.includes(action.key));
+ const active=linked.filter(({key,grant_on_creation})=>grant_on_creation||entry.manualAbilities.has(key));
+ if(linked.length&&!active.length)return 'forbidden';
+ if(!fixtureMeetsPrerequisites(entry,action.prerequisites)
+  ||(linked.length&&!active.some(({prerequisites})=>fixtureMeetsPrerequisites(entry,prerequisites))))return 'prerequisite_unmet';
+ return 'ok';
 }
 
 function expireFixtureEffects(entry, effectStates = entry.effectStates, xp = entry.totalXp) {
@@ -404,10 +414,11 @@ const server=createServer(async(req,res)=>{
    if(!catalog.some(({key})=>key===p_key)){res.end('{"status":"not_found"}');return}
    if(p_granted)entry.manualAbilities.add(p_key);else entry.manualAbilities.delete(p_key);
   }
-  const abilities=catalog.map(({key,grant_on_creation})=>({
+  const abilities=catalog.map(({key,grant_on_creation,prerequisites})=>({
    key,active:entry.manualAbilities.has(key)||!!grant_on_creation,manual:entry.manualAbilities.has(key),
+   eligible:fixtureMeetsPrerequisites(entry,prerequisites),
   }));
-  const available_action_keys=(entry.definition.actions??[]).map(({key})=>key).filter((key)=>fixtureAllowsAction(entry,key));
+  const available_action_keys=(entry.definition.actions??[]).filter((action)=>fixtureActionEligibility(entry,action)==='ok').map(({key})=>key);
   res.end(JSON.stringify({status:'ok',data:{can_manage:true,abilities,available_action_keys}}));return;
  }
  if(rpc==='execute_character_sheet_action'){
@@ -422,7 +433,8 @@ const server=createServer(async(req,res)=>{
   created=structuredClone(created);
   const action=created.definition.actions?.find(({key})=>key===p_key);
   if(!action){res.end('{"status":"not_found"}');return}
-  if(!fixtureAllowsAction(created,p_key)){res.end('{"status":"forbidden"}');return}
+  const eligibility=fixtureActionEligibility(created,action);
+  if(eligibility!=='ok'){res.end(JSON.stringify({status:eligibility}));return}
   if(action.requires_target&&(p_table!==voiceTable||p_target!==voiceTarget.character_id)){
    res.end('{"status":"target_unavailable"}');return;
   }

@@ -2237,6 +2237,78 @@ export const httpSchemas = {
                     "delta"
                   ],
                   "additionalProperties": false
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "level"
+                            ]
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "attribute"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choice"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
               "required": [
@@ -2268,6 +2340,78 @@ export const httpSchemas = {
                 },
                 "grant_on_creation": {
                   "type": "boolean"
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "level"
+                            ]
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "attribute"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choice"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
               "required": [
@@ -11991,6 +12135,75 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetPrerequisite": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "level"
+            ]
+          },
+          "minimum": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "minimum"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "attribute"
+            ]
+          },
+          "field_key": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "field_key",
+          "minimum"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "choice"
+            ]
+          },
+          "field_key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "field_key",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
   "SheetActionDefinition": {
     "type": "object",
     "properties": {
@@ -12117,6 +12330,78 @@ export const httpSchemas = {
           "delta"
         ],
         "additionalProperties": false
+      },
+      "prerequisites": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "level"
+                  ]
+                },
+                "minimum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "minimum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "attribute"
+                  ]
+                },
+                "field_key": {
+                  "type": "string"
+                },
+                "minimum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "field_key",
+                "minimum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "choice"
+                  ]
+                },
+                "field_key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "field_key",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
       }
     },
     "required": [
@@ -12738,6 +13023,78 @@ export const httpSchemas = {
       },
       "grant_on_creation": {
         "type": "boolean"
+      },
+      "prerequisites": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "level"
+                  ]
+                },
+                "minimum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "minimum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "attribute"
+                  ]
+                },
+                "field_key": {
+                  "type": "string"
+                },
+                "minimum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "field_key",
+                "minimum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "choice"
+                  ]
+                },
+                "field_key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "field_key",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
       }
     },
     "required": [
@@ -12765,6 +13122,9 @@ export const httpSchemas = {
               "type": "boolean"
             },
             "manual": {
+              "type": "boolean"
+            },
+            "eligible": {
               "type": "boolean"
             }
           },
@@ -14813,6 +15173,78 @@ export const httpSchemas = {
                 "delta"
               ],
               "additionalProperties": false
+            },
+            "prerequisites": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "level"
+                        ]
+                      },
+                      "minimum": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "minimum"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "attribute"
+                        ]
+                      },
+                      "field_key": {
+                        "type": "string"
+                      },
+                      "minimum": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "field_key",
+                      "minimum"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "choice"
+                        ]
+                      },
+                      "field_key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "field_key",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
             }
           },
           "required": [
@@ -14844,6 +15276,78 @@ export const httpSchemas = {
             },
             "grant_on_creation": {
               "type": "boolean"
+            },
+            "prerequisites": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "level"
+                        ]
+                      },
+                      "minimum": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "minimum"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "attribute"
+                        ]
+                      },
+                      "field_key": {
+                        "type": "string"
+                      },
+                      "minimum": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "field_key",
+                      "minimum"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "choice"
+                        ]
+                      },
+                      "field_key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "field_key",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
             }
           },
           "required": [
@@ -20801,6 +21305,78 @@ export const httpSchemas = {
                     "delta"
                   ],
                   "additionalProperties": false
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "level"
+                            ]
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "attribute"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choice"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
               "required": [
@@ -20832,6 +21408,78 @@ export const httpSchemas = {
                 },
                 "grant_on_creation": {
                   "type": "boolean"
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "level"
+                            ]
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "attribute"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choice"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
               "required": [

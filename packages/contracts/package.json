@@ -32,6 +32,10 @@
       "types": "./dist/sheet-views.d.ts",
       "import": "./dist/sheet-views.js"
     },
+    "./sheet-prerequisites": {
+      "types": "./dist/sheet-prerequisites.d.ts",
+      "import": "./dist/sheet-prerequisites.js"
+    },
     "./lobby-presence": {
       "types": "./dist/lobby-presence.d.ts",
       "import": "./dist/lobby-presence.js"

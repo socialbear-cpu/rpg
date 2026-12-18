@@ -1,10 +1,12 @@
 'use client';
 
-import type { SheetAbilityDefinition, SheetActionDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetComponent, SheetAbilityDefinition, SheetActionDefinition } from '@rpg/contracts/http/sheets';
+import { SheetPrerequisiteEditor } from './sheet-prerequisite-editor';
 
-export function SheetAbilityEditor({ abilities, actions, onChange }: {
+export function SheetAbilityEditor({ abilities, actions, fields, onChange }: {
   abilities: SheetAbilityDefinition[];
   actions: SheetActionDefinition[];
+  fields: CharacterSheetComponent[];
   onChange: (abilities: SheetAbilityDefinition[]) => void;
 }) {
   const available = new Set(actions.map(({ key }) => key));
@@ -21,6 +23,8 @@ export function SheetAbilityEditor({ abilities, actions, onChange }: {
         onChange={(event) => patch(ability.key, { label: event.target.value })} /></label>
       <label>Descrição da habilidade<textarea maxLength={500} value={ability.description ?? ''}
         onChange={(event) => patch(ability.key, { description: event.target.value || undefined })} /></label>
+      <SheetPrerequisiteEditor fields={fields} rules={ability.prerequisites}
+        onChange={(prerequisites) => patch(ability.key, { prerequisites })} />
       <label>Ações vinculadas<select multiple value={ability.action_keys}
         onChange={(event) => patch(ability.key, { action_keys: [...event.target.selectedOptions].map(({ value }) => value) })}>
         {actions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}

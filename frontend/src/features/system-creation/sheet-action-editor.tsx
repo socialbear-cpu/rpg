@@ -2,6 +2,7 @@
 
 import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { criticalThresholdsAreValid, diceFaces } from '@rpg/contracts/sheet-expressions';
+import { SheetPrerequisiteEditor } from './sheet-prerequisite-editor';
 
 const criticalInputs = [
   ['success_at_or_above', 'Sucesso crítico a partir de'],
@@ -39,6 +40,8 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
           onChange={(event) => patch(action.key, { label: event.target.value })} /></label>
         <label>Descrição da ação<textarea maxLength={500} value={action.description ?? ''}
           onChange={(event) => patch(action.key, { description: event.target.value || undefined })} /></label>
+        <SheetPrerequisiteEditor fields={fields} rules={action.prerequisites}
+          onChange={(prerequisites) => patch(action.key, { prerequisites })} />
         {(actionFields.length > 0 || action.field_change) && <label>Campo alterado pela ação<select
           value={action.field_change?.key ?? ''} onChange={(event) => patch(action.key, {
             field_change: event.target.value ? { key: event.target.value, delta: action.field_change?.delta ?? 1 } : undefined,

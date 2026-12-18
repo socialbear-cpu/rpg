@@ -50,6 +50,7 @@ export function AdministrativeAbilities({ systemId, characterId, catalog }: {
       if (!ability) return null;
       return <li key={entry.key}>
         <strong>{ability.label}</strong> · {entry.manual ? 'Concessão do mestre' : entry.active ? 'Concedida por outra origem' : 'Indisponível'}
+        {entry.active && entry.eligible === false && <span> · Pré-requisitos pendentes</span>}
         {ability.description && <p>{ability.description}</p>}
         <button type="button" disabled={busy} onClick={() => void update(entry.key, !entry.manual)}>
           {entry.manual ? 'Revogar' : 'Conceder'} {ability.label}

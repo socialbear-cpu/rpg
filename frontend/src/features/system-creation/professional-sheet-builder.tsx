@@ -69,7 +69,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
   onChange={(effects) => change({...definition, effects})} />
  <SheetActionEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []} effects={definition.effects ?? []}
   onChange={(actions) => change({...definition, actions})} />
- <SheetAbilityEditor abilities={definition.abilities ?? []} actions={definition.actions ?? []}
+ <SheetAbilityEditor abilities={definition.abilities ?? []} actions={definition.actions ?? []} fields={fields}
   onChange={(abilities) => change({ ...definition, abilities })} />
  {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
  {selected && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}

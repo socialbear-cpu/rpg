@@ -15,12 +15,13 @@ const errors = {
   insufficient: { code: 422, message: 'Saldo insuficiente para executar esta ação.' },
   uses_exhausted: { code: 422, message: 'Os usos desta ação se esgotaram. Descanse para recuperá-los.' },
   target_unavailable: { code: 422, message: 'O alvo precisa estar disponível na mesma mesa de voz.' },
+  prerequisite_unmet: { code: 422, message: 'O personagem não atende aos pré-requisitos desta ação.' },
   attribute_unavailable: { code: 422, message: 'Preencha o atributo vinculado para executar esta ação.' },
   formula_error: { code: 422, message: 'A ação deixaria um cálculo da ficha inválido.' },
 } as const;
 const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionResultSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'target_unavailable', 'attribute_unavailable', 'formula_error']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'target_unavailable', 'prerequisite_unmet', 'attribute_unavailable', 'formula_error']) }),
 ]);
 const historyResultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionHistorySchema }),

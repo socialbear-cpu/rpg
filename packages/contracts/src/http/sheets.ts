@@ -263,6 +263,11 @@ export interface CharacterActionRollResult extends SheetActionRoll {
   attribute_modifier?: number | undefined;
 }
 
+export type SheetPrerequisite =
+  | { kind: 'level'; minimum: number }
+  | { kind: 'attribute'; field_key: string; minimum: number }
+  | { kind: 'choice'; field_key: string; value: string };
+
 export interface SheetActionDefinition {
   key: string;
   label: string;
@@ -272,6 +277,7 @@ export interface SheetActionDefinition {
   requires_target?: boolean | undefined;
   roll?: SheetActionRoll | undefined;
   field_change?: { key: string; delta: number } | undefined;
+  prerequisites?: SheetPrerequisite[] | undefined;
 }
 
 export interface CharacterActionRequest {
@@ -306,11 +312,12 @@ export interface SheetAbilityDefinition {
   description?: string | undefined;
   action_keys: string[];
   grant_on_creation?: boolean | undefined;
+  prerequisites?: SheetPrerequisite[] | undefined;
 }
 
 export interface CharacterAbilities {
   can_manage: boolean;
-  abilities: Array<{ key: string; active: boolean; manual: boolean }>;
+  abilities: Array<{ key: string; active: boolean; manual: boolean; eligible?: boolean }>;
   available_action_keys: string[];
 }
 

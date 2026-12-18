@@ -157,6 +157,7 @@ beforeEach(() => {
       }
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
       if (key === 'exhausted') return Response.json({ status: 'uses_exhausted' });
+      if (key === 'ineligible') return Response.json({ status: 'prerequisite_unmet' });
       if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
       if (['roll', 'invalid_roll', 'invalid_critical', 'invalid_outcome', 'invalid_effect'].includes(key)) return Response.json({ status: 'ok', data: {
         action_key: key, cost: 0, roll: {
@@ -359,6 +360,15 @@ describe('character sheet action route', () => {
       p_system: systemId, p_character: characterId, p_key: 'dash', p_request: id,
     });
     expect((await request('POST', path + '/blocked', { request_id: id })).statusCode).toBe(422);
+  });
+
+  it('reports the server prerequisite decision without accepting client attributes', async () => {
+    const rejected = await request('POST', path + '/ineligible', { request_id: id, attributes: { strength: 20 } });
+    expect(rejected.statusCode).toBe(400);
+    expect(requests.some(({ url }) => url.pathname.endsWith('/execute_character_sheet_action'))).toBe(false);
+    const denied = await request('POST', path + '/ineligible', { request_id: id });
+    expect(denied.statusCode).toBe(422);
+    expect(denied.json()).toEqual({ error: 'O personagem não atende aos pré-requisitos desta ação.' });
   });
 
   it('forwards a selected target and surfaces target refusals from the database', async () => {

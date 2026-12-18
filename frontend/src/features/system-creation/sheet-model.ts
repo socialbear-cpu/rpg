@@ -1,6 +1,7 @@
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetField, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { sheetActionsAreValid, sheetEffectsAreValid, sheetModifiersAreValid, sheetRuleEventsAreValid } from '@rpg/contracts/sheet-expressions';
 import { sheetFieldControlIsValid } from '@rpg/contracts/sheet-field-controls';
+import { sheetPrerequisitesAreValid } from '@rpg/contracts/sheet-prerequisites';
 
 const supportedTypes = new Set(['short_text', 'long_text', 'number', 'single_select']);
 
@@ -370,6 +371,9 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   const resources = definition.resources ?? [];
   const abilities = definition.abilities ?? [];
   const actionKeys = new Set(definition.actions?.map(({ key }) => key));
+  const fields = definition.steps.flatMap(({ components }) => components);
+  if ([...(definition.actions ?? []), ...abilities].some(({ prerequisites }) =>
+    prerequisites && !sheetPrerequisitesAreValid(prerequisites, fields))) return false;
   if (abilities.length > 20 || new Set(abilities.map(({ key }) => key)).size !== abilities.length
     || abilities.some(({ key, label, description, action_keys }) => !/^[a-z][a-z0-9_]{0,39}$/.test(key)
       || !label.trim() || label.trim().length > 80 || (description?.trim().length ?? 0) > 500
