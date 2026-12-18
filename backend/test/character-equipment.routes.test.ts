@@ -9,7 +9,7 @@ const path = `/api/v1/game-systems/${system}/characters/${character}/equipment`;
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-it('reads scoped equipment eligibility without exposing a mutating endpoint', async () => {
+it('reads scoped eligibility and forwards only authenticated equipment requests', async () => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
   const state = { slots: [{ key: 'left', label: 'Mão esquerda' }, { key: 'right', label: 'Mão direita' }],
@@ -22,7 +22,7 @@ it('reads scoped equipment eligibility without exposing a mutating endpoint', as
     if (url.pathname === '/auth/v1/user') return Response.json({
       id: account, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {},
     });
-    if (url.pathname.endsWith('/rpc/get_character_equipment')) {
+    if (url.pathname.endsWith('/rpc/get_character_equipment') || url.pathname.endsWith('/rpc/change_character_equipment')) {
       expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test');
       calls.push(JSON.parse(String(init?.body)));
       return Response.json(result);
@@ -40,5 +40,12 @@ it('reads scoped equipment eligibility without exposing a mutating endpoint', as
     const denied = await app.inject({ method: 'GET', url: path, headers });
     expect(denied.statusCode).toBe(404);
     expect(denied.body).not.toContain('foreign character');
+    const input = { stack_id: state.candidates[0]!.stack_id, request_id: account, equipped: true };
+    expect((await app.inject({ method: 'POST', url: path, headers, payload: { ...input, modifiers: [] } })).statusCode).toBe(400);
+    result = { status: 'ok', data: { equipped: true } };
+    expect((await app.inject({ method: 'POST', url: path, headers, payload: input })).json()).toEqual({ equipped: true });
+    expect(calls.at(-1)).toEqual({ p_system: system, p_character: character, p_stack: input.stack_id, p_request: account, p_equipped: true });
+    result = { status: 'slot_occupied' };
+    expect((await app.inject({ method: 'POST', url: path, headers, payload: input })).statusCode).toBe(409);
   } finally { await app.close(); }
 });

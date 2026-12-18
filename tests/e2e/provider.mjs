@@ -103,15 +103,25 @@ if(action==='offers')return ok({currency_name:'Runas',offers:[],total:0,page:1,p
 const dailyRewardClaims = new Set();
 const createdCharacters = new Map();
 
+function fixtureGear(entry) {
+ const worn=[...(entry.equipped?.values()??[])];
+ const sets=(entry.definition.equipment_sets??[]).filter(set=>worn.filter(item=>item.set_key===set.key).length>=set.pieces);
+ const bonuses=[...worn,...sets];
+ return {sets,modifiers:bonuses.flatMap(item=>item.modifiers??[]),effects:bonuses.flatMap(item=>item.effect_keys??[]),
+  abilities:bonuses.flatMap(item=>item.ability_keys??[])};
+}
+
 function recalculateFixtureSheet(entry, xp, balances, effectStates = entry.effectStates, answers = entry.character.attributes) {
  const fields=entry.definition.steps.flatMap(({components})=>components);
  const resources=(entry.definition.resources??[]).map((resource)=>({
   ...resource,initial:balances?.get(resource.key)??entry.resources.find(({key})=>key===resource.key).current,
  }));
  const {level}=calculateProgression(entry.rule,xp);
- const activeKeys=new Set([...effectStates].filter(([,effect])=>effect.active).map(([key])=>key));
+ const gear=fixtureGear(entry);
+ const activeKeys=new Set([...gear.effects,...[...effectStates].filter(([,effect])=>effect.active).map(([key])=>key)]);
  const state=evaluateSheetState(fields,answers,undefined,undefined,resources,{level,total_xp:xp},
-  entry.definition.modifiers,{definitions:entry.definition.effects??[],activeKeys});
+  [...entry.definition.modifiers??[],...gear.modifiers.map((modifier,index)=>({...modifier,key:'gear_'+index,label:'Equipamento'}))],
+  {definitions:entry.definition.effects??[],activeKeys});
  if(JSON.stringify(entry.character.attributes)!==JSON.stringify(state.values))entry.character.sheet_revision++;
  entry.character.attributes=state.values;
  entry.totalXp=xp;
@@ -128,7 +138,7 @@ function fixtureMeetsPrerequisites(entry, prerequisites) {
 
 function fixtureActionEligibility(entry, action) {
  const linked=(entry.definition.abilities??[]).filter(({action_keys})=>action_keys.includes(action.key));
- const active=linked.filter(({key,grant_on_creation})=>grant_on_creation||entry.manualAbilities.has(key));
+ const active=linked.filter(({key,grant_on_creation})=>grant_on_creation||entry.manualAbilities.has(key)||fixtureGear(entry).abilities.includes(key));
  if(linked.length&&!active.length)return 'forbidden';
  if(!fixtureMeetsPrerequisites(entry,action.prerequisites)
   ||(linked.length&&!active.some(({prerequisites})=>fixtureMeetsPrerequisites(entry,prerequisites))))return 'prerequisite_unmet';
@@ -572,7 +582,7 @@ const server=createServer(async(req,res)=>{
   const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
-  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),inventory:[],
+  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),inventory:[],equipped:new Map(),equipmentRequests:new Map(),
    rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map(),actionRecharge:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
@@ -597,6 +607,30 @@ const server=createServer(async(req,res)=>{
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='change_character_equipment'){
+  const {p_system,p_character,p_stack,p_request,p_equipped}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  const stack=entry?.inventory.find(({id})=>id===p_stack);
+  if(!stack||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const original=entry.equipmentRequests.get(p_request);
+  if(original){
+   res.end(JSON.stringify(original.stack===p_stack&&original.equipped===p_equipped
+    ?{status:'ok',data:{equipped:p_equipped}}:{status:'conflict'}));return;
+  }
+  const next=structuredClone(entry);
+  if(p_equipped&&!next.equipped.has(p_stack)){
+   const item=catalog.find(({id})=>id===stack.item_id);
+   if(!item?.equipment||!fixtureMeetsPrerequisites(next,item.equipment.prerequisites)){res.end('{"status":"ineligible"}');return}
+   if([...next.equipped.values()].some(worn=>worn.slot_keys.some(key=>item.equipment.slot_keys.includes(key)))){
+    res.end('{"status":"slot_occupied"}');return;
+   }
+   next.equipped.set(p_stack,item.equipment);
+  }else if(!p_equipped)next.equipped.delete(p_stack);
+  try{recalculateFixtureSheet(next,next.totalXp)}catch{res.end('{"status":"formula_error"}');return}
+  next.equipmentRequests.set(p_request,{stack:p_stack,equipped:p_equipped});
+  createdCharacters.set(p_character,next);
+  res.end(JSON.stringify({status:'ok',data:{equipped:p_equipped}}));return;
+ }
  if(rpc==='get_character_equipment'){
   const {p_system,p_character}=JSON.parse(input);
   const entry=createdCharacters.get(p_character);
@@ -613,7 +647,9 @@ const server=createServer(async(req,res)=>{
     :fixtureMeetsPrerequisites(entry,item.equipment.prerequisites)?'eligible':'prerequisite_unmet';
    return [{stack_id:stack.id,item_name:item.name,slot_keys,eligibility}];
   });
-  res.end(JSON.stringify({status:'ok',data:{slots,candidates}}));return;
+  const gear=fixtureGear(entry);
+  const equipped=[...entry.equipped].map(([stack_id,{slot_keys}])=>({stack_id,slot_keys}));
+  res.end(JSON.stringify({status:'ok',data:{slots,candidates,equipped,active_sets:gear.sets.map(({label})=>label),modifiers:gear.modifiers}}));return;
  }
  if(url.pathname==='/rest/v1/character_inventory'){
   const characterId=url.searchParams.get('character_id')?.replace(/^eq\./,'');

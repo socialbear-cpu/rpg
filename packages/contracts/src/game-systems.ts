@@ -290,6 +290,15 @@ export const sheetEquipmentSlotSchema = z.strictObject({
   category_ids: z.array(z.uuid()).min(1).max(20).refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length).optional(),
 });
 
+const equipmentBonusKeys = z.array(keySchema).min(1).max(20).refine((keys) => new Set(keys).size === keys.length).optional();
+export const equipmentBonusFields = {
+  modifiers: z.array(z.strictObject({
+    target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
+  })).min(1).max(20).refine((items) => new Set(items.map(({ target_key }) => target_key)).size === items.length).optional(),
+  ability_keys: equipmentBonusKeys,
+  effect_keys: equipmentBonusKeys,
+};
+
 const sheetAbilitySchema = z.strictObject({
   key: keySchema,
   label: labelSchema,
@@ -322,6 +331,9 @@ export const characterSheetDefinitionSchema = z.strictObject({
   abilities: z.array(sheetAbilitySchema).max(20).optional(),
   equipment_slots: z.array(sheetEquipmentSlotSchema).max(20)
     .refine((slots) => new Set(slots.map(({ key }) => key)).size === slots.length).optional(),
+  equipment_sets: z.array(z.strictObject({
+    key: keySchema, label: labelSchema, pieces: z.number().int().min(2).max(20), ...equipmentBonusFields,
+  })).max(20).refine((sets) => new Set(sets.map(({ key }) => key)).size === sets.length).optional(),
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
@@ -332,6 +344,14 @@ export const characterSheetDefinitionSchema = z.strictObject({
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
+  for (const set of definition.equipment_sets ?? []) {
+    if (set.modifiers?.some((entry) => !fields.some((field) => field.key === entry.target_key
+      && field.type === 'number' && !field.formula && field.access?.read !== 'master'))
+      || set.ability_keys?.some((key) => !definition.abilities?.some((entry) => entry.key === key))
+      || set.effect_keys?.some((key) => !definition.effects?.some((entry) => entry.key === key))) {
+      context.addIssue({ code: 'custom', message: 'Confira os bônus do conjunto.', path: ['equipment_sets', set.key] });
+    }
+  }
   const abilities = definition.abilities ?? [];
   for (const catalog of ['actions', 'abilities'] as const) {
     for (const entry of definition[catalog] ?? []) {

@@ -1085,7 +1085,7 @@ test('publishes a rest trigger and retries the same rest when its response is lo
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
-test('publishes equipment slots and checks a multi-slot catalog item in the character inventory', async ({ page, request }) => {
+test('publishes equipment slots, equips a multi-slot item and removes its modifier', async ({ page, request }) => {
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
@@ -1119,6 +1119,9 @@ test('publishes equipment slots and checks a multi-slot catalog item in the char
   await configuration.getByText('Pré-requisitos', { exact: true }).click();
   await configuration.getByRole('button', { name: 'Exigir atributo' }).click();
   await configuration.getByRole('spinbutton', { name: 'Valor mínimo' }).fill('3');
+  await configuration.getByText('Bônus do equipamento', { exact: true }).click();
+  await configuration.getByRole('button', { name: 'Adicionar modificador' }).click();
+  await configuration.getByRole('spinbutton', { name: 'Valor do modificador' }).fill('2');
   await form.getByRole('button', { name: 'Salvar item', exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect(page.getByText('Espadão de treino', { exact: true })).toBeVisible();
@@ -1147,6 +1150,17 @@ test('publishes equipment slots and checks a multi-slot catalog item in the char
   await record.getByRole('tab', { name: /^Inventário/ }).click();
   await expect(panel.getByRole('list', { name: 'Compatibilidade dos equipamentos' })).toContainText('Compatível');
   await expect(panel.getByText('Slots Mão principal, Mão secundária', { exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: 'Equipar Espadão de treino', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Desequipar Espadão de treino' })).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Slots da ficha' }).getByText(/Espadão de treino/)).toHaveCount(2);
+  await record.getByRole('tab', { name: 'Ficha', exact: true }).click();
+  await expect(record.getByText('Valor efetivo 5')).toBeVisible();
+  await record.getByRole('tab', { name: /^Inventário/ }).click();
+  await panel.getByRole('button', { name: 'Desequipar Espadão de treino' }).click();
+  await expect(panel.getByRole('button', { name: 'Equipar Espadão de treino', exact: true })).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Slots da ficha' }).getByText(/Espadão de treino/)).toHaveCount(0);
+  await record.getByRole('tab', { name: 'Ficha', exact: true }).click();
+  await expect(record.getByText('Valor efetivo 5')).toHaveCount(0);
 });
 
 test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});

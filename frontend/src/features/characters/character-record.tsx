@@ -18,7 +18,7 @@ import { CharacterBaseAttributeEditor } from './character-base-attribute-editor'
 import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
 import { CharacterRestAction } from './character-rest-action';
 import { CharacterSheetActions } from './character-sheet-actions';
-import { CharacterEquipmentPanel } from './character-equipment-panel';
+import { CharacterEquipmentPanel, useCharacterEquipment } from './character-equipment-panel';
 
 function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId, targetTable }: {
   character: SystemCharacter;
@@ -34,6 +34,9 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const hasEffects = !!definition?.effects?.length;
   const hasEffectPanel = hasEffects || !!definition?.rule_events?.length;
   const effects = useCharacterEffects(character.game_system_id, character.id, hasEffectPanel && !error, refreshing, onResourceChange);
+  const inventoryEnabled = useSystemModule('inventory');
+  const { equipment } = useCharacterEquipment(character.game_system_id, character.id, refreshing,
+    inventoryEnabled && !!definition?.equipment_slots?.length && !error);
   if (error) return <p role="alert" className="character-record-notice">{error}</p>;
   if (!definition) return <BifrostLoading variant="panel" label="Carregando ficha..." />;
 
@@ -41,7 +44,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
     || definition.resources?.some(({ rest_recovery }) => !!rest_recovery)
     || definition.actions?.some(({ uses_per_rest, recharge_minutes }) => uses_per_rest !== undefined && recharge_minutes === undefined);
   const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
-  const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers]);
+  const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers, ...(equipment?.modifiers ?? [])]);
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
     typeof activate_on === 'object' && activate_on.event === 'attribute_threshold' ? [activate_on.attribute_key] : []));
   const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
@@ -223,7 +226,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
           : <>
             {!!definition?.equipment_slots?.length && <CharacterEquipmentPanel key={'equipment:' + character.id}
-              systemId={character.game_system_id} characterId={character.id} refreshing={loading} />}
+              systemId={character.game_system_id} characterId={character.id} refreshing={loading} onRefresh={onRefresh} />}
             <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />
           </>}
     </div>

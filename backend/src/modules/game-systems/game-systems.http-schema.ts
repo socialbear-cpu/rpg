@@ -144,6 +144,15 @@ export const definitionJsonSchema = {
         category_ids: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'string', format: 'uuid' } },
       },
     } },
+    equipment_sets: { type: 'array', maxItems: 20, items: {
+      type: 'object', required: ['key','label','pieces'], additionalProperties: false,
+      properties: {
+        key: prerequisiteFieldKey, label: { type: 'string' }, pieces: { type: 'integer', minimum: 2, maximum: 20 },
+        modifiers: { type: 'array', items: { type: 'object', required: ['target_key','amount'], additionalProperties: false,
+          properties: { target_key: prerequisiteFieldKey, amount: { type: 'integer' } } } },
+        effect_keys: { type: 'array', items: prerequisiteFieldKey }, ability_keys: { type: 'array', items: prerequisiteFieldKey },
+      },
+    } },
     abilities: { type: 'array', maxItems: 20, items: {
       type: 'object', required: ['key', 'label', 'action_keys'], additionalProperties: false,
       properties: {

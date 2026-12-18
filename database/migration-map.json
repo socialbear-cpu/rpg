@@ -652,6 +652,11 @@
       "canonical": "116_character_equipment_slots.sql",
       "supabase": "20261215122100_character_equipment_slots.sql",
       "sha256": "4990832f2ce9829293e1d8fdb58f0c2a0701694fcd3759895eeb536942c62cf5"
+    },
+    {
+      "canonical": "117_character_equipment_occupancy.sql",
+      "supabase": "20261215122200_character_equipment_occupancy.sql",
+      "sha256": "13bca677eea82235d3f33142a0fb8e848d877c5ee1e5ce429e96b253186a599c"
     }
   ]
 }

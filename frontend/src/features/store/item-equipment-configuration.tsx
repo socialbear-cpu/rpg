@@ -5,6 +5,7 @@ import type { ItemEquipmentConfiguration } from '@rpg/contracts/http/equipment';
 import type { CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 import { getCharacterSheet } from '../../api/sheets';
 import { SheetPrerequisiteEditor } from '../system-creation/sheet-prerequisite-editor';
+import { EquipmentBonusesEditor } from '../system-creation/equipment-bonuses-editor';
 
 export function ItemEquipmentConfigurationEditor({ systemId, category, equipment, onChange }: {
   systemId: string;
@@ -46,6 +47,17 @@ export function ItemEquipmentConfigurationEditor({ systemId, category, equipment
       <small>O item precisa de todos os slots selecionados ao mesmo tempo.</small>
       {definition && <SheetPrerequisiteEditor fields={fields} rules={equipment.prerequisites}
         onChange={(prerequisites) => onChange({ ...equipment, prerequisites })} />}
+      {definition && <EquipmentBonusesEditor definition={definition} bonuses={equipment}
+        onChange={(changes) => onChange({ ...equipment, ...changes })} />}
+      {!!definition?.equipment_sets?.length && <label>Conjunto<select value={equipment.set_key ?? ''}
+        onChange={(event) => onChange({ ...equipment, set_key: event.target.value || undefined })}>
+        <option value="">Sem conjunto</option>
+        {equipment.set_key && !definition.equipment_sets.some(({ key }) => key === equipment.set_key)
+          && <option value={equipment.set_key}>Conjunto indisponível</option>}
+        {definition.equipment_sets.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      </select></label>}
+      <label><input type="checkbox" checked={!!equipment.bound}
+        onChange={(event) => onChange({ ...equipment, bound: event.target.checked })} />Vinculado ao personagem</label>
       <button type="button" onClick={() => onChange(null)}>Remover configuração de slots</button>
     </>}
   </fieldset>;

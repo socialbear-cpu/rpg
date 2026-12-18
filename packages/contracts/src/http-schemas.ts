@@ -2450,6 +2450,60 @@ export const httpSchemas = {
               "additionalProperties": false
             }
           },
+          "equipment_sets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "pieces": {
+                  "type": "number"
+                },
+                "modifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target_key": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "target_key",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ability_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "effect_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "pieces"
+              ],
+              "additionalProperties": false
+            }
+          },
           "rule_events": {
             "type": "array",
             "items": {
@@ -4858,6 +4912,94 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "EquipmentBonuses": {
+    "type": "object",
+    "properties": {
+      "modifiers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "target_key": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "target_key",
+            "amount"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ability_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "effect_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "SheetEquipmentSet": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "pieces": {
+        "type": "number"
+      },
+      "modifiers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "target_key": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "target_key",
+            "amount"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ability_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "effect_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "key",
+      "label",
+      "pieces"
+    ],
+    "additionalProperties": false
+  },
   "ItemEquipmentConfiguration": {
     "type": "object",
     "properties": {
@@ -4938,6 +5080,43 @@ export const httpSchemas = {
             }
           ]
         }
+      },
+      "set_key": {
+        "type": "string"
+      },
+      "bound": {
+        "type": "boolean"
+      },
+      "modifiers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "target_key": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "target_key",
+            "amount"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ability_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "effect_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
       }
     },
     "required": [
@@ -4951,6 +5130,7 @@ export const httpSchemas = {
       "eligible",
       "not_configured",
       "slot_unavailable",
+      "slot_occupied",
       "category_mismatch",
       "prerequisite_unmet",
       "archived"
@@ -5007,6 +5187,7 @@ export const httpSchemas = {
                 "eligible",
                 "not_configured",
                 "slot_unavailable",
+                "slot_occupied",
                 "category_mismatch",
                 "prerequisite_unmet",
                 "archived"
@@ -5021,11 +5202,90 @@ export const httpSchemas = {
           ],
           "additionalProperties": false
         }
+      },
+      "equipped": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "stack_id": {
+              "type": "string"
+            },
+            "slot_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "stack_id",
+            "slot_keys"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "active_sets": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "modifiers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "target_key": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "target_key",
+            "amount"
+          ],
+          "additionalProperties": false
+        }
       }
     },
     "required": [
       "slots",
       "candidates"
+    ],
+    "additionalProperties": false
+  },
+  "EquipmentChange": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      },
+      "stack_id": {
+        "type": "string"
+      },
+      "equipped": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "request_id",
+      "stack_id",
+      "equipped"
+    ],
+    "additionalProperties": false
+  },
+  "EquipmentChangeResult": {
+    "type": "object",
+    "properties": {
+      "equipped": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "equipped"
     ],
     "additionalProperties": false
   },
@@ -15616,6 +15876,60 @@ export const httpSchemas = {
           "additionalProperties": false
         }
       },
+      "equipment_sets": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "pieces": {
+              "type": "number"
+            },
+            "modifiers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "target_key": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "target_key",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ability_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "effect_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "pieces"
+          ],
+          "additionalProperties": false
+        }
+      },
       "rule_events": {
         "type": "array",
         "items": {
@@ -16457,6 +16771,43 @@ export const httpSchemas = {
                 }
               ]
             }
+          },
+          "set_key": {
+            "type": "string"
+          },
+          "bound": {
+            "type": "boolean"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target_key": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "target_key",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ability_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effect_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -16595,6 +16946,43 @@ export const httpSchemas = {
                   "additionalProperties": false
                 }
               ]
+            }
+          },
+          "set_key": {
+            "type": "string"
+          },
+          "bound": {
+            "type": "boolean"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target_key": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "target_key",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ability_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effect_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         },
@@ -16743,6 +17131,43 @@ export const httpSchemas = {
                         "additionalProperties": false
                       }
                     ]
+                  }
+                },
+                "set_key": {
+                  "type": "string"
+                },
+                "bound": {
+                  "type": "boolean"
+                },
+                "modifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target_key": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "target_key",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ability_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "effect_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
                   }
                 }
               },
@@ -22034,6 +22459,60 @@ export const httpSchemas = {
               "required": [
                 "key",
                 "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "equipment_sets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "pieces": {
+                  "type": "number"
+                },
+                "modifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target_key": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "target_key",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ability_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "effect_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "pieces"
               ],
               "additionalProperties": false
             }
