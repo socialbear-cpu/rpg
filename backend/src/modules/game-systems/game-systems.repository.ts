@@ -197,6 +197,7 @@ export async function createSystemCharacter(
 ) {
   const { data, error } = await client.rpc('create_sheet_character', {
     p_system: systemId, p_name: input.character_name, p_attributes: input.attributes,
+    ...(input.creation_template && { p_template: input.creation_template }),
   });
   if (error) throw error;
   const result = createSystemCharacterResultSchema.safeParse(data);

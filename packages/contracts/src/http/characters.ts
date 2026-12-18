@@ -13,7 +13,10 @@ export interface CreateCharacterInput {
   character_name: string;
   attributes: Record<string, unknown>;
   system_password?: string;
+  creation_template?: string | undefined;
 }
+
+export type CreateCharacterResult = { character: SystemCharacter } | { request_id: string; status: 'pending' };
 
 export interface CharacterSheetRecord {
   game_system_id: string;

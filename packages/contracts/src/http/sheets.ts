@@ -346,4 +346,5 @@ export interface CharacterSheetDefinition {
   equipment_slots?: SheetEquipmentSlot[];
   equipment_sets?: SheetEquipmentSet[];
   rule_events?: SheetRuleEventDefinition[];
+  creation?: import('./creation.js').SheetCreation | undefined;
 }

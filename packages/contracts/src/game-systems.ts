@@ -6,6 +6,8 @@ import { voiceRollInputSchema } from './voice-lobby.js';
 import { isSheetRepeaterValue, normalizeSheetRepeater, sheetFieldControlIsValid, sheetReferenceSources } from './sheet-field-controls.js';
 import { characterSheetViews, sheetCreationFieldMissing } from './sheet-views.js';
 import { maxPrerequisiteMinimum, maxSheetPrerequisites, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
+import { sheetCreationSchema } from './creation-schema.js';
+import { creationReferencesAreValid } from './sheet-creation.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -320,6 +322,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
   layout_mode: z.enum(['single_page', 'step_by_step']).optional(),
   steps: z.array(characterSheetStepSchema).min(1).max(20),
+  creation: sheetCreationSchema.optional(),
   resources: z.array(sheetResourceDefinitionSchema).max(20).refine(
     (resources) => new Set(resources.map(({ key }) => key)).size === resources.length,
     'As chaves dos recursos devem ser únicas.',
@@ -487,6 +490,9 @@ export const characterSheetDefinitionSchema = z.strictObject({
   for(const field of fields){
    if(field.default_value!==undefined){const v=field.default_value;const valid=field.type==='number'?typeof v==='number':field.type==='short_text'||field.type==='long_text'?typeof v==='string':field.type==='single_select'?(field.selection_mode==='multiple'?Array.isArray(v)&&new Set(v).size===v.length&&v.every(x=>field.options.some(o=>(o.value??o.label)===x)):typeof v==='string'&&field.options.some(o=>(o.value??o.label)===v)):false;if(field.required&&((typeof v==='string'&&!v.trim())||(Array.isArray(v)&&v.length===0)))context.addIssue({code:'custom',message:'Required default cannot be empty',path:['steps']});if(!valid)context.addIssue({code:'custom',message:'Default does not match field type',path:['steps']});}
   }
+  if (!creationReferencesAreValid(definition)) {
+    context.addIssue({ code: 'custom', message: 'Referência inválida nas regras de criação', path: ['creation'] });
+  }
   try {
     validateSheetFieldFormulas(fields, definition.resources, definition.modifiers, definition.effects,
       definition.actions, definition.rule_events, definition.equipment_slots);
@@ -580,6 +586,7 @@ export const createCharacterInputSchema = z.strictObject({
   character_name: z.string().trim().min(1).max(80),
   attributes: z.record(z.string(), z.unknown()),
   system_password: z.string().max(72).optional(),
+  creation_template: keySchema.optional(),
 });
 
 export const systemTagOptionSchema = z.strictObject({
@@ -657,9 +664,10 @@ export const characterSheetRecordSchema = z.strictObject({
   game_system_id: z.uuid(), definition: characterSheetDefinitionSchema, character: systemCharacterSchema, can_manage: z.boolean(),
 });
 
-export const createSystemCharacterResultSchema = z.strictObject({
-  character: systemCharacterSchema,
-});
+export const createSystemCharacterResultSchema = z.union([
+  z.strictObject({ character: systemCharacterSchema }),
+  z.strictObject({ request_id: z.uuid(), status: z.literal('pending') }),
+]);
 
 function hasValue(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;

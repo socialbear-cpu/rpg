@@ -1,0 +1,87 @@
+import type { CreationBudget, SheetCreation } from './http/creation.js';
+import type { CharacterSheetView, SheetFieldAccess } from './http/sheets.js';
+import { sheetPrerequisitesAreMet, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
+
+type CreationField = {
+  key: string;
+  type: string;
+  access?: SheetFieldAccess | undefined;
+  formula?: unknown;
+  views?: readonly CharacterSheetView[] | undefined;
+  selection_mode?: string | undefined;
+  presentation?: string | undefined;
+  options?: readonly { label: string; value?: string | undefined }[] | undefined;
+};
+
+export function isCreationField(field: CreationField): boolean {
+  return field.type !== 'visual_composition' && field.access?.read !== 'master'
+    && (!field.access || ['creation', 'player'].includes(field.access.write))
+    && (!field.views || field.views.includes('creation'))
+    && (field.type !== 'number' || !field.formula);
+}
+
+function matchesTemplateValue(field: CreationField, value: unknown): boolean {
+  if (!isCreationField(field)) return false;
+  if (field.type === 'number') return typeof value === 'number' && Number.isFinite(value);
+  if (field.type !== 'single_select') return typeof value === 'string';
+  const options = new Set(field.options?.map((option) => option.value ?? option.label));
+  if (field.selection_mode !== 'multiple') return typeof value === 'string' && options.has(value);
+  return Array.isArray(value) && new Set(value).size === value.length && value.every((entry) => options.has(entry));
+}
+
+export function creationReferencesAreValid(definition: {
+  creation?: SheetCreation | undefined;
+  steps: readonly { components: readonly CreationField[] }[];
+  abilities?: readonly { key: string }[] | undefined;
+  effects?: readonly { key: string }[] | undefined;
+}): boolean {
+  const creation = definition.creation;
+  if (!creation) return true;
+  const fields = definition.steps.flatMap(({ components }) => components).filter(isCreationField);
+  const byKey = new Map(fields.map((field) => [field.key, field]));
+  const budgetFields = (creation.budgets ?? []).flatMap(({ fields }) => fields.map(({ field_key }) => field_key));
+  if (new Set(budgetFields).size !== budgetFields.length || budgetFields.some((key) => byKey.get(key)?.type !== 'number')) return false;
+  const allGrants = [...(creation.templates ?? []).map(({ grants }) => grants)];
+  for (const group of creation.groups ?? []) {
+    const field = byKey.get(group.field_key);
+    if (field?.type !== 'single_select' || field.selection_mode !== 'multiple'
+      || field.presentation === 'canvas' || !field.options || group.maximum > field.options.length) return false;
+    for (const option of group.options ?? []) {
+      if (!field.options.some(({ value, label }) => (value ?? label) === option.value)
+        || !sheetPrerequisitesAreValid(option.prerequisites ?? [], fields.filter(({ key }) => key !== field.key))) return false;
+      allGrants.push(option.grants);
+    }
+  }
+  return (creation.templates ?? []).every(({ values }) => Object.entries(values).every(([key, value]) => {
+    const field = byKey.get(key);
+    return !!field && matchesTemplateValue(field, value);
+  })) && allGrants.every((grant) => (!grant?.ability_keys || grant.ability_keys.every((key) => definition.abilities?.some((ability) => ability.key === key)))
+    && (!grant?.effect_keys || grant.effect_keys.every((key) => definition.effects?.some((effect) => effect.key === key))));
+}
+
+export function creationBudgetCost(budget: CreationBudget, attributes: Record<string, unknown>): number | undefined {
+  let total = 0;
+  for (const field of budget.fields) {
+    const value = attributes[field.field_key];
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < field.minimum || value > field.maximum) return undefined;
+    const increments = value - field.minimum;
+    total += field.costs?.slice(0, increments).reduce((sum, cost) => sum + cost, 0) ?? increments;
+  }
+  return total;
+}
+
+export function creationAnswerError(creation: SheetCreation | undefined, attributes: Record<string, unknown>): string | undefined {
+  for (const budget of creation?.budgets ?? []) {
+    const cost = creationBudgetCost(budget, attributes);
+    if (cost === undefined) return `Confira os limites dos campos em ${budget.label}.`;
+    if (cost > budget.points) return `O orçamento de ${budget.label} foi excedido.`;
+  }
+  for (const group of creation?.groups ?? []) {
+    const value = attributes[group.field_key];
+    if (value !== undefined && !Array.isArray(value)) return 'Informe uma seleção válida.';
+    const choices: unknown[] = value ?? [];
+    if (choices.length < group.minimum || choices.length > group.maximum) return 'Confira a quantidade de opções selecionadas.';
+    if (group.options?.some((option) => choices.includes(option.value)
+      && !sheetPrerequisitesAreMet(option.prerequisites, attributes, 1))) return 'Uma opção selecionada exige outros valores ou escolhas.';
+  }
+}

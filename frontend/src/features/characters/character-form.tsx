@@ -9,6 +9,7 @@ import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetS
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
+import { creationAnswerError, creationBudgetCost } from '@rpg/contracts/sheet-creation';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -18,7 +19,7 @@ interface CharacterFormProps {
   submitLabel?: string;
   error?: string | null;
   saving?: boolean;
-  onSubmit: (characterName: string, attributes: Record<string, unknown>) => void;
+  onSubmit: (characterName: string, attributes: Record<string, unknown>, template?: string) => void;
   onCancel: () => void;
 }
 
@@ -56,13 +57,15 @@ function validComponentValue(component: CharacterSheetComponent, value: unknown,
 
 export function CharacterForm({ definition, initialName = '', initialAttributes = {}, submitLabel = 'Criar personagem', error = null, saving = false, onSubmit, onCancel }: CharacterFormProps) {
   const [name, setName] = useState(initialName);
+  const [templateKey, setTemplateKey] = useState('');
+  const [creationError, setCreationError] = useState('');
   const [rawValues, setValues] = useState<Record<string, unknown>>(() => pruneCharacterSheetValues(definition, { ...initialAttributes }));
   const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,rawValues);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
   const [nameError, setNameError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const nameErrorId = useId();
-  const layoutMode = definition.layout_mode ?? 'single_page';
+  const layoutMode = definition.creation ? 'step_by_step' : definition.layout_mode ?? 'single_page';
   const visibleSteps = sheetViewSteps(definition, 'creation', values);
   const visibleComponents = visibleSteps.flatMap((step) => step.components.filter((component) =>
     component.type !== 'visual_composition').map((component) => ({ step, component })));
@@ -127,13 +130,25 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       return;
     }
     if(validateAll&&calculationError){setNameError(calculationError);return;}
-    if (validateAll) onSubmit(name.trim(), attributesForSubmit());
+    if (validateAll) {
+      const error = creationAnswerError(definition.creation, values);
+      setCreationError(error ?? '');
+      if (!error) onSubmit(name.trim(), attributesForSubmit(), templateKey || undefined);
+    }
     else setActivePageKey(pages[activePageIndex + 1]!.key);
   }
 
   function updateValue(key: string, value: unknown) {
+    setCreationError('');
     setValues((current) => pruneCharacterSheetValues(definition, { ...current, [key]: value }));
     setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next; });
+  }
+
+  function selectTemplate(key: string) {
+    const model = definition.creation?.templates?.find((template) => template.key === key);
+    setTemplateKey(key);
+    setCreationError('');
+    setValues(pruneCharacterSheetValues(definition, { ...initialAttributes, ...model?.values }));
   }
 
   if (layoutMode === 'single_page') {
@@ -164,10 +179,24 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     </div>
 
     {page.kind === 'name' && <label className="character-form-field character-wizard-question"><span>Como seu personagem se chama?</span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} autoFocus value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} />{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>}
+    {page.kind === 'name' && !!definition.creation?.templates?.length && <label className="character-form-field">
+      <span>Modelo de criação</span><select value={templateKey} onChange={(event) => selectTemplate(event.target.value)}>
+        <option value="">Sem modelo</option>
+        {definition.creation.templates.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label>}
     {page.kind === 'step' && <section className="character-wizard-question" aria-label={page.step.label}>
       <h2>{page.step.label}</h2>
       <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
     </section>}
+    {page.kind !== 'name' && definition.creation?.budgets?.map((budget) => {
+      const cost = creationBudgetCost(budget, values);
+      return <p key={budget.key} aria-live="polite">{budget.label} · {cost === undefined ? 'Confira os limites dos atributos' : `${cost} de ${budget.points} pontos`}</p>;
+    })}
+    {page.kind === 'step' && definition.creation?.groups?.map((group) => {
+      const field = page.step.components.find(({ key }) => key === group.field_key);
+      return field && <p key={group.field_key}>{field.label} · selecione de {group.minimum} a {group.maximum} opções.</p>;
+    })}
     {page.kind === 'summary' && <section className="character-wizard-summary" aria-labelledby="character-summary-title">
       <h2 id="character-summary-title">Confira as informações antes de criar</h2>
       <dl>
@@ -176,6 +205,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       </dl>
     </section>}
 
+    {creationError && <p role="alert" className="character-form-error">{creationError}</p>}
     {error && <p role="alert" className="character-form-error">{error}</p>}
     <div className="character-form-actions">
       <button type="button" className="character-secondary-button" disabled={saving} onClick={() => {
@@ -186,7 +216,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         }
       }}>{activePageIndex === 0 ? 'Cancelar' : 'Voltar'}</button>
       {page.kind === 'summary'
-        ? <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : submitLabel}</button>
+        ? <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : definition.creation?.requires_approval && submitLabel === 'Criar personagem' ? 'Enviar para aprovação' : submitLabel}</button>
         : <button type="submit" className="character-primary-button" disabled={saving}>{page.kind === 'step' && activePageIndex === pages.length - 2 ? 'Revisar ficha' : 'Próxima etapa'}</button>}
     </div>
   </form>;

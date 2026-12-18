@@ -2,6 +2,8 @@
 import { diceFaces, maxActionRechargeMinutes } from '@rpg/contracts/sheet-expressions';
 import { characterSheetViews } from '@rpg/contracts/sheet-views';
 import { maxPrerequisiteMinimum, maxSheetPrerequisites } from '@rpg/contracts/sheet-prerequisites';
+import { sheetCreationSchema } from '@rpg/contracts/creation-schema';
+import { z } from 'zod';
 
 export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
 
@@ -134,6 +136,7 @@ export const definitionJsonSchema = {
   type: 'object', required: ['version', 'steps'], additionalProperties: false,
   properties: {
     version: { const: 1 }, layout_mode: { type: 'string', enum: ['single_page', 'step_by_step'] },
+    creation: z.toJSONSchema(sheetCreationSchema, { target: 'draft-7' }),
     steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['key', 'label', 'position', 'components'], additionalProperties: false, properties: { key: { type: 'string' }, label: { type: 'string' }, position: { type: 'integer' }, components: { type: 'array', maxItems: 50, items: componentJsonSchema }, elements: { type: 'array', maxItems: 50, items: visualElementJsonSchema } } } },
     resources: { type: 'array', maxItems: 20, items: sheetResourceJsonSchema },
     equipment_slots: { type: 'array', maxItems: 20, items: {

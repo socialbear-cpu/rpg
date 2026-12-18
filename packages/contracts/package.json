@@ -112,6 +112,14 @@
       "types": "./dist/sheet-publishing.d.ts",
       "import": "./dist/sheet-publishing.js"
     },
+    "./sheet-creation": {
+      "types": "./dist/sheet-creation.d.ts",
+      "import": "./dist/sheet-creation.js"
+    },
+    "./creation-schema": {
+      "types": "./dist/creation-schema.d.ts",
+      "import": "./dist/creation-schema.js"
+    },
     "./sheet-expressions": {
       "types": "./dist/sheet-expressions.d.ts",
       "import": "./dist/sheet-expressions.js"

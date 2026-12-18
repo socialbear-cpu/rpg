@@ -23,6 +23,7 @@ import {
 import { characterSheetDefinitionSchema } from './game-systems.schema.js';
 import { rejectSystemAccess } from './system-access.js';
 import { playModeJsonSchema, systemJsonSchema, definitionJsonSchema, characterJsonSchema } from './game-systems.http-schema.js';
+import { creationAnswerError } from '@rpg/contracts/sheet-creation';
 
 const systemAccessInputSchema = z.strictObject({ system_password: z.string().max(72).optional() });
 const systemLifecycleInputSchema = z.strictObject({ action: z.enum(['archive', 'activate']) });
@@ -383,6 +384,8 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       summary: 'Create your character from the selected system sheet',
       response: {
         201: { type: 'object', required: ['character'], additionalProperties: false, properties: { character: characterJsonSchema } },
+        202: { type: 'object', required: ['request_id', 'status'], additionalProperties: false,
+          properties: { request_id: { type: 'string', format: 'uuid' }, status: { const: 'pending' } } },
         400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 429: errorSchema, 500: errorSchema,
       },
     },
@@ -391,7 +394,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
         ...schema,
         body: {
           type: 'object', required: ['character_name', 'attributes'], additionalProperties: false,
-          properties: { character_name: { type: 'string', minLength: 1, maxLength: 80 }, attributes: { type: 'object', additionalProperties: true }, system_password: { type: 'string', maxLength: 72 } },
+          properties: { character_name: { type: 'string', minLength: 1, maxLength: 80 }, attributes: { type: 'object', additionalProperties: true }, system_password: { type: 'string', maxLength: 72 }, creation_template: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' } },
         },
       } }),
     },
@@ -411,14 +414,18 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
         && !['creation', 'player'].includes(field.access.write) && Object.hasOwn(input.data.attributes, field.key)))) {
         return reply.code(403).send({ error: 'Field cannot be set during creation' });
       }
-      const attributes = characterAttributesSchemaFor(sheet.definition).safeParse(input.data.attributes);
+      const template = sheet.definition.creation?.templates?.find(({ key }) => key === input.data.creation_template);
+      if (input.data.creation_template && !template) return reply.code(400).send({ error: 'Modelo de criação indisponível.' });
+      const attributes = characterAttributesSchemaFor(sheet.definition).safeParse({ ...template?.values, ...input.data.attributes });
       if (!attributes.success) return reply.code(400).send({ error: 'Invalid character attributes' });
+      const creationError = creationAnswerError(sheet.definition.creation, attributes.data);
+      if (creationError) return reply.code(400).send({ error: creationError });
       const submitted = Object.fromEntries(Object.entries(attributes.data).filter(([key]) => Object.hasOwn(input.data.attributes, key)));
       const result = await createSystemCharacter(request.supabase!, systemId, {
         ...input.data,
         attributes: submitted,
       });
-      return reply.code(201).send(result);
+      return 'request_id' in result ? reply.code(202).send(result) : reply.code(201).send(result);
     } catch (error) {
       const sqlCode = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
       if (sqlCode === '42501') return reply.code(403).send({ error: 'Forbidden' });
