@@ -49,6 +49,9 @@ function CharacterSheetValue({ component, value, modifier }: {
   value: unknown;
   modifier: number | undefined;
 }) {
+  if (component.control?.kind === 'repeater' && typeof value === 'string' && value !== '') {
+    return <ul>{value.split('\n').map((item, index) => <li key={index}>{item}</li>)}</ul>;
+  }
   if (component.type === 'single_select') {
     return <div className="character-record-selected-options">{selectedOptionLabels(component, value).map((option, index) =>
       <div className="character-record-selected-option" key={`${option.label}-${index}`}>

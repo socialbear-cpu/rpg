@@ -8,6 +8,11 @@ export const sheetCheckboxOptions = [
   { value: 'on', label: 'Marcado' },
 ] as const;
 type ReferenceCatalog = Partial<Record<SheetReferenceSource, readonly { key: string; label: string }[] | undefined>>;
+type FieldControlInput = Pick<CharacterSheetComponent, 'type' | 'control' | 'default_value'> & {
+  presentation?: string;
+  selection_mode?: string | undefined;
+  options?: readonly { value?: string | undefined; condition?: unknown }[];
+};
 
 export function normalizeSheetRepeater(value: string): string {
   return value.split('\n').map((line) => line.trim()).filter(Boolean).join('\n');
@@ -25,18 +30,19 @@ export function sheetReferenceOptions(definition: ReferenceCatalog, source: Shee
   return (definition[source] ?? []).map(({ key, label }) => ({ value: key, label }));
 }
 
-export function sheetFieldControlIsValid(field: CharacterSheetComponent, definition: ReferenceCatalog): boolean {
+export function sheetFieldControlIsValid(field: FieldControlInput, definition: ReferenceCatalog): boolean {
   const control = field.control;
   if (!control) return true;
   if (control.kind === 'repeater') {
     return field.type === 'long_text' && (field.default_value === undefined || isSheetRepeaterValue(field.default_value));
   }
-  if (field.type !== 'single_select' || field.presentation !== 'select') return false;
+  if (field.type !== 'single_select' || field.presentation !== 'select' || !field.options) return false;
+  const { options } = field;
   if (control.kind === 'checkbox') {
-    return field.selection_mode !== 'multiple' && field.options.length === 2 && sheetCheckboxOptions.every(({ value }) =>
-      field.options.some((option) => option.value === value && !option.condition));
+    return field.selection_mode !== 'multiple' && options.length === 2 && sheetCheckboxOptions.every(({ value }) =>
+      options.some((option) => option.value === value && !option.condition));
   }
   const keys = new Set(sheetReferenceOptions(definition, control.source).map(({ value }) => value));
-  return (field.selection_mode === 'multiple') === (control.kind === 'collection') && field.options.every(({ value }) =>
+  return (field.selection_mode === 'multiple') === (control.kind === 'collection') && options.every(({ value }) =>
     value !== undefined && keys.has(value));
 }

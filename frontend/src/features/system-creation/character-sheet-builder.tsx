@@ -1,5 +1,7 @@
 'use client';
 
+import { controlLabels } from './sheet-field-tools';
+
 import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
@@ -252,10 +254,10 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
       <legend className="sr-only">Componente {index + 1}</legend>
       <div className="sheet-field-topline">
         <label className="sheet-field-label-control"><span>Nome do campo</span><input value={component.label} maxLength={80} onChange={(event) => patchComponent(component.key, { label: event.target.value })} /></label>
-        {component.type === 'visual_composition' ? <span className="sheet-component-kind">Composição visual</span> : component.type === 'single_select' ? <span className="sheet-component-kind">Lista de opções</span> : <label className="sheet-field-type-control"><span>Tipo</span><select value={component.type} onChange={(event) => changeType(component, event.target.value as 'short_text' | 'long_text' | 'number')}><option value="short_text">Texto curto</option><option value="long_text">Texto longo</option><option value="number">Número</option></select></label>}
+        {component.control ? <span className="sheet-component-kind">{controlLabels[component.control.kind]}</span> : component.type === 'visual_composition' ? <span className="sheet-component-kind">Composição visual</span> : component.type === 'single_select' ? <span className="sheet-component-kind">Lista de opções</span> : <label className="sheet-field-type-control"><span>Tipo</span><select value={component.type} onChange={(event) => changeType(component, event.target.value as 'short_text' | 'long_text' | 'number')}><option value="short_text">Texto curto</option><option value="long_text">Texto longo</option><option value="number">Número</option></select></label>}
       </div>
       {component.type !== 'visual_composition' && <label className="sheet-field-type-control"><span>Largura</span><select value={component.width} onChange={(event) => patchComponent(component.key, { width: event.target.value as CharacterSheetComponent['width'] })}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label>}
-      {component.type === 'single_select' && component.presentation === 'select' && <div className="sheet-list-options-editor"><strong>Opções disponíveis</strong>{component.options.map((option, optionIndex) => {
+      {!component.control && component.type === 'single_select' && component.presentation === 'select' && <div className="sheet-list-options-editor"><strong>Opções disponíveis</strong>{component.options.map((option, optionIndex) => {
         const sourceComponents = priorChoiceComponents(component.key);
         const selectedSource = option.condition?.rules[0];
         const dependency = selectedSource?.value === undefined ? '' : JSON.stringify({ component_key: selectedSource.component_key, value: selectedSource.value });

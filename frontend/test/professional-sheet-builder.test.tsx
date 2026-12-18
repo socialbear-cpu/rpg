@@ -14,3 +14,39 @@ it('groups a visual resize gesture into one undo command',async()=>{
 });
 
 it('reports invalid formula text instead of allowing the previous valid AST to publish',async()=>{vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);const host=document.createElement('div');document.body.append(host);const root=createRoot(host),valid=vi.fn();let value:any={version:1,steps:[{key:'main',label:'Main',position:0,components:[{key:'n',label:'N',type:'number',position:0,width:'full',required:false,show_on_card:false,formula:{kind:'number',value:1}}]}]};function render(){root.render(h(ProfessionalSheetBuilder,{definition:value,onValidityChange:valid,onChange:(next:any)=>{value=next;render();}}));}try{await act(async()=>render());await act(async()=>[...host.querySelectorAll('button')].find(b=>b.textContent==='N')!.click());await act(async()=>{const input=[...host.querySelectorAll('input')].find(i=>i.maxLength===1000)!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'1+');input.dispatchEvent(new Event('input',{bubbles:true}));});expect(valid).toHaveBeenLastCalledWith(false);expect(host.querySelector('[role=alert]')).not.toBeNull();}finally{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();}});
+
+it('filters sheet fields by label and key and undoes a bulk width change',async()=>{
+ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+ let value:any={version:1,steps:[{key:'main',label:'Main',position:0,components:[
+  {key:'strength',label:'Força',type:'number',position:0,width:'full',required:false,show_on_card:false},
+  {key:'history',label:'História',type:'long_text',position:1,width:'full',required:false,show_on_card:false},
+ ]}]};
+ function render(){root.render(h(ProfessionalSheetBuilder,{definition:value,onChange:(next:any)=>{value=next;render();}}));}
+ try{
+  await act(async()=>render());
+  const search=host.querySelector<HTMLInputElement>('[aria-label="Pesquisar campos"]');
+  expect(search).not.toBeNull();
+  async function query(value: string) {
+   await act(async()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(search,value);
+    search!.dispatchEvent(new Event('input',{bubbles:true}));
+   });
+  }
+  async function click(label: string) {
+   await act(async()=>[...host.querySelectorAll('button')].find(button=>button.textContent===label)!.click());
+  }
+  await query('strength');
+  expect([...host.querySelectorAll('.sheet-field-handle')].map(field=>field.textContent)).toEqual(['Força']);
+  await query('historia');
+  expect([...host.querySelectorAll('.sheet-field-handle')].map(field=>field.textContent)).toEqual(['História']);
+  const width = [...host.querySelectorAll('label')].find(label=>label.textContent?.startsWith('Largura dos campos encontrados'))!.querySelector('select')!;
+  await act(async()=>{
+   width.value='half';
+   width.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await click('Aplicar largura aos resultados');
+  expect(value.steps[0].components.map((field: { width: string })=>field.width)).toEqual(['full','half']);
+  await click('Desfazer');
+  expect(value.steps[0].components.map((field: { width: string })=>field.width)).toEqual(['full','full']);
+ }finally{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

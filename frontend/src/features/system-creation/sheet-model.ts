@@ -1,5 +1,6 @@
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetField, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { sheetActionsAreValid, sheetEffectsAreValid, sheetModifiersAreValid, sheetRuleEventsAreValid } from '@rpg/contracts/sheet-expressions';
+import { sheetFieldControlIsValid } from '@rpg/contracts/sheet-field-controls';
 
 const supportedTypes = new Set(['short_text', 'long_text', 'number', 'single_select']);
 
@@ -360,6 +361,7 @@ export function moveSheetComponentToStep(definition: CharacterSheetDefinition, s
 
 export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefinition | CharacterSheetField[]): boolean {
   if (Array.isArray(definition)) return isLegacyCharacterSheetDefinitionValid(definition);
+  if (definition.steps.some(({ components }) => components.some((field) => !sheetFieldControlIsValid(field, definition)))) return false;
   if (definition.version !== 1 || !['single_page', 'step_by_step'].includes(definition.layout_mode ?? 'step_by_step') || definition.steps.length < 1 || definition.steps.length > 20) return false;
   if (definition.modifiers && !sheetModifiersAreValid(definition.steps.flatMap(({ components }) => components), definition.modifiers)) return false;
   if (definition.rule_events && !sheetRuleEventsAreValid(definition.rule_events)) return false;

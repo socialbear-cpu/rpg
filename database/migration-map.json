@@ -622,6 +622,11 @@
       "canonical": "110_character_sheet_field_access.sql",
       "supabase": "20261215121500_character_sheet_field_access.sql",
       "sha256": "eaa095d87bc2166f685c4dd43585b18e2bfff3bce08c82b2596e42fa65954745"
+    },
+    {
+      "canonical": "111_character_sheet_field_controls.sql",
+      "supabase": "20261215121600_character_sheet_field_controls.sql",
+      "sha256": "f2c9e139d8294e7b2c0634d20a80eb042a585f397d5f1e89f657da0fe555d278"
     }
   ]
 }

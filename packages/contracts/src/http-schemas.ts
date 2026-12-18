@@ -330,6 +330,65 @@ export const httpSchemas = {
                             ],
                             "additionalProperties": false
                           },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -418,6 +477,65 @@ export const httpSchemas = {
                             ],
                             "additionalProperties": false
                           },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -505,6 +623,65 @@ export const httpSchemas = {
                               "write"
                             ],
                             "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",
@@ -830,6 +1007,65 @@ export const httpSchemas = {
                             ],
                             "additionalProperties": false
                           },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -1023,6 +1259,65 @@ export const httpSchemas = {
                               "write"
                             ],
                             "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",
@@ -7018,6 +7313,73 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetReferenceSource": {
+    "type": "string",
+    "enum": [
+      "actions",
+      "effects",
+      "resources"
+    ]
+  },
+  "SheetFieldControl": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "checkbox"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repeater"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reference",
+              "collection"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "actions",
+              "effects",
+              "resources"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
   "CharacterSheetComponentBase": {
     "type": "object",
     "properties": {
@@ -7087,6 +7449,65 @@ export const httpSchemas = {
           "write"
         ],
         "additionalProperties": false
+      },
+      "control": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "checkbox"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "repeater"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "reference",
+                  "collection"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "actions",
+                  "effects",
+                  "resources"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "required": [
@@ -7170,6 +7591,65 @@ export const httpSchemas = {
               "write"
             ],
             "additionalProperties": false
+          },
+          "control": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "repeater"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference",
+                      "collection"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "actions",
+                      "effects",
+                      "resources"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -7259,6 +7739,65 @@ export const httpSchemas = {
             ],
             "additionalProperties": false
           },
+          "control": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "repeater"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference",
+                      "collection"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "actions",
+                      "effects",
+                      "resources"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -7346,6 +7885,65 @@ export const httpSchemas = {
               "write"
             ],
             "additionalProperties": false
+          },
+          "control": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "repeater"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference",
+                      "collection"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "actions",
+                      "effects",
+                      "resources"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -7671,6 +8269,65 @@ export const httpSchemas = {
             ],
             "additionalProperties": false
           },
+          "control": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "repeater"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference",
+                      "collection"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "actions",
+                      "effects",
+                      "resources"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -7865,6 +8522,65 @@ export const httpSchemas = {
             ],
             "additionalProperties": false
           },
+          "control": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "checkbox"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "repeater"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reference",
+                      "collection"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "actions",
+                      "effects",
+                      "resources"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -8022,6 +8738,65 @@ export const httpSchemas = {
                   ],
                   "additionalProperties": false
                 },
+                "control": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "checkbox"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "repeater"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reference",
+                            "collection"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "actions",
+                            "effects",
+                            "resources"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -8110,6 +8885,65 @@ export const httpSchemas = {
                   ],
                   "additionalProperties": false
                 },
+                "control": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "checkbox"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "repeater"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reference",
+                            "collection"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "actions",
+                            "effects",
+                            "resources"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -8197,6 +9031,65 @@ export const httpSchemas = {
                     "write"
                   ],
                   "additionalProperties": false
+                },
+                "control": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "checkbox"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "repeater"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reference",
+                            "collection"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "actions",
+                            "effects",
+                            "resources"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 },
                 "type": {
                   "type": "string",
@@ -8522,6 +9415,65 @@ export const httpSchemas = {
                   ],
                   "additionalProperties": false
                 },
+                "control": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "checkbox"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "repeater"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reference",
+                            "collection"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "actions",
+                            "effects",
+                            "resources"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -8715,6 +9667,65 @@ export const httpSchemas = {
                     "write"
                   ],
                   "additionalProperties": false
+                },
+                "control": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "checkbox"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "repeater"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reference",
+                            "collection"
+                          ]
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "actions",
+                            "effects",
+                            "resources"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 },
                 "type": {
                   "type": "string",
@@ -11561,6 +12572,65 @@ export const httpSchemas = {
                         ],
                         "additionalProperties": false
                       },
+                      "control": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "checkbox"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "repeater"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "reference",
+                                  "collection"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "actions",
+                                  "effects",
+                                  "resources"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -11649,6 +12719,65 @@ export const httpSchemas = {
                         ],
                         "additionalProperties": false
                       },
+                      "control": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "checkbox"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "repeater"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "reference",
+                                  "collection"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "actions",
+                                  "effects",
+                                  "resources"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -11736,6 +12865,65 @@ export const httpSchemas = {
                           "write"
                         ],
                         "additionalProperties": false
+                      },
+                      "control": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "checkbox"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "repeater"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "reference",
+                                  "collection"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "actions",
+                                  "effects",
+                                  "resources"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
                       },
                       "type": {
                         "type": "string",
@@ -12061,6 +13249,65 @@ export const httpSchemas = {
                         ],
                         "additionalProperties": false
                       },
+                      "control": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "checkbox"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "repeater"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "reference",
+                                  "collection"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "actions",
+                                  "effects",
+                                  "resources"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -12254,6 +13501,65 @@ export const httpSchemas = {
                           "write"
                         ],
                         "additionalProperties": false
+                      },
+                      "control": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "checkbox"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "repeater"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "reference",
+                                  "collection"
+                                ]
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "actions",
+                                  "effects",
+                                  "resources"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "source"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
                       },
                       "type": {
                         "type": "string",
@@ -17157,6 +18463,65 @@ export const httpSchemas = {
                             ],
                             "additionalProperties": false
                           },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -17245,6 +18610,65 @@ export const httpSchemas = {
                             ],
                             "additionalProperties": false
                           },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -17332,6 +18756,65 @@ export const httpSchemas = {
                               "write"
                             ],
                             "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",
@@ -17657,6 +19140,65 @@ export const httpSchemas = {
                             ],
                             "additionalProperties": false
                           },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -17850,6 +19392,65 @@ export const httpSchemas = {
                               "write"
                             ],
                             "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
                           },
                           "type": {
                             "type": "string",

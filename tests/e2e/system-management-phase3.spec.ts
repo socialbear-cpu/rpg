@@ -693,6 +693,80 @@ test('edits a character on its linked sheet after publication and preserves answ
   await expect(impact.getByText('3.5', { exact: true })).toBeVisible();
 });
 
+test('publishes composed sheet controls and restores them without changing saved answers', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const palette = editor.locator('.sheet-palette');
+  const canvas = editor.getByRole('region', { name: 'Canvas da ficha' });
+  const fieldName = editor.getByLabel('Nome do campo selecionado');
+  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
+  await editor.getByLabel('Nome da ação').fill('Inspecionar');
+
+  for (const [control, label] of [
+    ['Caixa de seleção', 'Voto'],
+    ['Lista repetível', 'Pistas'],
+    ['Referência a entidade', 'Ação favorita'],
+    ['Coleção de entidades', 'Ações aprendidas'],
+  ]) {
+    await palette.getByRole('button', { name: control, exact: true }).click();
+    await fieldName.fill(label);
+  }
+  const search = canvas.getByRole('searchbox', { name: 'Pesquisar campos' });
+  await search.fill('acoes');
+  await canvas.getByLabel('Largura dos campos encontrados').selectOption('half');
+  await canvas.getByRole('button', { name: 'Aplicar largura aos resultados' }).click();
+  await expect(canvas.getByRole('group', { name: 'Ações aprendidas', exact: true })).toHaveClass(/width-half/);
+  await search.clear();
+
+  async function publish() {
+    await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+    await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+    await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+  }
+  await publish();
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína investigadora');
+  await page.getByRole('textbox', { name: 'História', exact: true }).fill('Uma investigadora.');
+  await page.getByRole('checkbox', { name: 'Voto', exact: true }).check();
+  await page.getByRole('textbox', { name: 'Pistas, item 1', exact: true }).fill('Mapa');
+  await page.getByRole('button', { name: 'Adicionar item a Pistas' }).click();
+  await page.getByRole('textbox', { name: 'Pistas, item 2', exact: true }).fill('Carta');
+  await page.getByRole('combobox', { name: 'Ação favorita', exact: true }).selectOption({ label: 'Inspecionar' });
+  await page.getByRole('listbox', { name: 'Ações aprendidas', exact: true }).selectOption({ label: 'Inspecionar' });
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Heroína investigadora' }).click();
+  const openSheet = () => page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await openSheet();
+  const characterUrl = page.url();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  await expect(record.getByText('Mapa', { exact: true })).toBeVisible();
+  await expect(record.getByText('Carta', { exact: true })).toBeVisible();
+  await expect(record.getByText('Marcado', { exact: true })).toBeVisible();
+  for (const label of ['Ação favorita', 'Ações aprendidas']) {
+    const field = record.getByRole('article').filter({ has: page.getByRole('heading', { name: label, exact: true }) });
+    await expect(field.getByText('Inspecionar', { exact: true })).toBeVisible();
+  }
+
+  await page.goto(path + '#sheet');
+  await canvas.getByRole('button', { name: 'Voto', exact: true }).click();
+  await fieldName.fill('Voto revisado');
+  await publish();
+  await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
+  await page.getByRole('button', { name: 'Restaurar versão 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar restauração' }).click();
+  await expect(page.getByText('Versão 4 ·', { exact: false })).toBeVisible();
+  await expect(canvas.getByRole('button', { name: 'Voto', exact: true })).toBeVisible();
+
+  await page.goto(characterUrl);
+  await openSheet();
+  await expect(record.getByText('Marcado', { exact: true })).toBeVisible();
+  await expect(record.getByText('Mapa', { exact: true })).toBeVisible();
+  await expect(record.getByText('Carta', { exact: true })).toBeVisible();
+});
+
 test('publishes a rest trigger and retries the same rest when its response is lost', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

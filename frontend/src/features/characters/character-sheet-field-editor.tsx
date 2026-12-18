@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetStep } from '@rpg/contracts/http/sheets';
 import type { SystemCharacter } from '@rpg/contracts/http/characters';
 import { ApiError } from '../../api/client';
@@ -30,7 +31,12 @@ export function CharacterSheetFieldEditor({ character, component, step, refreshi
 
   async function save() {
     if (!draft || saving.current || refreshing || draft.revision !== revision) return;
-    const input = draft.value;
+    const input = component.control?.kind === 'repeater' && typeof draft.value === 'string'
+      ? normalizeSheetRepeater(draft.value) : draft.value;
+    if (component.control?.kind === 'repeater' && input !== undefined && !isSheetRepeaterValue(input)) {
+      setError('Confira os itens da lista.');
+      return;
+    }
     const value = input === undefined || input === '' ? null : component.type === 'number' ? Number(input) : input;
     if (value !== null && !(typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))
       || (Array.isArray(value) && value.every((item) => typeof item === 'string')))) {

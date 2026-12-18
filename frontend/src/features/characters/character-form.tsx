@@ -4,6 +4,7 @@ import {resolveSheetPreview} from '../character-sheet/expressions';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useId, useState, type FormEvent } from 'react';
+import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetStep } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, characterSheetComponentIsVisible, pruneCharacterSheetValues } from '../character-sheet/conditions';
@@ -33,6 +34,7 @@ function isFilled(value: unknown): boolean {
 
 function summaryValue(component: CharacterSheetComponent, value: unknown): string {
   if (value === undefined || value === null || value === '') return '—';
+  if (component.control?.kind === 'repeater') return normalizeSheetRepeater(String(value)).split('\n').join(', ');
   if (component.type === 'single_select') {
     const selected = Array.isArray(value) ? value : [value];
     return selected.map((selectedValue) => component.options.find((option) => (option.value ?? option.label) === selectedValue)?.label ?? String(selectedValue)).join(', ');
@@ -42,6 +44,7 @@ function summaryValue(component: CharacterSheetComponent, value: unknown): strin
 
 function validComponentValue(component: CharacterSheetComponent, value: unknown, values: Record<string, unknown>): boolean {
   if (!isFilled(value)) return !component.required || (component.type === 'single_select' && availableOptions(component, values).length === 0);
+  if (component.control?.kind === 'repeater') return typeof value === 'string' && isSheetRepeaterValue(normalizeSheetRepeater(value));
   if (component.type === 'number') return Number.isFinite(Number(value));
   if (component.type !== 'single_select') return typeof value === 'string' && value.trim().length > 0;
   const allowed = new Set(availableOptions(component, values).map((option) => option.value ?? option.label));
@@ -99,6 +102,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       } else if (component.type === 'single_select') {
         const available = new Set(availableOptions(component, values).map((option) => option.value ?? option.label));
         if (typeof value === 'string' && available.has(value)) attributes[component.key] = value;
+      } else if (component.control?.kind === 'repeater' && typeof value === 'string') {
+        attributes[component.key] = normalizeSheetRepeater(value);
       } else {
         attributes[component.key] = typeof value === 'string' ? value.trim() : value;
       }

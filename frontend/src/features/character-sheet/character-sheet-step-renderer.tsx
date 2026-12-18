@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { repeaterItemLength, repeaterLimit } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetStep, CharacterSheetVisualElement } from '../../api';
 import { availableOptions, conditionMatches, nextSelectionValue } from './conditions';
 import { canvasChoiceCompositionKey, sheetVisualElementCompositionKey } from './composition';
@@ -52,6 +53,25 @@ function CharacterSheetField({ component, values, onValueChange, mode, error, er
 }) {
   const value = values[component.key];
   const errorProps = { 'aria-invalid': error ? true as const : undefined, 'aria-describedby': error ? errorId : undefined };
+  if (component.control?.kind === 'checkbox') {
+    return <input type="checkbox" aria-label={component.label} {...errorProps} checked={value === 'on'}
+      disabled={mode === 'preview'} onChange={(event) => onValueChange(component.key, event.currentTarget.checked ? 'on' : 'off')} />;
+  }
+  if (component.control?.kind === 'repeater') {
+    const items = String(value ?? '').split('\n');
+    const update = (next: string[]) => onValueChange(component.key, next.join('\n'));
+    return <div role="group" aria-label={component.label} {...errorProps}>
+      {items.map((item, index) => <div key={index}>
+        <input aria-label={`${component.label}, item ${index + 1}`} value={item} type="text"
+          maxLength={repeaterItemLength} disabled={mode === 'preview'} onChange={(event) =>
+            update(items.map((entry, position) => position === index ? event.currentTarget.value : entry))} />
+        {mode === 'entry' && items.length > 1 && <button type="button" aria-label={`Remover item ${index + 1} de ${component.label}`}
+          onClick={() => update(items.filter((_, position) => position !== index))}>Remover</button>}
+      </div>)}
+      {mode === 'entry' && <button type="button" disabled={items.length >= repeaterLimit}
+        onClick={() => update([...items, ''])}>Adicionar item a {component.label}</button>}
+    </div>;
+  }
   if (component.type === 'single_select') {
     const options = availableOptions(component, values);
     const multiple = component.selection_mode === 'multiple';
