@@ -6,6 +6,7 @@ import { getCharacterSheetRecord } from '../../api/sheets';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
 import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
 import { CharacterSheetSections } from './character-sheet-sections';
+import { AdministrativeAbilities } from './administrative-abilities';
 
 export function AdministrativeSheetFields({ systemId, characterId }: { systemId: string; characterId: string }) {
   const [record, setRecord] = useState<CharacterSheetRecord | null>(null);
@@ -34,11 +35,12 @@ export function AdministrativeSheetFields({ systemId, characterId }: { systemId:
   if (!record?.can_manage) return null;
   const { character, definition } = record;
   const steps = sheetViewSteps(definition, 'master', character.attributes);
-  if (!steps.length) return null;
-  return <section aria-label="Campos da ficha">
+  return <>
+  {!!definition.abilities?.length && <AdministrativeAbilities systemId={systemId} characterId={characterId} catalog={definition.abilities} />}
+  {!!steps.length && <section aria-label="Campos da ficha">
     <h3>Campos da ficha</h3>
     <CharacterSheetSections steps={steps} values={character.attributes} renderEditor={(component, step) =>
       component.access?.write === 'master' && <CharacterSheetFieldEditor component={component} step={step}
         character={character} refreshing={loading} onRefresh={refresh} />} />
-  </section>;
+  </section>}</>;
 }

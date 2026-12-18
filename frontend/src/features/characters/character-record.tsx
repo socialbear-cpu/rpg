@@ -55,12 +55,12 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       {hasEvolution && <button className="bifrost-tab" type="button" aria-pressed={view === 'evolution'}
         onClick={() => setSelectedView('evolution')}>Evolução</button>}
     </div>
-    {view === 'session' && !!definition.actions?.length && <CharacterSheetActions actions={definition.actions} resources={definition.resources ?? []}
+    {view === 'session' && !!definition.actions?.length && <CharacterSheetActions actions={definition.actions} abilities={definition.abilities} resources={definition.resources ?? []}
       effects={definition.effects ?? []}
       fields={definition.steps.flatMap(({ components }) => components)}
       shareTableId={shareTableId}
       targetTable={targetTable}
-      systemId={character.game_system_id} characterId={character.id} refreshing={effects.busy} onRefresh={onResourceChange} />}
+      systemId={character.game_system_id} characterId={character.id} refreshing={refreshing || effects.busy} onRefresh={onResourceChange} />}
     {view === 'session' && canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
       refreshing={effects.busy} onRefresh={onResourceChange} />}
     {view === 'session' && hasEffectPanel && <CharacterEffectPanel {...effects} />}

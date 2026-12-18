@@ -300,6 +300,24 @@ export interface CharacterActionUses {
   actions: Array<{ key: string; remaining: number }>;
 }
 
+export interface SheetAbilityDefinition {
+  key: string;
+  label: string;
+  description?: string | undefined;
+  action_keys: string[];
+  grant_on_creation?: boolean | undefined;
+}
+
+export interface CharacterAbilities {
+  can_manage: boolean;
+  abilities: Array<{ key: string; active: boolean; manual: boolean }>;
+  available_action_keys: string[];
+}
+
+export interface CharacterAbilityUpdate {
+  granted: boolean;
+}
+
 export interface CharacterSheetDefinition {
   version: 1;
   layout_mode?: CharacterSheetLayoutMode;
@@ -308,5 +326,6 @@ export interface CharacterSheetDefinition {
   modifiers?: SheetModifierDefinition[];
   effects?: SheetEffectDefinition[];
   actions?: SheetActionDefinition[];
+  abilities?: SheetAbilityDefinition[];
   rule_events?: SheetRuleEventDefinition[];
 }

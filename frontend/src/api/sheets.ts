@@ -3,6 +3,7 @@ export type { CharacterSheetFieldType, CharacterSheetField, CharacterSheetOption
 import { authenticatedRequest, jsonRequest } from './client';
 import type { CharacterSheetRecord } from '@rpg/contracts/http/characters';
 import type { CharacterSheetFieldUpdate } from '@rpg/contracts/http/sheets';
+import type { CharacterAbilities, CharacterAbilityUpdate } from '@rpg/contracts/http/sheets';
 import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionUses } from '@rpg/contracts/http/sheets';
 import type { CharacterBaseAttributeResult, CharacterBaseAttributeUpdate, CharacterEffects, CharacterEffectUpdate, CharacterResources, CharacterResourceUpdate, CharacterRestRequest, CharacterRestResult, CharacterRuleEventRequest, CharacterRuleEventResult } from '@rpg/contracts/http/sheets';
 
@@ -20,6 +21,17 @@ export function getCharacterActionHistory(systemId: string, characterId: string,
 
 export function getCharacterActionUses(systemId: string, characterId: string, signal: AbortSignal) {
   return authenticatedRequest<CharacterActionUses>(characterActionsPath(systemId, characterId) + '/uses', { signal });
+}
+
+const characterAbilitiesPath = (systemId: string, characterId: string) =>
+  `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters/${encodeURIComponent(characterId)}/abilities`;
+
+export function getCharacterAbilities(systemId: string, characterId: string, signal: AbortSignal) {
+  return authenticatedRequest<CharacterAbilities>(characterAbilitiesPath(systemId, characterId), { signal });
+}
+
+export function setCharacterAbility(systemId: string, characterId: string, key: string, input: CharacterAbilityUpdate) {
+  return jsonRequest<CharacterAbilities>(`${characterAbilitiesPath(systemId, characterId)}/${encodeURIComponent(key)}`, 'PATCH', input);
 }
 
 export function restCharacter(systemId: string, characterId: string, input: CharacterRestRequest) {

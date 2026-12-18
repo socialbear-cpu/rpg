@@ -108,6 +108,11 @@ function recalculateFixtureSheet(entry, xp, balances, effectStates = entry.effec
  }
 }
 
+function fixtureAllowsAction(entry, key) {
+ const linked=(entry.definition.abilities??[]).filter(({action_keys})=>action_keys.includes(key));
+ return !linked.length||linked.some((ability)=>ability.grant_on_creation||entry.manualAbilities.has(ability.key));
+}
+
 function expireFixtureEffects(entry, effectStates = entry.effectStates, xp = entry.totalXp) {
  const due=[...effectStates].filter(([,effect])=>effect.active&&effect.expires_at&&Date.parse(effect.expires_at)<=Date.now());
  if(!due.length&&effectStates===entry.effectStates&&xp===entry.totalXp)return true;
@@ -390,6 +395,21 @@ const server=createServer(async(req,res)=>{
    .map(({key,uses_per_rest})=>({key,remaining:uses_per_rest-(created.actionUses.get(key)??0)}));
   res.end(JSON.stringify({status:'ok',data:{actions}}));return;
  }
+ if(rpc==='character_sheet_abilities'){
+  const {p_system,p_character,p_key,p_granted}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  if(!entry||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const catalog=entry.definition.abilities??[];
+  if(p_key!==undefined){
+   if(!catalog.some(({key})=>key===p_key)){res.end('{"status":"not_found"}');return}
+   if(p_granted)entry.manualAbilities.add(p_key);else entry.manualAbilities.delete(p_key);
+  }
+  const abilities=catalog.map(({key,grant_on_creation})=>({
+   key,active:entry.manualAbilities.has(key)||!!grant_on_creation,manual:entry.manualAbilities.has(key),
+  }));
+  const available_action_keys=(entry.definition.actions??[]).map(({key})=>key).filter((key)=>fixtureAllowsAction(entry,key));
+  res.end(JSON.stringify({status:'ok',data:{can_manage:true,abilities,available_action_keys}}));return;
+ }
  if(rpc==='execute_character_sheet_action'){
   const {p_system,p_character,p_key,p_request,p_table,p_target}=JSON.parse(input);
   let created=createdCharacters.get(p_character);
@@ -402,6 +422,7 @@ const server=createServer(async(req,res)=>{
   created=structuredClone(created);
   const action=created.definition.actions?.find(({key})=>key===p_key);
   if(!action){res.end('{"status":"not_found"}');return}
+  if(!fixtureAllowsAction(created,p_key)){res.end('{"status":"forbidden"}');return}
   if(action.requires_target&&(p_table!==voiceTable||p_target!==voiceTarget.character_id)){
    res.end('{"status":"target_unavailable"}');return;
   }
@@ -505,7 +526,7 @@ const server=createServer(async(req,res)=>{
   const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
-  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,
+  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),
    rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,

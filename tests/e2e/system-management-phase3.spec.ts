@@ -873,6 +873,64 @@ test('uses published sheet views for new characters and preserves the older layo
   await expect(energy.getByText('4', { exact: true })).toBeVisible();
 });
 
+test('grants and revokes published abilities while preserving completed actions', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Ações da ficha', { exact: true }).click();
+  for (const label of ['Investida de treino', 'Ler mapas']) {
+    await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
+    await editor.getByRole('group', { name: 'Nova ação', exact: true }).getByLabel('Nome da ação').fill(label);
+  }
+  await editor.getByText('Habilidades da ficha', { exact: true }).click();
+  for (const [label, action, starter] of [['Corredora', 'Investida de treino', false], ['Cartógrafa', 'Ler mapas', true]] as const) {
+    await editor.getByRole('button', { name: 'Adicionar habilidade', exact: true }).click();
+    await editor.getByRole('group', { name: 'Nova habilidade', exact: true }).getByLabel('Nome da habilidade').fill(label);
+    const ability = editor.getByRole('group', { name: label, exact: true });
+    await ability.getByRole('listbox', { name: 'Ações vinculadas' }).selectOption({ label: action });
+    if (starter) await ability.getByRole('checkbox', { name: 'Conceder na criação' }).check();
+  }
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Exploradora do vale');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Exploradora do vale' }).click();
+  const openRecord = () => page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  await openRecord();
+  const characterUrl = page.url();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const run = record.getByRole('button', { name: 'Executar Investida de treino' });
+  await expect(record.getByRole('button', { name: 'Executar Ler mapas' })).toBeVisible();
+  await expect(run).toHaveCount(0);
+
+  async function openMaster() {
+    await page.goto(path + '#people');
+    await page.getByRole('button', { name: 'Condições de Exploradora do vale' }).click();
+    return page.getByRole('region', { name: 'Habilidades do personagem' });
+  }
+  let management = await openMaster();
+  await management.getByRole('button', { name: 'Conceder Corredora' }).click();
+  await expect(management.getByRole('button', { name: 'Revogar Corredora' })).toBeVisible();
+  await page.goto(characterUrl);
+  await openRecord();
+  await run.click();
+  await expect(record.getByText('Investida de treino executada.', { exact: true })).toBeVisible();
+
+  management = await openMaster();
+  await management.getByRole('button', { name: 'Revogar Corredora' }).click();
+  await expect(management.getByRole('button', { name: 'Conceder Corredora' })).toBeVisible();
+  await page.goto(characterUrl);
+  await openRecord();
+  await expect(record.getByRole('button', { name: 'Executar Ler mapas' })).toBeVisible();
+  await expect(run).toHaveCount(0);
+  await record.getByText('Histórico de ações', { exact: true }).click();
+  await expect(record.getByText('Investida de treino', { exact: true })).toBeVisible();
+});
+
 test('publishes a rest trigger and retries the same rest when its response is lost', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

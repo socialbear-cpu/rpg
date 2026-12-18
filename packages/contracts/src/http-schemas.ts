@@ -2246,6 +2246,38 @@ export const httpSchemas = {
               "additionalProperties": false
             }
           },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "action_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "grant_on_creation": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "action_keys"
+              ],
+              "additionalProperties": false
+            }
+          },
           "rule_events": {
             "type": "array",
             "items": {
@@ -12686,6 +12718,90 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SheetAbilityDefinition": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "action_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "grant_on_creation": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "key",
+      "label",
+      "action_keys"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterAbilities": {
+    "type": "object",
+    "properties": {
+      "can_manage": {
+        "type": "boolean"
+      },
+      "abilities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "manual": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "active",
+            "manual"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "available_action_keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "can_manage",
+      "abilities",
+      "available_action_keys"
+    ],
+    "additionalProperties": false
+  },
+  "CharacterAbilityUpdate": {
+    "type": "object",
+    "properties": {
+      "granted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "granted"
+    ],
+    "additionalProperties": false
+  },
   "CharacterSheetDefinition": {
     "type": "object",
     "properties": {
@@ -14702,6 +14818,38 @@ export const httpSchemas = {
           "required": [
             "key",
             "label"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "abilities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "action_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "grant_on_creation": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "action_keys"
           ],
           "additionalProperties": false
         }
@@ -20658,6 +20806,38 @@ export const httpSchemas = {
               "required": [
                 "key",
                 "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "action_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "grant_on_creation": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "action_keys"
               ],
               "additionalProperties": false
             }

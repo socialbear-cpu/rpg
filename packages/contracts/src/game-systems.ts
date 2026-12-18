@@ -273,6 +273,21 @@ export const characterActionUsesSchema = z.strictObject({
   actions: z.array(z.strictObject({ key: keySchema, remaining: z.number().int().min(0).max(100) })).max(20),
 });
 
+const sheetAbilitySchema = z.strictObject({
+  key: keySchema,
+  label: labelSchema,
+  description: z.string().trim().max(500).optional(),
+  action_keys: z.array(keySchema).min(1).max(20).refine((keys) => new Set(keys).size === keys.length),
+  grant_on_creation: z.boolean().optional(),
+});
+
+export const characterAbilitiesSchema = z.strictObject({
+  can_manage: z.boolean(),
+  abilities: z.array(z.strictObject({ key: keySchema, active: z.boolean(), manual: z.boolean() })).max(20),
+  available_action_keys: z.array(keySchema).max(20),
+});
+export const characterAbilityUpdateSchema = z.strictObject({ granted: z.boolean() });
+
 export const characterSheetDefinitionSchema = z.strictObject({
   version: z.literal(1),
   layout_mode: z.enum(['single_page', 'step_by_step']).optional(),
@@ -286,6 +301,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   })).max(20).optional(),
   effects: z.array(effectDefinitionSchema).max(20).optional(),
   rule_events: sheetRuleEventsSchema.optional(),
+  abilities: z.array(sheetAbilitySchema).max(20).optional(),
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
@@ -294,6 +310,12 @@ export const characterSheetDefinitionSchema = z.strictObject({
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
+  const abilities = definition.abilities ?? [];
+  const actionKeys = new Set(definition.actions?.map(({ key }) => key));
+  if (new Set(abilities.map(({ key }) => key)).size !== abilities.length
+    || abilities.some(({ action_keys }) => action_keys.some((key) => !actionKeys.has(key)))) {
+    context.addIssue({ code: 'custom', message: 'Confira as chaves e as ações vinculadas às habilidades.', path: ['abilities'] });
+  }
   for (const step of definition.steps) {
     const missing = sheetCreationFieldMissing(step.components);
     if (missing) context.addIssue({ code: 'custom',

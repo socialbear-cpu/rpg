@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { SheetAbilityDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
-import { executeCharacterAction, getCharacterActionHistory, getCharacterActionUses } from '../../api/sheets';
+import { executeCharacterAction, getCharacterAbilities, getCharacterActionHistory, getCharacterActionUses } from '../../api/sheets';
 import { shareVoiceTableActionRoll, type VoiceTable } from '../../api/voice';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
@@ -228,7 +229,8 @@ function ActionHistory({ systemId, characterId, revision, actions, resources, fi
   </div>;
 }
 
-export function CharacterSheetActions({ actions, resources, fields, effects, shareTableId, targetTable, ...context }: ActionContext & SheetActionCatalog & {
+export function CharacterSheetActions({ actions, abilities, resources, fields, effects, shareTableId, targetTable, ...context }: ActionContext & SheetActionCatalog & {
+  abilities?: SheetAbilityDefinition[] | undefined;
   shareTableId: string | null;
   targetTable: VoiceTable | null;
 }) {
@@ -236,8 +238,27 @@ export function CharacterSheetActions({ actions, resources, fields, effects, sha
   const [historyRevision, setHistoryRevision] = useState(0);
   const [remainingUses, setRemainingUses] = useState<Map<string, number>>(new Map());
   const [usesError, setUsesError] = useState(false);
+  const [abilityError, setAbilityError] = useState(false);
+  const [availableActions, setAvailableActions] = useState<Set<string> | null>(null);
+  const restricted = new Set(abilities?.flatMap(({ action_keys }) => action_keys));
+  const hasRestricted = restricted.size > 0;
   const hasLimitedActions = actions.some(({ uses_per_rest }) => uses_per_rest !== undefined);
   const { systemId, characterId, refreshing } = context;
+
+  useEffect(() => {
+    if (!hasRestricted || refreshing) return;
+    const controller = new AbortController();
+    void getCharacterAbilities(systemId, characterId, controller.signal).then(({ available_action_keys }) => {
+      if (controller.signal.aborted) return;
+      setAvailableActions(new Set(available_action_keys));
+      setAbilityError(false);
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setAvailableActions(null);
+      setAbilityError(true);
+    });
+    return () => controller.abort();
+  }, [systemId, characterId, hasRestricted, refreshing]);
 
   useEffect(() => {
     if (!hasLimitedActions || refreshing) return;
@@ -256,9 +277,10 @@ export function CharacterSheetActions({ actions, resources, fields, effects, sha
 
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
     <h2>Ações da ficha</h2>
+    {hasRestricted && abilityError && <p role="alert" className="character-record-notice">Não foi possível consultar as habilidades da ficha.</p>}
     {usesError && <p role="alert" className="character-record-notice">Não foi possível consultar os usos das ações.</p>}
     <div className="character-record-fields">
-      {actions.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
+      {actions.filter(({ key }) => !restricted.has(key) || availableActions?.has(key)).map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
         effects={effects}
         targetTable={targetTable}
         remainingUses={remainingUses.get(action.key)}

@@ -368,6 +368,13 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
   if (definition.effects && !sheetEffectsAreValid(definition.steps.flatMap(({ components }) => components), definition.effects,
     definition.resources, definition.actions, definition.rule_events)) return false;
   const resources = definition.resources ?? [];
+  const abilities = definition.abilities ?? [];
+  const actionKeys = new Set(definition.actions?.map(({ key }) => key));
+  if (abilities.length > 20 || new Set(abilities.map(({ key }) => key)).size !== abilities.length
+    || abilities.some(({ key, label, description, action_keys }) => !/^[a-z][a-z0-9_]{0,39}$/.test(key)
+      || !label.trim() || label.trim().length > 80 || (description?.trim().length ?? 0) > 500
+      || !action_keys.length || new Set(action_keys).size !== action_keys.length
+      || action_keys.some((key) => !actionKeys.has(key)))) return false;
   if (!sheetActionsAreValid(definition.actions ?? [], resources,
     definition.steps.flatMap(({ components }) => components), definition.effects ?? [])) return false;
   if (resources.length > 20 || new Set(resources.map(({ key }) => key)).size !== resources.length) return false;
