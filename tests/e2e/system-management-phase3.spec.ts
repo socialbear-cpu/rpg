@@ -1085,6 +1085,70 @@ test('publishes a rest trigger and retries the same rest when its response is lo
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
+test('publishes equipment slots and checks a multi-slot catalog item in the character inventory', async ({ page, request }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Força de combate');
+  await editor.getByLabel('Valor inicial', { exact: true }).fill('2');
+  await editor.getByText('Permissões de Força de combate', { exact: true }).click();
+  await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
+  await editor.getByText('Slots de equipamento', { exact: true }).click();
+  for (const label of ['Mão principal', 'Mão secundária']) {
+    await editor.getByRole('button', { name: 'Adicionar slot', exact: true }).click();
+    await editor.getByRole('group', { name: 'Novo slot', exact: true }).getByLabel('Nome do slot').fill(label);
+  }
+  const mainSlot = editor.getByRole('group', { name: 'Mão principal', exact: true });
+  await mainSlot.getByRole('listbox', { name: 'Categorias aceitas' }).selectOption({ label: 'Armas de teste' });
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(path + '#store');
+  await page.getByRole('button', { name: 'Adicionar item', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Adicionar item' });
+  await form.getByLabel('Nome do item').fill('Espadão de treino');
+  await form.getByLabel('Tipo do item').selectOption('equipment');
+  await form.getByLabel('Categoria do item').selectOption({ label: 'Armas de teste' });
+  const configuration = form.getByRole('group', { name: 'Configuração de equipamento' });
+  await configuration.getByRole('button', { name: 'Configurar slots do item' }).click();
+  await configuration.getByRole('listbox', { name: 'Slots que o item ocupa' }).selectOption([
+    { label: 'Mão principal' }, { label: 'Mão secundária' },
+  ]);
+  await configuration.getByText('Pré-requisitos', { exact: true }).click();
+  await configuration.getByRole('button', { name: 'Exigir atributo' }).click();
+  await configuration.getByRole('spinbutton', { name: 'Valor mínimo' }).fill('3');
+  await form.getByRole('button', { name: 'Salvar item', exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByText('Espadão de treino', { exact: true })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Guarda em treino');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Guarda em treino' }).click();
+  await expect(page).toHaveURL(/\/home\/[a-f0-9-]+$/);
+  const characterId = page.url().split('/').at(-1)!;
+  expect((await request.post('http://127.0.0.1:41901/__qa/equipment-stack', {
+    data: { character_id: characterId, item_name: 'Espadão de treino' },
+  })).ok()).toBe(true);
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  await record.getByRole('tab', { name: /^Inventário/ }).click();
+  const panel = record.getByRole('region', { name: 'Slots de equipamento' });
+  await expect(panel.getByRole('list', { name: 'Slots da ficha' })).toContainText('Mão principal');
+  await expect(panel.getByText('Pré-requisitos pendentes', { exact: false })).toBeVisible();
+  await record.getByRole('tab', { name: 'Ficha', exact: true }).click();
+  await record.getByRole('button', { name: 'Editar Força de combate' }).click();
+  await record.getByRole('spinbutton', { name: 'Força de combate' }).fill('3');
+  await record.getByRole('button', { name: 'Salvar Força de combate' }).click();
+  await expect(record.getByRole('button', { name: 'Editar Força de combate' })).toBeVisible();
+  await record.getByRole('tab', { name: /^Inventário/ }).click();
+  await expect(panel.getByRole('list', { name: 'Compatibilidade dos equipamentos' })).toContainText('Compatível');
+  await expect(panel.getByText('Slots Mão principal, Mão secundária', { exact: true })).toBeVisible();
+});
+
 test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});
 for(const width of [360,768,1440])test(`sheet draft, publish, history and restore at ${width}px`,async({page})=>{await page.setViewportSize({width,height:1000});await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await expect(editor).toBeVisible();if(width<768)await editor.getByRole('button',{name:'Ficha',exact:true}).click();await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByLabel('Nome do campo selecionado',{exact:true}).fill('História revisada');await page.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(page.getByText('Rascunho salvo.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('personagens existentes');await page.getByRole('button',{name:'Confirmar publicação',exact:true}).click();await expect(page.getByText('Nova versão publicada.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Restaurar versão 1',exact:true}).click();await page.getByRole('button',{name:'Confirmar restauração'}).click();await expect(page.getByText('Versão 3 ·',{exact:false})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);await page.screenshot({path:`.test-tools/phase3-sheet-${width}.png`,fullPage:true});});
 test('removing a used field shows impact and blocks publication',async({page})=>{await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByRole('button',{name:'Remover campo'}).click();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('Publicação bloqueada');await expect(page.getByRole('button',{name:'Confirmar publicação',exact:true})).toHaveCount(0);});

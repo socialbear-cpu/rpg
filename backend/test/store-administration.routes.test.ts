@@ -7,6 +7,20 @@ async function request(method:'GET'|'POST'|'PUT'|'DELETE',path:string,body?:unkn
 it('requires auth and scopes paginated catalog filters',async()=>{expect((await request('GET','/catalog',undefined,false)).statusCode).toBe(401);const r=await request('GET','/catalog?query=po%C3%A7%C3%A3o&status=archived&page=2');expect(r.statusCode).toBe(200);expect(calls[0]).toMatchObject({p_action:'catalog',p_system:system,p_resource:null,p_payload:{query:'poção',status:'archived',page:2,page_size:20,sort:'name'}});});
 it('validates item, taxonomy, offer, and stock writes before RPC',async()=>{for(const [method,path,body] of [['PUT',`/catalog/${item}`,{name:'Item',balance:100}],['POST','/taxonomy',{kind:'global_admin',name:'x',is_active:true}],['PUT',`/offers/${item}`,{price:-1}],['POST',`/offers/${item}/stock-adjustments`,{delta:1}]] as const)expect((await request(method,path,body)).statusCode).toBe(400);expect(calls).toHaveLength(0);});
 it('passes resource and revision to duplicate/archive without granting wallet editing',async()=>{result={status:'ok',data:{status:'ok',item_id:item}};for(const action of ['duplicate','archive','restore','delete']){expect((await request('POST',`/catalog/${item}/${action}`,{})).statusCode).toBe(200);expect(calls.at(-1)).toMatchObject({p_action:action+'_item',p_system:system,p_resource:item});}});
+it('saves typed multi-slot equipment and retains it in the catalog response', async () => {
+ const equipment={slot_keys:['left','right'],prerequisites:[{kind:'attribute',field_key:'strength',minimum:5}]};
+ const input={name:'Espadão',description:null,item_type:'equipment',image_url:null,image_path:null,category_id:null,rarity_id:null,
+  expected_revision:2,equipment};
+ expect((await request('PUT',`/catalog/${item}`,{...input,item_type:'consumable'})).statusCode).toBe(400);
+ expect((await request('PUT',`/catalog/${item}`,{...input,equipment:{slot_keys:['left','left']}})).statusCode).toBe(400);
+ expect(calls).toHaveLength(0);
+ result={status:'ok',data:{status:'ok',item_id:item}};
+ expect((await request('PUT',`/catalog/${item}`,input)).statusCode).toBe(200);
+ expect(calls[0]).toMatchObject({p_system:system,p_resource:item,p_payload:input});
+ const {expected_revision,...catalogItem}=input;
+ result={status:'ok',data:{...catalogItem,id:item,status:'active',revision:expected_revision+1}};
+ expect((await request('GET',`/catalog/${item}`)).json().equipment).toEqual(equipment);
+});
 it.each([['forbidden',403],['not_found',404],['conflict',409],['invalid_input',400]] as const)('maps %s without secret output',async(status,code)=>{result={status,error:'secret'};const r=await request('GET','/catalog');expect(r.statusCode).toBe(code);expect(r.body).not.toContain('secret');});
 
 it('preserves zero, unlimited and legacy absent stock snapshots over HTTP',async()=>{

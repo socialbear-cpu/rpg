@@ -278,11 +278,17 @@ export const characterActionUsesSchema = z.strictObject({
   })).max(20),
 });
 
-const sheetPrerequisitesSchema = z.array(z.discriminatedUnion('kind', [
+export const sheetPrerequisitesSchema = z.array(z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('level'), minimum: z.number().int().min(1).max(maxPrerequisiteMinimum) }),
   z.strictObject({ kind: z.literal('attribute'), field_key: keySchema, minimum: z.number().finite().min(-maxPrerequisiteMinimum).max(maxPrerequisiteMinimum) }),
   z.strictObject({ kind: z.literal('choice'), field_key: keySchema, value: z.string().min(1).max(80) }),
 ])).min(1).max(maxSheetPrerequisites).optional();
+
+export const sheetEquipmentSlotSchema = z.strictObject({
+  key: keySchema,
+  label: labelSchema,
+  category_ids: z.array(z.uuid()).min(1).max(20).refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length).optional(),
+});
 
 const sheetAbilitySchema = z.strictObject({
   key: keySchema,
@@ -314,6 +320,8 @@ export const characterSheetDefinitionSchema = z.strictObject({
   effects: z.array(effectDefinitionSchema).max(20).optional(),
   rule_events: sheetRuleEventsSchema.optional(),
   abilities: z.array(sheetAbilitySchema).max(20).optional(),
+  equipment_slots: z.array(sheetEquipmentSlotSchema).max(20)
+    .refine((slots) => new Set(slots.map(({ key }) => key)).size === slots.length).optional(),
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),

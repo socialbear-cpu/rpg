@@ -36,6 +36,10 @@
       "types": "./dist/sheet-prerequisites.d.ts",
       "import": "./dist/sheet-prerequisites.js"
     },
+    "./equipment": {
+      "types": "./dist/equipment.d.ts",
+      "import": "./dist/equipment.js"
+    },
     "./lobby-presence": {
       "types": "./dist/lobby-presence.d.ts",
       "import": "./dist/lobby-presence.js"

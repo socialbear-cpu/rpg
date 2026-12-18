@@ -18,6 +18,7 @@ import { CharacterBaseAttributeEditor } from './character-base-attribute-editor'
 import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
 import { CharacterRestAction } from './character-rest-action';
 import { CharacterSheetActions } from './character-sheet-actions';
+import { CharacterEquipmentPanel } from './character-equipment-panel';
 
 function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId, targetTable }: {
   character: SystemCharacter;
@@ -220,7 +221,11 @@ export function CharacterRecord({ character, definition, experience, inventory, 
         ? <CharacterSheetView key={character.id} character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} shareTableId={shareTableId} targetTable={targetTable} />
         : inventoryError
           ? <p role="alert" className="character-record-notice">{inventoryError}</p>
-          : <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />}
+          : <>
+            {!!definition?.equipment_slots?.length && <CharacterEquipmentPanel key={'equipment:' + character.id}
+              systemId={character.game_system_id} characterId={character.id} refreshing={loading} />}
+            <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />
+          </>}
     </div>
   </section>;
 }

@@ -7,7 +7,7 @@ import { calculateProgression } from '@rpg/contracts/progression-model';
 import { sheetPrerequisitesAreMet } from '@rpg/contracts/sheet-prerequisites';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
-const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
+const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api\/store-administration$/},()=>({path:'store-administration',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='store-administration'?"export const getStoreCatalog=async()=>({items:[],taxonomy:[]});":args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
 const assets=new Map(bundle.outputFiles.map(f=>[f.path.endsWith('.css')?'/quality-editor.css':'/quality-editor.js',f.contents]));
 // Disposable local provider. Real application Auth/session/API code calls this server.
 const id='d1000000-0000-4000-8000-000000000001';
@@ -74,6 +74,7 @@ function administrationRpc(body){
 }
 
 let sheetState,publicationHistory,progressionState,catalog;
+const equipmentCategory={id:'d8500000-0000-4000-8000-000000000001',kind:'category',name:'Armas de teste',is_active:true};
 function resetPhase3(){sheetState={definition:structuredClone(definition),revision:1,published_id:'d6000000-0000-4000-8000-000000000001'};publicationHistory=[{id:sheetState.published_id,revision:1,created_at:administrationTime,active:true,definition:structuredClone(definition)}];progressionState={active_version:{id:'d7000000-0000-4000-8000-000000000001',revision:1,rule:{mode:'linear',cost:100},created_at:administrationTime},existing_characters:2};catalog=[{id:'d8000000-0000-4000-8000-000000000001',name:'Poção sintética',description:'Item de teste',item_type:'consumable',image_url:null,image_path:null,category_id:null,rarity_id:null,status:'active',revision:1}];}
 resetPhase3();
 function sheetRpc({p_action:action,p_payload:payload={},p_resource:resource}){const ok=data=>({status:'ok',data});if(['save_draft','publish','restore'].includes(action)&&payload.expected_revision!==sheetState.revision)return {status:'conflict'};
@@ -84,7 +85,18 @@ if(action==='save_draft'){const result=characterSheetDefinitionSchema.safeParse(
 if(action==='publish'||action==='restore'){const restored=action==='restore'?publicationHistory.find(v=>v.id===resource):null;if(action==='restore'&&!restored)return {status:'not_found'};if(restored)sheetState.definition=structuredClone(restored.definition);const n=publicationHistory.length+1,publication='d6000000-0000-4000-8000-'+String(n).padStart(12,'0');publicationHistory.forEach(v=>v.active=false);publicationHistory.push({id:publication,revision:n,created_at:administrationTime,active:true,definition:structuredClone(sheetState.definition)});sheetState={...sheetState,revision:sheetState.revision+1,published_id:publication};}
 return ok(structuredClone(sheetState));}
 function progressionRpc({p_action:action,p_payload:payload={}}){if(action==='preview'){const cost=payload.rule.cost??payload.rule.base??100,xp=payload.sample_xp;return {status:'ok',data:{values:{level:Math.floor(xp/cost)+1,xp_in_level:xp%cost,xp_to_next_level:cost-xp%cost},levels:[{level:1,total_xp:0},{level:2,total_xp:cost}],preserved_characters:2}};}if(action==='publish'){if(payload.expected_revision!==progressionState.active_version.revision)return {status:'conflict'};progressionState.active_version={...progressionState.active_version,rule:payload.rule,revision:payload.expected_revision+1};}return {status:'ok',data:progressionState};}
-function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){const ok=data=>({status:'ok',data});if(action==='catalog')return ok({items:catalog.filter(i=>(!payload.query||i.name.toLowerCase().includes(payload.query.toLowerCase()))&&(!payload.status||i.status===payload.status)),taxonomy:[],total:catalog.length,page:payload.page??1,page_size:payload.page_size??20});if(action==='item')return ok(catalog.find(i=>i.id===resource));if(action==='offers')return ok({currency_name:'Runas',offers:[],total:0,page:1,page_size:20});if(action==='currency')return ok({currency_name:'Runas',currency_image_url:null});if(action==='transactions')return ok({transactions:[
+function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){const ok=data=>({status:'ok',data});if(action==='catalog')return ok({items:catalog.filter(i=>(!payload.query||i.name.toLowerCase().includes(payload.query.toLowerCase()))&&(!payload.status||i.status===payload.status)),taxonomy:[equipmentCategory],total:catalog.length,page:payload.page??1,page_size:payload.page_size??20});if(action==='item')return ok(catalog.find(i=>i.id===resource));
+if(action==='save_item'){
+ const {expected_revision,equipment,...fields}=payload;
+ const previous=catalog.find(i=>i.id===resource);
+ if(resource&&(!previous||previous.revision!==expected_revision))return {status:'conflict'};
+ const id=resource??crypto.randomUUID();
+ const item={...previous,...fields,id,status:previous?.status??'active',revision:previous?previous.revision+1:1};
+ if(equipment)item.equipment=equipment;else if(equipment===null||item.item_type!=='equipment')delete item.equipment;
+ if(previous)catalog[catalog.indexOf(previous)]=item;else catalog.push(item);
+ return ok({status:'ok',item_id:id});
+}
+if(action==='offers')return ok({currency_name:'Runas',offers:[],total:0,page:1,page_size:20});if(action==='currency')return ok({currency_name:'Runas',currency_image_url:null});if(action==='transactions')return ok({transactions:[
 {id:'da800000-0000-4000-8000-000000000001',occurred_at:'2026-12-07T12:00:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:'Estoque agora ilimitado',quantity:null,previous_stock:0,next_stock:null},
 {id:'da800000-0000-4000-8000-000000000002',occurred_at:'2026-12-07T12:01:00Z',type:'stock_adjustment',character_id:null,character_name:null,currency_name_snapshot:null,amount:null,item_name:'Estoque finito zerado',quantity:null,previous_stock:null,next_stock:0}
 ],total:2,page:1,page_size:20});if(action==='duplicate_item'){const original=catalog.find(i=>i.id===resource),id='d8000000-0000-4000-8000-'+String(catalog.length+1).padStart(12,'0');catalog.push({...original,id,name:original.name+' (cópia)',revision:1});return ok({status:'ok',item_id:id});}if(action==='archive_item'||action==='restore_item'){catalog.find(i=>i.id===resource).status=action==='archive_item'?'archived':'active';return ok({status:'ok',item_id:resource});}return {status:'invalid_input'};}
@@ -182,6 +194,13 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
  if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();voiceMessages.clear();res.end('{}');return}
+ if(url.pathname==='/__qa/equipment-stack'&&req.method==='POST'){
+  const {character_id,item_name}=JSON.parse(input);
+  const entry=createdCharacters.get(character_id),item=catalog.find(({name})=>name===item_name);
+  if(!entry||!item){res.writeHead(404);res.end('{}');return}
+  entry.inventory.push({id:crypto.randomUUID(),item_id:item.id,quantity:1,metadata:{}});
+  res.end('{}');return;
+ }
  if(url.pathname==='/health'){res.end('{}');return}
  if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(body.email!=='qa@example.invalid'||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(session));return}
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
@@ -553,7 +572,7 @@ const server=createServer(async(req,res)=>{
   const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
-  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),
+  createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),inventory:[],
    rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map(),actionRecharge:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
@@ -570,11 +589,40 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('id')?.startsWith('eq.')
      &&url.searchParams.get('user_id')==='eq.'+id&&url.searchParams.get('status')==='eq.active'){
   const entry=createdCharacters.get(url.searchParams.get('id').slice(3));
-  res.end(JSON.stringify(entry?.character.status==='active'?[{...entry.character,user_id:id}]:[]));return;
+  const character={...entry?.character,user_id:id};
+  const selected=url.searchParams.get('select')?.split(',')??['*'];
+  const projected=selected.includes('*')?character:Object.fromEntries(selected.map(key=>[key,character[key]]));
+  res.end(JSON.stringify(entry?.character.status==='active'?[projected]:[]));return;
  }
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='get_character_equipment'){
+  const {p_system,p_character}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  if(!entry||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const slots=entry.definition.equipment_slots??[];
+  const candidates=entry.inventory.flatMap(stack=>{
+   const item=catalog.find(({id})=>id===stack.item_id);
+   if(!item||item.item_type!=='equipment')return [];
+   const slot_keys=item.equipment?.slot_keys??[];
+   const matched=slot_keys.map(key=>slots.find(slot=>slot.key===key));
+   const eligibility=item.status==='archived'?'archived':!item.equipment?'not_configured'
+    :matched.some(slot=>!slot)?'slot_unavailable'
+    :matched.some(slot=>slot.category_ids?.length&&!slot.category_ids.includes(item.category_id))?'category_mismatch'
+    :fixtureMeetsPrerequisites(entry,item.equipment.prerequisites)?'eligible':'prerequisite_unmet';
+   return [{stack_id:stack.id,item_name:item.name,slot_keys,eligibility}];
+  });
+  res.end(JSON.stringify({status:'ok',data:{slots,candidates}}));return;
+ }
+ if(url.pathname==='/rest/v1/character_inventory'){
+  const characterId=url.searchParams.get('character_id')?.replace(/^eq\./,'');
+  res.end(JSON.stringify(createdCharacters.get(characterId)?.inventory??[]));return;
+ }
+ if(url.pathname==='/rest/v1/items'){
+  const ids=url.searchParams.get('id')??'';
+  res.end(JSON.stringify(catalog.filter(({id})=>ids.includes(id)).map(item=>({...item,rules_data:{}}))));return;
+ }
  if(rpc==='system_administration'){res.end(JSON.stringify(administrationRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='update_game_system_profile'){
   const body=JSON.parse(input||'{}');

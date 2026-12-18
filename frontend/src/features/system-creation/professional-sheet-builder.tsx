@@ -15,6 +15,7 @@ import { SheetFieldAccessEditor } from './sheet-field-access-editor';
 import { SheetViewEditor } from './sheet-view-editor';
 import { SheetActionEditor } from './sheet-action-editor';
 import { SheetAbilityEditor } from './sheet-ability-editor';
+import { SheetEquipmentSlotEditor } from './sheet-equipment-slot-editor';
 import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
 import { SheetControlPalette, SheetReferenceProperty } from './sheet-control-palette';
@@ -23,7 +24,7 @@ import type { SheetFieldControl } from '@rpg/contracts/http/sheets';
 import './professional-sheet-builder.css';
 type Snapshot={definition:CharacterSheetDefinition;selection:string|null};
 const freshKey=()=>`field_${crypto.randomUUID().replaceAll('-','')}`;
-export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:{definition:CharacterSheetDefinition;onChange:(value:CharacterSheetDefinition)=>void;onValidityChange?:(valid:boolean)=>void}){
+export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,systemId}:{definition:CharacterSheetDefinition;onChange:(value:CharacterSheetDefinition)=>void;onValidityChange?:(valid:boolean)=>void;systemId?:string}){
  const [formulaReset,setFormulaReset]=useState(0);
  const [fieldSearch, setFieldSearch] = useState('');
  const [bulkWidth, setBulkWidth] = useState<CharacterSheetComponent['width']>('full');
@@ -71,6 +72,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
   onChange={(actions) => change({...definition, actions})} />
  <SheetAbilityEditor abilities={definition.abilities ?? []} actions={definition.actions ?? []} fields={fields}
   onChange={(abilities) => change({ ...definition, abilities })} />
+ {systemId && <SheetEquipmentSlotEditor systemId={systemId} slots={definition.equipment_slots ?? []}
+  onChange={(equipment_slots) => change({ ...definition, equipment_slots })} />}
  {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
  {selected && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}
  <header className="sheet-command-bar"><button type="button" disabled={!undo.length} onClick={()=>travel(true)}>Desfazer</button><button type="button" disabled={!redo.length} onClick={()=>travel(false)}>Refazer</button><button type="button" onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button><button type="button" onClick={()=>{setTestResult('');setPreview(true);}}>Prévia e teste</button><label>Modo de preenchimento<select value={definition.layout_mode??'single_page'} onChange={e=>change({...definition,layout_mode:e.target.value as 'single_page'|'step_by_step'})}><option value="single_page">Página única</option><option value="step_by_step">Por etapas</option></select></label></header>

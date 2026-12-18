@@ -363,6 +363,9 @@ export function moveSheetComponentToStep(definition: CharacterSheetDefinition, s
 export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefinition | CharacterSheetField[]): boolean {
   if (Array.isArray(definition)) return isLegacyCharacterSheetDefinitionValid(definition);
   if (definition.steps.some(({ components }) => components.some((field) => !sheetFieldControlIsValid(field, definition)))) return false;
+  const slots = definition.equipment_slots ?? [];
+  if (slots.length > 20 || new Set(slots.map(({ key }) => key)).size !== slots.length
+    || slots.some(({ label, category_ids }) => !label.trim() || label.trim().length > 80 || (category_ids?.length ?? 0) > 20)) return false;
   if (definition.version !== 1 || !['single_page', 'step_by_step'].includes(definition.layout_mode ?? 'step_by_step') || definition.steps.length < 1 || definition.steps.length > 20) return false;
   if (definition.modifiers && !sheetModifiersAreValid(definition.steps.flatMap(({ components }) => components), definition.modifiers)) return false;
   if (definition.rule_events && !sheetRuleEventsAreValid(definition.rule_events)) return false;

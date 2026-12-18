@@ -1,4 +1,5 @@
 import type {SheetExpression} from '../sheet-expressions.js';
+import type { SheetEquipmentSlot } from './equipment.js';
 
 export type CharacterSheetFieldType = 'short_text' | 'long_text' | 'number' | 'single_select';
 
@@ -335,5 +336,6 @@ export interface CharacterSheetDefinition {
   effects?: SheetEffectDefinition[];
   actions?: SheetActionDefinition[];
   abilities?: SheetAbilityDefinition[];
+  equipment_slots?: SheetEquipmentSlot[];
   rule_events?: SheetRuleEventDefinition[];
 }
