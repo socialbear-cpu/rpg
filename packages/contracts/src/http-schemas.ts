@@ -6740,6 +6740,178 @@ export const httpSchemas = {
         "properties": {},
         "additionalProperties": {}
       },
+      "item_rules": {
+        "type": "object",
+        "properties": {
+          "properties": {
+            "type": "object",
+            "properties": {
+              "weight": {
+                "type": "number"
+              },
+              "capacity": {
+                "type": "number"
+              },
+              "durability": {
+                "type": "number"
+              },
+              "uses": {
+                "type": "number"
+              },
+              "custom": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "consumable": {
+            "type": "object",
+            "properties": {
+              "prerequisites": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "level"
+                          ]
+                        },
+                        "minimum": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "minimum"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "attribute"
+                          ]
+                        },
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "field_key",
+                        "minimum"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "choice"
+                          ]
+                        },
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "field_key",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "recover": {
+                "type": "object",
+                "properties": {
+                  "resource_key": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "resource_key",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "apply_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "remove_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action_key": {
+                "type": "string"
+              },
+              "grant_ability": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "duration_minutes": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "key",
+                  "duration_minutes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "can_consume": {
+        "type": "boolean"
+      },
       "quantity": {
         "type": "number"
       },
@@ -6810,6 +6982,178 @@ export const httpSchemas = {
               "properties": {},
               "additionalProperties": {}
             },
+            "item_rules": {
+              "type": "object",
+              "properties": {
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "weight": {
+                      "type": "number"
+                    },
+                    "capacity": {
+                      "type": "number"
+                    },
+                    "durability": {
+                      "type": "number"
+                    },
+                    "uses": {
+                      "type": "number"
+                    },
+                    "custom": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "consumable": {
+                  "type": "object",
+                  "properties": {
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "recover": {
+                      "type": "object",
+                      "properties": {
+                        "resource_key": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "resource_key",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "apply_conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "remove_conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "action_key": {
+                      "type": "string"
+                    },
+                    "grant_ability": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "duration_minutes": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "duration_minutes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "can_consume": {
+              "type": "boolean"
+            },
             "quantity": {
               "type": "number"
             },
@@ -6836,6 +7180,370 @@ export const httpSchemas = {
     "required": [
       "character",
       "stacks"
+    ],
+    "additionalProperties": false
+  },
+  "ItemProperties": {
+    "type": "object",
+    "properties": {
+      "weight": {
+        "type": "number"
+      },
+      "capacity": {
+        "type": "number"
+      },
+      "durability": {
+        "type": "number"
+      },
+      "uses": {
+        "type": "number"
+      },
+      "custom": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "ItemConsumable": {
+    "type": "object",
+    "properties": {
+      "prerequisites": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "level"
+                  ]
+                },
+                "minimum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "minimum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "attribute"
+                  ]
+                },
+                "field_key": {
+                  "type": "string"
+                },
+                "minimum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "field_key",
+                "minimum"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "choice"
+                  ]
+                },
+                "field_key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "field_key",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "recover": {
+        "type": "object",
+        "properties": {
+          "resource_key": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "resource_key",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "apply_conditions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "remove_conditions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "action_key": {
+        "type": "string"
+      },
+      "grant_ability": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "duration_minutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "duration_minutes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": false
+  },
+  "ItemRules": {
+    "type": "object",
+    "properties": {
+      "properties": {
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": "number"
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "durability": {
+            "type": "number"
+          },
+          "uses": {
+            "type": "number"
+          },
+          "custom": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "consumable": {
+        "type": "object",
+        "properties": {
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "level"
+                      ]
+                    },
+                    "minimum": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "minimum"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "attribute"
+                      ]
+                    },
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_key",
+                    "minimum"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "choice"
+                      ]
+                    },
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "field_key",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "recover": {
+            "type": "object",
+            "properties": {
+              "resource_key": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "resource_key",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          "apply_conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remove_conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action_key": {
+            "type": "string"
+          },
+          "grant_ability": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "duration_minutes": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "key",
+              "duration_minutes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": false
+  },
+  "ItemConsumption": {
+    "type": "object",
+    "properties": {
+      "stack_id": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "stack_id",
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
+  "ItemConsumptionResult": {
+    "type": "object",
+    "properties": {
+      "quantity": {
+        "type": "number"
+      },
+      "recovered": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "quantity",
+      "recovered"
     ],
     "additionalProperties": false
   },
@@ -16970,6 +17678,175 @@ export const httpSchemas = {
           "slot_keys"
         ],
         "additionalProperties": false
+      },
+      "item_rules": {
+        "type": "object",
+        "properties": {
+          "properties": {
+            "type": "object",
+            "properties": {
+              "weight": {
+                "type": "number"
+              },
+              "capacity": {
+                "type": "number"
+              },
+              "durability": {
+                "type": "number"
+              },
+              "uses": {
+                "type": "number"
+              },
+              "custom": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "consumable": {
+            "type": "object",
+            "properties": {
+              "prerequisites": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "level"
+                          ]
+                        },
+                        "minimum": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "minimum"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "attribute"
+                          ]
+                        },
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "field_key",
+                        "minimum"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "choice"
+                          ]
+                        },
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "field_key",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "recover": {
+                "type": "object",
+                "properties": {
+                  "resource_key": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "resource_key",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "apply_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "remove_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action_key": {
+                "type": "string"
+              },
+              "grant_ability": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "duration_minutes": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "key",
+                  "duration_minutes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
       }
     },
     "required": [
@@ -17145,6 +18022,176 @@ export const httpSchemas = {
         "required": [
           "slot_keys"
         ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "item_rules": {
+        "type": "object",
+        "properties": {
+          "properties": {
+            "type": "object",
+            "properties": {
+              "weight": {
+                "type": "number"
+              },
+              "capacity": {
+                "type": "number"
+              },
+              "durability": {
+                "type": "number"
+              },
+              "uses": {
+                "type": "number"
+              },
+              "custom": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "consumable": {
+            "type": "object",
+            "properties": {
+              "prerequisites": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "level"
+                          ]
+                        },
+                        "minimum": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "minimum"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "attribute"
+                          ]
+                        },
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "field_key",
+                        "minimum"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "choice"
+                          ]
+                        },
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "field_key",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "recover": {
+                "type": "object",
+                "properties": {
+                  "resource_key": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "resource_key",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "apply_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "remove_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action_key": {
+                "type": "string"
+              },
+              "grant_ability": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "duration_minutes": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "key",
+                  "duration_minutes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "additionalProperties": false,
         "nullable": true
       }
@@ -17330,6 +18377,175 @@ export const httpSchemas = {
               "required": [
                 "slot_keys"
               ],
+              "additionalProperties": false
+            },
+            "item_rules": {
+              "type": "object",
+              "properties": {
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "weight": {
+                      "type": "number"
+                    },
+                    "capacity": {
+                      "type": "number"
+                    },
+                    "durability": {
+                      "type": "number"
+                    },
+                    "uses": {
+                      "type": "number"
+                    },
+                    "custom": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "consumable": {
+                  "type": "object",
+                  "properties": {
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "recover": {
+                      "type": "object",
+                      "properties": {
+                        "resource_key": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "resource_key",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "apply_conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "remove_conditions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "action_key": {
+                      "type": "string"
+                    },
+                    "grant_ability": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "duration_minutes": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "duration_minutes"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
               "additionalProperties": false
             }
           },

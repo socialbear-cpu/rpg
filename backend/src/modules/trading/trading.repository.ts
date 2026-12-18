@@ -67,7 +67,7 @@ export async function readOwnedCharacterInventory(
   if (itemIds.length === 0) return { character, stacks: [] };
 
   const { data: items, error: itemsError } = await client.from('items')
-    .select('id,name,description,item_type,rules_data')
+    .select('id,name,description,item_type,rules_data,item_rules,is_archived')
     .eq('game_system_id', character.game_system_id)
     .in('id', itemIds);
   if (itemsError) throw itemsError;
@@ -83,6 +83,10 @@ export async function readOwnedCharacterInventory(
       description: item.description,
       item_type: item.item_type,
       rules_data: item.rules_data,
+      ...(item.item_rules && {
+        item_rules: item.item_rules,
+        can_consume: item.item_type === 'consumable' && !item.is_archived && !!item.item_rules.consumable,
+      }),
       quantity: stack.quantity,
       metadata: stack.metadata,
     };

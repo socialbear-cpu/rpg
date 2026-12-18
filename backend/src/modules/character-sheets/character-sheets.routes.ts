@@ -9,6 +9,7 @@ import { characterRestRoutes } from './character-rest.routes.js';
 import { characterActionRoutes } from './character-action.routes.js';
 import { characterAbilityRoutes } from './character-abilities.routes.js';
 import { characterEquipmentRoutes } from './character-equipment.routes.js';
+import { characterConsumptionRoutes } from './character-consumption.routes.js';
 const params=z.strictObject({systemId:z.uuid(),versionId:z.uuid().optional()}),empty=z.strictObject({});
 const failure=z.object({status:z.enum(['forbidden','not_found','invalid_input','conflict','incompatible'])});
 export async function characterSheetPublishingRoutes(app:FastifyInstance){
@@ -19,6 +20,7 @@ export async function characterSheetPublishingRoutes(app:FastifyInstance){
  app.register(characterActionRoutes);
  app.register(characterAbilityRoutes);
  app.register(characterEquipmentRoutes);
+ app.register(characterConsumptionRoutes);
  for(const route of [
   {method:'GET' as const,url:'/draft',action:'draft',input:empty,output:sheetDraftSchema},
   {method:'PUT' as const,url:'/draft',action:'save_draft',input:sheetSaveSchema,output:sheetDraftSchema},

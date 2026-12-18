@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { itemRulesSchema } from './item-rules.js';
 
 const metadataSchema = z.record(z.string(), z.unknown());
 
@@ -94,6 +95,8 @@ export const ownedInventoryStackSchema = z.strictObject({
   description: z.string().nullable(),
   item_type: z.string(),
   rules_data: metadataSchema,
+  item_rules: itemRulesSchema.optional(),
+  can_consume: z.boolean().optional(),
   quantity: z.number().int().min(1).max(2_147_483_647),
   metadata: metadataSchema,
 });

@@ -1085,6 +1085,72 @@ test('publishes a rest trigger and retries the same rest when its response is lo
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
+test('configures a consumable and recovers its effects once after a lost response', async ({ page, request }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
+  await editor.getByLabel('Nome do recurso').fill('Energia da poção');
+  await editor.getByLabel('Valor inicial', { exact: true }).fill('2');
+  await editor.getByLabel('Máximo', { exact: true }).fill('10');
+  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar condição' }).click();
+  await editor.getByLabel('Nome da condição').fill('Revigorada');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(path + '#store');
+  await page.getByRole('button', { name: 'Adicionar item', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Adicionar item' });
+  await form.getByLabel('Nome do item').fill('Poção de menta');
+  await form.getByLabel('Tipo do item').selectOption('consumable');
+  await form.getByText('Propriedades do item', { exact: true }).click();
+  await form.getByLabel('Peso', { exact: true }).fill('0.5');
+  await form.getByLabel('Dados personalizados (JSON)').fill('{"sabor":"menta","lacrado":true}');
+  await form.getByRole('button', { name: 'Configurar consumo' }).click();
+  await form.getByLabel('Recurso recuperado').selectOption({ label: 'Energia da poção' });
+  await form.getByLabel('Quantidade recuperada').fill('4');
+  await form.getByLabel('Condições aplicadas').selectOption({ label: 'Revigorada' });
+  await form.getByRole('button', { name: 'Salvar item', exact: true }).click();
+  await expect(form).toHaveCount(0);
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Aprendiz de alquimia');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Aprendiz de alquimia' }).click();
+  await expect(page).toHaveURL(/\/home\/[a-f0-9-]+$/);
+  const characterId = page.url().split('/').at(-1)!;
+  expect((await request.post('http://127.0.0.1:41901/__qa/inventory-stack', {
+    data: { character_id: characterId, item_name: 'Poção de menta' },
+  })).ok()).toBe(true);
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  await record.getByRole('tab', { name: /^Inventário/ }).click();
+  await record.getByRole('button', { name: /Poção de menta/ }).click();
+  await expect(record.getByText('sabor', { exact: true })).toBeVisible();
+  let receipt: string;
+  await page.route('**/inventory/consume', async (route) => {
+    receipt = route.request().postDataJSON().request_id;
+    expect((await route.fetch()).ok()).toBe(true);
+    await route.abort();
+  }, { times: 1 });
+  const consume = record.getByRole('button', { name: 'Usar consumível' });
+  await consume.click();
+  await expect(record.getByRole('alert')).toBeVisible();
+  const replay = page.waitForRequest((entry) => entry.url().endsWith('/inventory/consume'));
+  await consume.click();
+  expect((await replay).postDataJSON().request_id).toBe(receipt!);
+  await expect(record.getByText('Item consumido.', { exact: true })).toBeVisible();
+  await expect(record.getByText('Seu inventário está vazio.')).toBeVisible();
+  await record.getByRole('tab', { name: 'Ficha', exact: true }).click();
+  await expect(record.getByRole('region', { name: 'Recursos do personagem' })).toContainText('6 / 10');
+  await expect(record.getByRole('region', { name: 'Condições do personagem' })
+    .getByRole('article').filter({ hasText: 'Revigorada' }).getByText('Ativa', { exact: true })).toBeVisible();
+});
+
 test('publishes equipment triggers and equips and removes a multi-slot item', async ({ page, request }) => {
   await login(page);
   await page.goto(path + '#sheet');

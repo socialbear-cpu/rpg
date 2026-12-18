@@ -87,12 +87,13 @@ return ok(structuredClone(sheetState));}
 function progressionRpc({p_action:action,p_payload:payload={}}){if(action==='preview'){const cost=payload.rule.cost??payload.rule.base??100,xp=payload.sample_xp;return {status:'ok',data:{values:{level:Math.floor(xp/cost)+1,xp_in_level:xp%cost,xp_to_next_level:cost-xp%cost},levels:[{level:1,total_xp:0},{level:2,total_xp:cost}],preserved_characters:2}};}if(action==='publish'){if(payload.expected_revision!==progressionState.active_version.revision)return {status:'conflict'};progressionState.active_version={...progressionState.active_version,rule:payload.rule,revision:payload.expected_revision+1};}return {status:'ok',data:progressionState};}
 function storeRpc({p_action:action,p_resource:resource,p_payload:payload={}}){const ok=data=>({status:'ok',data});if(action==='catalog')return ok({items:catalog.filter(i=>(!payload.query||i.name.toLowerCase().includes(payload.query.toLowerCase()))&&(!payload.status||i.status===payload.status)),taxonomy:[equipmentCategory],total:catalog.length,page:payload.page??1,page_size:payload.page_size??20});if(action==='item')return ok(catalog.find(i=>i.id===resource));
 if(action==='save_item'){
- const {expected_revision,equipment,...fields}=payload;
+ const {expected_revision,equipment,item_rules,...fields}=payload;
  const previous=catalog.find(i=>i.id===resource);
  if(resource&&(!previous||previous.revision!==expected_revision))return {status:'conflict'};
  const id=resource??crypto.randomUUID();
  const item={...previous,...fields,id,status:previous?.status??'active',revision:previous?previous.revision+1:1};
  if(equipment)item.equipment=equipment;else if(equipment===null||item.item_type!=='equipment')delete item.equipment;
+ if(item_rules)item.item_rules=item_rules;else if(item_rules===null)delete item.item_rules;
  if(previous)catalog[catalog.indexOf(previous)]=item;else catalog.push(item);
  return ok({status:'ok',item_id:id});
 }
@@ -204,7 +205,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
  if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();voiceMessages.clear();res.end('{}');return}
- if(url.pathname==='/__qa/equipment-stack'&&req.method==='POST'){
+ if(['/__qa/equipment-stack','/__qa/inventory-stack'].includes(url.pathname)&&req.method==='POST'){
   const {character_id,item_name}=JSON.parse(input);
   const entry=createdCharacters.get(character_id),item=catalog.find(({name})=>name===item_name);
   if(!entry||!item){res.writeHead(404);res.end('{}');return}
@@ -607,6 +608,36 @@ const server=createServer(async(req,res)=>{
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='manage_store_administration'){res.end(JSON.stringify(storeRpc(JSON.parse(input||'{}'))));return}
+ if(rpc==='consume_character_item'){
+  const {p_system,p_character,p_stack,p_request}=JSON.parse(input);
+  const entry=createdCharacters.get(p_character);
+  if(!entry||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const previous=entry.consumptionRequests?.get(p_request);
+  if(previous){
+   res.end(JSON.stringify(previous.stack===p_stack?previous.result:{status:'conflict'}));return;
+  }
+  const next=structuredClone(entry);
+  const stack=next.inventory.find(({id})=>id===p_stack);
+  const item=catalog.find(({id})=>id===stack?.item_id);
+  const recipe=item?.item_rules?.consumable;
+  if(!stack||item?.status!=='active'||item.item_type!=='consumable'||!recipe){res.end('{"status":"unavailable"}');return}
+  let recovered=0;
+  if(recipe.recover){
+   const resource=next.resources.find(({key})=>key===recipe.recover.resource_key);
+   if(!resource){res.end('{"status":"unavailable"}');return}
+   recovered=Math.min(resource.maximum-resource.current,recipe.recover.amount);
+   if(!updateFixtureResource(next,resource,resource.current+recovered)){res.end('{"status":"formula_error"}');return}
+  }
+  const applied=(next.definition.effects??[]).filter(({key})=>recipe.apply_conditions?.includes(key));
+  next.effectStates=activateFixtureConditions(next,applied);
+  stack.quantity--;
+  next.inventory=next.inventory.filter(({quantity})=>quantity>0);
+  const result={status:'ok',data:{quantity:stack.quantity,recovered}};
+  next.consumptionRequests??=new Map();
+  next.consumptionRequests.set(p_request,{stack:p_stack,result});
+  createdCharacters.set(p_character,next);
+  res.end(JSON.stringify(result));return;
+ }
  if(rpc==='change_character_equipment'){
   const {p_system,p_character,p_stack,p_request,p_equipped}=JSON.parse(input);
   const entry=createdCharacters.get(p_character);
@@ -667,7 +698,7 @@ const server=createServer(async(req,res)=>{
  }
  if(url.pathname==='/rest/v1/items'){
   const ids=url.searchParams.get('id')??'';
-  res.end(JSON.stringify(catalog.filter(({id})=>ids.includes(id)).map(item=>({...item,rules_data:{}}))));return;
+  res.end(JSON.stringify(catalog.filter(({id})=>ids.includes(id)).map(item=>({...item,rules_data:{},is_archived:item.status==='archived'}))));return;
  }
  if(rpc==='system_administration'){res.end(JSON.stringify(administrationRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='update_game_system_profile'){

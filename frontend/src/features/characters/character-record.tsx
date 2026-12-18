@@ -19,6 +19,8 @@ import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
 import { CharacterRestAction } from './character-rest-action';
 import { CharacterSheetActions } from './character-sheet-actions';
 import { CharacterEquipmentPanel, useCharacterEquipment } from './character-equipment-panel';
+import { consumeCharacterItem } from '../../api/inventory';
+import { ApiError } from '../../api/client';
 
 function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId, targetTable }: {
   character: SystemCharacter;
@@ -110,13 +112,20 @@ function itemCategory(item: CharacterInventory['stacks'][number]): string {
 }
 
 function itemAttributes(item: CharacterInventory['stacks'][number]) {
-  return Object.entries(item.rules_data).filter(([key]) => key !== 'image_url');
+  const { weight, capacity, durability, uses, custom } = item.item_rules?.properties ?? {};
+  return [
+    ...Object.entries(item.rules_data).filter(([key]) => key !== 'image_url'),
+    ...Object.entries({ Peso: weight, Capacidade: capacity, Durabilidade: durability, Usos: uses, ...custom })
+      .filter(([, value]) => value !== undefined),
+  ];
 }
 
-export function CharacterInventoryView({ inventory, selectedStackId, onSelect }: {
+export function CharacterInventoryView({ inventory, selectedStackId, onSelect, onConsume, consuming }: {
   inventory: CharacterInventory | null;
   selectedStackId: string | null;
   onSelect: (stackId: string) => void;
+  onConsume?: (stackId: string) => void;
+  consuming?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -169,6 +178,8 @@ export function CharacterInventoryView({ inventory, selectedStackId, onSelect }:
         {itemAttributes(selectedStack).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{displayValue(value)}</dd></div>)}
         {Object.keys(selectedStack.metadata).length > 0 && <div className="character-record-item-metadata"><dt>Características da pilha</dt><dd>{Object.entries(selectedStack.metadata).map(([key, value]) => <span key={key}><strong>{key}:</strong> {displayValue(value)}</span>)}</dd></div>}
       </dl>
+      {onConsume && selectedStack.can_consume && <button type="button" disabled={consuming}
+        onClick={() => onConsume(selectedStack.stack_id)}>Usar consumível</button>}
     </aside>}
     </div>
   </>;
@@ -192,8 +203,34 @@ export function CharacterRecord({ character, definition, experience, inventory, 
 }) {
   const inventoryEnabled=useSystemModule('inventory'),experienceEnabled=useSystemModule('experience'),activeTab=requestedTab==='inventory'&&!inventoryEnabled?'sheet':requestedTab;
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
+  const [consuming, setConsuming] = useState(false);
+  const [consumptionNotice, setConsumptionNotice] = useState<{ message: string; error: boolean } | null>(null);
+  const consumptionRequests = useRef(new Map<string, string>());
+  const consumingItem = useRef(false);
   const tabButtons = useRef<Partial<Record<'sheet' | 'inventory', HTMLButtonElement>>>({});
   const tabPanelNeedsTabStop = activeTab === 'sheet' || inventoryError !== null || (inventory?.stacks.length ?? 0) === 0;
+
+  async function consume(stack_id: string) {
+    if (consumingItem.current || loading) return;
+    consumingItem.current = true;
+    setConsuming(true);
+    setConsumptionNotice(null);
+    const request_id = consumptionRequests.current.get(stack_id) ?? crypto.randomUUID();
+    consumptionRequests.current.set(stack_id, request_id);
+    try {
+      await consumeCharacterItem(character.game_system_id, character.id, { stack_id, request_id });
+      consumptionRequests.current.delete(stack_id);
+      setConsumptionNotice({ message: 'Item consumido.', error: false });
+      onRefresh();
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) consumptionRequests.current.delete(stack_id);
+      setConsumptionNotice({ message: cause instanceof ApiError ? cause.message : 'Não foi possível confirmar o consumo. Tente novamente.', error: true });
+    } finally {
+      consumingItem.current = false;
+      setConsuming(false);
+    }
+  }
+
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if(!inventoryEnabled)return;
     const nextTab = event.key === 'ArrowRight' ? (activeTab === 'sheet' ? 'inventory' : 'sheet')
@@ -227,7 +264,9 @@ export function CharacterRecord({ character, definition, experience, inventory, 
           : <>
             {!!definition?.equipment_slots?.length && <CharacterEquipmentPanel key={'equipment:' + character.id}
               systemId={character.game_system_id} characterId={character.id} refreshing={loading} onRefresh={onRefresh} />}
-            <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId} />
+            {consumptionNotice && <p role={consumptionNotice.error ? 'alert' : 'status'}>{consumptionNotice.message}</p>}
+            <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId}
+              onConsume={(stack) => void consume(stack)} consuming={consuming || loading} />
           </>}
     </div>
   </section>;

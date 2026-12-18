@@ -662,6 +662,11 @@
       "canonical": "118_character_equipment_condition_triggers.sql",
       "supabase": "20261215122300_character_equipment_condition_triggers.sql",
       "sha256": "09eda98c7aba2258af6216dc2d46d67dac9ec2877710f37d7e3509ca4f333512"
+    },
+    {
+      "canonical": "119_character_consumables.sql",
+      "supabase": "20261215122400_character_consumables.sql",
+      "sha256": "698c33d8939ef7501077add4aff6035605f855c2aa23031c678a84a36bb65a2f"
     }
   ]
 }
