@@ -52,6 +52,7 @@ export interface SheetFieldAccess {
 }
 
 export type SheetReferenceSource = 'actions' | 'effects' | 'resources';
+export type CharacterSheetView = 'creation' | 'overview' | 'session' | 'evolution' | 'master';
 
 export type SheetFieldControl =
   | { kind: 'checkbox' }
@@ -68,6 +69,7 @@ export interface CharacterSheetComponentBase {
   default_value?:string|number|string[]|undefined;
   access?: SheetFieldAccess | undefined;
   control?: SheetFieldControl | undefined;
+  views?: CharacterSheetView[] | undefined;
 }
 
 export type CharacterSheetComponent =

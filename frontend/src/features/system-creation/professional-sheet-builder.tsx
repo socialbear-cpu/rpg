@@ -12,6 +12,7 @@ import { SheetResourceEditor } from './sheet-resource-editor';
 import { SheetModifierEditor } from './sheet-modifier-editor';
 import { SheetEffectEditor } from './sheet-effect-editor';
 import { SheetFieldAccessEditor } from './sheet-field-access-editor';
+import { SheetViewEditor } from './sheet-view-editor';
 import { SheetActionEditor } from './sheet-action-editor';
 import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
@@ -68,6 +69,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange}:
  <SheetActionEditor fields={fields} resources={definition.resources ?? []} actions={definition.actions ?? []} effects={definition.effects ?? []}
   onChange={(actions) => change({...definition, actions})} />
  {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
+ {selected && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}
  <header className="sheet-command-bar"><button type="button" disabled={!undo.length} onClick={()=>travel(true)}>Desfazer</button><button type="button" disabled={!redo.length} onClick={()=>travel(false)}>Refazer</button><button type="button" onClick={()=>setFull(!full)}>{full?'Sair da tela cheia':'Tela cheia'}</button><button type="button" onClick={()=>{setTestResult('');setPreview(true);}}>Prévia e teste</button><label>Modo de preenchimento<select value={definition.layout_mode??'single_page'} onChange={e=>change({...definition,layout_mode:e.target.value as 'single_page'|'step_by_step'})}><option value="single_page">Página única</option><option value="step_by_step">Por etapas</option></select></label></header>
  <nav className="sheet-mobile-panels" aria-label="Painéis do editor">{[['palette','Paleta'],['canvas','Ficha'],['properties','Propriedades']].map(([key,label])=><button type="button" key={key} aria-pressed={panel===key} onClick={()=>setPanel(key!)}>{label}</button>)}</nav>
  <div className="professional-sheet-panels" data-panel={panel}>

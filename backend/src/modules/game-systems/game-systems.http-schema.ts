@@ -1,5 +1,6 @@
 // HTTP documentation and response serialization; request validation remains in Zod schemas.
 import { diceFaces } from '@rpg/contracts/sheet-expressions';
+import { characterSheetViews } from '@rpg/contracts/sheet-views';
 
 export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
 
@@ -63,6 +64,8 @@ const componentJsonSchema = {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, label: { type: 'string', minLength: 1, maxLength: 80 },
     required: { type: 'boolean' }, position: { type: 'integer', minimum: 0, maximum: 49 }, width: { type: 'string', enum: ['full', 'half', 'third'] },
     show_on_card: { type: 'boolean' },
+    views: { type: 'array', minItems: 1, maxItems: characterSheetViews.length, uniqueItems: true,
+      items: { type: 'string', enum: characterSheetViews } },
     control: { oneOf: [
       { type: 'object', required: ['kind'], additionalProperties: false, properties: { kind: { enum: ['checkbox', 'repeater'] } } },
       { type: 'object', required: ['kind', 'source'], additionalProperties: false, properties: {
@@ -84,6 +87,7 @@ const visualElementJsonSchema = {
   type: 'object', required: ['key', 'type', 'x', 'y', 'width', 'height', 'rotation'], additionalProperties: false,
   properties: {
     key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
+    composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
     type: { type: 'string', enum: ['text', 'image'] },
     x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },
     width: { type: 'number', minimum: 1, maximum: 100 }, height: { type: 'number', minimum: 1, maximum: 100 },

@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import type { CharacterSheetRecord } from '@rpg/contracts/http/characters';
 import { getCharacterSheetRecord } from '../../api/sheets';
+import { sheetViewSteps } from '../character-sheet/sheet-views';
 import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
+import { CharacterSheetSections } from './character-sheet-sections';
 
 export function AdministrativeSheetFields({ systemId, characterId }: { systemId: string; characterId: string }) {
   const [record, setRecord] = useState<CharacterSheetRecord | null>(null);
@@ -31,16 +33,12 @@ export function AdministrativeSheetFields({ systemId, characterId }: { systemId:
     <button type="button" onClick={refresh}>Tentar novamente</button></div>;
   if (!record?.can_manage) return null;
   const { character, definition } = record;
-  const fields = definition.steps.flatMap((step) => step.components.flatMap((component) =>
-    component.type !== 'visual_composition' && (component.access?.write === 'master' || component.access?.read === 'master')
-      ? [{ component, step }] : []));
-  if (!fields.length) return null;
+  const steps = sheetViewSteps(definition, 'master', character.attributes);
+  if (!steps.length) return null;
   return <section aria-label="Campos da ficha">
     <h3>Campos da ficha</h3>
-    {fields.map(({ component, step }) => <div key={component.key}>
-      <p>{component.label} · {String(character.attributes[component.key] ?? 'Não preenchido')}</p>
-      {component.access?.write === 'master' && <CharacterSheetFieldEditor component={component} step={step}
-        character={character} refreshing={loading} onRefresh={refresh} />}
-    </div>)}
+    <CharacterSheetSections steps={steps} values={character.attributes} renderEditor={(component, step) =>
+      component.access?.write === 'master' && <CharacterSheetFieldEditor component={component} step={step}
+        character={character} refreshing={loading} onRefresh={refresh} />} />
   </section>;
 }

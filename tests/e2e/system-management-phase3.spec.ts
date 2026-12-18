@@ -767,6 +767,112 @@ test('publishes composed sheet controls and restores them without changing saved
   await expect(record.getByText('Carta', { exact: true })).toBeVisible();
 });
 
+test('uses published sheet views for new characters and preserves the older layout and answers', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const canvas = editor.getByRole('region', { name: 'Canvas da ficha' });
+  const selectedName = editor.getByLabel('Nome do campo selecionado');
+  const field = (name: string) => canvas.getByRole('button', { name, exact: true });
+  const select = (name: string) => field(name).click();
+  const appearance = (name: string) => editor.locator('details').filter({
+    has: page.getByText(`Apresentações de ${name}`, { exact: true }),
+  }).getByRole('group', { name: 'Mostrar o campo em' });
+  async function openAppearance(name: string) {
+    const summary = editor.getByText(`Apresentações de ${name}`, { exact: true });
+    if (!(await appearance(name).isVisible())) await summary.click();
+    return appearance(name);
+  }
+  async function addNumber(name: string, writer: string, initial: string) {
+    await editor.getByRole('button', { name: 'Número', exact: true }).click();
+    await selectedName.fill(name);
+    await editor.getByLabel('Valor inicial', { exact: true }).fill(initial);
+    await editor.getByText(`Permissões de ${name}`, { exact: true }).click();
+    await editor.getByLabel('Quem pode alterar o campo').selectOption(writer);
+  }
+  async function publish(version: number) {
+    await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+    await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+    await expect(page.getByText(`Versão ${version} ·`, { exact: false })).toBeVisible();
+  }
+  const setup = editor.getByText('Composições visuais, imagens, opções e condições', { exact: true });
+  await setup.click();
+  await editor.getByRole('button', { name: '+ Composição visual', exact: true }).click();
+  await setup.click();
+  await select('Composição visual');
+  await selectedName.fill('Mapa da campanha');
+  await addNumber('Energia de jogo', 'player', '1');
+  await (await openAppearance('Energia de jogo')).getByRole('checkbox', { name: 'Criação', exact: true }).uncheck();
+  await addNumber('Talento', 'evolution', '2');
+  await addNumber('Reserva do mestre', 'master', '3');
+  await editor.getByLabel('Quem pode ver o campo').selectOption('master');
+  await publish(2);
+
+  async function startCharacter(name: string) {
+    await page.goto(`/systems/${system}/characters`);
+    await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+    await page.getByPlaceholder('Como seu personagem se chama?').fill(name);
+  }
+  async function enterCharacter(name: string) {
+    await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+    await page.getByRole('button', { name: `Entrar com ${name}` }).click();
+    await openRecord();
+  }
+  const openRecord = () => page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const chooseView = (name: string) => record.getByRole('button', { name, exact: true }).click();
+  await startCharacter('Guardiã da primeira ficha');
+  await expect(page.getByRole('spinbutton', { name: 'Energia de jogo' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Mapa da campanha' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'História', exact: true }).fill('Resposta da primeira publicação');
+  await enterCharacter('Guardiã da primeira ficha');
+  const oldCharacterUrl = page.url();
+  await expect(record.getByText('Novo texto', { exact: true })).toBeVisible();
+  await record.getByRole('button', { name: 'Editar Energia de jogo' }).click();
+  await record.getByRole('spinbutton', { name: 'Energia de jogo' }).fill('4');
+  await record.getByRole('button', { name: 'Salvar Energia de jogo' }).click();
+  const energy = record.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Energia de jogo' }) });
+  await expect(energy.getByText('4', { exact: true })).toBeVisible();
+  await chooseView('Visualização');
+  await expect(energy.getByText('4', { exact: true })).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Editar Energia de jogo' })).toHaveCount(0);
+  await chooseView('Evolução');
+  await expect(record.getByRole('heading', { name: 'Talento' })).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Editar Talento' })).toHaveCount(0);
+  await expect(record.getByRole('heading', { name: 'Reserva do mestre' })).toHaveCount(0);
+
+  await page.goto(path + '#people');
+  await page.getByRole('button', { name: 'Condições de Guardiã da primeira ficha' }).click();
+  const master = page.getByRole('dialog', { name: 'Condições de Guardiã da primeira ficha' });
+  await master.getByRole('button', { name: 'Editar Reserva do mestre' }).click();
+  await master.getByRole('spinbutton', { name: 'Reserva do mestre' }).fill('6');
+  await master.getByRole('button', { name: 'Salvar Reserva do mestre' }).click();
+  await expect(master.getByRole('region', { name: 'Campos da ficha' }).getByText('6', { exact: true })).toBeVisible();
+
+  await page.goto(path + '#sheet');
+  await select('História');
+  await (await openAppearance('História')).getByRole('checkbox', { name: 'Criação', exact: true }).uncheck();
+  await select('Mapa da campanha');
+  const mapViews = await openAppearance('Mapa da campanha');
+  await mapViews.getByRole('checkbox', { name: 'Criação', exact: true }).uncheck();
+  await mapViews.getByRole('checkbox', { name: 'Em jogo', exact: true }).uncheck();
+  await publish(3);
+  await startCharacter('Guardiã da ficha atual');
+  await expect(page.getByRole('textbox', { name: 'História', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Mapa da campanha' })).toHaveCount(0);
+  await expect(page.getByText('Novo texto', { exact: true })).toHaveCount(0);
+  await enterCharacter('Guardiã da ficha atual');
+  await expect(record.getByText('Novo texto', { exact: true })).toHaveCount(0);
+  await chooseView('Visualização');
+  await expect(record.getByText('Novo texto', { exact: true })).toBeVisible();
+
+  await page.goto(oldCharacterUrl);
+  await openRecord();
+  await expect(record.getByText('Resposta da primeira publicação', { exact: true })).toBeVisible();
+  await expect(record.getByText('Novo texto', { exact: true })).toBeVisible();
+  await expect(energy.getByText('4', { exact: true })).toBeVisible();
+});
+
 test('publishes a rest trigger and retries the same rest when its response is lost', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

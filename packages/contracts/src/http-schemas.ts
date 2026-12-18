@@ -389,6 +389,19 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -536,6 +549,19 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -682,6 +708,19 @@ export const httpSchemas = {
                                 "additionalProperties": false
                               }
                             ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
                           },
                           "type": {
                             "type": "string",
@@ -1066,6 +1105,19 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -1318,6 +1370,19 @@ export const httpSchemas = {
                                 "additionalProperties": false
                               }
                             ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
                           },
                           "type": {
                             "type": "string",
@@ -7321,6 +7386,16 @@ export const httpSchemas = {
       "resources"
     ]
   },
+  "CharacterSheetView": {
+    "type": "string",
+    "enum": [
+      "master",
+      "creation",
+      "evolution",
+      "overview",
+      "session"
+    ]
+  },
   "SheetFieldControl": {
     "anyOf": [
       {
@@ -7508,6 +7583,19 @@ export const httpSchemas = {
             "additionalProperties": false
           }
         ]
+      },
+      "views": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "master",
+            "creation",
+            "evolution",
+            "overview",
+            "session"
+          ]
+        }
       }
     },
     "required": [
@@ -7650,6 +7738,19 @@ export const httpSchemas = {
                 "additionalProperties": false
               }
             ]
+          },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "master",
+                "creation",
+                "evolution",
+                "overview",
+                "session"
+              ]
+            }
           },
           "type": {
             "type": "string",
@@ -7798,6 +7899,19 @@ export const httpSchemas = {
               }
             ]
           },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "master",
+                "creation",
+                "evolution",
+                "overview",
+                "session"
+              ]
+            }
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -7944,6 +8058,19 @@ export const httpSchemas = {
                 "additionalProperties": false
               }
             ]
+          },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "master",
+                "creation",
+                "evolution",
+                "overview",
+                "session"
+              ]
+            }
           },
           "type": {
             "type": "string",
@@ -8328,6 +8455,19 @@ export const httpSchemas = {
               }
             ]
           },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "master",
+                "creation",
+                "evolution",
+                "overview",
+                "session"
+              ]
+            }
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -8581,6 +8721,19 @@ export const httpSchemas = {
               }
             ]
           },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "master",
+                "creation",
+                "evolution",
+                "overview",
+                "session"
+              ]
+            }
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -8797,6 +8950,19 @@ export const httpSchemas = {
                     }
                   ]
                 },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "master",
+                      "creation",
+                      "evolution",
+                      "overview",
+                      "session"
+                    ]
+                  }
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -8944,6 +9110,19 @@ export const httpSchemas = {
                     }
                   ]
                 },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "master",
+                      "creation",
+                      "evolution",
+                      "overview",
+                      "session"
+                    ]
+                  }
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -9090,6 +9269,19 @@ export const httpSchemas = {
                       "additionalProperties": false
                     }
                   ]
+                },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "master",
+                      "creation",
+                      "evolution",
+                      "overview",
+                      "session"
+                    ]
+                  }
                 },
                 "type": {
                   "type": "string",
@@ -9474,6 +9666,19 @@ export const httpSchemas = {
                     }
                   ]
                 },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "master",
+                      "creation",
+                      "evolution",
+                      "overview",
+                      "session"
+                    ]
+                  }
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -9726,6 +9931,19 @@ export const httpSchemas = {
                       "additionalProperties": false
                     }
                   ]
+                },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "master",
+                      "creation",
+                      "evolution",
+                      "overview",
+                      "session"
+                    ]
+                  }
                 },
                 "type": {
                   "type": "string",
@@ -12631,6 +12849,19 @@ export const httpSchemas = {
                           }
                         ]
                       },
+                      "views": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "master",
+                            "creation",
+                            "evolution",
+                            "overview",
+                            "session"
+                          ]
+                        }
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -12778,6 +13009,19 @@ export const httpSchemas = {
                           }
                         ]
                       },
+                      "views": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "master",
+                            "creation",
+                            "evolution",
+                            "overview",
+                            "session"
+                          ]
+                        }
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -12924,6 +13168,19 @@ export const httpSchemas = {
                             "additionalProperties": false
                           }
                         ]
+                      },
+                      "views": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "master",
+                            "creation",
+                            "evolution",
+                            "overview",
+                            "session"
+                          ]
+                        }
                       },
                       "type": {
                         "type": "string",
@@ -13308,6 +13565,19 @@ export const httpSchemas = {
                           }
                         ]
                       },
+                      "views": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "master",
+                            "creation",
+                            "evolution",
+                            "overview",
+                            "session"
+                          ]
+                        }
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -13560,6 +13830,19 @@ export const httpSchemas = {
                             "additionalProperties": false
                           }
                         ]
+                      },
+                      "views": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "master",
+                            "creation",
+                            "evolution",
+                            "overview",
+                            "session"
+                          ]
+                        }
                       },
                       "type": {
                         "type": "string",
@@ -18522,6 +18805,19 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -18669,6 +18965,19 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -18815,6 +19124,19 @@ export const httpSchemas = {
                                 "additionalProperties": false
                               }
                             ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
                           },
                           "type": {
                             "type": "string",
@@ -19199,6 +19521,19 @@ export const httpSchemas = {
                               }
                             ]
                           },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
                           "type": {
                             "type": "string",
                             "enum": [
@@ -19451,6 +19786,19 @@ export const httpSchemas = {
                                 "additionalProperties": false
                               }
                             ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
                           },
                           "type": {
                             "type": "string",

@@ -28,6 +28,10 @@
       "types": "./dist/sheet-field-controls.d.ts",
       "import": "./dist/sheet-field-controls.js"
     },
+    "./sheet-views": {
+      "types": "./dist/sheet-views.d.ts",
+      "import": "./dist/sheet-views.js"
+    },
     "./lobby-presence": {
       "types": "./dist/lobby-presence.d.ts",
       "import": "./dist/lobby-presence.js"

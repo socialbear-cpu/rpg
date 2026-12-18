@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, selectKeptDice, sheetActionsAreValid, sheetRuleEventsAreValid } from './sheet-expressions.js';
 import { voiceRollInputSchema } from './voice-lobby.js';
 import { isSheetRepeaterValue, normalizeSheetRepeater, sheetFieldControlIsValid, sheetReferenceSources } from './sheet-field-controls.js';
+import { characterSheetViews, sheetCreationFieldMissing } from './sheet-views.js';
 
 const keySchema = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const labelSchema = z.string().trim().min(1).max(80);
@@ -39,6 +40,8 @@ const componentBaseSchema = {
     z.strictObject({ kind: z.literal('repeater') }),
     z.strictObject({ kind: z.enum(['reference', 'collection']), source: z.enum(sheetReferenceSources) }),
   ]).optional(),
+  views: z.array(z.enum(characterSheetViews)).min(1).max(characterSheetViews.length)
+    .refine((views) => new Set(views).size === views.length).optional(),
 };
 
 const conditionSchema = z.strictObject({
@@ -291,6 +294,11 @@ export const characterSheetDefinitionSchema = z.strictObject({
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
+  for (const step of definition.steps) {
+    const missing = sheetCreationFieldMissing(step.components);
+    if (missing) context.addIssue({ code: 'custom',
+      message: 'Campos obrigatórios fora da criação precisam de um valor inicial.', path: ['steps', step.key, missing.key, 'views'] });
+  }
   const hiddenFields = fields.filter(({ access }) => access?.read === 'master');
   const canCreate = (field: CharacterSheetComponent) => !field.access || ['creation', 'player'].includes(field.access.write);
   for (const field of fields) {

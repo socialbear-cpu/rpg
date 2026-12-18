@@ -7,8 +7,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetStep } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
-import { availableOptions, characterSheetComponentIsVisible, pruneCharacterSheetValues } from '../character-sheet/conditions';
-import { sheetVisualElementCompositionKey } from '../character-sheet/composition';
+import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
+import { sheetViewSteps } from '../character-sheet/sheet-views';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -63,21 +63,11 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const nameErrorId = useId();
   const layoutMode = definition.layout_mode ?? 'single_page';
-  const visibleComponents = [...definition.steps].sort((a, b) => a.position - b.position)
-    .flatMap((step) => [...step.components].sort((a, b) => a.position - b.position).filter((component) => component.type !== 'visual_composition').map((component) => ({ step, component })));
+  const visibleSteps = sheetViewSteps(definition, 'creation', values);
+  const visibleComponents = visibleSteps.flatMap((step) => step.components.filter((component) =>
+    component.type !== 'visual_composition').map((component) => ({ step, component })));
   const readOnlyFields = new Set(visibleComponents.flatMap(({ component }) =>
     component.access && !['creation', 'player'].includes(component.access.write) ? [component.key] : []));
-  const visibleSteps = [...definition.steps].sort((a, b) => a.position - b.position)
-    .map((step) => ({
-      ...step,
-      components: [...step.components].sort((a, b) => a.position - b.position),
-    }))
-    .filter((step) => step.components.some((component) => characterSheetComponentIsVisible(step, component, values))
-      || (step.elements ?? []).some((element) => {
-        const key = sheetVisualElementCompositionKey(step, element);
-        const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key);
-        return !composition || characterSheetComponentIsVisible(step, composition, values);
-      }));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
     ...visibleSteps.map((step) => ({ key: `step:${step.key}`, kind: 'step' as const, step })),
@@ -89,9 +79,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
   function attributesForSubmit(): Record<string, unknown> {
     const attributes: Record<string, unknown> = {};
-    for (const { step, component } of visibleComponents) {
+    for (const { component } of visibleComponents) {
       if (readOnlyFields.has(component.key)) continue;
-      if (!characterSheetComponentIsVisible(step, component, values)) continue;
       const value = values[component.key];
       if (!isFilled(value)) continue;
       if (component.type === 'number') {
@@ -121,9 +110,9 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     const candidates = validateAll ? visibleComponents : page.kind === 'step'
       ? visibleComponents.filter(({ step }) => step.key === page.step.key) : [];
     const errors: Record<string, string> = {};
-    for (const { step, component } of candidates) {
+    for (const { component } of candidates) {
       if(!validateAll&&component.type==='number'&&component.formula&&calculationErrors[component.key])continue;
-      if (!characterSheetComponentIsVisible(step, component, values) || validComponentValue(component, values[component.key], values)) continue;
+      if (validComponentValue(component, values[component.key], values)) continue;
       errors[component.key] = !isFilled(values[component.key]) && component.required
         ? `Preencha a informação obrigatória: ${component.label}.`
         : `Informe um valor válido para ${component.label}.`;
@@ -183,7 +172,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       <h2 id="character-summary-title">Confira as informações antes de criar</h2>
       <dl>
         <div><dt>Nome do personagem</dt><dd>{name || '—'}</dd></div>
-        {visibleComponents.filter(({ step, component }) => characterSheetComponentIsVisible(step, component, values)).map(({ component }) => <div key={component.key}><dt>{component.label}</dt><dd>{summaryValue(component, values[component.key])}</dd></div>)}
+        {visibleComponents.map(({ component }) => <div key={component.key}><dt>{component.label}</dt><dd>{summaryValue(component, values[component.key])}</dd></div>)}
       </dl>
     </section>}
 

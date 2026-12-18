@@ -7,83 +7,17 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter, VoiceTable } from '../../api';
-import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
+import type { CharacterSheetView as SheetView } from '@rpg/contracts/http/sheets';
 import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
-import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
+import { sheetFieldAppearsIn } from '@rpg/contracts/sheet-views';
+import { sheetViewSteps } from '../character-sheet/sheet-views';
+import { CharacterSheetSections, displayValue, safeImageUrl } from './character-sheet-sections';
 import { CharacterResourcePanel } from './character-resource-panel';
 import { CharacterEffectPanel, useCharacterEffects } from './character-effect-panel';
 import { CharacterBaseAttributeEditor } from './character-base-attribute-editor';
 import { CharacterSheetFieldEditor } from './character-sheet-field-editor';
 import { CharacterRestAction } from './character-rest-action';
 import { CharacterSheetActions } from './character-sheet-actions';
-
-function displayValue(value: unknown): string {
-  if (value === undefined || value === null || value === '') return 'Não preenchido';
-  if (Array.isArray(value)) return value.map(displayValue).join(', ');
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
-}
-
-function safeImageUrl(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  try {
-    return new URL(value).protocol === 'https:' ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function selectedOptionLabels(component: Extract<CharacterSheetComponent, { type: 'single_select' }>, value: unknown) {
-  const selectedValues = Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : typeof value === 'string' ? [value] : [];
-  const matches = selectedValues.map((selected) => component.options.find((option) => (option.value ?? option.label) === selected));
-  const rendered = matches.flatMap((option, index) => option
-    ? [{ label: option.label, description: option.description, imageUrl: safeImageUrl(option.image_url) }]
-    : selectedValues[index] ? [{ label: selectedValues[index]!, description: undefined, imageUrl: null }] : []);
-  return rendered.length > 0 ? rendered : [{ label: 'Não preenchido', description: undefined, imageUrl: null }];
-}
-
-function CharacterSheetValue({ component, value, modifier }: {
-  component: Exclude<CharacterSheetComponent, { type: 'visual_composition' }>;
-  value: unknown;
-  modifier: number | undefined;
-}) {
-  if (component.control?.kind === 'repeater' && typeof value === 'string' && value !== '') {
-    return <ul>{value.split('\n').map((item, index) => <li key={index}>{item}</li>)}</ul>;
-  }
-  if (component.type === 'single_select') {
-    return <div className="character-record-selected-options">{selectedOptionLabels(component, value).map((option, index) =>
-      <div className="character-record-selected-option" key={`${option.label}-${index}`}>
-        {option.imageUrl && <img src={option.imageUrl} alt="" />}
-        <div><strong>{option.label}</strong>{option.description && <p>{option.description}</p>}</div>
-      </div>)}</div>;
-  }
-  return <>
-    <p className={`character-record-value${component.type === 'long_text' ? ' is-long' : ''}`}>{displayValue(value)}</p>
-    {component.type === 'number' && typeof value === 'number' && modifier !== undefined
-      && <p>Valor efetivo <strong>{value + modifier}</strong></p>}
-  </>;
-}
-
-function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: CharacterSheetStep; compositionKey?: string; excludeCompositions?: string[] }) {
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const elements = step.elements ?? [];
-  if (elements.length === 0) return null;
-  const compositions = compositionKey ? [compositionKey] : [...new Set(elements.map((element) => element.composition_key ?? 'composition_1'))].filter((key) => !excludeCompositions.includes(key));
-  if (compositions.length === 0) return null;
-  return <>{compositions.map((compositionKey, index) => <div key={compositionKey} className={`character-record-sheet-art-frame${expanded === compositionKey ? ' is-expanded' : ''}`}>
-    <button type="button" className="character-record-refresh" aria-expanded={expanded === compositionKey} onClick={() => setExpanded(value => value === compositionKey ? null : compositionKey)}>{expanded === compositionKey ? 'Reduzir composição' : 'Ampliar composição'}</button>
-    <div className="character-record-sheet-art" aria-label={`Composição visual ${index + 1}: ${step.label}`}>
-    {elements.filter((element) => (element.composition_key ?? 'composition_1') === compositionKey).map((element) => <div key={element.key} className="character-record-sheet-art-element" style={{
-      left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`,
-      transform: `rotate(${element.rotation}deg)`,
-    }}>
-      {element.type === 'text' ? element.text : <img src={element.image_url} alt={element.description || 'Imagem da ficha'} />}
-    </div>)}
-    </div>
-  </div>)}</>;
-}
 
 function CharacterSheetView({ character, definition, experience, error, refreshing, onResourceChange, shareTableId, targetTable }: {
   character: SystemCharacter;
@@ -95,6 +29,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   shareTableId: string | null;
   targetTable: VoiceTable | null;
 }) {
+  const [selectedView, setSelectedView] = useState<Extract<SheetView, 'overview' | 'session' | 'evolution'>>('session');
   const hasEffects = !!definition?.effects?.length;
   const hasEffectPanel = hasEffects || !!definition?.rule_events?.length;
   const effects = useCharacterEffects(character.game_system_id, character.id, hasEffectPanel && !error, refreshing, onResourceChange);
@@ -109,24 +44,27 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
     typeof activate_on === 'object' && activate_on.event === 'attribute_threshold' ? [activate_on.attribute_key] : []));
   const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
-  const componentsByStep = new Map(definition.steps.map((step) => [step.key, [...step.components]
-    .filter((component) => characterSheetComponentIsVisible(step, component, character.attributes))
-    .sort((a, b) => a.position - b.position).map((component) => ({ step, component }))]));
-  const visibleSteps = [...definition.steps]
-    .sort((a, b) => a.position - b.position)
-      .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
+  const hasEvolution = definition.steps.some((step) => step.components.some((field) => sheetFieldAppearsIn(field, 'evolution')));
+  const view = selectedView === 'evolution' && !hasEvolution ? 'session' : selectedView;
+  const visibleSteps = sheetViewSteps(definition, view, character.attributes);
 
   return <>
-    {!!definition.actions?.length && <CharacterSheetActions actions={definition.actions} resources={definition.resources ?? []}
+    <div className="character-record-tabs character-record-views bifrost-tab-list--segment" role="group" aria-label="Apresentação da ficha">
+      <button className="bifrost-tab" type="button" aria-pressed={view === 'overview'} onClick={() => setSelectedView('overview')}>Visualização</button>
+      <button className="bifrost-tab" type="button" aria-pressed={view === 'session'} onClick={() => setSelectedView('session')}>Em jogo</button>
+      {hasEvolution && <button className="bifrost-tab" type="button" aria-pressed={view === 'evolution'}
+        onClick={() => setSelectedView('evolution')}>Evolução</button>}
+    </div>
+    {view === 'session' && !!definition.actions?.length && <CharacterSheetActions actions={definition.actions} resources={definition.resources ?? []}
       effects={definition.effects ?? []}
       fields={definition.steps.flatMap(({ components }) => components)}
       shareTableId={shareTableId}
       targetTable={targetTable}
       systemId={character.game_system_id} characterId={character.id} refreshing={effects.busy} onRefresh={onResourceChange} />}
-    {canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
+    {view === 'session' && canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
       refreshing={effects.busy} onRefresh={onResourceChange} />}
-    {hasEffectPanel && <CharacterEffectPanel {...effects} />}
-    {!!definition.resources?.length && <CharacterResourcePanel key={character.id}
+    {view === 'session' && hasEffectPanel && <CharacterEffectPanel {...effects} />}
+    {view === 'session' && !!definition.resources?.length && <CharacterResourcePanel key={character.id}
       systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
@@ -134,27 +72,24 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       <div><span>Próximo nível</span><strong>{experience.xp_in_level} / {experience.xp_in_level + experience.xp_to_next_level} XP</strong></div>
       <progress aria-label="Progresso para o próximo nível" max={100} value={experience.xp_in_level + experience.xp_to_next_level > 0 ? Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100)) : 0} />
     </section>}
-    {visibleSteps.length === 0
-      ? <p className="character-record-notice">Esta ficha ainda não possui campos preenchidos ou visíveis.</p>
-      : visibleSteps.map((step) => <section className="character-record-sheet-section" key={step.key}>
-        <SheetArt step={step} excludeCompositions={step.components.filter((component) => component.type === 'visual_composition').map((component) => component.composition_key)} />
-        <div className="character-record-fields">
-          {(componentsByStep.get(step.key) ?? []).map(({ component }) => component.type === 'visual_composition'
-            ? <article className={`character-record-field character-record-visual-field width-${component.width}`} key={component.key}><h3>{component.label}</h3><SheetArt step={step} compositionKey={component.composition_key} /></article>
-            : <article className={`character-record-field width-${component.width}`} key={component.key}>
-              <h3>{component.label}</h3>
-              <CharacterSheetValue component={component} value={character.attributes[component.key]}
-                modifier={pendingModifiers ? undefined : modifierTotals.get(component.key)} />
-              {!component.access && component.type === 'number' && !component.formula && watchedAttributes.has(component.key) && character.sheet_revision !== undefined
-                && <CharacterBaseAttributeEditor systemId={character.game_system_id} characterId={character.id} fieldKey={component.key}
-                  label={component.label} value={character.attributes[component.key]} revision={character.sheet_revision}
-                  refreshing={refreshing} onRefresh={onResourceChange} />}
-              {(component.access?.write === 'player' || (component.access?.write === 'evolution' && (experience?.level ?? 0) > 1))
-                && <CharacterSheetFieldEditor character={character} component={component} step={step}
-                  refreshing={refreshing} onRefresh={onResourceChange} />}
-            </article>)}
-        </div>
-      </section>)}
+    {view === 'evolution' && (experience?.level ?? 0) < 2
+      && <p className="character-record-notice">Os campos de evolução podem ser alterados a partir do nível 2.</p>}
+    {!visibleSteps.length && <p className="character-record-notice">Nenhum campo visível nesta apresentação.</p>}
+    <CharacterSheetSections key={view} steps={visibleSteps} values={character.attributes}
+      modifiers={pendingModifiers ? undefined : modifierTotals} renderEditor={(component, step) => {
+        if (view === 'session' && !component.access && component.type === 'number' && !component.formula
+          && watchedAttributes.has(component.key) && character.sheet_revision !== undefined) {
+          return <CharacterBaseAttributeEditor systemId={character.game_system_id} characterId={character.id} fieldKey={component.key}
+            label={component.label} value={character.attributes[component.key]} revision={character.sheet_revision}
+            refreshing={refreshing} onRefresh={onResourceChange} />;
+        }
+        if ((view === 'session' && component.access?.write === 'player')
+          || (view === 'evolution' && component.access?.write === 'evolution' && (experience?.level ?? 0) >= 2)) {
+          return <CharacterSheetFieldEditor character={character} component={component} step={step}
+            refreshing={refreshing} onRefresh={onResourceChange} />;
+        }
+        return null;
+      }} />
   </>;
 }
 

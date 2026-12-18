@@ -11,6 +11,7 @@ import {ProfessionalSheetBuilder} from './professional-sheet-builder';
 import {Modal} from '../shell/modal';
 import {getSheetRestoreImpact,getSheetDraft,saveSheetDraft,getSheetImpact,publishSheetDraft,getSheetVersions,restoreSheetVersion,type SheetImpact,type SheetVersions} from '../../api/sheets';
 import { normalizeSingleVisualComposition } from '../character-sheet/composition';
+import { sheetCreationFieldMissing } from '@rpg/contracts/sheet-views';
 
 function getImageValidationError(definition: CharacterSheetDefinition): string | null {
   for (const step of definition.steps) {
@@ -55,6 +56,13 @@ export function SystemSheetEditor({systemId,systemName,onCancel,onSaved}:SystemS
  async function save():Promise<boolean>{
   if(pending.current||!definition)return false;
   const normalized={...definition,layout_mode:definition.layout_mode??'single_page',steps:definition.steps.map(normalizeSingleVisualComposition)};
+  for (const step of normalized.steps) {
+    const missing = sheetCreationFieldMissing(step.components);
+    if (missing) {
+      setError(`Defina um valor inicial para “${step.components.find(({ key }) => key === missing.key)?.label}” ou mostre o campo na criação.`);
+      return false;
+    }
+  }
   if(!valid||!isCharacterSheetDefinitionValid(normalized)){setError(getImageValidationError(normalized)??'Confira campos, valores iniciais, referências e fórmulas antes de salvar.');return false;}
   const current=generation.current,local=localRevision.current;pending.current=true;setSaving(true);setError('');
   try{const result=await saveSheetDraft(systemId,normalized,serverRevision.current);if(current!==generation.current)return false;serverRevision.current=result.revision;setEditorialRevision(result.revision);savedSnapshot.current=result.definition;setBaseline(JSON.stringify(result.definition));if(local===localRevision.current)setDefinition(result.definition);setNotice('Rascunho salvo. A ficha publicada continua disponível aos jogadores.');return local===localRevision.current;}catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Não foi possível salvar o rascunho.');return false;}finally{if(current===generation.current){pending.current=false;setSaving(false);}}
