@@ -38,7 +38,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
 
   const canRest = definition.effects?.some(({ activate_on }) => activate_on === 'rest')
     || definition.resources?.some(({ rest_recovery }) => !!rest_recovery)
-    || definition.actions?.some(({ uses_per_rest }) => uses_per_rest !== undefined);
+    || definition.actions?.some(({ uses_per_rest, recharge_minutes }) => uses_per_rest !== undefined && recharge_minutes === undefined);
   const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
   const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers]);
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>

@@ -2129,6 +2129,9 @@ export const httpSchemas = {
                 "uses_per_rest": {
                   "type": "number"
                 },
+                "recharge_minutes": {
+                  "type": "number"
+                },
                 "requires_target": {
                   "type": "boolean"
                 },
@@ -12222,6 +12225,9 @@ export const httpSchemas = {
       "uses_per_rest": {
         "type": "number"
       },
+      "recharge_minutes": {
+        "type": "number"
+      },
       "requires_target": {
         "type": "boolean"
       },
@@ -12987,6 +12993,12 @@ export const httpSchemas = {
               "type": "string"
             },
             "remaining": {
+              "type": "number"
+            },
+            "recharges_at": {
+              "type": "string"
+            },
+            "recharge_remaining_seconds": {
               "type": "number"
             }
           },
@@ -15063,6 +15075,9 @@ export const httpSchemas = {
               "type": "string"
             },
             "uses_per_rest": {
+              "type": "number"
+            },
+            "recharge_minutes": {
               "type": "number"
             },
             "requires_target": {
@@ -21195,6 +21210,9 @@ export const httpSchemas = {
                   "type": "string"
                 },
                 "uses_per_rest": {
+                  "type": "number"
+                },
+                "recharge_minutes": {
                   "type": "number"
                 },
                 "requires_target": {

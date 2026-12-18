@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionRollResult, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionRollResult, CharacterActionUses, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import type { SheetAbilityDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
 import { executeCharacterAction, getCharacterAbilities, getCharacterActionHistory, getCharacterActionUses } from '../../api/sheets';
@@ -52,12 +52,15 @@ function ActionRollSummary({ roll, attributeLabel, effects }: {
   </>;
 }
 
-function CharacterSheetAction({ action, resource, attributeLabel, effects, remainingUses, targetTable, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
+type ActionUsage = CharacterActionUses['actions'][number];
+const rechargeDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+function CharacterSheetAction({ action, resource, attributeLabel, effects, usage, targetTable, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
   action: SheetActionDefinition;
   resource: SheetResourceDefinition | undefined;
   attributeLabel: string | undefined;
   effects: SheetEffectDefinition[];
-  remainingUses: number | undefined;
+  usage: ActionUsage | undefined;
   targetTable: VoiceTable | null;
   onExecuted: () => void;
 }) {
@@ -68,6 +71,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
   const [retry, setRetry] = useState<CharacterActionRequest | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(false);
+  const recharging = !!usage?.recharges_at;
   const candidates = action.requires_target
     ? targetTable?.participants.filter((participant) => participant.character_id !== characterId) ?? []
     : [];
@@ -80,7 +84,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
   }, []);
 
   async function execute() {
-    if (refreshing || inFlight.current || (!retry && action.requires_target && !target)) return;
+    if (refreshing || inFlight.current || (!retry && (recharging || (action.requires_target && !target)))) return;
     inFlight.current = true;
     setBusy(true);
     setResult(null);
@@ -99,6 +103,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
     } catch (cause) {
       if (mounted.current) {
         if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) setRetry(null);
+        if (cause instanceof ApiError && cause.status === 422 && action.recharge_minutes !== undefined) onExecuted();
         setError(cause instanceof ApiError ? cause.message : 'Não foi possível executar a ação.');
       }
     } finally {
@@ -111,9 +116,13 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
     <h3>{action.label}</h3>
     {action.description && <p>{action.description}</p>}
     {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
-    {action.uses_per_rest !== undefined && <p>{remainingUses !== undefined
-      ? `${remainingUses} / ${action.uses_per_rest} usos por descanso`
-      : `Limite de ${action.uses_per_rest} usos por descanso`}</p>}
+    {action.uses_per_rest !== undefined && <p>
+      {usage ? `${usage.remaining} / ${action.uses_per_rest}` : `Limite de ${action.uses_per_rest}`}
+      {action.recharge_minutes === undefined ? ' usos por descanso' : ' usos por ciclo'}
+    </p>}
+    {usage?.recharges_at && <p role="status">
+      Recarga em andamento · <time dateTime={usage.recharges_at}>{rechargeDate.format(new Date(usage.recharges_at))}</time>
+    </p>}
     {action.roll && <p>
       Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}
       {action.roll.keep && ` · Manter ${action.roll.keep.count} (${action.roll.keep.mode === 'highest' ? 'maiores' : 'menores'})`}
@@ -127,7 +136,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, remai
         {candidates.map((candidate) => <option key={candidate.character_id} value={candidate.character_id}>{candidate.character_name}</option>)}
       </select>
     </label> : <p>Nenhum outro personagem disponível na mesa.</p>)}
-    <button type="button" className="character-record-refresh" disabled={busy || refreshing || (!retry && !!action.requires_target && !target)}
+    <button type="button" className="character-record-refresh" disabled={busy || refreshing || (!retry && (recharging || (!!action.requires_target && !target)))}
       onClick={() => { void execute(); }}>Executar {action.label}</button>
     {result && <div role="status">
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
@@ -236,7 +245,7 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
-  const [remainingUses, setRemainingUses] = useState<Map<string, number>>(new Map());
+  const [usageByAction, setUsageByAction] = useState<Map<string, ActionUsage>>(new Map());
   const [usesError, setUsesError] = useState(false);
   const [abilityError, setAbilityError] = useState(false);
   const [availableActions, setAvailableActions] = useState<Set<string> | null>(null);
@@ -266,16 +275,22 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
   useEffect(() => {
     if (!hasLimitedActions || refreshing) return;
     const controller = new AbortController();
-    void getCharacterActionUses(systemId, characterId, controller.signal).then(({ actions }) => {
-      if (controller.signal.aborted) return;
-      setRemainingUses(new Map(actions.map(({ key, remaining }) => [key, remaining])));
-      setUsesError(false);
-    }).catch(() => {
-      if (controller.signal.aborted) return;
-      setRemainingUses(new Map());
-      setUsesError(true);
-    });
-    return () => controller.abort();
+    let wake: ReturnType<typeof setTimeout> | undefined;
+    async function loadUsage() {
+      try {
+        const { actions: usage } = await getCharacterActionUses(systemId, characterId, controller.signal);
+        if (controller.signal.aborted) return;
+        setUsageByAction(new Map(usage.map((entry) => [entry.key, entry])));
+        setUsesError(false);
+        const next = Math.min(...usage.map(({ recharge_remaining_seconds }) => recharge_remaining_seconds ?? Infinity));
+        if (Number.isFinite(next)) wake = setTimeout(() => void loadUsage(), 1000 * next);
+      } catch {
+        if (controller.signal.aborted) return;
+        setUsesError(true);
+      }
+    }
+    void loadUsage();
+    return () => { controller.abort(); clearTimeout(wake); };
   }, [systemId, characterId, refreshing, hasLimitedActions, historyRevision]);
 
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
@@ -286,7 +301,7 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
       {actions.filter(({ key }) => !restricted.has(key) || availableActions?.has(key)).map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
         effects={effects}
         targetTable={targetTable}
-        remainingUses={remainingUses.get(action.key)}
+        usage={usageByAction.get(action.key)}
         onExecuted={() => setHistoryRevision((value) => value + 1)}
         resource={resources.find(({ key }) => key === action.resource_key)}
         attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}

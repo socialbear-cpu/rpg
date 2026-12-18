@@ -324,7 +324,7 @@ const server=createServer(async(req,res)=>{
    const recoveryResources=created.resources.filter(({rest_recovery})=>rest_recovery);
    const effects=created.definition.effects??[];
    if(!recoveryResources.length&&!effects.some(({activate_on})=>activate_on==='rest')
-    &&!created.definition.actions?.some(({uses_per_rest})=>uses_per_rest!==undefined)){
+    &&!created.definition.actions?.some(({uses_per_rest,recharge_minutes})=>uses_per_rest!==undefined&&recharge_minutes===undefined)){
     res.end('{"status":"unavailable"}');return;
    }
    if(recoveryResources.length&&!expireFixtureEffects(created)){res.end('{"status":"formula_error"}');return}
@@ -343,8 +343,8 @@ const server=createServer(async(req,res)=>{
     catch{res.end('{"status":"formula_error"}');return}
     created.effectStates=next;
    }
-   const actionsRestored=created.actionUses.size;
-   created.actionUses.clear();
+   const actionsRestored=(created.definition.actions??[])
+    .filter(({key,recharge_minutes})=>recharge_minutes===undefined&&created.actionUses.delete(key)).length;
    created.restRequests.set(p_request,{applied,resources_recovered:balances.size,actions_restored:actionsRestored});
   }
   res.end(JSON.stringify({status:'ok',data:created.restRequests.get(p_request)}));return;
@@ -401,8 +401,15 @@ const server=createServer(async(req,res)=>{
   const {p_system,p_character}=JSON.parse(input);
   const created=createdCharacters.get(p_character);
   if(!created||p_system!==administrationSystem){res.end('{"status":"not_found"}');return}
+  const now=Date.now();
   const actions=(created.definition.actions??[]).filter(({uses_per_rest})=>uses_per_rest!==undefined)
-   .map(({key,uses_per_rest})=>({key,remaining:uses_per_rest-(created.actionUses.get(key)??0)}));
+   .map(({key,uses_per_rest})=>{
+    const deadline=created.actionRecharge.get(key);
+    const spent=deadline<=now?0:created.actionUses.get(key)??0;
+    return {key,remaining:uses_per_rest-spent,...(deadline>now&&{
+     recharges_at:new Date(deadline).toISOString(),recharge_remaining_seconds:Math.ceil((deadline-now)/1000),
+    })};
+   });
   res.end(JSON.stringify({status:'ok',data:{actions}}));return;
  }
  if(rpc==='character_sheet_abilities'){
@@ -438,8 +445,11 @@ const server=createServer(async(req,res)=>{
   if(action.requires_target&&(p_table!==voiceTable||p_target!==voiceTarget.character_id)){
    res.end('{"status":"target_unavailable"}');return;
   }
-  const spent=created.actionUses.get(p_key)??0;
-  if(action.uses_per_rest!==undefined&&spent>=action.uses_per_rest){res.end('{"status":"uses_exhausted"}');return}
+  const deadline=created.actionRecharge.get(p_key);
+  const spent=deadline<=Date.now()?0:created.actionUses.get(p_key)??0;
+  if(action.uses_per_rest!==undefined&&spent>=action.uses_per_rest){
+   res.end(JSON.stringify({status:deadline?'recharging':'uses_exhausted'}));return;
+  }
   const resource=created.resources.find(({key})=>key===action.resource_key);
   const cost=resource?.spend_amount??0;
   const attribute=action.roll?.attribute_key;
@@ -489,7 +499,12 @@ const server=createServer(async(req,res)=>{
    created.effectStates=next;
   }
   created.actionRequests.set(p_request,{data,table:p_table,executed_at:new Date().toISOString()});
-  if(action.uses_per_rest!==undefined)created.actionUses.set(p_key,spent+1);
+  if(action.uses_per_rest!==undefined){
+   created.actionUses.set(p_key,spent+1);
+   // Compress minutes to six seconds in the disposable browser fixture.
+   if(action.recharge_minutes&&spent+1===action.uses_per_rest)created.actionRecharge.set(p_key,Date.now()+action.recharge_minutes*6000);
+   else created.actionRecharge.delete(p_key);
+  }
   createdCharacters.set(p_character,created);
   res.end(JSON.stringify({status:'ok',data}));return;
  }
@@ -539,7 +554,7 @@ const server=createServer(async(req,res)=>{
    ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
   }));
   createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),
-   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map()});
+   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map(),actionRecharge:new Map()});
   administration.members.find(({user_id})=>user_id===id).characters.push({
    id:character.id,name:character_name,status,
   });

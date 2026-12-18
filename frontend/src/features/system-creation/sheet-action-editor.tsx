@@ -1,7 +1,7 @@
 'use client';
 
 import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
-import { criticalThresholdsAreValid, diceFaces } from '@rpg/contracts/sheet-expressions';
+import { criticalThresholdsAreValid, diceFaces, maxActionRechargeMinutes } from '@rpg/contracts/sheet-expressions';
 import { SheetPrerequisiteEditor } from './sheet-prerequisite-editor';
 
 const criticalInputs = [
@@ -57,12 +57,27 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
         <label><input type="checkbox" checked={!!action.requires_target} onChange={(event) => patch(action.key, {
           requires_target: event.target.checked || undefined,
         })} />Exigir outro personagem da mesa como alvo</label>
-        <label>Usos por descanso<input type="number" min={1} max={100} step={1} placeholder="Sem limite"
-          value={action.uses_per_rest ?? ''} onChange={(event) => patch(action.key, {
+        <label>{action.recharge_minutes === undefined ? 'Usos por descanso' : 'Limite de usos'}
+          <input type="number" min={1} max={100} step={1} placeholder="Sem limite"
+          value={Number.isFinite(action.uses_per_rest) ? action.uses_per_rest : ''} onChange={(event) => patch(action.key, {
             uses_per_rest: event.target.value === '' ? undefined : event.target.valueAsNumber,
+            ...(event.target.value === '' && { recharge_minutes: undefined }),
           })} /></label>
         {action.uses_per_rest !== undefined && (!Number.isInteger(action.uses_per_rest)
-          || action.uses_per_rest < 1 || action.uses_per_rest > 100) && <p role="alert">Informe de 1 a 100 usos por descanso.</p>}
+          || action.uses_per_rest < 1 || action.uses_per_rest > 100) && <p role="alert">Informe de 1 a 100 usos.</p>}
+        {action.uses_per_rest !== undefined && <label>Recarga
+          <select value={action.recharge_minutes === undefined ? 'rest' : 'timed'}
+            onChange={(event) => patch(action.key, { recharge_minutes: event.target.value === 'timed' ? 1 : undefined })}>
+            <option value="rest">Ao descansar</option>
+            <option value="timed">Por tempo</option>
+          </select>
+        </label>}
+        {action.recharge_minutes !== undefined && <label>Tempo de recarga em minutos
+          <input type="number" min={1} max={maxActionRechargeMinutes} step={1}
+            value={Number.isFinite(action.recharge_minutes) ? action.recharge_minutes : ''}
+            onChange={(event) => patch(action.key, { recharge_minutes: event.target.valueAsNumber })} />
+          <small>O prazo começa quando o último uso é gasto.</small>
+        </label>}
         <label>Recurso consumido<select value={action.resource_key ?? ''} aria-invalid={!!invalidCost}
           onChange={(event) => patch(action.key, { resource_key: event.target.value || undefined })}>
           <option value="">Sem custo</option>

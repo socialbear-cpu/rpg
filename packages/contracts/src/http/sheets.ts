@@ -274,6 +274,7 @@ export interface SheetActionDefinition {
   description?: string | undefined;
   resource_key?: string | undefined;
   uses_per_rest?: number | undefined;
+  recharge_minutes?: number | undefined;
   requires_target?: boolean | undefined;
   roll?: SheetActionRoll | undefined;
   field_change?: { key: string; delta: number } | undefined;
@@ -303,7 +304,7 @@ export interface CharacterActionHistory {
 }
 
 export interface CharacterActionUses {
-  actions: Array<{ key: string; remaining: number }>;
+  actions: Array<{ key: string; remaining: number; recharges_at?: string; recharge_remaining_seconds?: number }>;
 }
 
 export interface SheetAbilityDefinition {

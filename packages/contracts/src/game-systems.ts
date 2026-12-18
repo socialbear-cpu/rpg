@@ -1,7 +1,7 @@
 import{systemModuleFlagsSchema}from'./system-modules.js';
 import {evaluateSheetFields,sheetBinaryOperators,sheetFunctions,sheetModifierReferences,sheetProgressionReferences,sheetResourceReferences,validateSheetExpression,validateSheetFieldFormulas,type SheetExpression} from './sheet-expressions.js';
 import { z } from 'zod';
-import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, selectKeptDice, sheetActionsAreValid, sheetRuleEventsAreValid } from './sheet-expressions.js';
+import { classifyDiceCritical, criticalThresholdsAreValid, matchesDieReroll, maxActionRechargeMinutes, selectKeptDice, sheetActionsAreValid, sheetRuleEventsAreValid } from './sheet-expressions.js';
 import { voiceRollInputSchema } from './voice-lobby.js';
 import { isSheetRepeaterValue, normalizeSheetRepeater, sheetFieldControlIsValid, sheetReferenceSources } from './sheet-field-controls.js';
 import { characterSheetViews, sheetCreationFieldMissing } from './sheet-views.js';
@@ -271,7 +271,11 @@ export const characterActionHistorySchema = z.strictObject({
   next_cursor: z.uuid().nullable(),
 });
 export const characterActionUsesSchema = z.strictObject({
-  actions: z.array(z.strictObject({ key: keySchema, remaining: z.number().int().min(0).max(100) })).max(20),
+  actions: z.array(z.strictObject({
+    key: keySchema, remaining: z.number().int().min(0).max(100),
+    recharges_at: z.iso.datetime({ offset: true }).optional(),
+    recharge_remaining_seconds: z.number().int().min(1).max(maxActionRechargeMinutes * 60).optional(),
+  })).max(20),
 });
 
 const sheetPrerequisitesSchema = z.array(z.discriminatedUnion('kind', [
@@ -313,6 +317,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   actions: z.array(z.strictObject({
     key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
     resource_key: keySchema.optional(), roll: sheetActionRollSchema.optional(), uses_per_rest: z.number().int().min(1).max(100).optional(),
+    recharge_minutes: z.number().int().min(1).max(maxActionRechargeMinutes).optional(),
     requires_target: z.boolean().optional(),
     prerequisites: sheetPrerequisitesSchema,
     field_change: z.strictObject({ key: keySchema, delta: z.number().int().min(-1_000_000).max(1_000_000).refine((value) => value !== 0) }).optional(),

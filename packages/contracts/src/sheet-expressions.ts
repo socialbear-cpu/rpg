@@ -17,6 +17,7 @@ const operatorPrecedence: Record<SheetBinaryOperator, number> = {
 const exactArity: Partial<Record<SheetFunction, number>> = { floor: 1, ceil: 1, not: 1, if: 3 };
 const fieldKeyPattern = /^[a-z][a-z0-9_]{0,39}$/;
 export const diceFaces = [4, 6, 8, 10, 12, 20, 100] as const;
+export const maxActionRechargeMinutes = 10_080;
 
 export function criticalThresholdsAreValid(faces: number, { success_at_or_above: success, failure_at_or_below: failure }: SheetActionCritical): boolean {
   return (success !== undefined || failure !== undefined)
@@ -65,10 +66,12 @@ export function sheetActionsAreValid(actions: readonly SheetActionDefinition[], 
       && [success, failure].every((key) => key === undefined || effectKeys.has(key));
   }
   return actions.length <= 20 && new Set(actions.map(({ key }) => key)).size === actions.length
-    && actions.every(({ key, label, description, resource_key, roll, uses_per_rest }) => fieldKeyPattern.test(key)
+    && actions.every(({ key, label, description, resource_key, roll, uses_per_rest, recharge_minutes }) => fieldKeyPattern.test(key)
       && label.trim().length > 0 && label.trim().length <= 80 && (description?.trim().length ?? 0) <= 500
       && (resource_key === undefined || costKeys.has(resource_key))
       && (uses_per_rest === undefined || (Number.isInteger(uses_per_rest) && uses_per_rest >= 1 && uses_per_rest <= 100))
+      && (recharge_minutes === undefined || (uses_per_rest !== undefined && Number.isInteger(recharge_minutes)
+        && recharge_minutes >= 1 && recharge_minutes <= maxActionRechargeMinutes))
       && (roll === undefined || (actionRollIsValid(roll)
         && (roll.attribute_key === undefined || numericKeys.has(roll.attribute_key))
         && outcomeEffectsAreValid(roll))));

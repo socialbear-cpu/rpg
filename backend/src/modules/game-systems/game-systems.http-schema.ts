@@ -1,5 +1,5 @@
 // HTTP documentation and response serialization; request validation remains in Zod schemas.
-import { diceFaces } from '@rpg/contracts/sheet-expressions';
+import { diceFaces, maxActionRechargeMinutes } from '@rpg/contracts/sheet-expressions';
 import { characterSheetViews } from '@rpg/contracts/sheet-views';
 import { maxPrerequisiteMinimum, maxSheetPrerequisites } from '@rpg/contracts/sheet-prerequisites';
 
@@ -156,6 +156,7 @@ export const definitionJsonSchema = {
         description: { type: 'string', maxLength: 500 },
         resource_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
         uses_per_rest: { type: 'integer', minimum: 1, maximum: 100 },
+        recharge_minutes: { type: 'integer', minimum: 1, maximum: maxActionRechargeMinutes },
         requires_target: { type: 'boolean' },
         prerequisites: prerequisitesJsonSchema,
         field_change: { type: 'object', required: ['key', 'delta'], additionalProperties: false, properties: {

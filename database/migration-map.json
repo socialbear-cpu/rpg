@@ -642,6 +642,11 @@
       "canonical": "114_character_sheet_prerequisites.sql",
       "supabase": "20261215121900_character_sheet_prerequisites.sql",
       "sha256": "a4ff2316fa0b2329d9b20352dba6edb052e2ed70ac6db153a790d335be72610f"
+    },
+    {
+      "canonical": "115_character_action_timed_recharge.sql",
+      "supabase": "20261215122000_character_action_timed_recharge.sql",
+      "sha256": "3e3cb4579fe90d51e29f1844b23cc87e5db6775440046850a7e2a5108ad6419a"
     }
   ]
 }

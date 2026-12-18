@@ -982,6 +982,41 @@ test('publishes prerequisites and unlocks an action when the saved attribute mee
   await expect(page.getByRole('region', { name: 'Habilidades do personagem' }).getByText('Pré-requisitos pendentes', { exact: false })).toBeVisible();
 });
 
+test('publishes a timed recharge and restores uses in game when the server deadline passes', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
+  await editor.getByRole('group', { name: 'Nova ação', exact: true }).getByLabel('Nome da ação').fill('Passo rápido');
+  const action = editor.getByRole('group', { name: 'Passo rápido', exact: true });
+  await action.getByRole('spinbutton', { name: 'Usos por descanso' }).fill('1');
+  await action.getByRole('combobox', { name: 'Recarga', exact: true }).selectOption('timed');
+  await expect(action.getByRole('spinbutton', { name: 'Tempo de recarga em minutos' })).toHaveValue('1');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+
+  await page.goto(`/systems/${system}/characters`);
+  await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await page.getByPlaceholder('Como seu personagem se chama?').fill('Mensageira veloz');
+  await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  await page.getByRole('button', { name: 'Entrar com Mensageira veloz' }).click();
+  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+  const execute = record.getByRole('button', { name: 'Executar Passo rápido' });
+  await expect(record.getByText('1 / 1 usos por ciclo', { exact: true })).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Descansar', exact: true })).toHaveCount(0);
+  await execute.click();
+  await expect(record.getByText('0 / 1 usos por ciclo', { exact: true })).toBeVisible();
+  await expect(record.getByText('Recarga em andamento', { exact: false })).toBeVisible();
+  await expect(execute).toBeDisabled();
+  await expect(record.getByText('1 / 1 usos por ciclo', { exact: true })).toBeVisible({ timeout: 12_000 });
+  await expect(execute).toBeEnabled();
+  await execute.click();
+  await expect(record.getByText('0 / 1 usos por ciclo', { exact: true })).toBeVisible();
+});
+
 test('publishes a rest trigger and retries the same rest when its response is lost', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');

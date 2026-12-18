@@ -145,7 +145,10 @@ beforeEach(() => {
       } });
     }
     if (url.pathname === '/rest/v1/rpc/get_character_sheet_action_uses') {
-      return Response.json({ status: 'ok', data: { actions: [{ key: 'dash', remaining: 1 }] } });
+      return Response.json({ status: 'ok', data: { actions: [
+        { key: 'dash', remaining: 1 },
+        { key: 'timed', remaining: 0, recharges_at: '2026-12-18T10:00:00+00:00', recharge_remaining_seconds: 45 },
+      ] } });
     }
     if (url.pathname === '/rest/v1/rpc/execute_character_sheet_action') {
       const { p_key: key, p_target, p_table } = body as { p_key: string; p_target?: string; p_table?: string };
@@ -157,6 +160,7 @@ beforeEach(() => {
       }
       if (key === 'blocked') return Response.json({ status: 'insufficient' });
       if (key === 'exhausted') return Response.json({ status: 'uses_exhausted' });
+      if (key === 'timed') return Response.json({ status: 'recharging' });
       if (key === 'ineligible') return Response.json({ status: 'prerequisite_unmet' });
       if (key === 'blank') return Response.json({ status: 'attribute_unavailable' });
       if (['roll', 'invalid_roll', 'invalid_critical', 'invalid_outcome', 'invalid_effect'].includes(key)) return Response.json({ status: 'ok', data: {
@@ -340,13 +344,19 @@ describe('character sheet action route', () => {
   it('reads the remaining uses and maps exhausted actions to a gameplay rejection', async () => {
     const response = await request('GET', path + '/uses');
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ actions: [{ key: 'dash', remaining: 1 }] });
+    expect(response.json()).toEqual({ actions: [
+      { key: 'dash', remaining: 1 },
+      { key: 'timed', remaining: 0, recharges_at: '2026-12-18T10:00:00+00:00', recharge_remaining_seconds: 45 },
+    ] });
     expect(requests.find(({ url }) => url.pathname.endsWith('/get_character_sheet_action_uses'))?.body).toEqual({
       p_system: systemId, p_character: characterId,
     });
     const exhausted = await request('POST', path + '/exhausted', { request_id: id });
     expect(exhausted.statusCode).toBe(422);
     expect(exhausted.json().error).toContain('Os usos desta ação se esgotaram');
+    const recharging = await request('POST', path + '/timed', { request_id: id });
+    expect(recharging.statusCode).toBe(422);
+    expect(recharging.json().error).toContain('A ação está recarregando');
   });
 
   it('accepts the legacy action request with the cost resolved by the database', async () => {
