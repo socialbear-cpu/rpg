@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { CharacterSheetComponent, CharacterSheetStep } from '@rpg/contracts/http/sheets';
+import { sheetVisualElementCompositionKey } from '../character-sheet/composition';
 import './characters.css';
 
 type ValueField = Exclude<CharacterSheetComponent, { type: 'visual_composition' }>;
@@ -59,12 +60,13 @@ function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: Ch
   const [expanded, setExpanded] = useState<string | null>(null);
   const elements = step.elements ?? [];
   if (elements.length === 0) return null;
-  const compositions = compositionKey ? [compositionKey] : [...new Set(elements.map((element) => element.composition_key ?? 'composition_1'))].filter((key) => !excludeCompositions.includes(key));
+  const compositions = compositionKey ? [compositionKey] : [...new Set(elements.map((element) => sheetVisualElementCompositionKey(step, element)))]
+    .filter((key): key is string => key !== undefined && !excludeCompositions.includes(key));
   if (compositions.length === 0) return null;
   return <>{compositions.map((compositionKey, index) => <div key={compositionKey} className={`character-record-sheet-art-frame${expanded === compositionKey ? ' is-expanded' : ''}`}>
     <button type="button" className="character-record-refresh" aria-expanded={expanded === compositionKey} onClick={() => setExpanded(value => value === compositionKey ? null : compositionKey)}>{expanded === compositionKey ? 'Reduzir composição' : 'Ampliar composição'}</button>
     <div className="character-record-sheet-art" aria-label={`Composição visual ${index + 1}: ${step.label}`}>
-    {elements.filter((element) => (element.composition_key ?? 'composition_1') === compositionKey).map((element) => <div key={element.key} className="character-record-sheet-art-element" style={{
+    {elements.filter((element) => sheetVisualElementCompositionKey(step, element) === compositionKey).map((element) => <div key={element.key} className="character-record-sheet-art-element" style={{
       left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`,
       transform: `rotate(${element.rotation}deg)`,
     }}>

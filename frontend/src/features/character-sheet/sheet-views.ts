@@ -20,17 +20,20 @@ export function sheetViewSteps(
   values: Record<string, unknown>,
 ) {
   return [...definition.steps].sort((first, second) => first.position - second.position).flatMap((step) => {
+    const compositionKeys = new Set(step.components.flatMap((field) =>
+      field.type === 'visual_composition' ? [field.composition_key] : []));
     const hiddenCompositions = new Set(step.components.flatMap((field) =>
       field.type === 'visual_composition' && (!sheetFieldAppearsIn(field, view) || !characterSheetComponentIsVisible(step, field, values))
         ? [field.composition_key] : []));
     const components = step.components.filter((field) => {
       if (!sheetFieldAppearsIn(field, view) || !characterSheetComponentIsVisible(step, field, values)) return false;
-      return view !== 'creation' || field.type !== 'single_select' || field.presentation !== 'canvas'
-        || !hiddenCompositions.has(canvasChoiceCompositionKey(step, field));
+      if (view !== 'creation' || field.type !== 'single_select' || field.presentation !== 'canvas') return true;
+      const key = canvasChoiceCompositionKey(step, field);
+      return key !== undefined && !hiddenCompositions.has(key);
     }).sort((first, second) => first.position - second.position);
     const elements = step.elements?.filter((element) => {
       const key = sheetVisualElementCompositionKey(step, element);
-      if (hiddenCompositions.has(key)) return false;
+      if (key === undefined || hiddenCompositions.has(key) || (compositionKeys.size > 0 && !compositionKeys.has(key))) return false;
       if (view !== 'master' && view !== 'evolution') return true;
       return components.some((field) =>
         (field.type === 'visual_composition' && field.composition_key === key)

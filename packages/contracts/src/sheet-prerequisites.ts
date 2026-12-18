@@ -8,7 +8,7 @@ type RequirementField = {
   type: string;
   formula?: unknown;
   access?: { read: 'player' | 'master' } | undefined;
-  options?: readonly { label: string; value?: string | undefined }[];
+  options?: readonly { label: string; value?: string | undefined }[] | undefined;
 };
 
 export function sheetPrerequisiteFieldIsUsable(field: RequirementField, kind: 'attribute' | 'choice') {

@@ -121,8 +121,10 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, 
   const compositionGroups = [...new Set([
     ...elements.map((element) => sheetVisualElementCompositionKey(step, element)),
     ...canvasComponents.map((component) => canvasChoiceCompositionKey(step, component)),
-  ])];
-  const legacyCompositionGroups = compositionGroups.filter((key) => !linkedCompositions.has(key));
+  ].filter((key): key is string => key !== undefined))];
+  const legacyCompositionGroups = visualComponents.length === 0
+    ? compositionGroups.filter((key) => !linkedCompositions.has(key))
+    : [];
   const regularComponents = step.components.filter((component) => component.type !== 'single_select' || component.presentation !== 'canvas').sort((a, b) => a.position - b.position);
   const [expandedComposition, setExpandedComposition] = useState<string | null>(null);
 

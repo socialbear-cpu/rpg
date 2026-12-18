@@ -54,6 +54,27 @@ describe('sheet layout regressions', () => {
     expect(render('city')).toContain('hidden_choice opção');
   });
 
+  it('does not expose orphaned artwork outside hidden compositions in the character record', () => {
+    const step: CharacterSheetStep = { key: 'step', label: 'Ficha', position: 0, components: [
+      { key: 'hidden', label: 'Arte oculta', type: 'visual_composition', composition_key: 'hidden_art', required: false, position: 0, width: 'full', show_on_card: false,
+        condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'city' }] } },
+      { key: 'other', label: 'Outra arte', type: 'visual_composition', composition_key: 'other_art', required: false, position: 1, width: 'full', show_on_card: false,
+        condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'city' }] } },
+    ], elements: [
+      { key: 'orphan', type: 'text', text: 'Não deve aparecer', x: 10, y: 10, width: 20, height: 20, rotation: 0 },
+      { key: 'invalid', composition_key: 'missing', type: 'text', text: 'Nem este', x: 10, y: 10, width: 20, height: 20, rotation: 0 },
+    ] };
+    const html = renderToStaticMarkup(createElement(CharacterRecord, {
+      character: { id: 'char', game_system_id: 'system', character_name: 'Teste', status: 'active', attributes: { origin: 'field' } },
+      definition: { version: 1, steps: [step] }, experience: null, inventory: null, activeTab: 'sheet', onTabChange: vi.fn(), loading: false,
+      sheetError: null, inventoryError: null, onRefresh: vi.fn(), onClose: vi.fn(),
+    }));
+
+    expect(html).not.toContain('Não deve aparecer');
+    expect(html).not.toContain('Nem este');
+    expect(html).toContain('Nenhum campo visível nesta apresentação.');
+  });
+
   it('keeps all default options inside the canvas without overlap up to the supported maximum', () => {
     for (let count = 1; count <= 50; count++) {
       const layouts = Array.from({ length: count }, (_, i) => getCharacterSheetOptionLayout({ label: `Opção ${i}` }, i, count));

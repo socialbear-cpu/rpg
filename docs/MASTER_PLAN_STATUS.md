@@ -2,6 +2,8 @@
 
 ## Checkpoint vigente
 
+- **SYNC-MAIN-20261218.** Integração para `main` dos commits locais de `codex/bifrost-platform-evolution` até `188481b` e da base remota `5f818ff`. A correção de associações de composições visuais foi reconciliada com os contratos, os modos de ficha e o fluxo de criação existentes. O mapa registra a migration 120 e usa o número canônico 121 para a validação de composições, com o timestamp Supabase original.
+- **Arquivos e verificação da integração.** Contratos TypeScript e schemas HTTP gerados, formulários e apresentações de ficha, testes de ficha e mapa de migrations. Passaram `npm run contracts:check`, `npm run typecheck`, o mapa de migrations, 89 testes direcionados do backend, 56 do frontend e o provisionamento local seguido dos testes SQL 063 e 136. Logs em `.test-tools/git-sync-*.log`. O aceite completo de F05-01 e a aplicação remota das migrations continuam pendentes.
 - **F04-03 concluído localmente em 18/12/2026.** O catálogo aceita propriedades tipadas e regras opcionais de consumo. O inventário aplica a regra da ficha vinculada e debita uma unidade por solicitação aceita. [Registro de F04-03](#registro-de-f04-03)
 - **Branch e base do lote.** `codex/bifrost-platform-evolution`, base `0f4ebd3`. Os commits `618aa8e` de F00-04 e `1a498ba` de F02-01 estão no histórico. A aplicação das migrations 110–119 e a publicação coordenada da API e do frontend seguem pendentes no ambiente remoto.
 - **Próxima tarefa elegível em novo lote.** F05-01, escolhas de criação. F02-02, F02-03 e F01-01 estão concluídas. O aceite inclui criação no navegador, compatibilidade de dados e rejeição de opções inválidas pela API e pelo SQL. F01-05 aguarda F06-02.

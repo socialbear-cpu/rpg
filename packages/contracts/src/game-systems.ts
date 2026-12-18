@@ -508,6 +508,30 @@ export const characterSheetDefinitionSchema = z.strictObject({
 
 });
 
+export const characterSheetDefinitionWriteSchema = characterSheetDefinitionSchema.superRefine((definition, context) => {
+  definition.steps.forEach((step, stepIndex) => {
+    const compositionKeys = step.components
+      .filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition')
+      .map((component) => component.composition_key);
+    if (compositionKeys.length === 0) return;
+    const validKeys = new Set(compositionKeys);
+
+    step.elements?.forEach((element, elementIndex) => {
+      if (element.composition_key === undefined ? compositionKeys.length > 1 : !validKeys.has(element.composition_key)) {
+        context.addIssue({ code: 'custom', message: 'Visual elements must reference a composition in this step', path: ['steps', stepIndex, 'elements', elementIndex, 'composition_key'] });
+      }
+    });
+
+    step.components.forEach((component, componentIndex) => {
+      if (component.type === 'single_select'
+        && component.presentation === 'canvas'
+        && (component.composition_key === undefined ? compositionKeys.length > 1 : !validKeys.has(component.composition_key))) {
+        context.addIssue({ code: 'custom', message: 'Canvas choices must reference a composition in this step', path: ['steps', stepIndex, 'components', componentIndex, 'composition_key'] });
+      }
+    });
+  });
+});
+
 export type CharacterSheetStep = z.infer<typeof characterSheetStepSchema>;
 export type CharacterSheetDefinition = z.infer<typeof characterSheetDefinitionSchema>;
 
@@ -518,7 +542,7 @@ function compositionForCanvasChoice(
   const compositions = step.components
     .filter((candidate): candidate is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => candidate.type === 'visual_composition')
     .sort((a, b) => a.position - b.position);
-  const compositionKey = component.composition_key ?? compositions[0]?.composition_key;
+  const compositionKey = component.composition_key ?? (compositions.length === 1 ? compositions[0]?.composition_key : undefined);
   return compositions.find((composition) => composition.composition_key === compositionKey);
 }
 
@@ -565,7 +589,7 @@ export function legacyFieldsToDefinition(fields: LegacyCharacterSheetField[]): C
 export const createSystemInputSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(10000).nullable().optional(),
-  definition: characterSheetDefinitionSchema,
+  definition: characterSheetDefinitionWriteSchema,
   play_mode: playModesSchema,
   tags: systemTagSlugsSchema,
 });
@@ -743,8 +767,10 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
           if (Object.hasOwn(attributes, component.key)) context.addIssue({ code: 'custom', message: 'Visual composition cannot store a character attribute', path: [component.key] });
           continue;
         }
+        let unassociatedCanvasChoice = false;
         if (component.type === 'single_select' && component.presentation === 'canvas') {
           const composition = compositionForCanvasChoice(step, component);
+          unassociatedCanvasChoice = step.components.some((item) => item.type === 'visual_composition') && !composition;
           if (composition && !characterSheetConditionMatches(composition.condition, attributes)) {
             if (Object.hasOwn(attributes, component.key)) context.addIssue({ code: 'custom', message: 'Hidden canvas choice cannot store a character attribute', path: [component.key] });
             continue;
@@ -752,7 +778,7 @@ export function characterAttributesSchemaFor(definition: CharacterSheetDefinitio
         }
         const visibleOptions = component.type === 'single_select' ? component.options.filter((option) => characterSheetOptionIsAvailable(option, attributes)) : null;
         if (!Object.hasOwn(attributes, component.key)) {
-          if (component.required && (visibleOptions === null || visibleOptions.length > 0)) context.addIssue({ code: 'custom', message: 'Required character attribute is missing', path: [component.key] });
+          if (component.required && !unassociatedCanvasChoice && (visibleOptions === null || visibleOptions.length > 0)) context.addIssue({ code: 'custom', message: 'Required character attribute is missing', path: [component.key] });
           continue;
         }
 

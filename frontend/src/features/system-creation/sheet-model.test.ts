@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterSheetDefinition } from '../../api';
-import { canvasChoiceCompositionKey, activeSheetCompositionKey, normalizeSingleVisualComposition, sheetCompositionKeys, unassignedSheetVisualElements } from '../character-sheet/composition';
+import { canvasChoiceCompositionKey, activeSheetCompositionKey, normalizeSingleVisualComposition, sheetCompositionKeys, unassignedSheetCanvasChoices, unassignedSheetVisualElements } from '../character-sheet/composition';
 import { definitionToLegacyFields } from '../character-sheet/sheet-views';
 import { addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, createDefaultCharacterSheetDefinition, isCharacterSheetDefinitionValid, removeSheetComposition } from './sheet-model';
 
@@ -35,7 +35,7 @@ describe('character-sheet model', () => {
     expect(isCharacterSheetDefinitionValid(result.definition)).toBe(true);
   });
 
-  it('keeps legacy canvas choices with the first configured composition and resets stale selection', () => {
+  it('does not assign a canvas choice to an arbitrary composition when several exist', () => {
     const step: CharacterSheetDefinition['steps'][number] = {
       key: 'step_1', label: 'Ficha', position: 0,
       components: [
@@ -45,7 +45,8 @@ describe('character-sheet model', () => {
       ],
       elements: [],
     };
-    expect(canvasChoiceCompositionKey(step, step.components[2] as Extract<CharacterSheetDefinition['steps'][number]['components'][number], { type: 'single_select' }>)).toBe('art_a');
+    expect(canvasChoiceCompositionKey(step, step.components[2] as Extract<CharacterSheetDefinition['steps'][number]['components'][number], { type: 'single_select' }>)).toBeUndefined();
+    expect(unassignedSheetCanvasChoices(step).map((component) => component.key)).toEqual(['legacy_choice']);
     expect(activeSheetCompositionKey(step, 'removed_art')).toBe('art_a');
     expect(activeSheetCompositionKey(step, 'art_b')).toBe('art_b');
   });
@@ -82,9 +83,10 @@ describe('character-sheet model', () => {
     };
 
     const normalized = normalizeSingleVisualComposition(step);
-    expect(sheetCompositionKeys(normalized)).toEqual(['art_a', 'art_b', 'composition_1']);
+    expect(sheetCompositionKeys(normalized)).toEqual(['art_a', 'art_b']);
     expect(normalized.elements?.map((element) => element.composition_key)).toEqual([undefined, 'art_b']);
     expect(normalized.components.find((component) => component.key === 'legacy_choice')).toMatchObject({ composition_key: 'composition_1' });
+    expect(unassignedSheetCanvasChoices(normalized).map((component) => component.key)).toEqual(['legacy_choice']);
     expect(normalized.components.find((component) => component.key === 'art_b_choice')).toMatchObject({ composition_key: 'art_b' });
   });
 
@@ -127,6 +129,23 @@ describe('character-sheet model', () => {
     const repaired = { ...step, elements: step.elements?.map((element) => ({ ...element, composition_key: 'comp_clan' })) };
     expect(unassignedSheetVisualElements(repaired)).toEqual([]);
     expect(isCharacterSheetDefinitionValid({ version: 1, steps: [repaired] })).toBe(true);
+  });
+
+  it('requires explicit canvas associations when a step has multiple compositions', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'step_1', label: 'Ficha', position: 0,
+      components: [
+        { key: 'art_a', label: 'Arte A', type: 'visual_composition', composition_key: 'art_a', required: false, position: 0, width: 'full', show_on_card: false },
+        { key: 'art_b', label: 'Arte B', type: 'visual_composition', composition_key: 'art_b', required: false, position: 1, width: 'full', show_on_card: false },
+        { key: 'choice', label: 'Escolha', type: 'single_select', presentation: 'canvas', required: false, position: 2, width: 'full', show_on_card: false, options: [{ label: 'A', x: 5, y: 5, width: 30, height: 30, rotation: 0 }] },
+      ],
+      elements: [{ key: 'title', composition_key: 'art_a', type: 'text', text: 'Título', x: 5, y: 5, width: 30, height: 15, rotation: 0 }],
+    };
+    expect(isCharacterSheetDefinitionValid({ version: 1, steps: [step] })).toBe(false);
+    const assigned = { ...step, components: step.components.map((component) => component.key === 'choice' && component.type === 'single_select' ? { ...component, composition_key: 'art_b' } : component) };
+    expect(isCharacterSheetDefinitionValid({ version: 1, steps: [assigned] })).toBe(true);
+    const invalidElement = { ...assigned, elements: [{ ...assigned.elements![0]!, composition_key: 'missing' }] };
+    expect(isCharacterSheetDefinitionValid({ version: 1, steps: [invalidElement] })).toBe(false);
   });
 
   it('adds new visual elements to the composition selected by the editor', () => {

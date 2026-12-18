@@ -196,7 +196,7 @@ describe('character entry', () => {
     expect(html).not.toContain('Fazendeira');
   });
 
-  it('renders each canvas choice in its own composition and keeps unlinked legacy choices with the first one', () => {
+  it('renders canvas choices only in their explicitly linked composition when multiple exist', () => {
     const step: CharacterSheetDefinition['steps'][number] = {
       key: 'identity', label: 'Identidade', position: 0,
       components: [
@@ -216,11 +216,136 @@ describe('character entry', () => {
     const secondComposition = html.slice(html.indexOf('aria-label="Arte B"'));
 
     expect(firstComposition).toContain('Escolha A');
-    expect(firstComposition).toContain('Escolha antiga');
+    expect(firstComposition).not.toContain('Escolha antiga');
     expect(firstComposition).not.toContain('Escolha B');
     expect(secondComposition).toContain('Escolha B');
     expect(secondComposition).not.toContain('Escolha A');
     expect(secondComposition).not.toContain('Escolha antiga');
+    expect(html.match(/aria-label="Composição visual da ficha"/g)).toHaveLength(2);
+  });
+
+  it('does not render orphaned elements or choices as an extra composition', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'identity', label: 'Identidade', position: 0,
+      components: [
+        { key: 'art_a', label: 'Arte A', type: 'visual_composition', composition_key: 'art_a', required: false, position: 0, width: 'full', show_on_card: false },
+        { key: 'choice_a', label: 'Escolha A', type: 'single_select', presentation: 'canvas', composition_key: 'art_a', required: false, position: 1, width: 'full', show_on_card: false, options: [{ label: 'Válida', x: 5, y: 5, width: 28, height: 35, rotation: 0 }] },
+        { key: 'art_b', label: 'Arte B', type: 'visual_composition', composition_key: 'art_b', required: false, position: 2, width: 'full', show_on_card: false },
+        { key: 'orphan_choice', label: 'Escolha órfã', type: 'single_select', presentation: 'canvas', required: false, position: 3, width: 'full', show_on_card: false, options: [{ label: 'Não renderizar', x: 5, y: 5, width: 28, height: 35, rotation: 0 }] },
+        { key: 'invalid_choice', label: 'Escolha inválida', type: 'single_select', presentation: 'canvas', composition_key: 'missing', required: false, position: 4, width: 'full', show_on_card: false, options: [{ label: 'Também não renderizar', x: 5, y: 5, width: 28, height: 35, rotation: 0 }] },
+      ],
+      elements: [
+        { key: 'orphan_element', type: 'text', text: 'Elemento órfão', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+        { key: 'invalid_element', composition_key: 'missing', type: 'image', image_url: 'https://cdn.example/orphan.png', x: 5, y: 25, width: 30, height: 20, rotation: 0 },
+      ],
+    };
+    const html = renderToStaticMarkup(createElement(CharacterSheetStepRenderer, { step, values: {}, onValueChange: vi.fn(), mode: 'entry' }));
+
+    expect(html).toContain('aria-label="Arte A"');
+    expect(html).toContain('aria-label="Arte B"');
+    expect(html).toContain('Escolha A');
+    expect(html).not.toContain('Escolha órfã');
+    expect(html).not.toContain('Escolha inválida');
+    expect(html).not.toContain('Elemento órfão');
+    expect(html).not.toContain('orphan.png');
+    expect(html).not.toContain('character-sheet-visual-experience is-expanded');
+    expect(html).not.toContain('aria-label="Área visual da ficha"');
+  });
+
+  it('keeps orphaned elements and canvas choices editable for manual reassignment', () => {
+    const definition: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [
+          { key: 'art_a', label: 'Arte A', type: 'visual_composition', composition_key: 'art_a', required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'art_b', label: 'Arte B', type: 'visual_composition', composition_key: 'art_b', required: false, position: 1, width: 'full', show_on_card: false },
+          { key: 'choice', label: 'Escolha órfã', type: 'single_select', presentation: 'canvas', required: false, position: 2, width: 'full', show_on_card: false, options: [{ label: 'Opção', x: 5, y: 5, width: 28, height: 35, rotation: 0 }] },
+        ],
+        elements: [{ key: 'title', type: 'text', text: 'Título órfão', x: 5, y: 5, width: 30, height: 15, rotation: 0 }],
+      }],
+    };
+    const html = renderToStaticMarkup(createElement(CharacterSheetBuilder, { definition, onChange: vi.fn() }));
+
+    expect(html).toContain('Elementos sem composição');
+    expect(html).toContain('Título órfão');
+    expect(html).toContain('Escolhas sem composição');
+    expect(html).toContain('Escolha órfã');
+    expect(html).toContain('value="art_a"');
+    expect(html).toContain('value="art_b"');
+  });
+
+  it('renders multiple dependent compositions and all of their content when their shared condition is true', () => {
+    const condition = { logic: 'all' as const, rules: [{ component_key: 'origin', operator: 'equals' as const, value: 'city' }] };
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'identity', label: 'Identidade', position: 0,
+      components: [
+        { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: false, position: 0, width: 'full', show_on_card: false, options: [{ label: 'Cidade', value: 'city' }, { label: 'Campo', value: 'field' }] },
+        { key: 'city_art', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art', condition, required: false, position: 1, width: 'full', show_on_card: false },
+        { key: 'city_choice', label: 'Escolha urbana', type: 'single_select', presentation: 'canvas', composition_key: 'city_art', required: false, position: 2, width: 'full', show_on_card: false, options: [{ label: 'Torre', x: 5, y: 5, width: 28, height: 35, rotation: 0 }] },
+        { key: 'city_detail', label: 'Detalhe urbano', type: 'visual_composition', composition_key: 'city_detail', condition, required: false, position: 3, width: 'full', show_on_card: false },
+        { key: 'detail_choice', label: 'Escolha de detalhe', type: 'single_select', presentation: 'canvas', composition_key: 'city_detail', required: false, position: 4, width: 'full', show_on_card: false, options: [{ label: 'Janela', x: 35, y: 5, width: 28, height: 35, rotation: 0 }] },
+      ],
+      elements: [
+        { key: 'city_title', composition_key: 'city_art', type: 'text', text: 'Título da cidade', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+        { key: 'city_image', composition_key: 'city_art', type: 'image', image_url: 'https://cdn.example/city.png', x: 40, y: 5, width: 30, height: 20, rotation: 0 },
+        { key: 'detail_title', composition_key: 'city_detail', type: 'text', text: 'Detalhe da cidade', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+      ],
+    };
+    const render = (origin: string) => renderToStaticMarkup(createElement(CharacterSheetStepRenderer, { step, values: { origin }, onValueChange: vi.fn(), mode: 'entry' }));
+    const visible = render('city');
+    const hidden = render('field');
+
+    expect(visible).toContain('Título da cidade');
+    expect(visible).toContain('src="https://cdn.example/city.png"');
+    expect(visible).toContain('Detalhe da cidade');
+    expect(visible).toContain('Escolha urbana');
+    expect(visible).toContain('Escolha de detalhe');
+    expect(hidden).not.toContain('Título da cidade');
+    expect(hidden).not.toContain('city.png');
+    expect(hidden).not.toContain('Detalhe da cidade');
+    expect(hidden).not.toContain('Escolha urbana');
+    expect(hidden).not.toContain('Escolha de detalhe');
+  });
+
+  it('renders compositions with independent conditions from different choices', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'identity', label: 'Identidade', position: 0,
+      components: [
+        { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: false, position: 0, width: 'full', show_on_card: false, options: [{ label: 'Cidade', value: 'city' }] },
+        { key: 'moon', label: 'Lua', type: 'single_select', presentation: 'select', required: false, position: 1, width: 'full', show_on_card: false, options: [{ label: 'Cheia', value: 'full' }] },
+        { key: 'city_art', label: 'Arte da cidade', type: 'visual_composition', composition_key: 'city_art', condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'city' }] }, required: false, position: 2, width: 'full', show_on_card: false },
+        { key: 'moon_art', label: 'Arte da lua', type: 'visual_composition', composition_key: 'moon_art', condition: { logic: 'all', rules: [{ component_key: 'moon', operator: 'equals', value: 'full' }] }, required: false, position: 3, width: 'full', show_on_card: false },
+      ],
+      elements: [
+        { key: 'city_title', composition_key: 'city_art', type: 'text', text: 'Cidade visível', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+        { key: 'moon_title', composition_key: 'moon_art', type: 'text', text: 'Lua visível', x: 5, y: 5, width: 30, height: 15, rotation: 0 },
+      ],
+    };
+    const render = (values: Record<string, string>) => renderToStaticMarkup(createElement(CharacterSheetStepRenderer, { step, values, onValueChange: vi.fn(), mode: 'entry' }));
+    const both = render({ origin: 'city', moon: 'full' });
+    const onlyCity = render({ origin: 'city', moon: '' });
+
+    expect(both).toContain('Cidade visível');
+    expect(both).toContain('Lua visível');
+    expect(onlyCity).toContain('Cidade visível');
+    expect(onlyCity).not.toContain('Lua visível');
+  });
+
+  it('uses the single visual composition as an unambiguous legacy fallback', () => {
+    const step: CharacterSheetDefinition['steps'][number] = {
+      key: 'identity', label: 'Identidade', position: 0,
+      components: [
+        { key: 'art', label: 'Arte', type: 'visual_composition', composition_key: 'art', required: false, position: 0, width: 'full', show_on_card: false },
+        { key: 'choice', label: 'Escolha', type: 'single_select', presentation: 'canvas', required: false, position: 1, width: 'full', show_on_card: false, options: [{ label: 'Marca', x: 5, y: 5, width: 28, height: 35, rotation: 0 }] },
+      ],
+      elements: [{ key: 'title', type: 'text', text: 'Conteúdo legado', x: 5, y: 5, width: 30, height: 15, rotation: 0 }],
+    };
+    const html = renderToStaticMarkup(createElement(CharacterSheetStepRenderer, { step, values: {}, onValueChange: vi.fn(), mode: 'entry' }));
+
+    expect(html).toContain('Conteúdo legado');
+    expect(html).toContain('aria-label="Escolha: Marca"');
+    expect(html).not.toContain('aria-label="Área visual da ficha"');
   });
 
   it('keeps configured canvas positions when a conditional option is hidden', () => {
