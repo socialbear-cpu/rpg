@@ -392,6 +392,7 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
 
       if (component.type === 'single_select') {
         if (component.presentation === 'canvas' && component.composition_key !== undefined && !linkedCompositions.has(component.composition_key)) return false;
+        if (component.presentation === 'canvas' && linkedCompositions.size > 1 && component.composition_key === undefined) return false;
         if (!['select', 'cards', 'canvas'].includes(component.presentation) || ![undefined, 'single', 'multiple'].includes(component.selection_mode) || component.options.length < 1 || component.options.length > 50) return false;
         const labels = new Set<string>();
         const values = new Set<string>();

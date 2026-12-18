@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   characterAttributesSchemaFor,
   characterSheetDefinitionSchema,
+  characterSheetDefinitionWriteSchema,
   createCharacterInputSchema,
   createSystemInputSchema,
   legacyFieldsToDefinition,
@@ -194,6 +195,72 @@ describe('versioned character-sheet definitions', () => {
     const invalid = structuredClone(conditional);
     invalid.steps[0]!.components[0] = { key: 'origin', label: 'Origem', type: 'single_select', required: true, position: 0, width: 'full', show_on_card: false, presentation: 'select', options: [{ label: 'Cidade', value: 'city', condition: { logic: 'all', rules: [{ component_key: 'portrait', operator: 'is_filled' }] } }] };
     expect(characterSheetDefinitionSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it('keeps legacy reads tolerant but validates composition associations on new writes', () => {
+    const linked: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'visual', label: 'Visual', position: 0,
+        components: [
+          { key: 'art_a', label: 'Arte A', type: 'visual_composition', composition_key: 'art_a', required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'art_b', label: 'Arte B', type: 'visual_composition', composition_key: 'art_b', required: false, position: 1, width: 'full', show_on_card: false },
+          { key: 'choice_a', label: 'Escolha A', type: 'single_select', presentation: 'canvas', composition_key: 'art_a', required: false, position: 2, width: 'full', show_on_card: false, options: [{ label: 'A', x: 5, y: 5, width: 30, height: 30, rotation: 0 }] },
+        ],
+        elements: [{ key: 'title', type: 'text', text: 'Título', x: 5, y: 5, width: 30, height: 15, rotation: 0 }],
+      }],
+    };
+    const validElement = structuredClone(linked);
+    validElement.steps[0]!.elements![0]!.composition_key = 'art_a';
+    const invalidElement = structuredClone(linked);
+    invalidElement.steps[0]!.elements![0]!.composition_key = 'missing';
+    const missingChoiceAssociation = structuredClone(validElement);
+    const choice = missingChoiceAssociation.steps[0]!.components[2]!;
+    if (choice.type !== 'single_select') throw new Error('Expected canvas choice');
+    delete choice.composition_key;
+
+    expect(characterSheetDefinitionSchema.safeParse(linked).success).toBe(true);
+    expect(characterSheetDefinitionWriteSchema.safeParse(linked).success).toBe(false);
+    expect(characterSheetDefinitionWriteSchema.safeParse(validElement).success).toBe(true);
+    expect(characterSheetDefinitionWriteSchema.safeParse(invalidElement).success).toBe(false);
+    expect(characterSheetDefinitionSchema.safeParse(missingChoiceAssociation).success).toBe(true);
+    expect(characterSheetDefinitionWriteSchema.safeParse(missingChoiceAssociation).success).toBe(false);
+  });
+
+  it('allows the unambiguous single-composition fallback in new definitions', () => {
+    const single: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'visual', label: 'Visual', position: 0,
+        components: [
+          { key: 'art', label: 'Arte', type: 'visual_composition', composition_key: 'art', required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'choice', label: 'Escolha', type: 'single_select', presentation: 'canvas', required: false, position: 1, width: 'full', show_on_card: false, options: [{ label: 'A', x: 5, y: 5, width: 30, height: 30, rotation: 0 }] },
+        ],
+        elements: [{ key: 'title', type: 'text', text: 'Título', x: 5, y: 5, width: 30, height: 15, rotation: 0 }],
+      }],
+    };
+    expect(characterSheetDefinitionWriteSchema.safeParse(single).success).toBe(true);
+  });
+
+  it('does not require or arbitrarily hide a legacy canvas choice with ambiguous composition ownership', () => {
+    const legacy: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'visual', label: 'Visual', position: 0,
+        components: [
+          { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: false, position: 0, width: 'full', show_on_card: false, options: [{ label: 'Cidade', value: 'city' }, { label: 'Campo', value: 'field' }] },
+          { key: 'art_a', label: 'Arte A', type: 'visual_composition', composition_key: 'art_a', required: false, position: 1, width: 'full', show_on_card: false, condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'city' }] } },
+          { key: 'art_b', label: 'Arte B', type: 'visual_composition', composition_key: 'art_b', required: false, position: 2, width: 'full', show_on_card: false, condition: { logic: 'all', rules: [{ component_key: 'origin', operator: 'equals', value: 'field' }] } },
+          { key: 'choice', label: 'Escolha', type: 'single_select', presentation: 'canvas', required: true, position: 3, width: 'full', show_on_card: false, options: [{ label: 'Opção', value: 'option', x: 5, y: 5, width: 30, height: 30, rotation: 0 }] },
+        ],
+      }],
+    };
+    const schema = characterAttributesSchemaFor(legacy);
+
+    expect(characterSheetDefinitionSchema.safeParse(legacy).success).toBe(true);
+    expect(schema.safeParse({ origin: 'city' }).success).toBe(true);
+    expect(schema.safeParse({ origin: 'field' }).success).toBe(true);
+    expect(schema.safeParse({ origin: 'field', choice: 'option' }).success).toBe(true);
   });
 
   it('accepts option conditions and composition conditions linked to an earlier choice', () => {

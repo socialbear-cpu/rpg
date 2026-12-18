@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
-import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetVisualElements } from '../character-sheet/composition';
+import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetCanvasChoices, unassignedSheetVisualElements } from '../character-sheet/composition';
 import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
@@ -287,6 +287,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           const activeComposition = activeCompositionForStep(step);
           const compositionElements = (step.elements ?? []).filter((element) => sheetVisualElementCompositionKey(step, element) === activeComposition);
           const unassignedElements = unassignedSheetVisualElements(step);
+          const unassignedCanvasChoices = unassignedSheetCanvasChoices(step);
           return <>
         {unassignedElements.length > 0 && <fieldset className="sheet-canvas-choice-group-editor">
           <legend>Elementos sem composição</legend>
@@ -295,6 +296,16 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
             <select aria-label={`Composição do elemento ${element.key}`} value={element.composition_key ?? ''} onChange={(event) => patchElement(element.key, { composition_key: event.target.value })}>
               <option value="">Selecione uma composição</option>
               {step.components.filter((component) => component.type === 'visual_composition').map((component) => <option key={component.key} value={component.composition_key}>{component.label}</option>)}
+            </select>
+          </label>)}
+        </fieldset>}
+        {unassignedCanvasChoices.length > 0 && <fieldset className="sheet-canvas-choice-group-editor">
+          <legend>Escolhas sem composição</legend>
+          <p>Associe cada escolha visual à composição correta. Elas não serão associadas automaticamente.</p>
+          {unassignedCanvasChoices.map((component) => <label key={component.key}>{component.label}
+            <select aria-label={`Composição da escolha ${component.label}`} value={component.composition_key ?? ''} onChange={(event) => patchComponent(component.key, { composition_key: event.target.value || undefined })}>
+              <option value="">Selecione uma composição</option>
+              {step.components.filter((candidate) => candidate.type === 'visual_composition').map((composition) => <option key={composition.key} value={composition.composition_key}>{composition.label}</option>)}
             </select>
           </label>)}
         </fieldset>}

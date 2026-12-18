@@ -32,8 +32,12 @@ export function characterSheetComponentIsVisible(
 ): boolean {
   if (component.type === 'visual_composition') return conditionMatches(component.condition, values);
   if (component.type !== 'single_select' || component.presentation !== 'canvas') return true;
+  const visualCompositions = step.components.filter((item): item is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => item.type === 'visual_composition');
+  if (visualCompositions.length === 0) return true;
   const compositionKey = canvasChoiceCompositionKey(step, component);
-  const composition = step.components.find((item): item is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => item.type === 'visual_composition' && item.composition_key === compositionKey);
+  if (!compositionKey) return false;
+  const composition = visualCompositions.find((item) => item.composition_key === compositionKey);
+  if (!composition) return false;
   return conditionMatches(composition?.condition, values);
 }
 

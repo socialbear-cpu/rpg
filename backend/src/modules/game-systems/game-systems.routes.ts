@@ -19,7 +19,7 @@ import {
   updateGameSystem,
   readSystemManagementContext,
 } from './game-systems.repository.js';
-import { characterSheetDefinitionSchema } from './game-systems.schema.js';
+import { characterSheetDefinitionSchema, characterSheetDefinitionWriteSchema } from './game-systems.schema.js';
 import { rejectSystemAccess } from './system-access.js';
 import { playModeJsonSchema, systemJsonSchema, definitionJsonSchema, characterJsonSchema } from './game-systems.http-schema.js';
 
@@ -310,7 +310,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const systemId = systemIdFromParams(request.params);
     if (!systemId) return reply.code(400).send({ error: 'Invalid game system ID' });
-    const body = z.strictObject({ definition: characterSheetDefinitionSchema }).safeParse(request.body);
+    const body = z.strictObject({ definition: characterSheetDefinitionWriteSchema }).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'Invalid character sheet definition' });
     try {
       const databaseDefinition = body.data.definition;

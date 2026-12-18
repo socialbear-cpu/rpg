@@ -9,6 +9,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter } from '../../api';
 import type { CharacterSheetComponent, CharacterSheetStep } from '../../api';
 import { characterSheetComponentIsVisible } from '../character-sheet/conditions';
+import { sheetVisualElementCompositionKey } from '../character-sheet/composition';
 
 function displayValue(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'Não preenchido';
@@ -55,12 +56,14 @@ function SheetArt({ step, compositionKey, excludeCompositions = [] }: { step: Ch
   const [expanded, setExpanded] = useState<string | null>(null);
   const elements = step.elements ?? [];
   if (elements.length === 0) return null;
-  const compositions = compositionKey ? [compositionKey] : [...new Set(elements.map((element) => element.composition_key ?? 'composition_1'))].filter((key) => !excludeCompositions.includes(key));
+  const hasVisualCompositions = step.components.some((component) => component.type === 'visual_composition');
+  if (!compositionKey && hasVisualCompositions) return null;
+  const compositions = compositionKey ? [compositionKey] : [...new Set(elements.map((element) => sheetVisualElementCompositionKey(step, element)).filter((key): key is string => key !== undefined))].filter((key) => !excludeCompositions.includes(key));
   if (compositions.length === 0) return null;
   return <>{compositions.map((compositionKey, index) => <div key={compositionKey} className={`character-record-sheet-art-frame${expanded === compositionKey ? ' is-expanded' : ''}`}>
     <button type="button" className="character-record-refresh" aria-expanded={expanded === compositionKey} onClick={() => setExpanded(value => value === compositionKey ? null : compositionKey)}>{expanded === compositionKey ? 'Reduzir composição' : 'Ampliar composição'}</button>
     <div className="character-record-sheet-art" aria-label={`Composição visual ${index + 1}: ${step.label}`}>
-    {elements.filter((element) => (element.composition_key ?? 'composition_1') === compositionKey).map((element) => <div key={element.key} className="character-record-sheet-art-element" style={{
+    {elements.filter((element) => sheetVisualElementCompositionKey(step, element) === compositionKey).map((element) => <div key={element.key} className="character-record-sheet-art-element" style={{
       left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`,
       transform: `rotate(${element.rotation}deg)`,
     }}>
@@ -84,7 +87,8 @@ function CharacterSheetView({ character, definition, experience, error }: {
     .sort((a, b) => a.position - b.position).map((component) => ({ step, component }))]));
   const visibleSteps = [...definition.steps]
     .sort((a, b) => a.position - b.position)
-      .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0 || (step.elements?.length ?? 0) > 0);
+      .filter((step) => (componentsByStep.get(step.key)?.length ?? 0) > 0
+        || (!step.components.some((component) => component.type === 'visual_composition') && (step.elements?.length ?? 0) > 0));
 
   return <>
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">

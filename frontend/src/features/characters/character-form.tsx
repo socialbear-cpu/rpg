@@ -68,11 +68,9 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       components: [...step.components].sort((a, b) => a.position - b.position),
     }))
     .filter((step) => step.components.some((component) => characterSheetComponentIsVisible(step, component, values))
-      || (step.elements ?? []).some((element) => {
-        const key = sheetVisualElementCompositionKey(step, element);
-        const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key);
-        return !composition || characterSheetComponentIsVisible(step, composition, values);
-      }));
+      || (step.components.some((component) => component.type === 'visual_composition')
+        ? false
+        : (step.elements ?? []).some((element) => sheetVisualElementCompositionKey(step, element) !== undefined)));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
     ...visibleSteps.map((step) => ({ key: `step:${step.key}`, kind: 'step' as const, step })),
