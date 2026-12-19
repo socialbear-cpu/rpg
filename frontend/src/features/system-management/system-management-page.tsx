@@ -61,8 +61,8 @@ function ManagementWorkspace({systemId}:{systemId:string}){
           <aside className="system-management-sidebar">
             <p className="system-management-nav-label">ESPAÇO DO SISTEMA</p>
             <nav className="system-management-nav" aria-label="Seções de gerenciamento">
-              {managementSections.filter(section => !roomsOnly || section.id === 'localities').map(({ id, label, icon }) => <button key={id} className="system-management-nav-item" type="button" id={`management-tab-${id}`} aria-current={activeCategory === id ? 'page' : undefined} aria-pressed={activeCategory === id} aria-controls={activeCategory === id ? id : undefined} onClick={() => selectCategory(id)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
+              {managementSections.filter(section => !roomsOnly || section.id === 'localities').map(({ id, label }) => <button key={id} className="system-management-nav-item" type="button" id={`management-tab-${id}`} aria-current={activeCategory === id ? 'page' : undefined} aria-pressed={activeCategory === id} aria-controls={activeCategory === id ? id : undefined} onClick={() => selectCategory(id)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={`/images/ui-icons.svg#${id === 'localities' ? 'location' : `management-${id}`}`} /></svg>
                 <span>{label}</span>
               </button>)}
             </nav>
