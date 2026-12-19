@@ -712,6 +712,11 @@
       "canonical": "128_system_currencies.sql",
       "supabase": "20261215123200_system_currencies.sql",
       "sha256": "54613136016c297adabafca822a6ec9b4377f7a407eaad6f7086359f4bfbdff0"
+    },
+    {
+      "canonical": "129_configurable_storefronts.sql",
+      "supabase": "20261215123300_configurable_storefronts.sql",
+      "sha256": "116e21fe3a8f1d939e6b1945e9459c958c7742265f71b9431fa99256a7d6a241"
     }
   ]
 }

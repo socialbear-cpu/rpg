@@ -13,6 +13,7 @@ import {characterSheetPublishingRoutes} from './modules/character-sheets/charact
 import { systemAdministrationRoutes } from './modules/system-administration/system-administration.routes.js';
 import { storeRoutes } from './modules/store/store.routes.js';
 import { currencyRoutes } from './modules/store/currency.routes.js';
+import { storefrontRoutes } from './modules/store/storefront.routes.js';
 import { completeResponseDocumentation } from './http/response-documentation.js';
 import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
@@ -84,6 +85,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(healthRoutes);
   app.register(storeRoutes);
   app.register(currencyRoutes);
+  app.register(storefrontRoutes);
   app.register(storeAdministrationRoutes);
   app.register(profileRoutes);
   app.register(accountRoutes);

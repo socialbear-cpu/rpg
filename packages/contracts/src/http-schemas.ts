@@ -23310,6 +23310,648 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "StorefrontInput": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "nullable": true
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "access": {
+        "type": "string",
+        "enum": [
+          "members",
+          "staff"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "description",
+      "location_id",
+      "access",
+      "active",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontOfferInput": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "nullable": true
+      },
+      "store_id": {
+        "type": "string"
+      },
+      "item_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "service_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "service_description": {
+        "type": "string",
+        "nullable": true
+      },
+      "currency_id": {
+        "type": "string"
+      },
+      "price": {
+        "type": "string"
+      },
+      "stock": {
+        "type": "number",
+        "nullable": true
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "promotion_price": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_start": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_end": {
+        "type": "string",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "store_id",
+      "item_id",
+      "service_name",
+      "service_description",
+      "currency_id",
+      "price",
+      "stock",
+      "active",
+      "promotion_price",
+      "promotion_start",
+      "promotion_end",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontPurchaseInput": {
+    "type": "object",
+    "properties": {
+      "offer_id": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "expected_unit_price": {
+        "type": "string"
+      },
+      "currency_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "offer_id",
+      "request_id",
+      "quantity",
+      "expected_revision",
+      "expected_unit_price",
+      "currency_id"
+    ],
+    "additionalProperties": false
+  },
+  "Storefront": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "access": {
+        "type": "string",
+        "enum": [
+          "members",
+          "staff"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "description",
+      "location_id",
+      "location_name",
+      "access",
+      "active",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontOffer": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "store_id": {
+        "type": "string"
+      },
+      "item_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "currency_id": {
+        "type": "string"
+      },
+      "currency_name": {
+        "type": "string"
+      },
+      "price": {
+        "type": "string"
+      },
+      "unit_price": {
+        "type": "string"
+      },
+      "stock": {
+        "type": "number",
+        "nullable": true
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "promotion_price": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_start": {
+        "type": "string",
+        "nullable": true
+      },
+      "promotion_end": {
+        "type": "string",
+        "nullable": true
+      },
+      "revision": {
+        "type": "number"
+      },
+      "balance": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "store_id",
+      "item_id",
+      "name",
+      "description",
+      "currency_id",
+      "currency_name",
+      "price",
+      "unit_price",
+      "stock",
+      "active",
+      "promotion_price",
+      "promotion_start",
+      "promotion_end",
+      "revision",
+      "balance"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontOrder": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "purchased_at": {
+        "type": "string"
+      },
+      "store_name": {
+        "type": "string"
+      },
+      "offer_name": {
+        "type": "string"
+      },
+      "service_description": {
+        "type": "string",
+        "nullable": true
+      },
+      "currency_name": {
+        "type": "string"
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "amount": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "purchased_at",
+      "store_name",
+      "offer_name",
+      "service_description",
+      "currency_name",
+      "quantity",
+      "amount",
+      "character_name"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontPage": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "stores": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "location_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "location_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "access": {
+              "type": "string",
+              "enum": [
+                "members",
+                "staff"
+              ]
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "revision": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "description",
+            "location_id",
+            "location_name",
+            "access",
+            "active",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "offers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "store_id": {
+              "type": "string"
+            },
+            "item_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "currency_id": {
+              "type": "string"
+            },
+            "currency_name": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "unit_price": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "number",
+              "nullable": true
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "promotion_price": {
+              "type": "string",
+              "nullable": true
+            },
+            "promotion_start": {
+              "type": "string",
+              "nullable": true
+            },
+            "promotion_end": {
+              "type": "string",
+              "nullable": true
+            },
+            "revision": {
+              "type": "number"
+            },
+            "balance": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "store_id",
+            "item_id",
+            "name",
+            "description",
+            "currency_id",
+            "currency_name",
+            "price",
+            "unit_price",
+            "stock",
+            "active",
+            "promotion_price",
+            "promotion_start",
+            "promotion_end",
+            "revision",
+            "balance"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "orders": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "purchased_at": {
+              "type": "string"
+            },
+            "store_name": {
+              "type": "string"
+            },
+            "offer_name": {
+              "type": "string"
+            },
+            "service_description": {
+              "type": "string",
+              "nullable": true
+            },
+            "currency_name": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "number"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "character_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "purchased_at",
+            "store_name",
+            "offer_name",
+            "service_description",
+            "currency_name",
+            "quantity",
+            "amount",
+            "character_name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "has_more": {
+        "type": "boolean"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "locations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "currencies": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "active"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "status",
+      "stores",
+      "offers",
+      "orders",
+      "has_more",
+      "items",
+      "locations",
+      "currencies"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontMutation": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "status",
+      "id",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "StorefrontReceipt": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "purchased"
+        ]
+      },
+      "purchase_id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "item_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "currency_name": {
+        "type": "string"
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "amount": {
+        "type": "string"
+      },
+      "balance": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "purchase_id",
+      "name",
+      "item_id",
+      "currency_name",
+      "quantity",
+      "amount",
+      "balance"
+    ],
+    "additionalProperties": false
+  },
   "MemberStatus": {
     "type": "string",
     "enum": [

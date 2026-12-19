@@ -38,7 +38,7 @@ afterEach(() => {
 async function request(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, authenticated = true) {
   const app = buildApp({ nodeEnv: 'test' });
   try {
-    return await app.inject({ method, url, payload, headers: authenticated ? { authorization: 'Bearer test' } : {} });
+    return await app.inject({ method, url, ...(payload === undefined ? {} : { payload }), headers: authenticated ? { authorization: 'Bearer test' } : {} });
   } finally {
     await app.close();
   }

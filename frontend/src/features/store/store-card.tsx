@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getCharacterStore, purchaseStoreOffer, type CharacterStore } from '../../api';
 import './store.css';
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { CharacterStorefronts } from './character-storefronts';
 
 const money = (amount: number) => amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const itemTypeLabels: Record<string, string> = { consumable: 'Consumível', equipment: 'Equipamento', misc: 'Diversos' };
@@ -94,4 +95,17 @@ function ActiveSystemStore({ systemId, characterId, characterName }: { systemId:
   return <StoreCard systemId={systemId} characterId={characterId} characterName={characterName} store={store} busy={busy} message={message} onPurchase={(id) => void purchase(id)} />;
 }
 
-export function SystemStore(props:Parameters<typeof ActiveSystemStore>[0]){const enabled=useSystemModule('store');return enabled?<ActiveSystemStore {...props}/>:null;}
+export function SystemStore(props: Parameters<typeof ActiveSystemStore>[0]) {
+  const enabled = useSystemModule('store');
+  const [campaignStores, setCampaignStores] = useState(false);
+  if (!enabled) return null;
+  return <>
+    {props.characterId && <nav className="storefront-navigation" aria-label="Mercados">
+      <button type="button" className={campaignStores ? 'button secondary' : 'button primary'} aria-pressed={!campaignStores} onClick={() => setCampaignStores(false)}>Mercado do sistema</button>
+      <button type="button" className={campaignStores ? 'button primary' : 'button secondary'} aria-pressed={campaignStores} onClick={() => setCampaignStores(true)}>Lojas da campanha</button>
+    </nav>}
+    {campaignStores && props.characterId
+      ? <CharacterStorefronts key={props.systemId + props.characterId} systemId={props.systemId} characterId={props.characterId} />
+      : <ActiveSystemStore {...props} />}
+  </>;
+}
