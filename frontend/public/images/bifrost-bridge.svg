@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 400" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="bifrost-spectrum"><stop stop-color="#72cbd4" /><stop offset=".35" stop-color="#9aabed" /><stop offset=".6" stop-color="#c3a4dc" /><stop offset=".8" stop-color="#dc9eae" /><stop offset="1" stop-color="#d7bc8f" /></linearGradient>
+          <linearGradient id="bifrost-fade" x2="0" y2="1"><stop stop-color="white" stop-opacity="0" /><stop offset=".35" stop-color="white" stop-opacity=".4" /><stop offset="1" stop-color="white" /></linearGradient>
+          <mask id="bifrost-bridge-mask"><path fill="url(#bifrost-fade)" d="M0 0h1440v400H0z" /></mask>
+        </defs>
+        <g stroke="url(#bifrost-spectrum)" mask="url(#bifrost-bridge-mask)">
+          <path d="M670 0 270 400M695 0 495 400M720 0v400M745 0l200 400M770 0l400 400" />
+          <path d="M670 0h100l400 400H270Z" fill="url(#bifrost-spectrum)" fill-opacity=".025" />
+        </g>
+      </svg>

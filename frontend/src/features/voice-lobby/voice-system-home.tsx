@@ -15,6 +15,7 @@ import { SystemStore } from '../store/store-card';
 import { VoiceLobby } from './voice-lobby';
 import { VoiceTableView } from './voice-table-view';
 import { SystemDescription } from '../characters/system-description';
+import { EntityDirectory } from '../entity-library/entity-directory';
 import './voice-lobby.css';
 
 export interface VoiceSystemHomeProps extends CharacterHomeProps { tableId?: string | null; onOpenTable: (tableId: string) => void; onBackToLobby: () => void; onOpenTextLobby?: () => void; }
@@ -36,6 +37,7 @@ function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
       <header className="voice-system-overview"><div><h1>{system.name}</h1>{!tableId && system.description && <SystemDescription key={system.id} description={system.description} />}</div>{shortcuts}</header>
       <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao lobby</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenTextLobby && <button type="button" onClick={onOpenTextLobby}>Saguão de texto</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
       {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} onWritableTableChange={setWritableTable} onTargetTableChange={setTargetTable} /> : <VoiceLobby key={character.id} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
+      {!tableId && <EntityDirectory systemId={system.id} />}
     </div>
     {tool && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="voice-tool-modal">
       {tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={tab} onTabChange={setTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} shareTableId={tableId === writableTable ? writableTable : null} targetTable={targetTable?.chat.id === tableId ? targetTable : null} />}

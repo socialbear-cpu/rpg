@@ -31,6 +31,7 @@ import { lobbyPresenceRoutes } from './modules/lobby-presence/lobby-presence.rou
 import { voiceLobbyRoutes } from './modules/voice-lobby/voice-lobby.routes.js';
 import { systemLobbyRoutes } from './modules/system-lobby/system-lobby.routes.js';
 import { encounterRoutes } from './modules/system-lobby/encounter.routes.js';
+import { entityLibraryRoutes } from './modules/entity-library/entity-library.routes.js';
 import { socialRoutes } from './modules/social/social.routes.js';
 import { publicProfileRoutes } from './modules/social/public-profile.routes.js';
 import { directMessagesRoutes } from './modules/direct-messages/direct-messages.routes.js';
@@ -107,6 +108,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(voiceLobbyRoutes);
   app.register(systemLobbyRoutes);
   app.register(encounterRoutes);
+  app.register(entityLibraryRoutes);
   app.register(systemAdministrationRoutes);
   app.register(systemSettingsRoutes);
   app.register(systemModulesRoutes);

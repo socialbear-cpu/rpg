@@ -6389,6 +6389,711 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "EntityItemStack": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string"
+      },
+      "quantity": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "item_id",
+      "quantity"
+    ],
+    "additionalProperties": false
+  },
+  "EntityTemplateProfile": {
+    "type": "object",
+    "properties": {
+      "attributes": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "resources": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "inventory": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "item_id",
+            "quantity"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "abilities": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "effects": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "rewards": {
+        "type": "object",
+        "properties": {
+          "xp": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "item_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "additionalProperties": false
+  },
+  "EntityDirectoryEntry": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "npc",
+          "creature"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "locality_id": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "name",
+      "description",
+      "image_url",
+      "locality_id"
+    ],
+    "additionalProperties": false
+  },
+  "EntityTemplateInput": {
+    "type": "object",
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "npc",
+          "creature"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "locality_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "master",
+          "members"
+        ]
+      },
+      "private_notes": {
+        "type": "string"
+      },
+      "profile": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "resources": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "item_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "xp": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "number"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "item_id",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "archived": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "description",
+      "kind",
+      "name",
+      "image_url",
+      "locality_id",
+      "visibility",
+      "private_notes",
+      "profile",
+      "archived"
+    ],
+    "additionalProperties": false
+  },
+  "EntityTemplate": {
+    "type": "object",
+    "properties": {
+      "description": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "npc",
+          "creature"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "locality_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "master",
+          "members"
+        ]
+      },
+      "private_notes": {
+        "type": "string"
+      },
+      "profile": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "resources": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "item_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "xp": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "number"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "item_id",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "archived": {
+        "type": "boolean"
+      },
+      "id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "sheet_publication_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "description",
+      "kind",
+      "name",
+      "image_url",
+      "locality_id",
+      "visibility",
+      "private_notes",
+      "profile",
+      "archived",
+      "id",
+      "revision",
+      "sheet_publication_id"
+    ],
+    "additionalProperties": false
+  },
+  "EntityLibrary": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "can_manage": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "npc",
+                    "creature"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "image_url": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "locality_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "visibility": {
+                  "type": "string",
+                  "enum": [
+                    "master",
+                    "members"
+                  ]
+                },
+                "private_notes": {
+                  "type": "string"
+                },
+                "profile": {
+                  "type": "object",
+                  "properties": {
+                    "attributes": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "resources": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "inventory": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "item_id": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "item_id",
+                          "quantity"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "abilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "effects": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "rewards": {
+                      "type": "object",
+                      "properties": {
+                        "xp": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "number"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "item_id": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "item_id",
+                              "quantity"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "archived": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "number"
+                },
+                "sheet_publication_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "description",
+                "kind",
+                "name",
+                "image_url",
+                "locality_id",
+                "visibility",
+                "private_notes",
+                "profile",
+                "archived",
+                "id",
+                "revision",
+                "sheet_publication_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "localities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "can_manage",
+          "entries",
+          "localities"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "can_manage": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "npc",
+                    "creature"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "image_url": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "locality_id": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "description",
+                "image_url",
+                "locality_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "can_manage",
+          "entries"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
   "SheetEquipmentSlot": {
     "type": "object",
     "properties": {

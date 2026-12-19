@@ -697,6 +697,11 @@
       "canonical": "125_combat_condition_durations.sql",
       "supabase": "20261215122900_combat_condition_durations.sql",
       "sha256": "ff88a3bf8d3233242c92ffbd901c852768c2622730b6be2dd38c15c1a2104ee7"
+    },
+    {
+      "canonical": "126_entity_library.sql",
+      "supabase": "20261215123000_entity_library.sql",
+      "sha256": "bf0f2a910a797a7c64733a1651745a6375800a92591835d16d58631e58444a84"
     }
   ]
 }
