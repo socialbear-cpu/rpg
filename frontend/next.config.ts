@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
     ...(supabasePublishableKey ? { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey } : {}),
     ...(appUrl ? { NEXT_PUBLIC_APP_URL: appUrl } : {}),
   },
+  experimental: {
+    // Prefer reusing smaller chunks across routes. Entry pages may load more files.
+    turbopackChunking: { requestCost: 0, minChunkSize: 0 },
+  },
   turbopack: {
     root: workspaceRoot,
   },
