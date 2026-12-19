@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Regras da ficha · Bifrost RPG</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+    pre { overflow: auto; padding: 1rem; border: 1px solid GrayText; border-radius: .5rem; }
+    section { margin-block: 2rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Regras da ficha</h1>
+  <p>Substitua as chaves de exemplo pelas chaves que o editor mostra para a sua ficha. Depois, valide o JSON no editor e publique o rascunho.</p>
+  <section id="creation">
+    <h2>Criação de personagens</h2>
+    <p><code>budgets</code> define orçamentos de atributos. <code>groups</code> limita listas de múltipla seleção. <code>templates</code> preenche valores iniciais. <code>requires_approval</code> ativa a fila do mestre.</p>
+    <pre><code>{
+  "budgets": [{
+    "key": "atributos",
+    "label": "Atributos",
+    "points": 6,
+    "fields": [{ "field_key": "forca", "minimum": 0, "maximum": 3, "costs": [1, 2, 3] }]
+  }],
+  "groups": [{
+    "field_key": "talentos",
+    "minimum": 1,
+    "maximum": 2,
+    "options": [{
+      "value": "escalada",
+      "prerequisites": [{ "kind": "attribute", "field_key": "forca", "minimum": 2 }]
+    }]
+  }],
+  "templates": [{
+    "key": "batedor",
+    "label": "Batedor",
+    "values": { "forca": 2 },
+    "grants": { "ability_keys": ["rastrear"] }
+  }],
+  "requires_approval": true
+}</code></pre>
+    <p>As concessões aceitam <code>ability_keys</code>, <code>effect_keys</code> e <code>items</code> com <code>item_id</code> e <code>quantity</code>. Para exigir uma escolha anterior, use <code>kind</code> igual a <code>choice</code>, <code>field_key</code> e <code>value</code>.</p>
+  </section>
+  <section id="milestones">
+    <h2>Marcos de evolução</h2>
+    <p>Sem <code>level</code>, o marco narrativo precisa de aprovação. Use <code>requires_approval</code> para pedir revisão também em um marco por nível.</p>
+    <pre><code>[{
+  "key": "trilha",
+  "label": "Escolher trilha",
+  "level": 2,
+  "choices": [{
+    "key": "batedor",
+    "label": "Batedor",
+    "attributes": { "agilidade": 1 }
+  }]
+}]</code></pre>
+    <p><code>after</code> referencia um <code>milestone_key</code> e um <code>choice_key</code> anteriores. As recompensas aceitam <code>attributes</code>, <code>resources</code> e <code>ability_keys</code>.</p>
+  </section>
+</main>
+</body>
+</html>

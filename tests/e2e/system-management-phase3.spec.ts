@@ -1114,6 +1114,11 @@ test('applies a creation template, checks the budget and waits for approval', as
   const creationSummary = editor.getByText('Regras de criação', { exact: true });
   await creationSummary.click();
   await creationSummary.locator('..').getByText('Formato e chaves disponíveis', { exact: true }).click();
+  const guide = creationSummary.locator('..').getByRole('link', { name: 'Consultar formato e exemplos' });
+  await expect(guide).toHaveAttribute('href', '/ajuda/regras-da-ficha.html#creation');
+  const help = await page.request.get('/ajuda/regras-da-ficha.html');
+  expect(help.ok()).toBe(true);
+  expect(await help.text()).toContain('<section id="milestones">');
   const key = await editor.getByRole('listitem').filter({ hasText: 'Agilidade inicial' }).locator('code').innerText();
   await editor.getByLabel('Configuração de criação (JSON)').fill(JSON.stringify({
     budgets: [{ key: 'attributes', label: 'Atributos iniciais', points: 3, fields: [
