@@ -707,6 +707,11 @@
       "canonical": "127_encounter_entity_instances.sql",
       "supabase": "20261215123100_encounter_entity_instances.sql",
       "sha256": "c823055bb4c27a6975716070c640518d51d7d232d6f3c47f46d75e2c90f6a8aa"
+    },
+    {
+      "canonical": "128_system_currencies.sql",
+      "supabase": "20261215123200_system_currencies.sql",
+      "sha256": "54613136016c297adabafca822a6ec9b4377f7a407eaad6f7086359f4bfbdff0"
     }
   ]
 }

@@ -5368,6 +5368,422 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SystemCurrency": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "symbol": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "precision": {
+        "type": "number"
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "balance": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "name",
+      "symbol",
+      "image_url",
+      "precision",
+      "active",
+      "revision",
+      "balance"
+    ],
+    "additionalProperties": false
+  },
+  "CurrencyRate": {
+    "type": "object",
+    "properties": {
+      "from_currency_id": {
+        "type": "string"
+      },
+      "to_currency_id": {
+        "type": "string"
+      },
+      "rate": {
+        "type": "string"
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "from_currency_id",
+      "to_currency_id",
+      "rate",
+      "active",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "CurrencyHistoryEntry": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "currency_id": {
+        "type": "string"
+      },
+      "amount": {
+        "type": "string"
+      },
+      "balance_after": {
+        "type": "string"
+      },
+      "source_type": {
+        "type": "string"
+      },
+      "source_id": {
+        "type": "string"
+      },
+      "currency_name_snapshot": {
+        "type": "string"
+      },
+      "item_name_snapshot": {
+        "type": "string",
+        "nullable": true
+      },
+      "created_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "currency_id",
+      "amount",
+      "balance_after",
+      "source_type",
+      "source_id",
+      "currency_name_snapshot",
+      "item_name_snapshot",
+      "created_at"
+    ],
+    "additionalProperties": false
+  },
+  "SystemCurrencyWallet": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "currencies": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "symbol": {
+              "type": "string"
+            },
+            "image_url": {
+              "type": "string",
+              "nullable": true
+            },
+            "precision": {
+              "type": "number"
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "revision": {
+              "type": "number"
+            },
+            "balance": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          "required": [
+            "id",
+            "code",
+            "name",
+            "symbol",
+            "image_url",
+            "precision",
+            "active",
+            "revision",
+            "balance"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "rates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "from_currency_id": {
+              "type": "string"
+            },
+            "to_currency_id": {
+              "type": "string"
+            },
+            "rate": {
+              "type": "string"
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "revision": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "from_currency_id",
+            "to_currency_id",
+            "rate",
+            "active",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "currency_id": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "string"
+            },
+            "balance_after": {
+              "type": "string"
+            },
+            "source_type": {
+              "type": "string"
+            },
+            "source_id": {
+              "type": "string"
+            },
+            "currency_name_snapshot": {
+              "type": "string"
+            },
+            "item_name_snapshot": {
+              "type": "string",
+              "nullable": true
+            },
+            "created_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "currency_id",
+            "amount",
+            "balance_after",
+            "source_type",
+            "source_id",
+            "currency_name_snapshot",
+            "item_name_snapshot",
+            "created_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "has_more": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "status",
+      "currencies",
+      "rates",
+      "entries",
+      "has_more"
+    ],
+    "additionalProperties": false
+  },
+  "SystemCurrencyInput": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "symbol": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "precision": {
+        "type": "number"
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "code",
+      "name",
+      "symbol",
+      "image_url",
+      "precision",
+      "active",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CurrencyRateInput": {
+    "type": "object",
+    "properties": {
+      "from_currency_id": {
+        "type": "string"
+      },
+      "to_currency_id": {
+        "type": "string"
+      },
+      "rate": {
+        "type": "string"
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "from_currency_id",
+      "to_currency_id",
+      "rate",
+      "active",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CurrencyExchangeInput": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      },
+      "from_currency_id": {
+        "type": "string"
+      },
+      "to_currency_id": {
+        "type": "string"
+      },
+      "amount": {
+        "type": "string"
+      },
+      "rate_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "request_id",
+      "from_currency_id",
+      "to_currency_id",
+      "amount",
+      "rate_revision"
+    ],
+    "additionalProperties": false
+  },
+  "CurrencyConfigurationResult": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "status",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "CurrencyExchangeReceipt": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "exchanged"
+        ]
+      },
+      "exchange_id": {
+        "type": "string"
+      },
+      "debited": {
+        "type": "string"
+      },
+      "credited": {
+        "type": "string"
+      },
+      "from_balance": {
+        "type": "string"
+      },
+      "to_balance": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "exchange_id",
+      "debited",
+      "credited",
+      "from_balance",
+      "to_balance"
+    ],
+    "additionalProperties": false
+  },
   "DailyLoginSystem": {
     "type": "object",
     "properties": {

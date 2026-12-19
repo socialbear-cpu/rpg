@@ -8,6 +8,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter, VoiceTable } from '../../api';
 import type { CharacterSheetView as SheetView } from '@rpg/contracts/http/sheets';
+import { CharacterWallet } from '../store/character-wallet';
 import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
 import { sheetFieldAppearsIn } from '@rpg/contracts/sheet-views';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
@@ -207,6 +208,8 @@ export function CharacterRecord({ character, definition, experience, inventory, 
   shareTableId?: string | null;
   targetTable?: VoiceTable | null;
 }) {
+  const [walletOpen, setWalletOpen] = useState(false);
+  const economyEnabled = useSystemModule('economy');
   const inventoryEnabled=useSystemModule('inventory'),experienceEnabled=useSystemModule('experience'),activeTab=requestedTab==='inventory'&&!inventoryEnabled?'sheet':requestedTab;
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
   const [consuming, setConsuming] = useState(false);
@@ -258,6 +261,12 @@ export function CharacterRecord({ character, definition, experience, inventory, 
       <h1 id="character-record-title">{character.character_name}</h1>
       <p>{activeTab === 'inventory' ? 'Itens e características deste personagem.' : 'Ficha e inventário deste personagem.'}</p>
     </header>
+    {economyEnabled && <details open={walletOpen} onToggle={event => setWalletOpen(event.currentTarget.open)}>
+      <summary>Carteira</summary>
+      {walletOpen &&
+        <CharacterWallet key={character.id} systemId={character.game_system_id} characterId={character.id} />
+      }
+    </details>}
     <div className="character-record-tabs bifrost-tab-list--segment" role="tablist" aria-label="Dados do personagem">
       <button ref={(element) => { tabButtons.current.sheet = element ?? undefined; }} id="character-record-tab-sheet" type="button" role="tab" aria-selected={activeTab === 'sheet'} aria-controls="character-record-panel" tabIndex={activeTab === 'sheet' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('sheet')}>Ficha</button>
       {inventoryEnabled&&<button ref={(element) => { tabButtons.current.inventory = element ?? undefined; }} id="character-record-tab-inventory" type="button" role="tab" aria-selected={activeTab === 'inventory'} aria-controls="character-record-panel" tabIndex={activeTab === 'inventory' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('inventory')}>Inventário <span>{inventory?.stacks.length ?? 0}</span></button>}

@@ -12,6 +12,7 @@ import {sheetExpressionJsonSchema} from '@rpg/contracts/sheet-expression-json-sc
 import {characterSheetPublishingRoutes} from './modules/character-sheets/character-sheets.routes.js';
 import { systemAdministrationRoutes } from './modules/system-administration/system-administration.routes.js';
 import { storeRoutes } from './modules/store/store.routes.js';
+import { currencyRoutes } from './modules/store/currency.routes.js';
 import { completeResponseDocumentation } from './http/response-documentation.js';
 import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
@@ -82,6 +83,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(characterSheetPublishingRoutes);
   app.register(healthRoutes);
   app.register(storeRoutes);
+  app.register(currencyRoutes);
   app.register(storeAdministrationRoutes);
   app.register(profileRoutes);
   app.register(accountRoutes);
