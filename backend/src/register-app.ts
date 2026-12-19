@@ -16,6 +16,7 @@ import { currencyRoutes } from './modules/store/currency.routes.js';
 import { storefrontRoutes } from './modules/store/storefront.routes.js';
 import { missionRoutes } from './modules/missions/mission.routes.js';
 import { localityNavigationRoutes } from './modules/system-administration/locality-navigation.routes.js';
+import { systemTemplatesRoutes } from './modules/system-templates/system-templates.routes.js';
 import { completeResponseDocumentation } from './http/response-documentation.js';
 import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
@@ -90,6 +91,7 @@ export function registerApp(app: FastifyInstance, nodeEnv: Config['nodeEnv']) {
   app.register(storefrontRoutes);
   app.register(missionRoutes);
   app.register(localityNavigationRoutes);
+  app.register(systemTemplatesRoutes);
   app.register(storeAdministrationRoutes);
   app.register(profileRoutes);
   app.register(accountRoutes);

@@ -737,6 +737,11 @@
       "canonical": "133_locality_campaign_content.sql",
       "supabase": "20261215123700_locality_campaign_content.sql",
       "sha256": "ad17cc6da91c69c1be81123b74bb26eff82a5c783665972f7a6e6f5b5cdee5f5"
+    },
+    {
+      "canonical": "134_system_templates.sql",
+      "supabase": "20261215123800_system_templates.sql",
+      "sha256": "655269f4920351d40083a5d15628c91d1ab315dc955eaaf260bc5ea75464df4b"
     }
   ]
 }

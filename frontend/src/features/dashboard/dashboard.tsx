@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGameSystems, getMySystemMemberships, type GameSystem, type SystemMemberships } from '../../api';
 import { SystemsSection } from './systems-section';
@@ -12,6 +12,8 @@ import { AppHeader } from '../shell/app-header';
 import { BifrostLoading } from '../loading/bifrost-loading';
 import './dashboard.css';
 import './worlds-dashboard.css';
+
+const SystemTemplateLibrary = lazy(() => import('./system-template-library').then(module => ({ default: module.SystemTemplateLibrary })));
 
 interface DashboardProps {
   playerName?: string;
@@ -30,6 +32,7 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [loadedFor, setLoadedFor] = useState(userId);
   const [recent, setRecent] = useState<{ userId: string | undefined; ids: string[] }>({ userId: undefined, ids: [] });
+  const [templatesOpen, setTemplatesOpen] = useState(false);
 
   useEffect(() => { setRecent({ userId, ids: readRecentSystemIds(userId) }); }, [userId]);
 
@@ -84,6 +87,11 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
 
           <RunicCarousel key={`highlights:${userId ?? 'anonymous'}`} recentSystem={recentSystem} recentRole={recentSystem ? systemRoles.get(recentSystem.id) : undefined} onContinue={enterSystem} />
 
+          <div><button className="button secondary" type="button" onClick={() => setTemplatesOpen(true)}>Biblioteca de templates</button></div>
+          {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando a biblioteca…" />}>
+            <SystemTemplateLibrary key={userId} onClose={() => setTemplatesOpen(false)}
+              onCloned={id => { setTemplatesOpen(false); router.push(`/dashboard/systems/${encodeURIComponent(id)}/manage`); }} />
+          </Suspense>}
           <SystemsSection key={`systems:${userId ?? 'anonymous'}`} systems={orderedSystems} loading={!identityMatches || systemsLoading} error={identityMatches ? systemsError : null} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
             rolesStatus={identityMatches ? accessStatus : 'loading'} onRetryRoles={() => setAccessAttempt(attempt => attempt + 1)}
             onCreate={() => router.push('/dashboard/systems/new')}

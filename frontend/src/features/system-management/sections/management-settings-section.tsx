@@ -9,6 +9,7 @@ import{SystemAccessSettings}from'../system-access-settings';
 import{SystemInvitations}from'../system-invitations';
 import {BifrostLoading} from '../../loading/bifrost-loading';
 import {Modal} from '../../shell/modal';
+import {SystemTemplateSettings} from '../system-template-settings';
 export function ManagementSettingsSection({system,onSaved}:{system:GameSystem;onSaved:(system:GameSystem)=>void}) {
  const systemId=system.id;
  const latestSystem=useRef(system);latestSystem.current=system;
@@ -63,6 +64,7 @@ return <>              <div className="system-management-sheet-editor">
                 
                 <SystemAccessSettings key={systemId} systemId={systemId} onSaved={settings=>onSaved({...latestSystem.current,access_mode:settings.access_mode,access_revision:settings.revision,is_public:settings.access_mode==='public'})}/><SystemInvitations key={systemId+'invites'} systemId={systemId}/><SystemModulesSettings key={systemId+'modules'} systemId={systemId} onSaved={settings=>onSaved({...latestSystem.current,modules:settings.modules,modules_revision:settings.revision})}/>
               </div>
+              <SystemTemplateSettings key={systemId} systemId={systemId}/>
               <SystemOwnerTransfer key={systemId+'owner'} systemId={systemId}/><SystemAuditLog key={systemId+'audit'} systemId={systemId}/><section className="system-management-lifecycle" aria-label="Disponibilidade do sistema">
                 <div>
                   <h3>{system.is_active ? 'Sistema ativo' : 'Sistema desativado'}</h3>

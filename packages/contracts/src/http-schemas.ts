@@ -28202,6 +28202,10302 @@ export const httpSchemas = {
     },
     "additionalProperties": false
   },
+  "SystemTemplateVisibility": {
+    "type": "string",
+    "enum": [
+      "public",
+      "private"
+    ]
+  },
+  "SystemTemplateBundle": {
+    "type": "object",
+    "properties": {
+      "schema_version": {
+        "type": "number",
+        "enum": [
+          1
+        ]
+      },
+      "metadata": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "sheet": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "layout_mode": {
+            "type": "string",
+            "enum": [
+              "single_page",
+              "step_by_step"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "number"
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "short_text"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "long_text"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "number"
+                            ]
+                          },
+                          "formula": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "number"
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "field"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "selection"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "option": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "option"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "condition"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "resource"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "resource_current",
+                                      "resource_max"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "progression"
+                                    ]
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "progression_level",
+                                      "progression_xp"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "modifier"
+                                    ]
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "reference": {
+                                    "type": "string",
+                                    "enum": [
+                                      "modifier",
+                                      "effective"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "key",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "binary"
+                                    ]
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "enum": [
+                                      "+",
+                                      "-",
+                                      "*",
+                                      "/",
+                                      "<",
+                                      "<=",
+                                      ">",
+                                      ">=",
+                                      "==",
+                                      "!=",
+                                      "&&",
+                                      "||"
+                                    ]
+                                  },
+                                  "left": {
+                                    "$ref": "SheetExpression#"
+                                  },
+                                  "right": {
+                                    "$ref": "SheetExpression#"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "operator",
+                                  "left",
+                                  "right"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "call"
+                                    ]
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "enum": [
+                                      "min",
+                                      "max",
+                                      "floor",
+                                      "ceil",
+                                      "not",
+                                      "if"
+                                    ]
+                                  },
+                                  "args": {
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "SheetExpression#"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "name",
+                                  "args"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "single_select"
+                            ]
+                          },
+                          "presentation": {
+                            "type": "string",
+                            "enum": [
+                              "select",
+                              "cards",
+                              "canvas"
+                            ]
+                          },
+                          "selection_mode": {
+                            "type": "string",
+                            "enum": [
+                              "single",
+                              "multiple"
+                            ]
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                },
+                                "condition": {
+                                  "type": "object",
+                                  "properties": {
+                                    "logic": {
+                                      "type": "string",
+                                      "enum": [
+                                        "any",
+                                        "all"
+                                      ]
+                                    },
+                                    "rules": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "component_key": {
+                                            "type": "string"
+                                          },
+                                          "operator": {
+                                            "type": "string",
+                                            "enum": [
+                                              "equals",
+                                              "not_equals",
+                                              "contains",
+                                              "not_contains",
+                                              "is_filled",
+                                              "is_empty"
+                                            ]
+                                          },
+                                          "value": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "component_key",
+                                          "operator"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "logic",
+                                    "rules"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "image_url": {
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": "string"
+                                },
+                                "x": {
+                                  "type": "number"
+                                },
+                                "y": {
+                                  "type": "number"
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "height": {
+                                  "type": "number"
+                                },
+                                "rotation": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "label"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type",
+                          "presentation",
+                          "options"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "position": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "half",
+                              "third"
+                            ]
+                          },
+                          "show_on_card": {
+                            "type": "boolean"
+                          },
+                          "default_value": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          },
+                          "access": {
+                            "type": "object",
+                            "properties": {
+                              "read": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master"
+                                ]
+                              },
+                              "write": {
+                                "type": "string",
+                                "enum": [
+                                  "player",
+                                  "master",
+                                  "creation",
+                                  "evolution",
+                                  "read_only",
+                                  "action"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "read",
+                              "write"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "control": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkbox"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeater"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "reference",
+                                      "collection"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "actions",
+                                      "effects",
+                                      "resources"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "views": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "master",
+                                "creation",
+                                "evolution",
+                                "overview",
+                                "session"
+                              ]
+                            }
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "visual_composition"
+                            ]
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "condition": {
+                            "type": "object",
+                            "properties": {
+                              "logic": {
+                                "type": "string",
+                                "enum": [
+                                  "any",
+                                  "all"
+                                ]
+                              },
+                              "rules": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "component_key": {
+                                      "type": "string"
+                                    },
+                                    "operator": {
+                                      "type": "string",
+                                      "enum": [
+                                        "equals",
+                                        "not_equals",
+                                        "contains",
+                                        "not_contains",
+                                        "is_filled",
+                                        "is_empty"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "component_key",
+                                    "operator"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "logic",
+                              "rules"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "required",
+                          "position",
+                          "width",
+                          "show_on_card",
+                          "type",
+                          "composition_key"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "elements": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
+                          "rotation": {
+                            "type": "number"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "x",
+                          "y",
+                          "width",
+                          "height",
+                          "rotation",
+                          "type",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "composition_key": {
+                            "type": "string"
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
+                          "rotation": {
+                            "type": "number"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "image"
+                            ]
+                          },
+                          "image_url": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "x",
+                          "y",
+                          "width",
+                          "height",
+                          "rotation",
+                          "type",
+                          "image_url"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "position",
+                "components"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "initial": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                },
+                "maximum_formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil",
+                            "not",
+                            "if"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "edit_mode": {
+                  "type": "string",
+                  "enum": [
+                    "player",
+                    "system_owner"
+                  ]
+                },
+                "spend_amount": {
+                  "type": "number"
+                },
+                "recovery": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "fixed"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "full"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "rest_recovery": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "fixed"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "full"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "minimum",
+                "initial",
+                "maximum",
+                "edit_mode"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "target_key": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "target_key",
+                "amount"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "modifier": {
+                  "type": "object",
+                  "properties": {
+                    "target_key": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "target_key",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "duration_minutes": {
+                  "type": "number"
+                },
+                "expires_on_event": {
+                  "type": "string"
+                },
+                "combat_duration": {
+                  "type": "object",
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "turn",
+                        "round"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "unit",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                },
+                "activate_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "level_up"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "rest"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "resource_threshold"
+                          ]
+                        },
+                        "resource_key": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "resource_key",
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "attribute_threshold"
+                          ]
+                        },
+                        "attribute_key": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "attribute_key",
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "action_used"
+                          ]
+                        },
+                        "action_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "action_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "custom_event"
+                          ]
+                        },
+                        "event_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "event_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": [
+                            "equipment_changed"
+                          ]
+                        },
+                        "operation": {
+                          "type": "string",
+                          "enum": [
+                            "equip",
+                            "unequip"
+                          ]
+                        },
+                        "slot_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "operation"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "resource_key": {
+                  "type": "string"
+                },
+                "uses_per_rest": {
+                  "type": "number"
+                },
+                "recharge_minutes": {
+                  "type": "number"
+                },
+                "requires_target": {
+                  "type": "boolean"
+                },
+                "roll": {
+                  "type": "object",
+                  "properties": {
+                    "faces": {
+                      "type": "number"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "modifier": {
+                      "type": "number"
+                    },
+                    "attribute_key": {
+                      "type": "string"
+                    },
+                    "keep": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "reroll": {
+                      "type": "object",
+                      "properties": {
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_or_below",
+                            "at_or_above"
+                          ]
+                        },
+                        "threshold": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "direction",
+                        "threshold"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "critical": {
+                      "type": "object",
+                      "properties": {
+                        "success_at_or_above": {
+                          "type": "number"
+                        },
+                        "failure_at_or_below": {
+                          "type": "number"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "difficulty": {
+                      "type": "number"
+                    },
+                    "outcome_effects": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "string"
+                        },
+                        "failure": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "faces",
+                    "quantity",
+                    "modifier"
+                  ],
+                  "additionalProperties": false
+                },
+                "field_change": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "delta": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "delta"
+                  ],
+                  "additionalProperties": false
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "level"
+                            ]
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "attribute"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choice"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "action_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "grant_on_creation": {
+                  "type": "boolean"
+                },
+                "prerequisites": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "level"
+                            ]
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "attribute"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "minimum"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choice"
+                            ]
+                          },
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "field_key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "action_keys"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "equipment_slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "category_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "equipment_sets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "pieces": {
+                  "type": "number"
+                },
+                "modifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target_key": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "target_key",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ability_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "effect_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "pieces"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rule_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "creation": {
+            "type": "object",
+            "properties": {
+              "budgets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "points": {
+                      "type": "number"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "minimum": {
+                            "type": "number"
+                          },
+                          "maximum": {
+                            "type": "number"
+                          },
+                          "costs": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "required": [
+                          "field_key",
+                          "minimum",
+                          "maximum"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "points",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "maximum": {
+                      "type": "number"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "prerequisites": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "attribute"
+                                      ]
+                                    },
+                                    "field_key": {
+                                      "type": "string"
+                                    },
+                                    "minimum": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "field_key",
+                                    "minimum"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "choice"
+                                      ]
+                                    },
+                                    "field_key": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "field_key",
+                                    "value"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "grants": {
+                            "type": "object",
+                            "properties": {
+                              "items": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "item_id": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "item_id",
+                                    "quantity"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "ability_keys": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "effect_keys": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "field_key",
+                    "minimum",
+                    "maximum"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "templates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "grants": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "item_id": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "item_id",
+                              "quantity"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "ability_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "effect_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "values"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "requires_approval": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "number"
+                },
+                "requires_approval": {
+                  "type": "boolean"
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {
+                    "milestone_key": {
+                      "type": "string"
+                    },
+                    "choice_key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "milestone_key",
+                    "choice_key"
+                  ],
+                  "additionalProperties": false
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "attributes": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      },
+                      "resources": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": {
+                          "type": "number"
+                        }
+                      },
+                      "ability_keys": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "choices"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "version",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "progression": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              },
+              "cost": {
+                "type": "number"
+              },
+              "max_level": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "progressive"
+                ]
+              },
+              "base": {
+                "type": "number"
+              },
+              "increment": {
+                "type": "number"
+              },
+              "max_level": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "base",
+              "increment"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "custom"
+                ]
+              },
+              "thresholds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "extrapolate": {
+                "type": "boolean"
+              },
+              "max_level": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "mode",
+              "thresholds"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "catalog": {
+        "type": "object",
+        "properties": {
+          "taxonomy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "category",
+                    "rarity"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "is_active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ref",
+                "kind",
+                "name",
+                "is_active"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ability_type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "description",
+                "ability_type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "item_type": {
+                  "type": "string"
+                },
+                "item_rules": {
+                  "type": "object",
+                  "properties": {
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "weight": {
+                          "type": "number"
+                        },
+                        "capacity": {
+                          "type": "number"
+                        },
+                        "durability": {
+                          "type": "number"
+                        },
+                        "uses": {
+                          "type": "number"
+                        },
+                        "custom": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "boolean"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "consumable": {
+                      "type": "object",
+                      "properties": {
+                        "prerequisites": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "level"
+                                    ]
+                                  },
+                                  "minimum": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "minimum"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "attribute"
+                                    ]
+                                  },
+                                  "field_key": {
+                                    "type": "string"
+                                  },
+                                  "minimum": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "field_key",
+                                  "minimum"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "choice"
+                                    ]
+                                  },
+                                  "field_key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "field_key",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "recover": {
+                          "type": "object",
+                          "properties": {
+                            "resource_key": {
+                              "type": "string"
+                            },
+                            "amount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "resource_key",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "apply_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "remove_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "action_key": {
+                          "type": "string"
+                        },
+                        "grant_ability": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "duration_minutes": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "duration_minutes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "nullable": true
+                },
+                "category_ref": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "rarity_ref": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "grants_ability": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "equipment": {
+                  "type": "object",
+                  "properties": {
+                    "slot_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "set_key": {
+                      "type": "string"
+                    },
+                    "bound": {
+                      "type": "boolean"
+                    },
+                    "modifiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target_key": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "target_key",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "ability_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "effect_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "slot_keys"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "ref",
+                "name",
+                "description",
+                "item_type",
+                "item_rules",
+                "category_ref",
+                "rarity_ref",
+                "grants_ability",
+                "equipment"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "taxonomy",
+          "abilities",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "settings": {
+        "type": "object",
+        "properties": {
+          "play_mode": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "text",
+                "voice"
+              ]
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "object",
+            "properties": {
+              "inventory": {
+                "type": "boolean"
+              },
+              "economy": {
+                "type": "boolean"
+              },
+              "store": {
+                "type": "boolean"
+              },
+              "trading": {
+                "type": "boolean"
+              },
+              "experience": {
+                "type": "boolean"
+              },
+              "daily_rewards": {
+                "type": "boolean"
+              },
+              "events": {
+                "type": "boolean"
+              },
+              "community": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "inventory",
+              "economy",
+              "store",
+              "trading",
+              "experience",
+              "daily_rewards",
+              "events",
+              "community"
+            ],
+            "additionalProperties": false
+          },
+          "currency_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "play_mode",
+          "tags",
+          "modules",
+          "currency_name"
+        ],
+        "additionalProperties": false
+      },
+      "dependencies": {
+        "type": "object",
+        "properties": {
+          "catalog_references": {
+            "type": "string",
+            "enum": [
+              "package"
+            ]
+          },
+          "external": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "catalog_references",
+          "external"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schema_version",
+      "metadata",
+      "sheet",
+      "progression",
+      "catalog",
+      "settings",
+      "dependencies"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateSummary": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "public",
+          "private"
+        ]
+      },
+      "version": {
+        "type": "number"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "published_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "description",
+      "visibility",
+      "version",
+      "revision",
+      "published_at"
+    ],
+    "additionalProperties": false
+  },
+  "ManagedSystemTemplate": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "published_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "visibility",
+          "version",
+          "revision",
+          "published_at"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "bundle": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          },
+          "sheet": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "layout_mode": {
+                "type": "string",
+                "enum": [
+                  "single_page",
+                  "step_by_step"
+                ]
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "number"
+                    },
+                    "components": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "short_text"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "long_text"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "number"
+                                ]
+                              },
+                              "formula": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "number"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "field"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "selection"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "option": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key",
+                                      "option"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "condition"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "resource"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "reference": {
+                                        "type": "string",
+                                        "enum": [
+                                          "resource_current",
+                                          "resource_max"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "progression"
+                                        ]
+                                      },
+                                      "reference": {
+                                        "type": "string",
+                                        "enum": [
+                                          "progression_level",
+                                          "progression_xp"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "modifier"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "reference": {
+                                        "type": "string",
+                                        "enum": [
+                                          "modifier",
+                                          "effective"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "binary"
+                                        ]
+                                      },
+                                      "operator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "+",
+                                          "-",
+                                          "*",
+                                          "/",
+                                          "<",
+                                          "<=",
+                                          ">",
+                                          ">=",
+                                          "==",
+                                          "!=",
+                                          "&&",
+                                          "||"
+                                        ]
+                                      },
+                                      "left": {
+                                        "$ref": "SheetExpression#"
+                                      },
+                                      "right": {
+                                        "$ref": "SheetExpression#"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "operator",
+                                      "left",
+                                      "right"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "call"
+                                        ]
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "enum": [
+                                          "min",
+                                          "max",
+                                          "floor",
+                                          "ceil",
+                                          "not",
+                                          "if"
+                                        ]
+                                      },
+                                      "args": {
+                                        "type": "array",
+                                        "items": {
+                                          "$ref": "SheetExpression#"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "name",
+                                      "args"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "single_select"
+                                ]
+                              },
+                              "presentation": {
+                                "type": "string",
+                                "enum": [
+                                  "select",
+                                  "cards",
+                                  "canvas"
+                                ]
+                              },
+                              "selection_mode": {
+                                "type": "string",
+                                "enum": [
+                                  "single",
+                                  "multiple"
+                                ]
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    },
+                                    "condition": {
+                                      "type": "object",
+                                      "properties": {
+                                        "logic": {
+                                          "type": "string",
+                                          "enum": [
+                                            "any",
+                                            "all"
+                                          ]
+                                        },
+                                        "rules": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "component_key": {
+                                                "type": "string"
+                                              },
+                                              "operator": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "equals",
+                                                  "not_equals",
+                                                  "contains",
+                                                  "not_contains",
+                                                  "is_filled",
+                                                  "is_empty"
+                                                ]
+                                              },
+                                              "value": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "component_key",
+                                              "operator"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "logic",
+                                        "rules"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "image_url": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    },
+                                    "width": {
+                                      "type": "number"
+                                    },
+                                    "height": {
+                                      "type": "number"
+                                    },
+                                    "rotation": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type",
+                              "presentation",
+                              "options"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "visual_composition"
+                                ]
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "condition": {
+                                "type": "object",
+                                "properties": {
+                                  "logic": {
+                                    "type": "string",
+                                    "enum": [
+                                      "any",
+                                      "all"
+                                    ]
+                                  },
+                                  "rules": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "component_key": {
+                                          "type": "string"
+                                        },
+                                        "operator": {
+                                          "type": "string",
+                                          "enum": [
+                                            "equals",
+                                            "not_equals",
+                                            "contains",
+                                            "not_contains",
+                                            "is_filled",
+                                            "is_empty"
+                                          ]
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "component_key",
+                                        "operator"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "logic",
+                                  "rules"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type",
+                              "composition_key"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "rotation": {
+                                "type": "number"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "text"
+                                ]
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "x",
+                              "y",
+                              "width",
+                              "height",
+                              "rotation",
+                              "type",
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "rotation": {
+                                "type": "number"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "image"
+                                ]
+                              },
+                              "image_url": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "x",
+                              "y",
+                              "width",
+                              "height",
+                              "rotation",
+                              "type",
+                              "image_url"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "position",
+                    "components"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "initial": {
+                      "type": "number"
+                    },
+                    "maximum": {
+                      "type": "number"
+                    },
+                    "maximum_formula": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "number"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "field"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "selection"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "option": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "option"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "condition"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "resource"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "resource_current",
+                                "resource_max"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "progression"
+                              ]
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "progression_level",
+                                "progression_xp"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "effective"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "binary"
+                              ]
+                            },
+                            "operator": {
+                              "type": "string",
+                              "enum": [
+                                "+",
+                                "-",
+                                "*",
+                                "/",
+                                "<",
+                                "<=",
+                                ">",
+                                ">=",
+                                "==",
+                                "!=",
+                                "&&",
+                                "||"
+                              ]
+                            },
+                            "left": {
+                              "$ref": "SheetExpression#"
+                            },
+                            "right": {
+                              "$ref": "SheetExpression#"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "operator",
+                            "left",
+                            "right"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "call"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "min",
+                                "max",
+                                "floor",
+                                "ceil",
+                                "not",
+                                "if"
+                              ]
+                            },
+                            "args": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "SheetExpression#"
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "args"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "edit_mode": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "system_owner"
+                      ]
+                    },
+                    "spend_amount": {
+                      "type": "number"
+                    },
+                    "recovery": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "fixed"
+                              ]
+                            },
+                            "amount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "full"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "rest_recovery": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "fixed"
+                              ]
+                            },
+                            "amount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "full"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "minimum",
+                    "initial",
+                    "maximum",
+                    "edit_mode"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "modifiers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "target_key": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "target_key",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "modifier": {
+                      "type": "object",
+                      "properties": {
+                        "target_key": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "target_key",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "duration_minutes": {
+                      "type": "number"
+                    },
+                    "expires_on_event": {
+                      "type": "string"
+                    },
+                    "combat_duration": {
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "turn",
+                            "round"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "activate_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "level_up"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "rest"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "resource_threshold"
+                              ]
+                            },
+                            "resource_key": {
+                              "type": "string"
+                            },
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "at_or_below",
+                                "at_or_above"
+                              ]
+                            },
+                            "threshold": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "resource_key",
+                            "direction",
+                            "threshold"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "attribute_threshold"
+                              ]
+                            },
+                            "attribute_key": {
+                              "type": "string"
+                            },
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "at_or_below",
+                                "at_or_above"
+                              ]
+                            },
+                            "threshold": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "attribute_key",
+                            "direction",
+                            "threshold"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "action_used"
+                              ]
+                            },
+                            "action_key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "action_key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "custom_event"
+                              ]
+                            },
+                            "event_key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "event_key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "equipment_changed"
+                              ]
+                            },
+                            "operation": {
+                              "type": "string",
+                              "enum": [
+                                "equip",
+                                "unequip"
+                              ]
+                            },
+                            "slot_key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "operation"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "resource_key": {
+                      "type": "string"
+                    },
+                    "uses_per_rest": {
+                      "type": "number"
+                    },
+                    "recharge_minutes": {
+                      "type": "number"
+                    },
+                    "requires_target": {
+                      "type": "boolean"
+                    },
+                    "roll": {
+                      "type": "object",
+                      "properties": {
+                        "faces": {
+                          "type": "number"
+                        },
+                        "quantity": {
+                          "type": "number"
+                        },
+                        "modifier": {
+                          "type": "number"
+                        },
+                        "attribute_key": {
+                          "type": "string"
+                        },
+                        "keep": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "highest",
+                                "lowest"
+                              ]
+                            },
+                            "count": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reroll": {
+                          "type": "object",
+                          "properties": {
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "at_or_below",
+                                "at_or_above"
+                              ]
+                            },
+                            "threshold": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "direction",
+                            "threshold"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "critical": {
+                          "type": "object",
+                          "properties": {
+                            "success_at_or_above": {
+                              "type": "number"
+                            },
+                            "failure_at_or_below": {
+                              "type": "number"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "difficulty": {
+                          "type": "number"
+                        },
+                        "outcome_effects": {
+                          "type": "object",
+                          "properties": {
+                            "success": {
+                              "type": "string"
+                            },
+                            "failure": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "faces",
+                        "quantity",
+                        "modifier"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "field_change": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "delta": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "delta"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "abilities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "action_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "grant_on_creation": {
+                      "type": "boolean"
+                    },
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "action_keys"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "equipment_slots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "category_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "equipment_sets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "pieces": {
+                      "type": "number"
+                    },
+                    "modifiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target_key": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "target_key",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "ability_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "effect_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "pieces"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rule_events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "creation": {
+                "type": "object",
+                "properties": {
+                  "budgets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "points": {
+                          "type": "number"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              },
+                              "maximum": {
+                                "type": "number"
+                              },
+                              "costs": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "required": [
+                              "field_key",
+                              "minimum",
+                              "maximum"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "points",
+                        "fields"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        },
+                        "maximum": {
+                          "type": "number"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "prerequisites": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "attribute"
+                                          ]
+                                        },
+                                        "field_key": {
+                                          "type": "string"
+                                        },
+                                        "minimum": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "field_key",
+                                        "minimum"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "choice"
+                                          ]
+                                        },
+                                        "field_key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "field_key",
+                                        "value"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "grants": {
+                                "type": "object",
+                                "properties": {
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "item_id": {
+                                          "type": "string"
+                                        },
+                                        "quantity": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "item_id",
+                                        "quantity"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "ability_keys": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "effect_keys": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "minimum",
+                        "maximum"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "templates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "grants": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "item_id": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "item_id",
+                                  "quantity"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "ability_keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "effect_keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "requires_approval": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "milestones": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "number"
+                    },
+                    "requires_approval": {
+                      "type": "boolean"
+                    },
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "milestone_key": {
+                          "type": "string"
+                        },
+                        "choice_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "milestone_key",
+                        "choice_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "attributes": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "resources": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "ability_keys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "choices"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "version",
+              "steps"
+            ],
+            "additionalProperties": false
+          },
+          "progression": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "linear"
+                    ]
+                  },
+                  "cost": {
+                    "type": "number"
+                  },
+                  "max_level": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "progressive"
+                    ]
+                  },
+                  "base": {
+                    "type": "number"
+                  },
+                  "increment": {
+                    "type": "number"
+                  },
+                  "max_level": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "base",
+                  "increment"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "custom"
+                    ]
+                  },
+                  "thresholds": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "extrapolate": {
+                    "type": "boolean"
+                  },
+                  "max_level": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "thresholds"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "taxonomy": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "category",
+                        "rarity"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "is_active": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "kind",
+                    "name",
+                    "is_active"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "abilities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "ability_type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "description",
+                    "ability_type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "item_type": {
+                      "type": "string"
+                    },
+                    "item_rules": {
+                      "type": "object",
+                      "properties": {
+                        "properties": {
+                          "type": "object",
+                          "properties": {
+                            "weight": {
+                              "type": "number"
+                            },
+                            "capacity": {
+                              "type": "number"
+                            },
+                            "durability": {
+                              "type": "number"
+                            },
+                            "uses": {
+                              "type": "number"
+                            },
+                            "custom": {
+                              "type": "object",
+                              "properties": {},
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "consumable": {
+                          "type": "object",
+                          "properties": {
+                            "prerequisites": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "level"
+                                        ]
+                                      },
+                                      "minimum": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "minimum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "attribute"
+                                        ]
+                                      },
+                                      "field_key": {
+                                        "type": "string"
+                                      },
+                                      "minimum": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "field_key",
+                                      "minimum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "choice"
+                                        ]
+                                      },
+                                      "field_key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "field_key",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "recover": {
+                              "type": "object",
+                              "properties": {
+                                "resource_key": {
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "resource_key",
+                                "amount"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "apply_conditions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "remove_conditions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "action_key": {
+                              "type": "string"
+                            },
+                            "grant_ability": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "duration_minutes": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "duration_minutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "category_ref": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "rarity_ref": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "grants_ability": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "equipment": {
+                      "type": "object",
+                      "properties": {
+                        "slot_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "prerequisites": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "level"
+                                    ]
+                                  },
+                                  "minimum": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "minimum"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "attribute"
+                                    ]
+                                  },
+                                  "field_key": {
+                                    "type": "string"
+                                  },
+                                  "minimum": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "field_key",
+                                  "minimum"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "choice"
+                                    ]
+                                  },
+                                  "field_key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "field_key",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "set_key": {
+                          "type": "string"
+                        },
+                        "bound": {
+                          "type": "boolean"
+                        },
+                        "modifiers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "target_key": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "target_key",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "ability_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "effect_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "slot_keys"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "description",
+                    "item_type",
+                    "item_rules",
+                    "category_ref",
+                    "rarity_ref",
+                    "grants_ability",
+                    "equipment"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "taxonomy",
+              "abilities",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "play_mode": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "voice"
+                  ]
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "modules": {
+                "type": "object",
+                "properties": {
+                  "inventory": {
+                    "type": "boolean"
+                  },
+                  "economy": {
+                    "type": "boolean"
+                  },
+                  "store": {
+                    "type": "boolean"
+                  },
+                  "trading": {
+                    "type": "boolean"
+                  },
+                  "experience": {
+                    "type": "boolean"
+                  },
+                  "daily_rewards": {
+                    "type": "boolean"
+                  },
+                  "events": {
+                    "type": "boolean"
+                  },
+                  "community": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "inventory",
+                  "economy",
+                  "store",
+                  "trading",
+                  "experience",
+                  "daily_rewards",
+                  "events",
+                  "community"
+                ],
+                "additionalProperties": false
+              },
+              "currency_name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "play_mode",
+              "tags",
+              "modules",
+              "currency_name"
+            ],
+            "additionalProperties": false
+          },
+          "dependencies": {
+            "type": "object",
+            "properties": {
+              "catalog_references": {
+                "type": "string",
+                "enum": [
+                  "package"
+                ]
+              },
+              "external": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "catalog_references",
+              "external"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schema_version",
+          "metadata",
+          "sheet",
+          "progression",
+          "catalog",
+          "settings",
+          "dependencies"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      }
+    },
+    "required": [
+      "status",
+      "template",
+      "bundle"
+    ],
+    "additionalProperties": false
+  },
+  "SaveSystemTemplateInput": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish"
+            ]
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision",
+          "visibility",
+          "title",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "visibility"
+            ]
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "expected_revision",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "SavedSystemTemplate": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "published_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "visibility",
+          "version",
+          "revision",
+          "published_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "status",
+      "template"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplatePage": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "templates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            },
+            "version": {
+              "type": "number"
+            },
+            "revision": {
+              "type": "number"
+            },
+            "published_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "description",
+            "visibility",
+            "version",
+            "revision",
+            "published_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "has_more": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "status",
+      "templates",
+      "has_more"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateVersion": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "bundle": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          },
+          "sheet": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "number",
+                "enum": [
+                  1
+                ]
+              },
+              "layout_mode": {
+                "type": "string",
+                "enum": [
+                  "single_page",
+                  "step_by_step"
+                ]
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "number"
+                    },
+                    "components": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "short_text"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "long_text"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "number"
+                                ]
+                              },
+                              "formula": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "number"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "field"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "selection"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "option": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key",
+                                      "option"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "condition"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "resource"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "reference": {
+                                        "type": "string",
+                                        "enum": [
+                                          "resource_current",
+                                          "resource_max"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "progression"
+                                        ]
+                                      },
+                                      "reference": {
+                                        "type": "string",
+                                        "enum": [
+                                          "progression_level",
+                                          "progression_xp"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "modifier"
+                                        ]
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "reference": {
+                                        "type": "string",
+                                        "enum": [
+                                          "modifier",
+                                          "effective"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "key",
+                                      "reference"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "binary"
+                                        ]
+                                      },
+                                      "operator": {
+                                        "type": "string",
+                                        "enum": [
+                                          "+",
+                                          "-",
+                                          "*",
+                                          "/",
+                                          "<",
+                                          "<=",
+                                          ">",
+                                          ">=",
+                                          "==",
+                                          "!=",
+                                          "&&",
+                                          "||"
+                                        ]
+                                      },
+                                      "left": {
+                                        "$ref": "SheetExpression#"
+                                      },
+                                      "right": {
+                                        "$ref": "SheetExpression#"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "operator",
+                                      "left",
+                                      "right"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "call"
+                                        ]
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "enum": [
+                                          "min",
+                                          "max",
+                                          "floor",
+                                          "ceil",
+                                          "not",
+                                          "if"
+                                        ]
+                                      },
+                                      "args": {
+                                        "type": "array",
+                                        "items": {
+                                          "$ref": "SheetExpression#"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "name",
+                                      "args"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "single_select"
+                                ]
+                              },
+                              "presentation": {
+                                "type": "string",
+                                "enum": [
+                                  "select",
+                                  "cards",
+                                  "canvas"
+                                ]
+                              },
+                              "selection_mode": {
+                                "type": "string",
+                                "enum": [
+                                  "single",
+                                  "multiple"
+                                ]
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "options": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    },
+                                    "condition": {
+                                      "type": "object",
+                                      "properties": {
+                                        "logic": {
+                                          "type": "string",
+                                          "enum": [
+                                            "any",
+                                            "all"
+                                          ]
+                                        },
+                                        "rules": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "component_key": {
+                                                "type": "string"
+                                              },
+                                              "operator": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "equals",
+                                                  "not_equals",
+                                                  "contains",
+                                                  "not_contains",
+                                                  "is_filled",
+                                                  "is_empty"
+                                                ]
+                                              },
+                                              "value": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "component_key",
+                                              "operator"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "logic",
+                                        "rules"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "image_url": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": "string"
+                                    },
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    },
+                                    "width": {
+                                      "type": "number"
+                                    },
+                                    "height": {
+                                      "type": "number"
+                                    },
+                                    "rotation": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type",
+                              "presentation",
+                              "options"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "position": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "full",
+                                  "half",
+                                  "third"
+                                ]
+                              },
+                              "show_on_card": {
+                                "type": "boolean"
+                              },
+                              "default_value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "access": {
+                                "type": "object",
+                                "properties": {
+                                  "read": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master"
+                                    ]
+                                  },
+                                  "write": {
+                                    "type": "string",
+                                    "enum": [
+                                      "player",
+                                      "master",
+                                      "creation",
+                                      "evolution",
+                                      "read_only",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "read",
+                                  "write"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "control": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "checkbox"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "repeater"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "reference",
+                                          "collection"
+                                        ]
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "actions",
+                                          "effects",
+                                          "resources"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "views": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "master",
+                                    "creation",
+                                    "evolution",
+                                    "overview",
+                                    "session"
+                                  ]
+                                }
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "visual_composition"
+                                ]
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "condition": {
+                                "type": "object",
+                                "properties": {
+                                  "logic": {
+                                    "type": "string",
+                                    "enum": [
+                                      "any",
+                                      "all"
+                                    ]
+                                  },
+                                  "rules": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "component_key": {
+                                          "type": "string"
+                                        },
+                                        "operator": {
+                                          "type": "string",
+                                          "enum": [
+                                            "equals",
+                                            "not_equals",
+                                            "contains",
+                                            "not_contains",
+                                            "is_filled",
+                                            "is_empty"
+                                          ]
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "component_key",
+                                        "operator"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "logic",
+                                  "rules"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "required",
+                              "position",
+                              "width",
+                              "show_on_card",
+                              "type",
+                              "composition_key"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "rotation": {
+                                "type": "number"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "text"
+                                ]
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "x",
+                              "y",
+                              "width",
+                              "height",
+                              "rotation",
+                              "type",
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "composition_key": {
+                                "type": "string"
+                              },
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "width": {
+                                "type": "number"
+                              },
+                              "height": {
+                                "type": "number"
+                              },
+                              "rotation": {
+                                "type": "number"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "image"
+                                ]
+                              },
+                              "image_url": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "x",
+                              "y",
+                              "width",
+                              "height",
+                              "rotation",
+                              "type",
+                              "image_url"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "position",
+                    "components"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "initial": {
+                      "type": "number"
+                    },
+                    "maximum": {
+                      "type": "number"
+                    },
+                    "maximum_formula": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "number"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "field"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "selection"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "option": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "option"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "condition"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "resource"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "resource_current",
+                                "resource_max"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "progression"
+                              ]
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "progression_level",
+                                "progression_xp"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "effective"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "binary"
+                              ]
+                            },
+                            "operator": {
+                              "type": "string",
+                              "enum": [
+                                "+",
+                                "-",
+                                "*",
+                                "/",
+                                "<",
+                                "<=",
+                                ">",
+                                ">=",
+                                "==",
+                                "!=",
+                                "&&",
+                                "||"
+                              ]
+                            },
+                            "left": {
+                              "$ref": "SheetExpression#"
+                            },
+                            "right": {
+                              "$ref": "SheetExpression#"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "operator",
+                            "left",
+                            "right"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "call"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "min",
+                                "max",
+                                "floor",
+                                "ceil",
+                                "not",
+                                "if"
+                              ]
+                            },
+                            "args": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "SheetExpression#"
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "args"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "edit_mode": {
+                      "type": "string",
+                      "enum": [
+                        "player",
+                        "system_owner"
+                      ]
+                    },
+                    "spend_amount": {
+                      "type": "number"
+                    },
+                    "recovery": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "fixed"
+                              ]
+                            },
+                            "amount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "full"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "rest_recovery": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "fixed"
+                              ]
+                            },
+                            "amount": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "full"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "minimum",
+                    "initial",
+                    "maximum",
+                    "edit_mode"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "modifiers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "target_key": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "target_key",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "modifier": {
+                      "type": "object",
+                      "properties": {
+                        "target_key": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "target_key",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "duration_minutes": {
+                      "type": "number"
+                    },
+                    "expires_on_event": {
+                      "type": "string"
+                    },
+                    "combat_duration": {
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "turn",
+                            "round"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "activate_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "level_up"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "rest"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "resource_threshold"
+                              ]
+                            },
+                            "resource_key": {
+                              "type": "string"
+                            },
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "at_or_below",
+                                "at_or_above"
+                              ]
+                            },
+                            "threshold": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "resource_key",
+                            "direction",
+                            "threshold"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "attribute_threshold"
+                              ]
+                            },
+                            "attribute_key": {
+                              "type": "string"
+                            },
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "at_or_below",
+                                "at_or_above"
+                              ]
+                            },
+                            "threshold": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "attribute_key",
+                            "direction",
+                            "threshold"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "action_used"
+                              ]
+                            },
+                            "action_key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "action_key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "custom_event"
+                              ]
+                            },
+                            "event_key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "event_key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "event": {
+                              "type": "string",
+                              "enum": [
+                                "equipment_changed"
+                              ]
+                            },
+                            "operation": {
+                              "type": "string",
+                              "enum": [
+                                "equip",
+                                "unequip"
+                              ]
+                            },
+                            "slot_key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "event",
+                            "operation"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "resource_key": {
+                      "type": "string"
+                    },
+                    "uses_per_rest": {
+                      "type": "number"
+                    },
+                    "recharge_minutes": {
+                      "type": "number"
+                    },
+                    "requires_target": {
+                      "type": "boolean"
+                    },
+                    "roll": {
+                      "type": "object",
+                      "properties": {
+                        "faces": {
+                          "type": "number"
+                        },
+                        "quantity": {
+                          "type": "number"
+                        },
+                        "modifier": {
+                          "type": "number"
+                        },
+                        "attribute_key": {
+                          "type": "string"
+                        },
+                        "keep": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "highest",
+                                "lowest"
+                              ]
+                            },
+                            "count": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reroll": {
+                          "type": "object",
+                          "properties": {
+                            "direction": {
+                              "type": "string",
+                              "enum": [
+                                "at_or_below",
+                                "at_or_above"
+                              ]
+                            },
+                            "threshold": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "direction",
+                            "threshold"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "critical": {
+                          "type": "object",
+                          "properties": {
+                            "success_at_or_above": {
+                              "type": "number"
+                            },
+                            "failure_at_or_below": {
+                              "type": "number"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "difficulty": {
+                          "type": "number"
+                        },
+                        "outcome_effects": {
+                          "type": "object",
+                          "properties": {
+                            "success": {
+                              "type": "string"
+                            },
+                            "failure": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "faces",
+                        "quantity",
+                        "modifier"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "field_change": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "delta": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "delta"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "abilities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "action_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "grant_on_creation": {
+                      "type": "boolean"
+                    },
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "level"
+                                ]
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "attribute"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "minimum"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "choice"
+                                ]
+                              },
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "field_key",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "action_keys"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "equipment_slots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "category_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "equipment_sets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "pieces": {
+                      "type": "number"
+                    },
+                    "modifiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "target_key": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "target_key",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "ability_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "effect_keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "pieces"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rule_events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "creation": {
+                "type": "object",
+                "properties": {
+                  "budgets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "points": {
+                          "type": "number"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "minimum": {
+                                "type": "number"
+                              },
+                              "maximum": {
+                                "type": "number"
+                              },
+                              "costs": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "required": [
+                              "field_key",
+                              "minimum",
+                              "maximum"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "points",
+                        "fields"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        },
+                        "maximum": {
+                          "type": "number"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "prerequisites": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "attribute"
+                                          ]
+                                        },
+                                        "field_key": {
+                                          "type": "string"
+                                        },
+                                        "minimum": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "field_key",
+                                        "minimum"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "choice"
+                                          ]
+                                        },
+                                        "field_key": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "field_key",
+                                        "value"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "grants": {
+                                "type": "object",
+                                "properties": {
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "item_id": {
+                                          "type": "string"
+                                        },
+                                        "quantity": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "item_id",
+                                        "quantity"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "ability_keys": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "effect_keys": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "minimum",
+                        "maximum"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "templates": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "grants": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "item_id": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "item_id",
+                                  "quantity"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "ability_keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "effect_keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "requires_approval": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "milestones": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "number"
+                    },
+                    "requires_approval": {
+                      "type": "boolean"
+                    },
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "milestone_key": {
+                          "type": "string"
+                        },
+                        "choice_key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "milestone_key",
+                        "choice_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "attributes": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "resources": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "ability_keys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "choices"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "version",
+              "steps"
+            ],
+            "additionalProperties": false
+          },
+          "progression": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "linear"
+                    ]
+                  },
+                  "cost": {
+                    "type": "number"
+                  },
+                  "max_level": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "cost"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "progressive"
+                    ]
+                  },
+                  "base": {
+                    "type": "number"
+                  },
+                  "increment": {
+                    "type": "number"
+                  },
+                  "max_level": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "base",
+                  "increment"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "custom"
+                    ]
+                  },
+                  "thresholds": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "extrapolate": {
+                    "type": "boolean"
+                  },
+                  "max_level": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "thresholds"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "taxonomy": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "category",
+                        "rarity"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "is_active": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "kind",
+                    "name",
+                    "is_active"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "abilities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "ability_type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "description",
+                    "ability_type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "item_type": {
+                      "type": "string"
+                    },
+                    "item_rules": {
+                      "type": "object",
+                      "properties": {
+                        "properties": {
+                          "type": "object",
+                          "properties": {
+                            "weight": {
+                              "type": "number"
+                            },
+                            "capacity": {
+                              "type": "number"
+                            },
+                            "durability": {
+                              "type": "number"
+                            },
+                            "uses": {
+                              "type": "number"
+                            },
+                            "custom": {
+                              "type": "object",
+                              "properties": {},
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "consumable": {
+                          "type": "object",
+                          "properties": {
+                            "prerequisites": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "level"
+                                        ]
+                                      },
+                                      "minimum": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "minimum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "attribute"
+                                        ]
+                                      },
+                                      "field_key": {
+                                        "type": "string"
+                                      },
+                                      "minimum": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "field_key",
+                                      "minimum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "choice"
+                                        ]
+                                      },
+                                      "field_key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "field_key",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "recover": {
+                              "type": "object",
+                              "properties": {
+                                "resource_key": {
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "resource_key",
+                                "amount"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "apply_conditions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "remove_conditions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "action_key": {
+                              "type": "string"
+                            },
+                            "grant_ability": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string"
+                                },
+                                "duration_minutes": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "duration_minutes"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "category_ref": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "rarity_ref": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "grants_ability": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "equipment": {
+                      "type": "object",
+                      "properties": {
+                        "slot_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "prerequisites": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "level"
+                                    ]
+                                  },
+                                  "minimum": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "minimum"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "attribute"
+                                    ]
+                                  },
+                                  "field_key": {
+                                    "type": "string"
+                                  },
+                                  "minimum": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "field_key",
+                                  "minimum"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "choice"
+                                    ]
+                                  },
+                                  "field_key": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "field_key",
+                                  "value"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "set_key": {
+                          "type": "string"
+                        },
+                        "bound": {
+                          "type": "boolean"
+                        },
+                        "modifiers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "target_key": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "target_key",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "ability_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "effect_keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "slot_keys"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "name",
+                    "description",
+                    "item_type",
+                    "item_rules",
+                    "category_ref",
+                    "rarity_ref",
+                    "grants_ability",
+                    "equipment"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "taxonomy",
+              "abilities",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "play_mode": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "voice"
+                  ]
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "modules": {
+                "type": "object",
+                "properties": {
+                  "inventory": {
+                    "type": "boolean"
+                  },
+                  "economy": {
+                    "type": "boolean"
+                  },
+                  "store": {
+                    "type": "boolean"
+                  },
+                  "trading": {
+                    "type": "boolean"
+                  },
+                  "experience": {
+                    "type": "boolean"
+                  },
+                  "daily_rewards": {
+                    "type": "boolean"
+                  },
+                  "events": {
+                    "type": "boolean"
+                  },
+                  "community": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "inventory",
+                  "economy",
+                  "store",
+                  "trading",
+                  "experience",
+                  "daily_rewards",
+                  "events",
+                  "community"
+                ],
+                "additionalProperties": false
+              },
+              "currency_name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "play_mode",
+              "tags",
+              "modules",
+              "currency_name"
+            ],
+            "additionalProperties": false
+          },
+          "dependencies": {
+            "type": "object",
+            "properties": {
+              "catalog_references": {
+                "type": "string",
+                "enum": [
+                  "package"
+                ]
+              },
+              "external": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "catalog_references",
+              "external"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schema_version",
+          "metadata",
+          "sheet",
+          "progression",
+          "catalog",
+          "settings",
+          "dependencies"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "status",
+      "bundle"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateCloneInput": {
+    "type": "object",
+    "properties": {
+      "request_id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateClone": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "system_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "system_id"
+    ],
+    "additionalProperties": false
+  },
   "GameSystem": {
     "type": "object",
     "properties": {
