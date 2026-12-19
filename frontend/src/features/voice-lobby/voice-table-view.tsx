@@ -8,6 +8,7 @@ import { VoiceScene } from './voice-scene';
 import { subscribeRoomReconnect, type RoomConnection } from '../chats/room-reconnect';
 import { RoomConnectionNotice } from '../chats/room-connection-notice';
 import { getVoiceTableControls, getVoiceTableWriteNotice } from './voice-table-controls';
+import { RoomEncounter } from '../system-lobby/room-encounter';
 
 export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, onWritableTableChange, onTargetTableChange }: {
   systemId: string;
@@ -77,6 +78,7 @@ export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, 
         {canManage && <details className="voice-scene-settings"><summary>Cenário e sessão</summary><label>Cenário<select disabled={busy} value={table.scene} onChange={event => configure({ scene: event.target.value as VoiceTable['scene'], scene_image_url: null })}><option value="ruins">Ruínas</option><option value="forest">Floresta</option></select></label><form onSubmit={event => { event.preventDefault(); configure({ scene_image_url: imageDraft.trim() || null }); }}><label>Imagem do cenário (HTTPS)<input type="url" placeholder="https://…" value={imageDraft} onChange={event => setImageDraft(event.target.value)} /></label><button type="submit" disabled={busy}>Aplicar imagem</button></form><label>Estado da sessão<select disabled={busy} value={table.phase} onChange={event => configure({ phase: event.target.value as VoiceTable['phase'] })}><option value="waiting">Reunindo o grupo</option><option value="playing">Em sessão</option><option value="closed">Encerrada</option></select></label></details>}
         <VoiceScene scene={table.scene} imageUrl={table.scene_image_url} participants={table.participants} canManage={canManage} busy={busy} onMove={(id, x, y) => configure({ tokens: [{ character_id: id, x, y }] })} />
         <div className="voice-session-members">{table.participants.map(p => <span key={p.character_id}>{p.character_name}</span>)}</div>
+        <RoomEncounter key={tableId} systemId={systemId} roomId={tableId} />
         {canManage && <p className="voice-muted">Arraste os tokens ou selecione um e use as setas do teclado.</p>}
         <button type="button" className="voice-leave" disabled={busy || connection !== 'connected'} onClick={() => { void mutate(async () => { await leaveVoiceTable(systemId, characterId, tableId); if (alive.current) onBackToLobby(); }); }}>Sair desta mesa</button>
       </section>

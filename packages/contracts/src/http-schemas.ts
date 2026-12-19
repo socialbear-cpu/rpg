@@ -5966,6 +5966,219 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "RoomEncounterCommand": {
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "start"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "end"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add_participant",
+              "remove_participant"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "character_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "character_id"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "RoomEncounterState": {
+    "type": "object",
+    "properties": {
+      "can_manage": {
+        "type": "boolean"
+      },
+      "room_open": {
+        "type": "boolean"
+      },
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "character_id": {
+              "type": "string"
+            },
+            "character_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "character_id",
+            "character_name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "encounter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "ended"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "started_at": {
+            "type": "string"
+          },
+          "ended_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "character_id": {
+                  "type": "string"
+                },
+                "character_name": {
+                  "type": "string"
+                },
+                "joined_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "character_id",
+                "character_name",
+                "joined_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "pause",
+                    "resume",
+                    "end",
+                    "add_participant",
+                    "remove_participant"
+                  ]
+                },
+                "recorded_at": {
+                  "type": "string"
+                },
+                "character_name": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "revision",
+                "action",
+                "recorded_at",
+                "character_name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "revision",
+          "started_at",
+          "ended_at",
+          "participants",
+          "history"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      }
+    },
+    "required": [
+      "can_manage",
+      "room_open",
+      "candidates",
+      "encounter"
+    ],
+    "additionalProperties": false
+  },
   "SheetEquipmentSlot": {
     "type": "object",
     "properties": {

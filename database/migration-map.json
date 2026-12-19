@@ -682,6 +682,11 @@
       "canonical": "122_character_progression_milestones.sql",
       "supabase": "20261215122600_character_progression_milestones.sql",
       "sha256": "0efe731b0af3fb7532fed140f36be898a194579102b473c8cf480e3223892d4f"
+    },
+    {
+      "canonical": "123_room_encounters.sql",
+      "supabase": "20261215122700_room_encounters.sql",
+      "sha256": "18e3f2fad862749a0f29f4eafc01a156cebdbb6c0e2b9ad895daf177015c19ff"
     }
   ]
 }

@@ -19,6 +19,7 @@ import { SystemEventsCard } from '../system-events/system-events-card';
 import { canReviewVoiceTable } from '../voice-lobby/voice-lobby-panel';
 import { LobbyDirectory, LobbyTables, resolveLobbyRoom } from './lobby-directory';
 import { LobbyRoomEditor } from './lobby-room-editor';
+import { RoomEncounter } from './room-encounter';
 import { useSystemLobby } from './use-system-lobby';
 import './unified-lobby.css';
 
@@ -125,6 +126,7 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
               <form className="unified-composer" onSubmit={event => { void send(event); }}><label className="unified-sr-only" htmlFor="unified-general-draft">Mensagem para o sistema</label><textarea id="unified-general-draft" rows={2} value={draft} onChange={event => { draftVersion.current++; setDraft(event.target.value); }} maxLength={2000} placeholder="Converse com o sistema…" disabled={!lobby.data || lobby.busy} /><button type="submit" aria-label="Enviar mensagem para o sistema" disabled={!lobby.data || lobby.busy || !draft.trim()}><UiIcon name="send" /></button></form>
             </div>
             <div className="unified-room-pane" hidden={!selected}>{selected && !selected.chat.permissions.view && <p className="unified-empty">Você não tem permissão para visualizar as mensagens desta sala.{selected.chat.can_manage && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}> Configurar permissões</Link>}</p>}<div className="unified-room-access" hidden={selected?.chat.permissions.view === false}><Chats characterId={character.id} preferredChatId={selected?.chat.id ?? null} reloadToken={lobby.revision} view="compact" readingActive={Boolean(selected?.chat.permissions.view)} /></div></div>
+            {selected && (selected.chat.permissions.view || selected.chat.can_manage) && <RoomEncounter key={selected.chat.id} systemId={system.id} roomId={selected.chat.id} />}
           </LobbyChatFrame>
         </div>
       </div>

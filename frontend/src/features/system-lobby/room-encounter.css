@@ -1,0 +1,33 @@
+.room-encounter {
+  border-block-start: 1px solid var(--bifrost-rpg-border);
+  padding: .6rem;
+  overflow-wrap: anywhere;
+}
+
+.room-encounter summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.room-encounter-content {
+  max-block-size: min(55vh, 28rem);
+  overflow: auto;
+  padding-block-start: .6rem;
+}
+
+.room-encounter-content form,
+.room-encounter-content label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.room-encounter-content input,
+.room-encounter-content select {
+  max-inline-size: 100%;
+}
+
+.room-encounter-content .button {
+  margin: .25rem;
+}
