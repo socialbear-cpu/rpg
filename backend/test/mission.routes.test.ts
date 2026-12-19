@@ -65,6 +65,10 @@ it('validates the objective, order and permissions input before saving', async (
   result = { status: 'ok', id: mission, revision: 1 };
   expect((await request('PUT', owner, input)).json()).toEqual(result);
   expect(calls).toEqual([{ rpc: 'save_system_mission', body: { p_system: system, p_input: input } }]);
+  expect((await request('PUT', owner, { ...input, session_id: 'invalid' })).statusCode).toBe(400);
+  const scoped = { ...input, require_locality: true, location_id: character, session_id: run };
+  expect((await request('PUT', owner, scoped)).json()).toEqual(result);
+  expect(calls[1]).toEqual({ rpc: 'save_system_mission', body: { p_system: system, p_input: scoped } });
 });
 
 it('rejects player-selected states and forwards the exact owner revision', async () => {

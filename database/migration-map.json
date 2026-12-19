@@ -732,6 +732,11 @@
       "canonical": "132_locality_navigation.sql",
       "supabase": "20261215123600_locality_navigation.sql",
       "sha256": "ebcd29aea4a82bcb62c4a3bd93e1c61e5fab4ca1f68dbddf3704ce147244ac29"
+    },
+    {
+      "canonical": "133_locality_campaign_content.sql",
+      "supabase": "20261215123700_locality_campaign_content.sql",
+      "sha256": "ad17cc6da91c69c1be81123b74bb26eff82a5c783665972f7a6e6f5b5cdee5f5"
     }
   ]
 }

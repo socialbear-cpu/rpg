@@ -5,6 +5,8 @@ import { authOptions, errorSchema, systemParamsSchema } from '../../http/route-o
 
 const room = systemParamsSchema.extend({ roomId: z.uuid() });
 const character = systemParamsSchema.extend({ characterId: z.uuid() });
+const contentParams = character.extend({ roomId: z.uuid() });
+const contentQuery = z.strictObject({ session: z.uuid().optional() });
 const coordinate = z.number().int().min(0).max(100).nullable();
 const save = z.strictObject({
   parent_id: z.uuid().nullable(), secret: z.boolean(), entry_mode: z.enum(['free', 'connected']),
@@ -58,6 +60,15 @@ export async function localityNavigationRoutes(app: FastifyInstance) {
       return sendResult(reply, data, error);
     });
   }
+  app.get(player + '/rooms/:roomId/content', options(httpSchemas.LocalityCampaignContent), async (request, reply) => {
+    const p = contentParams.safeParse(request.params);
+    const query = contentQuery.safeParse(request.query);
+    if (!p.success || !query.success) return sendResult(reply, invalid, null);
+    const { data, error } = await request.supabase!.rpc('read_locality_campaign', {
+      p_system: p.data.systemId, p_character: p.data.characterId, p_room: p.data.roomId, p_session: query.data.session ?? null,
+    });
+    return sendResult(reply, data, error);
+  });
   app.put(owner + '/:roomId', options(httpSchemas.LocalityNavigationSaved), async (request, reply) => {
     const p = room.safeParse(request.params);
     const input = save.safeParse(request.body);

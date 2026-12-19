@@ -6,6 +6,7 @@ import { Modal } from '../shell/modal';
 import { ManagementState } from '../system-management/management-state';
 import { useAdministrativeResource } from '../system-management/use-administrative-resource';
 import { LocalityMapDiagram } from './locality-map-diagram';
+import { LocalityCampaign } from './locality-campaign';
 
 export function LocalityMapLauncher({ systemId, characterId, onArrival }: {
   systemId: string; characterId: string; onArrival: (id: string) => void;
@@ -57,6 +58,7 @@ function PlayerLocalityMap({ systemId, characterId, onArrival, onClose }: {
               const result = await moveCharacterToLocality(systemId, characterId, selected.id);
               onArrival(result.room_id);
             })}>Deslocar para {selected.name}</button>
+          <LocalityCampaign key={selected.id} systemId={systemId} characterId={characterId} roomId={selected.id} />
         </> : <p>Nenhuma localidade disponível.</p>}
       </>}
     </div>

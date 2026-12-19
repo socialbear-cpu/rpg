@@ -42,3 +42,17 @@ export interface LocalityMoveResult {
   status: 'ok';
   room_id: string;
 }
+
+export interface LocalityContentEntry {
+  id: string;
+  name: string;
+}
+
+export interface LocalityCampaignContent {
+  status: 'ok';
+  npcs: LocalityContentEntry[];
+  shops: LocalityContentEntry[];
+  encounters: LocalityContentEntry[];
+  missions: LocalityContentEntry[];
+  sessions: LocalityContentEntry[];
+}

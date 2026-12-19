@@ -1,4 +1,4 @@
-import type { LocalityMapPage, LocalityMoveResult, LocalityNavigationInput, LocalityNavigationSaved } from '@rpg/contracts/http/locality-navigation';
+import type { LocalityCampaignContent, LocalityMapPage, LocalityMoveResult, LocalityNavigationInput, LocalityNavigationSaved } from '@rpg/contracts/http/locality-navigation';
 import { authenticatedRequest, jsonRequest } from './client';
 
 const owner = (system: string) => '/api/v1/owner/game-systems/' + encodeURIComponent(system) + '/locality-navigation';
@@ -11,6 +11,11 @@ export function readManagedLocalityMap(system: string) {
 
 export function readLocalityMap(system: string, character: string) {
   return authenticatedRequest<LocalityMapPage>(player(system, character));
+}
+
+export function readLocalityCampaign(system: string, character: string, room: string, session: string) {
+  const query = session ? '?session=' + encodeURIComponent(session) : '';
+  return authenticatedRequest<LocalityCampaignContent>(player(system, character) + '/rooms/' + encodeURIComponent(room) + '/content' + query);
 }
 
 export function saveLocalityNavigation(system: string, room: string, input: LocalityNavigationInput) {

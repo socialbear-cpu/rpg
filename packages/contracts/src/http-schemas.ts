@@ -11115,6 +11115,137 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "LocalityContentEntry": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "LocalityCampaignContent": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "npcs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "shops": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "encounters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "missions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "sessions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "status",
+      "npcs",
+      "shops",
+      "encounters",
+      "missions",
+      "sessions"
+    ],
+    "additionalProperties": false
+  },
   "DirectMessage": {
     "type": "object",
     "properties": {
@@ -11601,6 +11732,13 @@ export const httpSchemas = {
         "type": "string",
         "nullable": true
       },
+      "require_locality": {
+        "type": "boolean"
+      },
+      "session_id": {
+        "type": "string",
+        "nullable": true
+      },
       "npc_id": {
         "type": "string",
         "nullable": true
@@ -11679,6 +11817,10 @@ export const httpSchemas = {
         "type": "number"
       },
       "location_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "session_name": {
         "type": "string",
         "nullable": true
       },
@@ -11767,6 +11909,13 @@ export const httpSchemas = {
         "nullable": true
       },
       "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "require_locality": {
+        "type": "boolean"
+      },
+      "session_id": {
         "type": "string",
         "nullable": true
       },
@@ -11896,6 +12045,13 @@ export const httpSchemas = {
         "nullable": true
       },
       "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "require_locality": {
+        "type": "boolean"
+      },
+      "session_id": {
         "type": "string",
         "nullable": true
       },
@@ -12290,6 +12446,10 @@ export const httpSchemas = {
               "type": "string",
               "nullable": true
             },
+            "session_name": {
+              "type": "string",
+              "nullable": true
+            },
             "npc_name": {
               "type": "string",
               "nullable": true
@@ -12375,6 +12535,13 @@ export const httpSchemas = {
               "nullable": true
             },
             "location_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "require_locality": {
+              "type": "boolean"
+            },
+            "session_id": {
               "type": "string",
               "nullable": true
             },
@@ -12798,6 +12965,25 @@ export const httpSchemas = {
             }
           },
           "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sessions": {
             "type": "array",
             "items": {
               "type": "object",

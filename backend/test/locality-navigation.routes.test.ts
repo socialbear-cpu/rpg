@@ -81,3 +81,18 @@ it('moves only the scoped character and maps route restrictions to a conflict', 
   result = { status: 'ok', room_id: room };
   expect((await request('POST', url, { room_id: room })).json()).toEqual(result);
 });
+
+it('validates and scopes campaign content by character, locality and optional session', async () => {
+  const url = base + '/rooms/' + room + '/content';
+  const session = '84000000-0000-4000-8000-000000000002';
+  expect((await request('GET', url + '?session=invalid')).statusCode).toBe(400);
+  result = { status: 'ok', npcs: [], shops: [], encounters: [], missions: [], sessions: [{ id: session, name: 'Conselho' }] };
+  expect((await request('GET', url + '?session=' + session)).json()).toEqual(result);
+  expect(calls).toEqual([{ rpc: 'read_locality_campaign', body: {
+    p_system: system, p_character: character, p_room: room, p_session: session,
+  } }]);
+  result = { status: 'not_found', detail: 'hidden locality' };
+  const hidden = await request('GET', url);
+  expect(hidden.statusCode).toBe(404);
+  expect(hidden.body).not.toContain('hidden locality');
+});

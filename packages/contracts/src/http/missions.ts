@@ -50,6 +50,8 @@ export interface MissionDefinition {
   deadline: string | null;
   image_url: string | null;
   location_id: string | null;
+  require_locality?: boolean;
+  session_id?: string | null;
   npc_id: string | null;
   minimum_level: number | null;
   dependencies: string[];
@@ -60,6 +62,7 @@ export interface Mission extends MissionDefinition {
   id: string;
   revision: number;
   location_name: string | null;
+  session_name?: string | null;
   npc_name: string | null;
   completion_mode: MissionCompletionMode;
   reward_plan: MissionRewardPlan | null;
@@ -100,6 +103,7 @@ export interface MissionPage {
     locations?: MissionOption[];
     npcs?: MissionOption[];
     events?: MissionOption[];
+    sessions?: MissionOption[];
     actions?: { key: string; label: string | null; targeted: boolean }[];
     rule_events?: { key: string; label: string | null }[];
     reward_abilities?: { key: string; label: string }[];

@@ -20,6 +20,7 @@ const save = z.strictObject({
   active: z.boolean(), deadline: z.iso.datetime({ offset: true }).nullable(),
   image_url: z.string().regex(/^https:\/\/\S+$/).max(2048).nullable(),
   location_id: z.uuid().nullable(), npc_id: z.uuid().nullable(),
+  require_locality: z.boolean().optional(), session_id: z.uuid().nullable().optional(),
   minimum_level: z.number().int().min(1).max(2147483647).nullable(), dependencies: z.array(z.uuid()).max(20), objectives: z.array(objective).min(1).max(20),
 });
 const transition = z.discriminatedUnion('action', [
