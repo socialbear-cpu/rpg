@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, authenticatedRequest, jsonRequest } from '../../api/client';
 import { subscribeRoomReconnect } from '../chats/room-reconnect';
 import { StatusNotice } from '../shell/status-notice';
+import { EncounterEntities } from './encounter-entities';
 import './room-encounter.css';
 
 const labels = {
@@ -12,6 +13,8 @@ const labels = {
   add_participant: 'Adicionar', remove_participant: 'Remover',
   configure_combat: 'Configurar combate', set_initiative: 'Definir iniciativa',
   move_participant: 'Reordenar', advance_combat: 'Avançar',
+  spawn_entities: 'Adicionar entidades', duplicate_entity: 'Duplicar entidade',
+  update_entity: 'Editar entidade', archive_entity: 'Arquivar entidade',
 };
 const states = { active: 'Em andamento', paused: 'Pausado', ended: 'Encerrado' };
 const formats = [
@@ -49,7 +52,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
   }, [open, path]);
 
   async function run(command?: RoomEncounterCommand) {
-    if (pending.current) return;
+    if (pending.current) return false;
     pending.current = true;
     generation.current++;
     setBusy(true);
@@ -58,6 +61,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
       setState(await (command
         ? jsonRequest<RoomEncounterState>(path, 'POST', command)
         : authenticatedRequest<RoomEncounterState>(path)));
+      return true;
     } catch (reason) {
       const gated = reason instanceof ApiError && [401, 403, 404].includes(reason.status);
       if (!command || gated) setState(undefined);
@@ -67,6 +71,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
       if (command && reason instanceof ApiError && reason.status === 409) {
         setState(await authenticatedRequest<RoomEncounterState>(path).catch(() => undefined));
       }
+      return false;
     } finally {
       pending.current = false;
       setBusy(false);
@@ -80,6 +85,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
   const combat = encounter?.combat;
   const canAdjust = managing && ref && state.room_open && combat;
   const active = encounter?.participants.find(person => person.character_id === combat?.active_character_id);
+  const activeName = active?.character_name ?? encounter?.entities?.find(entity => entity.id === encounter.active_entity)?.name;
 
   return <details className="room-encounter" onToggle={event => {
     setOpen(event.currentTarget.open);
@@ -95,7 +101,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
         <h3>{encounter.title}</h3>
         <p>{states[encounter.status]}</p>
         {combat && <p aria-live="polite">
-          Rodada {combat.round}{combat.turn > 0 && ` · Turno ${combat.turn}`}{active && ` · ${active.character_name}`}
+          Rodada {combat.round}{combat.turn > 0 && ` · Turno ${combat.turn}`}{activeName && ` · ${activeName}`}
         </p>}
         {canAdjust && combat.round === 0 && <label>Modo de combate<select disabled={busy}
           value={formats.findIndex(([mode, initiative]) => mode === combat.mode && initiative === combat.initiative)}
@@ -145,6 +151,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
             <button className="button secondary" type="submit" disabled={busy}>{labels.add_participant}</button>
           </form>}
         </>}
+        <EncounterEntities key={encounter.id} encounter={encounter} models={state.entity_models} roomOpen={state.room_open} busy={busy} run={run} />
         <details>
           <summary>Histórico do encontro</summary>
           <ol>{encounter.history.map(event => <li key={event.revision}>

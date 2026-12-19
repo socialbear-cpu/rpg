@@ -103,15 +103,7 @@ export function FriendsPage() {
             <p>Sua próxima aventura começa com uma conexão. Reúna seus amigos e encontre quem vai jogar ao seu lado.</p>
           </div>
           <div className="friends-hero-art" aria-hidden="true">
-            <svg viewBox="0 0 320 220" fill="none">
-              <defs><linearGradient id="friends-bridge-spectrum" x1="50" y1="0" x2="270" y2="220" gradientUnits="userSpaceOnUse"><stop stopColor="#72cbd4" /><stop offset=".5" stopColor="#ceb4ff" /><stop offset="1" stopColor="#dc9eae" /></linearGradient></defs>
-              <circle cx="160" cy="100" r="83" stroke="currentColor" opacity=".18" />
-              <circle cx="160" cy="100" r="62" stroke="currentColor" strokeDasharray="2 8" opacity=".35" />
-              <path d="m146 86-83 134m90-134-28 134m35-134v134m7-134 28 134m-21-134 83 134M146 86h28" stroke="url(#friends-bridge-spectrum)" opacity=".55" />
-              <path d="m132 74 28-28 28 28m-56 16 28-28 28 28" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M51 75h10m-5-5v10m201 36h10m-5-5v10M207 27h6m-3-3v6" stroke="currentColor" />
-              <circle cx="91" cy="153" r="3" fill="currentColor" /><circle cx="236" cy="61" r="2" fill="currentColor" />
-            </svg>
+            <svg viewBox="0 0 320 220" fill="none"><use href="/images/ui-icons.svg#social-hero" /></svg>
             <span>UMA PONTE ENTRE JOGADORES</span>
           </div>
         </header>
@@ -279,11 +271,7 @@ function EmptyState({ kind, title, message, action }: { kind: FriendsTab; title:
 
 function SocialIcon({ kind }: { kind: FriendsTab | 'search' | 'arrow' }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === 'friends' ? <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2" /></>
-      : kind === 'requests' ? <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2m4-14v6m-3-3h6" /></>
-        : kind === 'invitations' ? <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>
-          : kind === 'search' ? <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>
-            : <path d="M5 12h14m-5-5 5 5-5 5" />}
+    <use href={`/images/ui-icons.svg#social-${kind}`} />
   </svg>;
 }
 

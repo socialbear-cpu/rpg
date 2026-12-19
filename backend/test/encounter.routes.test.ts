@@ -113,8 +113,33 @@ it('forwards the stable request for a combat advance and returns round and turn'
   })));
 });
 
+it('binds a batch to the encounter revision and rejects oversized batches and foreign metadata', async () => {
+  const spawn = { action: 'spawn_entities', encounter_id: encounterId, expected_revision: 1, template_id: character, count: 2 };
+  for (const body of [{ ...spawn, count: 11 }, { ...spawn, visibility: 'members' }]) {
+    expect((await request('POST', body)).statusCode).toBe(400);
+  }
+  expect(calls).toHaveLength(0);
+  expect((await request('POST', spawn)).statusCode).toBe(200);
+  expect(calls).toEqual([{
+    p_system: system, p_room: room, p_action: 'spawn_entities',
+    p_payload: { encounter_id: encounterId, expected_revision: 1, template_id: character, count: 2 },
+  }]);
+});
+
+it('fails closed if a non-manager receives a private entity projection', async () => {
+  const entity = {
+    id: character, name: 'Guardiã', kind: 'creature', description: '', image_url: null,
+    template_id: character, template_revision: 1, sheet_publication_id: character, private_notes: 'privileged',
+    visibility: 'master', profile: {}, state: { resources: {}, attributes: {} }, initiative: null, archived: false,
+  };
+  result = { status: 'ok', data: { ...emptyState, encounter: { ...active, entities: [entity] } } };
+  const response = await request('GET');
+  expect(response.statusCode).toBe(500);
+  expect(response.body).not.toContain('privileged');
+});
+
 it.each([
-  ['forbidden', 403], ['not_found', 404], ['invalid_input', 400], ['conflict', 409], ['participant_unavailable', 422],
+  ['forbidden', 403], ['not_found', 404], ['invalid_input', 400], ['conflict', 409], ['participant_unavailable', 422], ['entity_unavailable', 422],
 ] as const)('returns a sanitized %s', async (status, code) => {
   result = { status, data: { internal_details: 'secret' } };
   const response = await request('POST', { action: 'pause', encounter_id: encounterId, expected_revision: 1 });

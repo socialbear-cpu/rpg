@@ -6194,8 +6194,430 @@ export const httpSchemas = {
           "request_id"
         ],
         "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "spawn_entities"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "template_id": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "template_id",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "duplicate_entity",
+              "archive_entity"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "entity_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "entity_id"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update_entity"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "object",
+            "properties": {
+              "attributes": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              },
+              "resources": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "inventory": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "item_id",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "abilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "rewards": {
+                "type": "object",
+                "properties": {
+                  "xp": {
+                    "type": "number"
+                  },
+                  "currency": {
+                    "type": "number"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "item_id": {
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "item_id",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "initiative": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "entity_id",
+          "name",
+          "profile",
+          "initiative"
+        ],
+        "additionalProperties": false
       }
     ]
+  },
+  "EncounterEntity": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "npc",
+          "creature"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "name",
+      "description",
+      "image_url"
+    ],
+    "additionalProperties": false
+  },
+  "ManagedEncounterEntity": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "npc",
+          "creature"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "template_id": {
+        "type": "string"
+      },
+      "template_revision": {
+        "type": "number"
+      },
+      "sheet_publication_id": {
+        "type": "string"
+      },
+      "private_notes": {
+        "type": "string"
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "master",
+          "members"
+        ]
+      },
+      "profile": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "resources": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "item_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "abilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "xp": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "number"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item_id": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "item_id",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "state": {
+        "type": "object",
+        "properties": {
+          "attributes": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          },
+          "resources": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "current": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "current",
+                "maximum"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "attributes",
+          "resources"
+        ],
+        "additionalProperties": false
+      },
+      "initiative": {
+        "type": "number",
+        "nullable": true
+      },
+      "archived": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "name",
+      "description",
+      "image_url",
+      "template_id",
+      "template_revision",
+      "sheet_publication_id",
+      "private_notes",
+      "visibility",
+      "profile",
+      "state",
+      "initiative",
+      "archived"
+    ],
+    "additionalProperties": false
   },
   "RoomEncounterState": {
     "type": "object",
@@ -6221,6 +6643,33 @@ export const httpSchemas = {
           "required": [
             "character_id",
             "character_name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "entity_models": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "npc",
+                "creature"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "id"
           ],
           "additionalProperties": false
         }
@@ -6251,6 +6700,248 @@ export const httpSchemas = {
           "ended_at": {
             "type": "string",
             "nullable": true
+          },
+          "active_entity": {
+            "type": "string",
+            "nullable": true
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "npc",
+                        "creature"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "image_url": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "description",
+                    "image_url"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "npc",
+                        "creature"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "image_url": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "template_id": {
+                      "type": "string"
+                    },
+                    "template_revision": {
+                      "type": "number"
+                    },
+                    "sheet_publication_id": {
+                      "type": "string"
+                    },
+                    "private_notes": {
+                      "type": "string"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "master",
+                        "members"
+                      ]
+                    },
+                    "profile": {
+                      "type": "object",
+                      "properties": {
+                        "attributes": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "resources": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {
+                            "type": "number"
+                          }
+                        },
+                        "inventory": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "item_id": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "item_id",
+                              "quantity"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "abilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "effects": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "rewards": {
+                          "type": "object",
+                          "properties": {
+                            "xp": {
+                              "type": "number"
+                            },
+                            "currency": {
+                              "type": "number"
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "item_id": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "item_id",
+                                  "quantity"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "state": {
+                      "type": "object",
+                      "properties": {
+                        "attributes": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {}
+                        },
+                        "resources": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "current": {
+                                "type": "number"
+                              },
+                              "maximum": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "current",
+                              "maximum"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "attributes",
+                        "resources"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "initiative": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "description",
+                    "image_url",
+                    "template_id",
+                    "template_revision",
+                    "sheet_publication_id",
+                    "private_notes",
+                    "visibility",
+                    "profile",
+                    "state",
+                    "initiative",
+                    "archived"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
           },
           "combat": {
             "type": "object",
@@ -6338,7 +7029,11 @@ export const httpSchemas = {
                     "configure_combat",
                     "set_initiative",
                     "move_participant",
-                    "advance_combat"
+                    "advance_combat",
+                    "spawn_entities",
+                    "duplicate_entity",
+                    "archive_entity",
+                    "update_entity"
                   ]
                 },
                 "recorded_at": {

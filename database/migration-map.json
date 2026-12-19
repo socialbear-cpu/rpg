@@ -702,6 +702,11 @@
       "canonical": "126_entity_library.sql",
       "supabase": "20261215123000_entity_library.sql",
       "sha256": "bf0f2a910a797a7c64733a1651745a6375800a92591835d16d58631e58444a84"
+    },
+    {
+      "canonical": "127_encounter_entity_instances.sql",
+      "supabase": "20261215123100_encounter_entity_instances.sql",
+      "sha256": "c823055bb4c27a6975716070c640518d51d7d232d6f3c47f46d75e2c90f6a8aa"
     }
   ]
 }

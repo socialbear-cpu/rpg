@@ -8,7 +8,7 @@ const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const revision = z.int().min(1).max(2147483647);
 const amount = z.int().min(0).max(1000000);
 const stack = z.strictObject({ item_id: z.uuid(), quantity: z.int().min(1).max(9999) });
-const profile: z.ZodType<EntityTemplateProfile> = z.strictObject({
+export const entityTemplateProfileSchema: z.ZodType<EntityTemplateProfile> = z.strictObject({
   attributes: z.record(key, z.union([
     z.string().max(10000), z.number().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER), z.array(z.string().max(80)).max(50),
   ])).optional(),
@@ -29,7 +29,7 @@ const templateFields = {
   ...directoryFields,
   visibility: z.enum(['master', 'members']),
   private_notes: z.string().max(4000),
-  profile,
+  profile: entityTemplateProfileSchema,
   archived: z.boolean(),
 };
 const create: z.ZodType<EntityTemplateInput> = z.strictObject(templateFields);
