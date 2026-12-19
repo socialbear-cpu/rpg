@@ -5,6 +5,7 @@ import {useAdministrativeResource,useAdministrativeSearch} from './use-administr
 import {useManagementDraft,useManagementDrafts} from './management-drafts-provider';
 import {ManagementState} from './management-state';
 import {AdministrativeLocalityEditor} from './administrative-locality-editor';
+import {LocalityNavigationEditor} from './locality-navigation-editor';
 import {LocalityImage} from '../system-lobby/locality-image';
 export const locationKinds:Record<AdministrativeLocationKind,string>={locality:'Localidade',arena:'Arena',table:'Mesa de texto',voice:'Mesa de voz'};
 
@@ -13,6 +14,7 @@ export function SystemLocalities({systemId,allowOrganization=true}:{systemId:str
  const search=useAdministrativeSearch(query),drafts=useManagementDrafts();
  const load=useCallback(()=>getAdministrativeLocations(systemId,{query:search,kind,location_status:status,availability,page,page_size:20}),[systemId,search,kind,status,availability,page]);
  const resource=useAdministrativeResource(load);
+ const [mapOpen,setMapOpen]=useState(false);
  const [editor,setEditor]=useState<{id:string|null}|null>(null),[ordering,setOrdering]=useState(false),[order,setOrder]=useState<AdministrativeLocation[]>([]),[original,setOriginal]=useState<string[]>([]),[orderBusy,setOrderBusy]=useState(false),[orderError,setOrderError]=useState('');
  const pending=useRef(false),dragged=useRef<string|null>(null);
  async function saveOrder(){if(pending.current)return false;pending.current=true;setOrderBusy(true);setOrderError('');try{await reorderAdministrativeLocations(systemId,order.map(r=>r.id));setOriginal(order.map(r=>r.id));setOrdering(false);resource.refresh();return true;}catch(e){setOrderError(e instanceof Error?e.message:'Não foi possível salvar a ordem.');return false;}finally{pending.current=false;setOrderBusy(false);}}
@@ -23,7 +25,7 @@ export function SystemLocalities({systemId,allowOrganization=true}:{systemId:str
  function move(id:string,target:number){setOrder(current=>{const from=current.findIndex(r=>r.id===id);if(from<0||target<0||target>=current.length)return current;const next=current.slice(),[room]=next.splice(from,1);next.splice(target,0,room!);return next;});}
  const rooms=ordering?order:resource.loading||resource.error?[]:resource.data?.locations??[];
  return <div className="admin-localities">
-  <div className="admin-toolbar">{allowOrganization&&!resource.loading&&!resource.error&&<><button className="button primary" disabled={orderBusy} onClick={()=>navigate(()=>setEditor({id:null}))}>Criar localidade</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>void organize()}>Organizar ordem</button></>}</div>
+  <div className="admin-toolbar">{allowOrganization&&!resource.loading&&!resource.error&&<><button className="button primary" disabled={orderBusy} onClick={()=>navigate(()=>setEditor({id:null}))}>Criar localidade</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>void organize()}>Organizar ordem</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>setMapOpen(true)}>Editar mapa</button></>}</div>
   {!ordering&&<div className="admin-filters"><label>Buscar localidade<input type="search" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label><label>Tipo<select aria-label="Tipo" value={kind??''} onChange={e=>{setKind(e.target.value as typeof kind||undefined);setPage(1);}}><option value="">Todos</option>{Object.entries(locationKinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Situação<select aria-label="Situação" value={status??''} onChange={e=>{setStatus(e.target.value as typeof status||undefined);setPage(1);}}><option value="">Todas</option><option value="active">Ativas</option><option value="archived">Arquivadas</option></select></label><label>Vagas<select aria-label="Vagas" value={availability??''} onChange={e=>{setAvailability(e.target.value as typeof availability||undefined);setPage(1);}}><option value="">Todas</option><option value="available">Disponíveis</option><option value="full">Lotadas</option></select></label></div>}
   <ManagementState loading={!ordering&&resource.loading} error={orderError||resource.error} onRetry={resource.refresh}/>
   {ordering&&<><p>Arraste os espaços ou use os botões para alterar a ordem completa do saguão.</p><div className="admin-toolbar"><button disabled={orderBusy||!dirty} onClick={()=>void saveOrder()}>Salvar ordem</button><button disabled={orderBusy} onClick={()=>navigate(()=>setOrdering(false))}>Cancelar ordenação</button></div></>}
@@ -32,6 +34,7 @@ export function SystemLocalities({systemId,allowOrganization=true}:{systemId:str
    {ordering?<div className="admin-actions"><button disabled={orderBusy||index===0} aria-label={`Mover ${room.name} para cima`} onClick={()=>move(room.id,index-1)}>↑</button><button disabled={orderBusy||index===rooms.length-1} aria-label={`Mover ${room.name} para baixo`} onClick={()=>move(room.id,index+1)}>↓</button></div>:<button className="button secondary" onClick={()=>setEditor({id:room.id})}>Editar {room.name}</button>}
   </li>)}</ul>
   {!ordering&&!resource.loading&&!resource.error&&<><ManagementState empty={!rooms.length?'Nenhuma localidade encontrada.':undefined}/><div className="admin-pagination"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {resource.data?.total??0} localidades</span><button disabled={page*20>=(resource.data?.total??0)} onClick={()=>setPage(p=>p+1)}>Próxima</button></div></>}
+  {mapOpen&&<LocalityNavigationEditor systemId={systemId} onClose={()=>setMapOpen(false)}/>}
   {editor&&<AdministrativeLocalityEditor key={editor.id??'new'} systemId={systemId} roomId={editor.id} canOrganize={allowOrganization} onSaved={resource.refresh} onClose={()=>setEditor(null)}/>}
  </div>;
 }

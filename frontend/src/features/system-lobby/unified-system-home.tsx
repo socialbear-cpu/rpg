@@ -14,6 +14,7 @@ import { AppHeader } from '../shell/app-header';
 import { Modal } from '../shell/modal';
 import { UiIcon } from '../shell/ui-icon';
 import{CommunityLauncher}from'../system-community/community-launcher';
+import { LocalityMapLauncher } from './locality-map-launcher';
 import { SystemStore } from '../store/store-card';
 import { SystemEventsCard } from '../system-events/system-events-card';
 import { canReviewVoiceTable } from '../voice-lobby/voice-lobby-panel';
@@ -114,6 +115,7 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
           {lobby.loading && <BifrostLoading variant="panel" label="Carregando o saguão…" />}
           {textEnabled && <>
             <LobbyDirectory rooms={rooms} selectedId={selected?.chat.id ?? null} onSelect={selectRoom} />
+            <LocalityMapLauncher systemId={system.id} characterId={character.id} onArrival={id => { lobby.reload(); selectRoom(id); }} />
             <section className="unified-mission" aria-label="Missões diárias"><span><UiIcon name="lock" />Missões diárias</span><h2>Em preparação</h2><p>As regras das missões e suas recompensas serão disponibilizadas neste espaço.</p></section>
           </>}
           <LobbyTables rooms={textEnabled ? rooms : []} tables={lobby.voiceData?.tables ?? []} busy={lobby.busy} onSelectText={selectRoom} onSelectVoice={table => { void enterVoice(table); }} onConfigure={canManageText ? room => openEditor({ room, kind: room.kind }) : undefined} onCreate={canCreateTable ? () => openEditor({ room: null, kind: 'table' }) : undefined} />

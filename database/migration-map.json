@@ -727,6 +727,11 @@
       "canonical": "131_mission_rewards.sql",
       "supabase": "20261215123500_mission_rewards.sql",
       "sha256": "d69afc48e657665da93e1b59cdd23c4712d38091d5f6a888481ea2079c1a042d"
+    },
+    {
+      "canonical": "132_locality_navigation.sql",
+      "supabase": "20261215123600_locality_navigation.sql",
+      "sha256": "ebcd29aea4a82bcb62c4a3bd93e1c61e5fab4ca1f68dbddf3704ce147244ac29"
     }
   ]
 }

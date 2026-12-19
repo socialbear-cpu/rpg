@@ -10836,6 +10836,285 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "LocalityEntryStatus": {
+    "type": "string",
+    "enum": [
+      "ok",
+      "not_found",
+      "forbidden",
+      "level_required",
+      "route_required"
+    ]
+  },
+  "LocalityNavigationInput": {
+    "type": "object",
+    "properties": {
+      "parent_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "secret": {
+        "type": "boolean"
+      },
+      "minimum_level": {
+        "type": "number",
+        "nullable": true
+      },
+      "entry_mode": {
+        "type": "string",
+        "enum": [
+          "free",
+          "connected"
+        ]
+      },
+      "map_x": {
+        "type": "number",
+        "nullable": true
+      },
+      "map_y": {
+        "type": "number",
+        "nullable": true
+      },
+      "connections": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "expected_revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "parent_id",
+      "secret",
+      "minimum_level",
+      "entry_mode",
+      "map_x",
+      "map_y",
+      "connections",
+      "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "LocalityMapRoom": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "parent_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "secret": {
+        "type": "boolean",
+        "nullable": true
+      },
+      "minimum_level": {
+        "type": "number",
+        "nullable": true
+      },
+      "entry_mode": {
+        "type": "string",
+        "enum": [
+          "free",
+          "connected"
+        ]
+      },
+      "entry_status": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "not_found",
+          "forbidden",
+          "level_required",
+          "route_required"
+        ],
+        "nullable": true
+      },
+      "map_x": {
+        "type": "number",
+        "nullable": true
+      },
+      "map_y": {
+        "type": "number",
+        "nullable": true
+      },
+      "connections": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "revision": {
+        "type": "number"
+      },
+      "archived": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "parent_id",
+      "secret",
+      "minimum_level",
+      "entry_mode",
+      "entry_status",
+      "map_x",
+      "map_y",
+      "connections",
+      "revision",
+      "archived"
+    ],
+    "additionalProperties": false
+  },
+  "LocalityMapPage": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "rooms": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "parent_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "secret": {
+              "type": "boolean",
+              "nullable": true
+            },
+            "minimum_level": {
+              "type": "number",
+              "nullable": true
+            },
+            "entry_mode": {
+              "type": "string",
+              "enum": [
+                "free",
+                "connected"
+              ]
+            },
+            "entry_status": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "not_found",
+                "forbidden",
+                "level_required",
+                "route_required"
+              ],
+              "nullable": true
+            },
+            "map_x": {
+              "type": "number",
+              "nullable": true
+            },
+            "map_y": {
+              "type": "number",
+              "nullable": true
+            },
+            "connections": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "revision": {
+              "type": "number"
+            },
+            "archived": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "parent_id",
+            "secret",
+            "minimum_level",
+            "entry_mode",
+            "entry_status",
+            "map_x",
+            "map_y",
+            "connections",
+            "revision",
+            "archived"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "current_room_id": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "status",
+      "rooms",
+      "current_room_id"
+    ],
+    "additionalProperties": false
+  },
+  "LocalityNavigationSaved": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "status",
+      "id",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "LocalityMoveResult": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "room_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "room_id"
+    ],
+    "additionalProperties": false
+  },
   "DirectMessage": {
     "type": "object",
     "properties": {
