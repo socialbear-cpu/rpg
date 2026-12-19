@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AccountCard } from '../src/features/account/account-card.js';
 import { ProfileCard } from '../src/features/profile/profile-card.js';
 import { Dashboard } from '../src/features/dashboard/dashboard.js';
-import { RpgApp } from '../app/rpg-app.js';
+import HomePage from '../app/page.js';
 import { checkHealth } from '../src/api.js';
 import { AppHeader } from '../src/features/shell/app-header.js';
 
@@ -163,7 +163,7 @@ describe('initial application UI', () => {
   });
 
   it('shows the public login experience without exposing profile controls before sign-in', () => {
-    const html = renderToStaticMarkup(createElement(RpgApp));
+    const html = renderToStaticMarkup(createElement(HomePage));
     expect(html).toContain('class="auth-landing auth-bifrost-landing "');
     expect(html).toContain('RPG de mesa, do seu jeito.');
     expect(html).toContain('role="tab" aria-selected="true" aria-controls="panel-auth"');

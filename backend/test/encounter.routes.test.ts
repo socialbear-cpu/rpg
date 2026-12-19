@@ -94,8 +94,23 @@ it('rejects client-supplied authority and invalid commands before calling the da
     { action: 'pause', encounter_id: encounterId, expected_revision: 1.2 },
     { action: 'end', encounter_id: encounterId, expected_revision: 2147483648 },
     { action: 'add_participant', encounter_id: encounterId, expected_revision: 1 },
+    { action: 'advance_combat', encounter_id: encounterId, expected_revision: 1 },
+    { action: 'set_initiative', encounter_id: encounterId, expected_revision: 1, character_id: character, score: 10000 },
   ]) expect((await request('POST', body)).statusCode).toBe(400);
   expect(calls).toHaveLength(0);
+});
+
+it('forwards the stable request for a combat advance and returns round and turn', async () => {
+  const requestId = 'ed500000-0000-4000-8000-000000000002';
+  const command = { action: 'advance_combat', encounter_id: encounterId, expected_revision: 3, request_id: requestId };
+  const combat = { mode: 'turns', initiative: 'variable', round: 2, turn: 1, active_character_id: character };
+  result = { status: 'ok', data: { ...activeState, encounter: { ...active, combat, revision: 4 } } };
+  expect((await request('POST', command)).json().encounter.combat).toEqual(combat);
+  expect((await request('POST', command)).statusCode).toBe(200);
+  expect(calls).toEqual(Array.from({ length: 2 }, () => ({
+    p_system: system, p_room: room, p_action: command.action,
+    p_payload: { encounter_id: encounterId, expected_revision: 3, request_id: requestId },
+  })));
 });
 
 it.each([

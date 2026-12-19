@@ -105,6 +105,30 @@ try {
   assert.deepEqual(afterCommit.history.map(item => item.action), ['add_participant', 'start']);
   await observer.query('COMMIT');
   console.log('Passed: concurrent starts, stale revision rejection, and atomic read of roster and revision.');
+
+  if (process.argv.includes('--combat')) {
+    const round = { ...expected, expected_revision: 2, request_id: 'ef500000-0000-4000-8000-000000000001' };
+    await beginAs(first, owner);
+    await beginAs(second, moderator);
+    await beginAs(observer, owner);
+    const advanced = await act(first, 'advance_combat', round);
+    assert.equal(advanced.data.encounter.combat.round, 1);
+    const replay = concurrentCommand('advance_combat', round);
+    await waitForRoomLock();
+    const other = act(observer, 'advance_combat', { ...round, request_id: 'ef500000-0000-4000-8000-000000000002' })
+      .finally(() => observer.query('COMMIT'));
+    other.catch(() => {});
+    await first.query('COMMIT');
+    assert.equal((await replay).data.encounter.revision, 3);
+    await second.query('COMMIT');
+    assert.equal((await other).status, 'conflict');
+    await beginAs(observer, owner);
+    const final = (await act(observer, 'read')).data.encounter;
+    assert.equal(final.combat.round, 1);
+    assert.deepEqual(final.history.map(item => item.action), ['advance_combat', 'add_participant', 'start']);
+    await observer.query('COMMIT');
+    console.log('Passed: concurrent advance, idempotent replay, and one round transition.');
+  }
 } finally {
   await Promise.allSettled([first.end(), second.end(), observer.end()]);
 }

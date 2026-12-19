@@ -6039,6 +6039,141 @@ export const httpSchemas = {
           "character_id"
         ],
         "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "configure_combat"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "free",
+              "rounds",
+              "turns"
+            ]
+          },
+          "initiative": {
+            "type": "string",
+            "enum": [
+              "none",
+              "fixed",
+              "variable"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "mode",
+          "initiative"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "set_initiative"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "character_id": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "character_id",
+          "score"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "move_participant"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "character_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "character_id",
+          "direction"
+        ],
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "advance_combat"
+            ]
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "expected_revision": {
+            "type": "number"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "encounter_id",
+          "expected_revision",
+          "request_id"
+        ],
+        "additionalProperties": false
       }
     ]
   },
@@ -6097,6 +6232,45 @@ export const httpSchemas = {
             "type": "string",
             "nullable": true
           },
+          "combat": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "free",
+                  "rounds",
+                  "turns"
+                ]
+              },
+              "initiative": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "fixed",
+                  "variable"
+                ]
+              },
+              "round": {
+                "type": "number"
+              },
+              "turn": {
+                "type": "number"
+              },
+              "active_character_id": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "mode",
+              "initiative",
+              "round",
+              "turn",
+              "active_character_id"
+            ],
+            "additionalProperties": false
+          },
           "participants": {
             "type": "array",
             "items": {
@@ -6110,6 +6284,10 @@ export const httpSchemas = {
                 },
                 "joined_at": {
                   "type": "string"
+                },
+                "initiative": {
+                  "type": "number",
+                  "nullable": true
                 }
               },
               "required": [
@@ -6136,7 +6314,11 @@ export const httpSchemas = {
                     "resume",
                     "end",
                     "add_participant",
-                    "remove_participant"
+                    "remove_participant",
+                    "configure_combat",
+                    "set_initiative",
+                    "move_participant",
+                    "advance_combat"
                   ]
                 },
                 "recorded_at": {
@@ -6144,6 +6326,14 @@ export const httpSchemas = {
                 },
                 "character_name": {
                   "type": "string",
+                  "nullable": true
+                },
+                "round": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "turn": {
+                  "type": "number",
                   "nullable": true
                 }
               },

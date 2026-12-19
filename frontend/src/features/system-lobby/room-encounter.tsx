@@ -1,27 +1,57 @@
 'use client';
 
 import type { RoomEncounterCommand, RoomEncounterState } from '@rpg/contracts/http/encounters';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, authenticatedRequest, jsonRequest } from '../../api/client';
+import { subscribeRoomReconnect } from '../chats/room-reconnect';
 import { StatusNotice } from '../shell/status-notice';
 import './room-encounter.css';
 
 const labels = {
   start: 'Iniciar', pause: 'Pausar', resume: 'Retomar', end: 'Encerrar',
   add_participant: 'Adicionar', remove_participant: 'Remover',
+  configure_combat: 'Configurar combate', set_initiative: 'Definir iniciativa',
+  move_participant: 'Reordenar', advance_combat: 'Avançar',
 };
 const states = { active: 'Em andamento', paused: 'Pausado', ended: 'Encerrado' };
+const formats = [
+  ['free', 'none', 'Livre'], ['rounds', 'none', 'Rodadas'], ['turns', 'none', 'Turnos sem iniciativa'],
+  ['turns', 'fixed', 'Iniciativa fixa'], ['turns', 'variable', 'Iniciativa variável'],
+] as const;
 
 export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: string }) {
   const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/rooms/${encodeURIComponent(roomId)}/encounter`;
   const [state, setState] = useState<RoomEncounterState>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const pending = useRef(false);
+  const generation = useRef(0);
+
+  useEffect(() => {
+    if (!open) return;
+    let running = false;
+    let live = true;
+    async function sync() {
+      if (running || pending.current || document.visibilityState === 'hidden') return;
+      running = true;
+      const version = generation.current;
+      try {
+        const value = await authenticatedRequest<RoomEncounterState>(path);
+        if (live && version === generation.current) setState(value);
+      } catch (reason) {
+        if (live && version === generation.current && reason instanceof ApiError && [401, 403, 404].includes(reason.status)) setState(undefined);
+      } finally { running = false; }
+    }
+    const timer = window.setInterval(sync, 5000);
+    const disconnect = subscribeRoomReconnect(sync, () => {});
+    return () => { live = false; clearInterval(timer); disconnect(); };
+  }, [open, path]);
 
   async function run(command?: RoomEncounterCommand) {
     if (pending.current) return;
     pending.current = true;
+    generation.current++;
     setBusy(true);
     setError(null);
     try {
@@ -47,8 +77,14 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
   const managing = state?.can_manage && encounter && encounter.status !== 'ended';
   const transition = encounter?.status === 'paused' ? 'resume' : 'pause';
   const ref = encounter && { encounter_id: encounter.id, expected_revision: encounter.revision };
+  const combat = encounter?.combat;
+  const canAdjust = managing && ref && state.room_open && combat;
+  const active = encounter?.participants.find(person => person.character_id === combat?.active_character_id);
 
-  return <details className="room-encounter" onToggle={event => { if (event.currentTarget.open) void run(); }}>
+  return <details className="room-encounter" onToggle={event => {
+    setOpen(event.currentTarget.open);
+    if (event.currentTarget.open) void run();
+  }}>
     <summary>Encontro</summary>
     <div className="room-encounter-content" aria-busy={busy}>
       <button className="button secondary" type="button" disabled={busy} onClick={() => void run()}>Atualizar encontro</button>
@@ -58,9 +94,38 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
       {encounter && <>
         <h3>{encounter.title}</h3>
         <p>{states[encounter.status]}</p>
+        {combat && <p aria-live="polite">
+          Rodada {combat.round}{combat.turn > 0 && ` · Turno ${combat.turn}`}{active && ` · ${active.character_name}`}
+        </p>}
+        {canAdjust && combat.round === 0 && <label>Modo de combate<select disabled={busy}
+          value={formats.findIndex(([mode, initiative]) => mode === combat.mode && initiative === combat.initiative)}
+          onChange={event => {
+            const format = formats[Number(event.target.value)];
+            if (format) void run({ action: 'configure_combat', ...ref, mode: format[0], initiative: format[1] });
+          }}>
+          {formats.map(([, , title], index) => <option key={title} value={index}>{title}</option>)}
+        </select></label>}
+        {canAdjust && encounter.status === 'active' && <button className="button secondary" type="button" disabled={busy}
+          onClick={() => void run({ action: 'advance_combat', ...ref, request_id: crypto.randomUUID() })}>
+          {combat.mode === 'turns' ? 'Avançar turno' : 'Avançar rodada'}
+        </button>}
         <h4>Participantes</h4>
-        {encounter.participants.length ? <ul>{encounter.participants.map(person => <li key={person.character_id}>
+        {encounter.participants.length ? <ul>{encounter.participants.map((person, index) => <li key={person.character_id}>
           {person.character_name}
+          {canAdjust && combat.mode === 'turns' && <>
+            {combat.initiative !== 'none' && <input aria-label={`Iniciativa de ${person.character_name}`} type="number"
+              key={person.initiative ?? 'none'} min={-9999} max={9999} step={1} defaultValue={person.initiative ?? ''}
+              disabled={busy || (combat.initiative === 'fixed' && combat.round > 0)} onBlur={event => {
+                const field = event.currentTarget;
+                const score = field.value ? field.valueAsNumber : null;
+                if (field.validity.valid && score !== (person.initiative ?? null)) {
+                  void run({ action: 'set_initiative', ...ref, character_id: person.character_id, score });
+                }
+              }} />}
+            {index > 0 && (combat.initiative === 'none' || encounter.participants[index - 1]?.initiative === person.initiative) &&
+              <button type="button" disabled={busy} aria-label={`Subir ${person.character_name}`}
+                onClick={() => void run({ action: 'move_participant', ...ref, character_id: person.character_id, direction: 'up' })}>↑</button>}
+          </>}
           {managing && ref && <button className="button secondary" type="button" disabled={busy}
             aria-label={`Remover ${person.character_name}`}
             onClick={() => void run({ action: 'remove_participant', ...ref, character_id: person.character_id })}>{labels.remove_participant}</button>}
@@ -83,7 +148,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
         <details>
           <summary>Histórico do encontro</summary>
           <ol>{encounter.history.map(event => <li key={event.revision}>
-            {labels[event.action]}{event.character_name && ` · ${event.character_name}`} · <time dateTime={event.recorded_at}>
+            {labels[event.action]}{event.round ? ` · Rodada ${event.round}` : ''}{event.character_name && ` · ${event.character_name}`} · <time dateTime={event.recorded_at}>
               {new Date(event.recorded_at).toLocaleString('pt-BR')}
             </time>
           </li>)}</ol>

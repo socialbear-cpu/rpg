@@ -16,13 +16,14 @@ const errors = {
   uses_exhausted: { code: 422, message: 'Os usos desta ação se esgotaram. Descanse para recuperá-los.' },
   recharging: { code: 422, message: 'A ação está recarregando. Consulte a ficha para ver quando os usos voltam.' },
   target_unavailable: { code: 422, message: 'O alvo precisa estar disponível na mesma mesa de voz.' },
+  turn_unavailable: { code: 422, message: 'A ação com alvo exige o turno atual e participantes elegíveis no encontro.' },
   prerequisite_unmet: { code: 422, message: 'O personagem não atende aos pré-requisitos desta ação.' },
   attribute_unavailable: { code: 422, message: 'Preencha o atributo vinculado para executar esta ação.' },
   formula_error: { code: 422, message: 'A ação deixaria um cálculo da ficha inválido.' },
 } as const;
 const resultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionResultSchema }),
-  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'recharging', 'target_unavailable', 'prerequisite_unmet', 'attribute_unavailable', 'formula_error']) }),
+  z.strictObject({ status: z.enum(['forbidden', 'not_found', 'invalid_input', 'conflict', 'insufficient', 'uses_exhausted', 'recharging', 'target_unavailable', 'turn_unavailable', 'prerequisite_unmet', 'attribute_unavailable', 'formula_error']) }),
 ]);
 const historyResultSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('ok'), data: characterActionHistorySchema }),

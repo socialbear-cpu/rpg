@@ -687,6 +687,11 @@
       "canonical": "123_room_encounters.sql",
       "supabase": "20261215122700_room_encounters.sql",
       "sha256": "18e3f2fad862749a0f29f4eafc01a156cebdbb6c0e2b9ad895daf177015c19ff"
+    },
+    {
+      "canonical": "124_room_combat.sql",
+      "supabase": "20261215122800_room_combat.sql",
+      "sha256": "a181e8a9bf9c3cb2f284b9341b02b98ffcd2ffedee5350698d61361d2ac7ecdf"
     }
   ]
 }

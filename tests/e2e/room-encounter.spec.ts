@@ -7,8 +7,9 @@ const character = 'd3000000-0000-4000-8000-000000000004';
 const encounterId = 'd5000000-0000-4000-8000-000000000001';
 const timestamp = '2026-12-18T10:00:00Z';
 const ally = { character_id: character, character_name: 'Aliada da mesa' };
+const hero = { character_id: 'd3000000-0000-4000-8000-000000000005', character_name: 'Herói da mesa' };
 
-test('manages a room encounter from the voice table', async ({ page, request }) => {
+test('manages an encounter and advances a full round from the voice table', async ({ page, request }) => {
   test.setTimeout(45_000);
   expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);
   await page.goto('/');
@@ -33,15 +34,31 @@ test('manages a room encounter from the voice table', async ({ page, request }) 
       state.encounter = {
         id: encounterId, title: command.title, status: 'active', revision: 1,
         started_at: timestamp, ended_at: null, participants: [],
+        combat: { mode: 'free', initiative: 'none', round: 0, turn: 0, active_character_id: null },
         history: [{ action: 'start', revision: 1, recorded_at: timestamp, character_name: null }],
       };
-      state.candidates = [ally];
+      state.candidates = [ally, hero];
       return route.fulfill({ status: 201, json: state });
     }
     const encounter = state.encounter!;
+    const combat = encounter.combat!;
+    if (command.action === 'configure_combat') {
+      combat.mode = command.mode;
+      combat.initiative = command.initiative;
+    }
     if (command.action === 'add_participant') {
-      encounter.participants.push({ ...ally, joined_at: timestamp });
-      state.candidates = [];
+      const selected = state.candidates.find(candidate => candidate.character_id === command.character_id)!;
+      encounter.participants.push({ ...selected, joined_at: timestamp });
+      state.candidates = state.candidates.filter(candidate => candidate !== selected);
+    }
+    if (command.action === 'advance_combat') {
+      if (combat.turn === 0 || combat.turn === encounter.participants.length) {
+        combat.round += 1;
+        combat.turn = 1;
+      } else {
+        combat.turn += 1;
+      }
+      combat.active_character_id = encounter.participants[combat.turn - 1]!.character_id;
     }
     if (command.action === 'pause') encounter.status = 'paused';
     if (command.action === 'end') {
@@ -55,7 +72,10 @@ test('manages a room encounter from the voice table', async ({ page, request }) 
     });
     return route.fulfill({ json: state });
   });
-  await page.goto(page.url() + `?mode=voice&tableId=${table}`);
+  const voicePage = new URL(page.url());
+  voicePage.searchParams.set('mode', 'voice');
+  voicePage.searchParams.set('tableId', table);
+  await page.goto(voicePage.href);
   await expect(page.getByRole('heading', { name: 'Mesa de voz sintética' })).toBeVisible();
   const icon = page.locator('svg.ui-icon use').first();
   await expect.poll(() => icon.evaluate((element: SVGUseElement) => element.getBBox().width)).toBeGreaterThan(0);
@@ -64,18 +84,34 @@ test('manages a room encounter from the voice table', async ({ page, request }) 
   await panel.getByLabel('Nome do encontro').fill('Portão da floresta');
   await panel.getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(panel.getByRole('heading', { name: 'Portão da floresta' })).toBeVisible();
+  await panel.getByLabel('Modo de combate').selectOption({ label: 'Turnos sem iniciativa' });
   await panel.getByRole('button', { name: 'Adicionar', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'Remover Aliada da mesa' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Remover Herói da mesa' })).toBeVisible();
+  for (const text of ['Rodada 1 · Turno 1 · Aliada da mesa', 'Rodada 1 · Turno 2 · Herói da mesa', 'Rodada 2 · Turno 1 · Aliada da mesa']) {
+    await panel.getByRole('button', { name: 'Avançar turno' }).click();
+    await expect(panel.getByText(text, { exact: true })).toBeVisible();
+  }
+  const reconnect = page.waitForResponse(response =>
+    response.url().endsWith(`/rooms/${table}/encounter`) && response.request().method() === 'GET');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await reconnect;
   await panel.getByRole('button', { name: 'Pausar', exact: true }).click();
   await expect(panel.getByText('Pausado', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Encerrar', exact: true }).click();
   await expect(panel.getByText('Encerrado', { exact: true })).toBeVisible();
   await panel.getByText('Histórico do encontro', { exact: true }).click();
-  await expect(panel.getByRole('list', { name: '' }).last().getByRole('listitem')).toHaveCount(4);
+  await expect(panel.getByRole('list', { name: '' }).last().getByRole('listitem')).toHaveCount(9);
   expect(commands).toEqual([
     { action: 'start', title: 'Portão da floresta' },
-    { action: 'add_participant', encounter_id: encounterId, expected_revision: 1, character_id: character },
-    { action: 'pause', encounter_id: encounterId, expected_revision: 2 },
-    { action: 'end', encounter_id: encounterId, expected_revision: 3 },
+    { action: 'configure_combat', encounter_id: encounterId, expected_revision: 1, mode: 'turns', initiative: 'none' },
+    { action: 'add_participant', encounter_id: encounterId, expected_revision: 2, character_id: character },
+    { action: 'add_participant', encounter_id: encounterId, expected_revision: 3, character_id: hero.character_id },
+    { action: 'advance_combat', encounter_id: encounterId, expected_revision: 4, request_id: expect.any(String) },
+    { action: 'advance_combat', encounter_id: encounterId, expected_revision: 5, request_id: expect.any(String) },
+    { action: 'advance_combat', encounter_id: encounterId, expected_revision: 6, request_id: expect.any(String) },
+    { action: 'pause', encounter_id: encounterId, expected_revision: 7 },
+    { action: 'end', encounter_id: encounterId, expected_revision: 8 },
   ]);
 });
