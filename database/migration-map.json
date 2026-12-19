@@ -692,6 +692,11 @@
       "canonical": "124_room_combat.sql",
       "supabase": "20261215122800_room_combat.sql",
       "sha256": "a181e8a9bf9c3cb2f284b9341b02b98ffcd2ffedee5350698d61361d2ac7ecdf"
+    },
+    {
+      "canonical": "125_combat_condition_durations.sql",
+      "supabase": "20261215122900_combat_condition_durations.sql",
+      "sha256": "ff88a3bf8d3233242c92ffbd901c852768c2622730b6be2dd38c15c1a2104ee7"
     }
   ]
 }

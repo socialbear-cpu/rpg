@@ -157,6 +157,9 @@ export function CharacterEffectPanel({ state, loadError, actionError, eventNotic
           {activation && <p>Ativação {activation}</p>}
           <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
           {effect.expires_on_event && <p>Termina no evento {eventLabel(effect.expires_on_event)}</p>}
+          {effect.remaining_steps != null && <p>
+            {effect.combat_duration?.unit === 'turn' ? 'Turnos restantes' : 'Rodadas restantes'}: {effect.remaining_steps}
+          </p>}
           {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
             {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
           </time></p>}

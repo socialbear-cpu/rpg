@@ -12,6 +12,21 @@ async function request(method:'GET'|'POST'|'PUT',suffix='',body?:unknown,auth=tr
 
 it('requires auth and reads scoped editorial draft',async()=>{expect((await request('GET','/draft',undefined,false)).statusCode).toBe(401);expect(calls).toHaveLength(0);expect((await request('GET','/draft')).json()).toEqual(settings);expect(calls[0]).toEqual({p_action:'draft',p_system:system,p_resource:null,p_payload:{}});});
 it('requires revision and rejects extra or malformed values before RPC',async()=>{for(const body of [{definition},{definition,expected_revision:0},{definition,expected_revision:1,migrate:true}])expect((await request('PUT','/draft',body)).statusCode).toBe(400);expect(calls).toHaveLength(0);expect((await request('PUT','/draft',{definition,expected_revision:1})).statusCode).toBe(200);expect(calls[0]).toMatchObject({p_action:'save_draft',p_payload:{definition,expected_revision:1}});});
+it('accepts combat duration and rejects mixed units and invalid counts before saving', async () => {
+  const effect = { key: 'guard', label: 'Guarda', combat_duration: { unit: 'turn', count: 2 } };
+  await expect(request('PUT', '/draft', { definition: { ...definition, effects: [effect] }, expected_revision: 1 }))
+    .resolves.toMatchObject({ statusCode: 200 });
+  for (const invalid of [
+    { ...effect, duration_minutes: 2 },
+    { ...effect, expires_on_event: 'event' },
+    { ...effect, combat_duration: { unit: 'round', count: 101 } },
+    { ...effect, combat_duration: { unit: 'round', count: 1.5 } },
+  ]) {
+    await expect(request('PUT', '/draft', { definition: { ...definition, effects: [invalid] }, expected_revision: 1 }))
+      .resolves.toMatchObject({ statusCode: 400 });
+  }
+  expect(calls).toHaveLength(1);
+});
 it('publishes and restores only with revision and a scoped version ID',async()=>{expect((await request('POST','/publish',{expected_revision:1})).statusCode).toBe(200);expect((await request('POST','/versions/'+version+'/restore',{expected_revision:2})).statusCode).toBe(200);expect(calls[1]).toMatchObject({p_action:'restore',p_resource:version});expect((await request('POST','/versions/invalid/restore',{expected_revision:1})).statusCode).toBe(400);});
 it.each([['forbidden',403],['not_found',404],['invalid_input',400],['conflict',409],['incompatible',409]] as const)('sanitizes %s',async(status,code)=>{result={status,error:'secret'};const r=await request('GET','/draft');expect(r.statusCode).toBe(code);expect(r.body).not.toContain('secret');});
 it('fails closed on malformed successful data',async()=>{result={status:'ok',data:{definition:'secret'}};expect((await request('GET','/draft')).statusCode).toBe(500);});

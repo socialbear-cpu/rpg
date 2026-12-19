@@ -2056,6 +2056,26 @@ export const httpSchemas = {
                 "expires_on_event": {
                   "type": "string"
                 },
+                "combat_duration": {
+                  "type": "object",
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "turn",
+                        "round"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "unit",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                },
                 "activate_on": {
                   "anyOf": [
                     {
@@ -14158,6 +14178,26 @@ export const httpSchemas = {
       "expires_on_event": {
         "type": "string"
       },
+      "combat_duration": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "turn",
+              "round"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unit",
+          "count"
+        ],
+        "additionalProperties": false
+      },
       "activate_on": {
         "anyOf": [
           {
@@ -14320,6 +14360,10 @@ export const httpSchemas = {
         "type": "string",
         "nullable": true
       },
+      "remaining_steps": {
+        "type": "number",
+        "nullable": true
+      },
       "key": {
         "type": "string"
       },
@@ -14350,6 +14394,26 @@ export const httpSchemas = {
       },
       "expires_on_event": {
         "type": "string"
+      },
+      "combat_duration": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "string",
+            "enum": [
+              "turn",
+              "round"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unit",
+          "count"
+        ],
+        "additionalProperties": false
       },
       "activate_on": {
         "anyOf": [
@@ -14521,6 +14585,10 @@ export const httpSchemas = {
               "type": "string",
               "nullable": true
             },
+            "remaining_steps": {
+              "type": "number",
+              "nullable": true
+            },
             "key": {
               "type": "string"
             },
@@ -14551,6 +14619,26 @@ export const httpSchemas = {
             },
             "expires_on_event": {
               "type": "string"
+            },
+            "combat_duration": {
+              "type": "object",
+              "properties": {
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "turn",
+                    "round"
+                  ]
+                },
+                "count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "unit",
+                "count"
+              ],
+              "additionalProperties": false
             },
             "activate_on": {
               "anyOf": [
@@ -17978,6 +18066,26 @@ export const httpSchemas = {
             },
             "expires_on_event": {
               "type": "string"
+            },
+            "combat_duration": {
+              "type": "object",
+              "properties": {
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "turn",
+                    "round"
+                  ]
+                },
+                "count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "unit",
+                "count"
+              ],
+              "additionalProperties": false
             },
             "activate_on": {
               "anyOf": [
@@ -25447,6 +25555,26 @@ export const httpSchemas = {
                 },
                 "expires_on_event": {
                   "type": "string"
+                },
+                "combat_duration": {
+                  "type": "object",
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "turn",
+                        "round"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "unit",
+                    "count"
+                  ],
+                  "additionalProperties": false
                 },
                 "activate_on": {
                   "anyOf": [

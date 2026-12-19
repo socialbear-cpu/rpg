@@ -171,6 +171,7 @@ const effectDefinitionSchema = z.strictObject({
   key: keySchema, label: labelSchema, description: z.string().trim().max(500).optional(),
   duration_minutes: z.number().int().min(1).max(1440).optional(),
   expires_on_event: keySchema.optional(),
+  combat_duration: z.strictObject({ unit: z.enum(['turn', 'round']), count: z.int().min(1).max(100) }).optional(),
   activate_on: z.union([
     z.enum(['level_up', 'rest']),
     z.strictObject({
@@ -193,6 +194,7 @@ const effectRevisionSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER
 export const characterEffectsSchema = z.strictObject({
   effects: z.array(effectDefinitionSchema.extend({
     active: z.boolean(), revision: effectRevisionSchema, expires_at: z.iso.datetime({ offset: true }).nullable(),
+    remaining_steps: z.int().min(1).max(100).nullable().optional(),
   })).max(20),
   rule_events: sheetRuleEventsSchema.optional(),
   can_edit: z.boolean(),
@@ -350,6 +352,11 @@ export const characterSheetDefinitionSchema = z.strictObject({
   })).max(20).optional(),
 }).superRefine((definition, context) => {
   const fields = definition.steps.flatMap((step) => step.components);
+  for (const effect of definition.effects ?? []) {
+    if (effect.combat_duration && (effect.duration_minutes !== undefined || effect.expires_on_event !== undefined)) {
+      context.addIssue({ code: 'custom', message: 'Escolha uma única duração para a condição.', path: ['effects', effect.key, 'combat_duration'] });
+    }
+  }
   for (const set of definition.equipment_sets ?? []) {
     if (set.modifiers?.some((entry) => !fields.some((field) => field.key === entry.target_key
       && field.type === 'number' && !field.formula && field.access?.read !== 'master'))

@@ -169,6 +169,7 @@ export interface SheetEffectDefinition {
   modifier?: Pick<SheetModifierDefinition, 'target_key' | 'amount'> | undefined;
   duration_minutes?: number | undefined;
   expires_on_event?: string | undefined;
+  combat_duration?: { unit: 'turn' | 'round'; count: number } | undefined;
   activate_on?: 'level_up' | 'rest' | SheetResourceThresholdTrigger | SheetAttributeThresholdTrigger
     | SheetActionUsedTrigger | SheetCustomEventTrigger | SheetEquipmentTrigger | undefined;
 }
@@ -177,6 +178,7 @@ export interface CharacterEffect extends SheetEffectDefinition {
   active: boolean;
   revision: number;
   expires_at: string | null;
+  remaining_steps?: number | null | undefined;
 }
 
 export interface CharacterEffects {

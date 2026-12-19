@@ -249,11 +249,14 @@ export function sheetEffectsAreValid(fields: readonly SheetValueField[], effects
    : activation.direction === 'at_or_above' && activation.threshold > resource.minimum && activation.threshold <= resource.maximum;
  }
  return effects.length <= 20 && new Set(effects.map(({ key }) => key)).size === effects.length
-  && effects.every(({ key, label, description, modifier, duration_minutes, expires_on_event, activate_on }) => fieldKeyPattern.test(key)
+  && effects.every(({ key, label, description, modifier, duration_minutes, expires_on_event, combat_duration, activate_on }) => fieldKeyPattern.test(key)
    && label.trim().length > 0 && label.trim().length <= 80 && (description === undefined || description.trim().length <= 500)
    && (duration_minutes === undefined || (Number.isInteger(duration_minutes) && duration_minutes >= 1 && duration_minutes <= 1440))
    && (expires_on_event === undefined || (duration_minutes === undefined && eventKeys.has(expires_on_event)
     && !(typeof activate_on === 'object' && activate_on.event === 'custom_event' && activate_on.event_key === expires_on_event)))
+   && (combat_duration === undefined || (combat_duration != null && duration_minutes === undefined && expires_on_event === undefined
+    && (combat_duration.unit === 'turn' || combat_duration.unit === 'round') && Number.isInteger(combat_duration.count)
+    && combat_duration.count >= 1 && combat_duration.count <= 100))
    && activationIsValid(activate_on)
    && (!modifier || (targets.has(modifier.target_key)
     && Number.isInteger(modifier.amount) && Math.abs(modifier.amount) <= 1_000_000)));

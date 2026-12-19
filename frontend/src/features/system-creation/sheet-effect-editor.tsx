@@ -53,7 +53,8 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
       const thresholdTrigger = resourceTrigger ?? attributeTrigger;
       const activationEvents = events.filter(({ key }) => key !== effect.expires_on_event);
       const expiryEvents = events.filter(({ key }) => key !== customTrigger?.event_key);
-      const duration = effect.expires_on_event ? 'event' : effect.duration_minutes !== undefined ? 'timed' : 'manual';
+      const combatDuration = effect.combat_duration;
+      const duration = combatDuration?.unit ?? (effect.expires_on_event ? 'event' : effect.duration_minutes !== undefined ? 'timed' : 'manual');
       const watched = balances.find(({ key }) => key === resourceTrigger?.resource_key);
       const limitMinimum = attributeTrigger ? -Number.MAX_SAFE_INTEGER : (watched?.minimum ?? 0) + Number(resourceTrigger?.direction === 'at_or_above');
       const limitMaximum = attributeTrigger ? Number.MAX_SAFE_INTEGER : (watched?.maximum ?? 1_000_000) - Number(resourceTrigger?.direction === 'at_or_below');
@@ -140,14 +141,25 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
             onChange={(event) => patch(effect.key, { activate_on: { ...thresholdTrigger, threshold: event.target.valueAsNumber } })} /></label>
         </>}
         <label>Duração da condição<select value={duration}
-          onChange={(event) => patch(effect.key, {
-            duration_minutes: event.target.value === 'timed' ? 1 : undefined,
-            expires_on_event: event.target.value === 'event' ? expiryEvents[0]?.key : undefined,
-          })}>
+          onChange={(event) => {
+            const unit = event.target.value;
+            patch(effect.key, {
+              duration_minutes: unit === 'timed' ? 1 : undefined,
+              expires_on_event: unit === 'event' ? expiryEvents[0]?.key : undefined,
+              combat_duration: unit === 'turn' || unit === 'round' ? { unit, count: combatDuration?.count ?? 1 } : undefined,
+            });
+          }}>
           <option value="manual">Até remoção manual</option>
           <option value="timed">Por tempo</option>
           <option value="event" disabled={!expiryEvents.length}>Até um evento personalizado</option>
+          <option value="turn">Por turnos do personagem</option>
+          <option value="round">Por rodadas</option>
         </select></label>
+        {combatDuration && <label>Quantidade de {combatDuration.unit === 'turn' ? 'turnos' : 'rodadas'}
+          <input type="number" min={1} max={100} step={1}
+            value={Number.isFinite(combatDuration.count) ? combatDuration.count : ''}
+            onChange={(event) => patch(effect.key, { combat_duration: { ...combatDuration, count: event.target.valueAsNumber } })} />
+        </label>}
         {effect.expires_on_event && <label>Evento de encerramento<select value={effect.expires_on_event}
           onChange={(event) => patch(effect.key, { expires_on_event: event.target.value })}>
           {expiryEvents.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}

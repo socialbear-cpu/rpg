@@ -96,9 +96,9 @@ BEGIN
     PERFORM set_config('request.jwt.claim.sub',player_id::text,true);
     SET LOCAL ROLE authenticated;
     PERFORM public.refresh_my_character_effects(system_id);
+    RESET ROLE;
     PERFORM pg_temp.verify((SELECT attributes->>'impact' FROM public.characters WHERE id = hero) = '10',
         'Character list refresh did not materialize the expiration for the player');
-    RESET ROLE;
 END;
 $$;
 
