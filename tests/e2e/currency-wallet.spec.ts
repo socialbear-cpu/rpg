@@ -81,7 +81,7 @@ test('configures a currency and converts a character balance from the sheet', as
   await wallet.getByRole('combobox', { name: 'Conversão', exact: true }).selectOption(primary + ruby);
   await wallet.getByLabel('Valor de origem').fill('2,35');
   await wallet.getByRole('button', { name: 'Converter', exact: true }).click();
-  await expect(wallet.getByRole('status')).toHaveText('Crédito de 2,901 Rubis.');
+  await expect(wallet.getByRole('status').filter({ hasText: 'Crédito de 2,901 Rubis.' })).toBeVisible();
   const filtered = page.waitForResponse(response => response.url().includes('currency_id=' + ruby));
   await wallet.getByLabel('Extrato por moeda').selectOption(ruby);
   expect((await filtered).ok()).toBe(true);

@@ -717,6 +717,11 @@
       "canonical": "129_configurable_storefronts.sql",
       "supabase": "20261215123300_configurable_storefronts.sql",
       "sha256": "116e21fe3a8f1d939e6b1945e9459c958c7742265f71b9431fa99256a7d6a241"
+    },
+    {
+      "canonical": "130_mission_progress.sql",
+      "supabase": "20261215123400_mission_progress.sql",
+      "sha256": "e140c89e6f6da07369470a9114fa31236242ae1c94c0883bdf65b4ff67dbce20"
     }
   ]
 }

@@ -10974,6 +10974,1011 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "MissionKind": {
+    "type": "string",
+    "enum": [
+      "daily",
+      "main",
+      "side",
+      "recurring",
+      "narrative"
+    ]
+  },
+  "MissionState": {
+    "type": "string",
+    "enum": [
+      "accepted",
+      "cancelled",
+      "in_progress",
+      "awaiting_review",
+      "completed",
+      "failed",
+      "expired"
+    ]
+  },
+  "MissionObjective": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "action",
+          "attendance",
+          "rule_event"
+        ]
+      },
+      "key": {
+        "type": "string"
+      },
+      "required": {
+        "type": "number"
+      },
+      "targeted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "title",
+      "source",
+      "key",
+      "required",
+      "targeted"
+    ],
+    "additionalProperties": false
+  },
+  "MissionDefinition": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "main",
+          "side",
+          "recurring",
+          "narrative"
+        ]
+      },
+      "participation": {
+        "type": "string",
+        "enum": [
+          "individual",
+          "collective"
+        ]
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "members",
+          "assigned"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "deadline": {
+        "type": "string",
+        "nullable": true
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "npc_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "minimum_level": {
+        "type": "number",
+        "nullable": true
+      },
+      "dependencies": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "objectives": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "action",
+                "attendance",
+                "rule_event"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "required": {
+              "type": "number"
+            },
+            "targeted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "title",
+            "source",
+            "key",
+            "required",
+            "targeted"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "title",
+      "description",
+      "kind",
+      "participation",
+      "visibility",
+      "active",
+      "deadline",
+      "image_url",
+      "location_id",
+      "npc_id",
+      "minimum_level",
+      "dependencies",
+      "objectives"
+    ],
+    "additionalProperties": false
+  },
+  "Mission": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "location_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "npc_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "main",
+          "side",
+          "recurring",
+          "narrative"
+        ]
+      },
+      "participation": {
+        "type": "string",
+        "enum": [
+          "individual",
+          "collective"
+        ]
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "members",
+          "assigned"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "deadline": {
+        "type": "string",
+        "nullable": true
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "npc_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "minimum_level": {
+        "type": "number",
+        "nullable": true
+      },
+      "dependencies": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "objectives": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "action",
+                "attendance",
+                "rule_event"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "required": {
+              "type": "number"
+            },
+            "targeted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "title",
+            "source",
+            "key",
+            "required",
+            "targeted"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "id",
+      "revision",
+      "location_name",
+      "npc_name",
+      "title",
+      "description",
+      "kind",
+      "participation",
+      "visibility",
+      "active",
+      "deadline",
+      "image_url",
+      "location_id",
+      "npc_id",
+      "minimum_level",
+      "dependencies",
+      "objectives"
+    ],
+    "additionalProperties": false
+  },
+  "MissionSaveInput": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "nullable": true
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "title": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "main",
+          "side",
+          "recurring",
+          "narrative"
+        ]
+      },
+      "participation": {
+        "type": "string",
+        "enum": [
+          "individual",
+          "collective"
+        ]
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "members",
+          "assigned"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "deadline": {
+        "type": "string",
+        "nullable": true
+      },
+      "image_url": {
+        "type": "string",
+        "nullable": true
+      },
+      "location_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "npc_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "minimum_level": {
+        "type": "number",
+        "nullable": true
+      },
+      "dependencies": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "objectives": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "action",
+                "attendance",
+                "rule_event"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "required": {
+              "type": "number"
+            },
+            "targeted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "title",
+            "source",
+            "key",
+            "required",
+            "targeted"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "id",
+      "expected_revision",
+      "title",
+      "description",
+      "kind",
+      "participation",
+      "visibility",
+      "active",
+      "deadline",
+      "image_url",
+      "location_id",
+      "npc_id",
+      "minimum_level",
+      "dependencies",
+      "objectives"
+    ],
+    "additionalProperties": false
+  },
+  "MissionOption": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "MissionRun": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "mission_id": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "cancelled",
+          "in_progress",
+          "awaiting_review",
+          "completed",
+          "failed",
+          "expired"
+        ]
+      },
+      "revision": {
+        "type": "number"
+      },
+      "deadline": {
+        "type": "string",
+        "nullable": true
+      },
+      "accepted_at": {
+        "type": "string"
+      },
+      "period": {
+        "type": "string",
+        "nullable": true
+      },
+      "participants": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "objectives": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "action",
+                "attendance",
+                "rule_event"
+              ]
+            },
+            "key": {
+              "type": "string"
+            },
+            "required": {
+              "type": "number"
+            },
+            "targeted": {
+              "type": "boolean"
+            },
+            "progress": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "title",
+            "source",
+            "key",
+            "required",
+            "targeted",
+            "progress"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "id",
+      "mission_id",
+      "state",
+      "revision",
+      "deadline",
+      "accepted_at",
+      "period",
+      "participants",
+      "objectives"
+    ],
+    "additionalProperties": false
+  },
+  "MissionPage": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "missions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "number"
+            },
+            "location_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "npc_name": {
+              "type": "string",
+              "nullable": true
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "daily",
+                "main",
+                "side",
+                "recurring",
+                "narrative"
+              ]
+            },
+            "participation": {
+              "type": "string",
+              "enum": [
+                "individual",
+                "collective"
+              ]
+            },
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "members",
+                "assigned"
+              ]
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "deadline": {
+              "type": "string",
+              "nullable": true
+            },
+            "image_url": {
+              "type": "string",
+              "nullable": true
+            },
+            "location_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "npc_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "minimum_level": {
+              "type": "number",
+              "nullable": true
+            },
+            "dependencies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "objectives": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "action",
+                      "attendance",
+                      "rule_event"
+                    ]
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "number"
+                  },
+                  "targeted": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "source",
+                  "key",
+                  "required",
+                  "targeted"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "revision",
+            "location_name",
+            "npc_name",
+            "title",
+            "description",
+            "kind",
+            "participation",
+            "visibility",
+            "active",
+            "deadline",
+            "image_url",
+            "location_id",
+            "npc_id",
+            "minimum_level",
+            "dependencies",
+            "objectives"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "runs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "mission_id": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "cancelled",
+                "in_progress",
+                "awaiting_review",
+                "completed",
+                "failed",
+                "expired"
+              ]
+            },
+            "revision": {
+              "type": "number"
+            },
+            "deadline": {
+              "type": "string",
+              "nullable": true
+            },
+            "accepted_at": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string",
+              "nullable": true
+            },
+            "participants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "objectives": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "action",
+                      "attendance",
+                      "rule_event"
+                    ]
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "number"
+                  },
+                  "targeted": {
+                    "type": "boolean"
+                  },
+                  "progress": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "title",
+                  "source",
+                  "key",
+                  "required",
+                  "targeted",
+                  "progress"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "mission_id",
+            "state",
+            "revision",
+            "deadline",
+            "accepted_at",
+            "period",
+            "participants",
+            "objectives"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "options": {
+        "type": "object",
+        "properties": {
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "npcs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "targeted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "targeted"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rule_events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "status",
+      "missions",
+      "runs",
+      "options"
+    ],
+    "additionalProperties": false
+  },
+  "MissionSaveResult": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "status",
+      "id",
+      "revision"
+    ],
+    "additionalProperties": false
+  },
+  "MissionTransition": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "run_id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "cancelled",
+          "in_progress",
+          "awaiting_review",
+          "completed",
+          "failed",
+          "expired"
+        ]
+      }
+    },
+    "required": [
+      "status",
+      "run_id",
+      "revision",
+      "state"
+    ],
+    "additionalProperties": false
+  },
   "NotificationType": {
     "anyOf": [
       {
@@ -25890,10 +26895,10 @@ export const httpSchemas = {
         "enum": [
           "accepted",
           "cancelled",
+          "expired",
           "pending_owner_approval",
           "pending_recipient",
           "declined",
-          "expired",
           "revoked"
         ]
       },
@@ -25959,10 +26964,10 @@ export const httpSchemas = {
               "enum": [
                 "accepted",
                 "cancelled",
+                "expired",
                 "pending_owner_approval",
                 "pending_recipient",
                 "declined",
-                "expired",
                 "revoked"
               ]
             },
@@ -26024,10 +27029,10 @@ export const httpSchemas = {
         "enum": [
           "accepted",
           "cancelled",
+          "expired",
           "pending_owner_approval",
           "pending_recipient",
           "declined",
-          "expired",
           "revoked"
         ]
       },
@@ -29411,8 +30416,8 @@ export const httpSchemas = {
       "pending",
       "accepted",
       "cancelled",
-      "declined",
       "expired",
+      "declined",
       "countered",
       "invalidated"
     ]
@@ -29440,8 +30445,8 @@ export const httpSchemas = {
           "pending",
           "accepted",
           "cancelled",
-          "declined",
           "expired",
+          "declined",
           "countered",
           "invalidated"
         ]
@@ -29722,8 +30727,8 @@ export const httpSchemas = {
                 "pending",
                 "accepted",
                 "cancelled",
-                "declined",
                 "expired",
+                "declined",
                 "countered",
                 "invalidated"
               ]
