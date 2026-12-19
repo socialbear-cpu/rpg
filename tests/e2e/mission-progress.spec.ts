@@ -17,12 +17,14 @@ test('configures a mission, accepts it and reviews its recorded progress', async
       expect(expected_revision).toBe(0);
       expect(details.minimum_level).toBe(1);
       expect(details.objectives).toEqual([{ title: 'Abrir os portões', source: 'rule_event', key: 'gate_opened', required: 1, targeted: false }]);
-      mission = { ...details, id: missionId, revision: 1, location_name: null, npc_name: null };
+      mission = { ...details, id: missionId, revision: 1, location_name: null, npc_name: null,
+        completion_mode: 'approval', reward_plan: null };
       return route.fulfill({ json: { status: 'ok', id: missionId, revision: 1 } });
     }
     if (method === 'POST' && pathname.endsWith('/accept')) {
       run = { id: runId, mission_id: missionId, state: 'accepted', revision: 1, deadline: null,
         accepted_at: '2026-12-19T13:00:00Z', period: null, participants: [],
+        completion_mode: 'approval', reward_snapshot: null, reward_blocked: false, reward_grants: [],
         objectives: mission!.objectives.map(stage => ({ ...stage, progress: 0 })) };
       return route.fulfill({ json: { status: 'ok', run_id: runId, state: run.state, revision: run.revision } });
     }

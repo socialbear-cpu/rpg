@@ -10974,6 +10974,251 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "MissionCompletionMode": {
+    "type": "string",
+    "enum": [
+      "approval",
+      "automatic"
+    ]
+  },
+  "MissionRewardPlan": {
+    "type": "object",
+    "properties": {
+      "ability_key": {
+        "type": "string",
+        "nullable": true
+      },
+      "item_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "currency_amount": {
+        "type": "number"
+      },
+      "xp_source_id": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "ability_key",
+      "item_id",
+      "quantity",
+      "currency_amount",
+      "xp_source_id"
+    ],
+    "additionalProperties": false
+  },
+  "MissionRewardSaveInput": {
+    "type": "object",
+    "properties": {
+      "completion_mode": {
+        "type": "string",
+        "enum": [
+          "approval",
+          "automatic"
+        ]
+      },
+      "expected_revision": {
+        "type": "number"
+      },
+      "plan": {
+        "type": "object",
+        "properties": {
+          "ability_key": {
+            "type": "string",
+            "nullable": true
+          },
+          "item_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "currency_amount": {
+            "type": "number"
+          },
+          "xp_source_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ability_key",
+          "item_id",
+          "quantity",
+          "currency_amount",
+          "xp_source_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "completion_mode",
+      "expected_revision",
+      "plan"
+    ],
+    "additionalProperties": false
+  },
+  "MissionRewardSnapshot": {
+    "type": "object",
+    "properties": {
+      "item_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "currency_name": {
+        "type": "string"
+      },
+      "xp_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "xp_type": {
+        "type": "string",
+        "enum": [
+          "custom",
+          "daily_login",
+          "mission",
+          "fight"
+        ],
+        "nullable": true
+      },
+      "xp_amount": {
+        "type": "number"
+      },
+      "ability_name": {
+        "type": "string",
+        "nullable": true
+      },
+      "ability_key": {
+        "type": "string",
+        "nullable": true
+      },
+      "item_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "currency_amount": {
+        "type": "number"
+      },
+      "xp_source_id": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "item_name",
+      "currency_name",
+      "xp_name",
+      "xp_type",
+      "xp_amount",
+      "ability_name",
+      "ability_key",
+      "item_id",
+      "quantity",
+      "currency_amount",
+      "xp_source_id"
+    ],
+    "additionalProperties": false
+  },
+  "MissionRewardGrant": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      },
+      "snapshot": {
+        "type": "object",
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency_name": {
+            "type": "string"
+          },
+          "xp_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "xp_type": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "daily_login",
+              "mission",
+              "fight"
+            ],
+            "nullable": true
+          },
+          "xp_amount": {
+            "type": "number"
+          },
+          "ability_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "ability_key": {
+            "type": "string",
+            "nullable": true
+          },
+          "item_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "currency_amount": {
+            "type": "number"
+          },
+          "xp_source_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "item_name",
+          "currency_name",
+          "xp_name",
+          "xp_type",
+          "xp_amount",
+          "ability_name",
+          "ability_key",
+          "item_id",
+          "quantity",
+          "currency_amount",
+          "xp_source_id"
+        ],
+        "additionalProperties": false
+      },
+      "granted_at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "character_id",
+      "character_name",
+      "snapshot",
+      "granted_at"
+    ],
+    "additionalProperties": false
+  },
   "MissionKind": {
     "type": "string",
     "enum": [
@@ -11162,6 +11407,45 @@ export const httpSchemas = {
         "type": "string",
         "nullable": true
       },
+      "completion_mode": {
+        "type": "string",
+        "enum": [
+          "approval",
+          "automatic"
+        ]
+      },
+      "reward_plan": {
+        "type": "object",
+        "properties": {
+          "ability_key": {
+            "type": "string",
+            "nullable": true
+          },
+          "item_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "currency_amount": {
+            "type": "number"
+          },
+          "xp_source_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ability_key",
+          "item_id",
+          "quantity",
+          "currency_amount",
+          "xp_source_id"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
       "title": {
         "type": "string"
       },
@@ -11263,6 +11547,8 @@ export const httpSchemas = {
       "revision",
       "location_name",
       "npc_name",
+      "completion_mode",
+      "reward_plan",
       "title",
       "description",
       "kind",
@@ -11474,6 +11760,175 @@ export const httpSchemas = {
           "additionalProperties": false
         }
       },
+      "completion_mode": {
+        "type": "string",
+        "enum": [
+          "approval",
+          "automatic"
+        ]
+      },
+      "reward_snapshot": {
+        "type": "object",
+        "properties": {
+          "item_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency_name": {
+            "type": "string"
+          },
+          "xp_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "xp_type": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "daily_login",
+              "mission",
+              "fight"
+            ],
+            "nullable": true
+          },
+          "xp_amount": {
+            "type": "number"
+          },
+          "ability_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "ability_key": {
+            "type": "string",
+            "nullable": true
+          },
+          "item_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "currency_amount": {
+            "type": "number"
+          },
+          "xp_source_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "item_name",
+          "currency_name",
+          "xp_name",
+          "xp_type",
+          "xp_amount",
+          "ability_name",
+          "ability_key",
+          "item_id",
+          "quantity",
+          "currency_amount",
+          "xp_source_id"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      },
+      "reward_blocked": {
+        "type": "boolean"
+      },
+      "reward_grants": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "character_id": {
+              "type": "string"
+            },
+            "character_name": {
+              "type": "string"
+            },
+            "snapshot": {
+              "type": "object",
+              "properties": {
+                "item_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "currency_name": {
+                  "type": "string"
+                },
+                "xp_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "xp_type": {
+                  "type": "string",
+                  "enum": [
+                    "custom",
+                    "daily_login",
+                    "mission",
+                    "fight"
+                  ],
+                  "nullable": true
+                },
+                "xp_amount": {
+                  "type": "number"
+                },
+                "ability_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ability_key": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "item_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "currency_amount": {
+                  "type": "number"
+                },
+                "xp_source_id": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "item_name",
+                "currency_name",
+                "xp_name",
+                "xp_type",
+                "xp_amount",
+                "ability_name",
+                "ability_key",
+                "item_id",
+                "quantity",
+                "currency_amount",
+                "xp_source_id"
+              ],
+              "additionalProperties": false
+            },
+            "granted_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "character_id",
+            "character_name",
+            "snapshot",
+            "granted_at"
+          ],
+          "additionalProperties": false
+        }
+      },
       "objectives": {
         "type": "array",
         "items": {
@@ -11524,6 +11979,10 @@ export const httpSchemas = {
       "accepted_at",
       "period",
       "participants",
+      "completion_mode",
+      "reward_snapshot",
+      "reward_blocked",
+      "reward_grants",
       "objectives"
     ],
     "additionalProperties": false
@@ -11554,6 +12013,45 @@ export const httpSchemas = {
             },
             "npc_name": {
               "type": "string",
+              "nullable": true
+            },
+            "completion_mode": {
+              "type": "string",
+              "enum": [
+                "approval",
+                "automatic"
+              ]
+            },
+            "reward_plan": {
+              "type": "object",
+              "properties": {
+                "ability_key": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "item_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "currency_amount": {
+                  "type": "number"
+                },
+                "xp_source_id": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "ability_key",
+                "item_id",
+                "quantity",
+                "currency_amount",
+                "xp_source_id"
+              ],
+              "additionalProperties": false,
               "nullable": true
             },
             "title": {
@@ -11657,6 +12155,8 @@ export const httpSchemas = {
             "revision",
             "location_name",
             "npc_name",
+            "completion_mode",
+            "reward_plan",
             "title",
             "description",
             "kind",
@@ -11730,6 +12230,175 @@ export const httpSchemas = {
                 "additionalProperties": false
               }
             },
+            "completion_mode": {
+              "type": "string",
+              "enum": [
+                "approval",
+                "automatic"
+              ]
+            },
+            "reward_snapshot": {
+              "type": "object",
+              "properties": {
+                "item_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "currency_name": {
+                  "type": "string"
+                },
+                "xp_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "xp_type": {
+                  "type": "string",
+                  "enum": [
+                    "custom",
+                    "daily_login",
+                    "mission",
+                    "fight"
+                  ],
+                  "nullable": true
+                },
+                "xp_amount": {
+                  "type": "number"
+                },
+                "ability_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "ability_key": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "item_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "currency_amount": {
+                  "type": "number"
+                },
+                "xp_source_id": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "item_name",
+                "currency_name",
+                "xp_name",
+                "xp_type",
+                "xp_amount",
+                "ability_name",
+                "ability_key",
+                "item_id",
+                "quantity",
+                "currency_amount",
+                "xp_source_id"
+              ],
+              "additionalProperties": false,
+              "nullable": true
+            },
+            "reward_blocked": {
+              "type": "boolean"
+            },
+            "reward_grants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "character_id": {
+                    "type": "string"
+                  },
+                  "character_name": {
+                    "type": "string"
+                  },
+                  "snapshot": {
+                    "type": "object",
+                    "properties": {
+                      "item_name": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "currency_name": {
+                        "type": "string"
+                      },
+                      "xp_name": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "xp_type": {
+                        "type": "string",
+                        "enum": [
+                          "custom",
+                          "daily_login",
+                          "mission",
+                          "fight"
+                        ],
+                        "nullable": true
+                      },
+                      "xp_amount": {
+                        "type": "number"
+                      },
+                      "ability_name": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "ability_key": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "item_id": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "quantity": {
+                        "type": "number"
+                      },
+                      "currency_amount": {
+                        "type": "number"
+                      },
+                      "xp_source_id": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "item_name",
+                      "currency_name",
+                      "xp_name",
+                      "xp_type",
+                      "xp_amount",
+                      "ability_name",
+                      "ability_key",
+                      "item_id",
+                      "quantity",
+                      "currency_amount",
+                      "xp_source_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "granted_at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "character_id",
+                  "character_name",
+                  "snapshot",
+                  "granted_at"
+                ],
+                "additionalProperties": false
+              }
+            },
             "objectives": {
               "type": "array",
               "items": {
@@ -11780,6 +12449,10 @@ export const httpSchemas = {
             "accepted_at",
             "period",
             "participants",
+            "completion_mode",
+            "reward_snapshot",
+            "reward_blocked",
+            "reward_grants",
             "objectives"
           ],
           "additionalProperties": false
@@ -11899,6 +12572,25 @@ export const httpSchemas = {
                 "label": {
                   "type": "string",
                   "nullable": true
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reward_abilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -25986,10 +26678,10 @@ export const httpSchemas = {
           "access_mode": {
             "type": "string",
             "enum": [
+              "approval",
               "public",
               "password",
-              "invite_only",
-              "approval"
+              "invite_only"
             ]
           },
           "access_revision": {
@@ -26802,10 +27494,10 @@ export const httpSchemas = {
   "SystemAccessMode": {
     "type": "string",
     "enum": [
+      "approval",
       "public",
       "password",
-      "invite_only",
-      "approval"
+      "invite_only"
     ]
   },
   "SystemAccessSettings": {
@@ -26814,10 +27506,10 @@ export const httpSchemas = {
       "access_mode": {
         "type": "string",
         "enum": [
+          "approval",
           "public",
           "password",
-          "invite_only",
-          "approval"
+          "invite_only"
         ]
       },
       "revision": {
@@ -26844,10 +27536,10 @@ export const httpSchemas = {
       "access_mode": {
         "type": "string",
         "enum": [
+          "approval",
           "public",
           "password",
-          "invite_only",
-          "approval"
+          "invite_only"
         ]
       },
       "expected_revision": {
@@ -27070,10 +27762,10 @@ export const httpSchemas = {
       "access_mode": {
         "type": "string",
         "enum": [
+          "approval",
           "public",
           "password",
-          "invite_only",
-          "approval"
+          "invite_only"
         ]
       },
       "access_revision": {
@@ -30105,10 +30797,10 @@ export const httpSchemas = {
           "access_mode": {
             "type": "string",
             "enum": [
+              "approval",
               "public",
               "password",
-              "invite_only",
-              "approval"
+              "invite_only"
             ]
           },
           "access_revision": {

@@ -1,4 +1,4 @@
-import type { MissionPage, MissionSaveInput, MissionSaveResult, MissionTransition } from '@rpg/contracts/http/missions';
+import type { MissionPage, MissionSaveInput, MissionSaveResult, MissionRewardSaveInput, MissionTransition } from '@rpg/contracts/http/missions';
 import { authenticatedRequest, jsonRequest } from './client';
 
 const owner = (id: string) => '/api/v1/owner/game-systems/' + encodeURIComponent(id) + '/missions';
@@ -24,4 +24,8 @@ export function acceptMission(system: string, character: string, mission: string
 export function transitionMission(system: string, mission: string, input: { action: 'assign'; character_id: string }
   | { action: 'complete' | 'fail' | 'cancel'; run_id: string; expected_revision: number }) {
   return jsonRequest<MissionTransition>(owner(system) + '/' + encodeURIComponent(mission) + '/transitions', 'POST', input);
+}
+
+export function saveMissionRewards(system: string, mission: string, input: MissionRewardSaveInput) {
+  return jsonRequest<MissionSaveResult>(owner(system) + '/' + encodeURIComponent(mission) + '/rewards', 'PUT', input);
 }

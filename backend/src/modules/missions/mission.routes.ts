@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { httpSchemas } from '@rpg/contracts/http-schemas';
+import { eventRewardPlanSchema } from '@rpg/contracts/event-rewards';
 import { z } from 'zod';
 import { authOptions, errorSchema, systemParamsSchema } from '../../http/route-options.js';
 
@@ -26,6 +27,11 @@ const transition = z.discriminatedUnion('action', [
   z.strictObject({ action: z.enum(['complete', 'fail', 'cancel']), run_id: z.uuid(), expected_revision: revision }),
 ]);
 
+const reward = z.strictObject({
+  completion_mode: z.enum(['approval', 'automatic']), expected_revision: revision,
+  plan: eventRewardPlanSchema.safeExtend({ ability_key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).nullable() }),
+});
+
 const failures = {
   invalid_input: [400, 'Confira a configuração da missão.'],
   forbidden: [403, 'Você não tem acesso a esta ação.'],
@@ -33,6 +39,7 @@ const failures = {
   unavailable: [409, 'A missão não permite esta ação no estado atual.'],
   conflict: [409, 'A missão mudou. Atualize a lista antes de prosseguir.'],
   prerequisite: [409, 'Confira o nível e as missões exigidas para aceitar.'],
+  reward_blocked: [409, 'A recompensa não pôde ser entregue. Confira os participantes, os itens e as fontes de recompensa.'],
 } as const;
 
 function sendResult(reply: FastifyReply, data: unknown, error: unknown) {
@@ -73,6 +80,15 @@ export async function missionRoutes(app: FastifyInstance) {
     const input = save.safeParse(request.body);
     if (!p.success || !input.success) return sendResult(reply, invalid, null);
     const { data, error } = await request.supabase!.rpc('save_system_mission', { p_system: p.data.systemId, p_input: input.data });
+    return sendResult(reply, data, error);
+  });
+  app.put(ownerPath + '/:missionId/rewards', options(httpSchemas.MissionSaveResult), async (request, reply) => {
+    const p = ownerMission.safeParse(request.params);
+    const input = reward.safeParse(request.body);
+    if (!p.success || !input.success) return sendResult(reply, invalid, null);
+    const { data, error } = await request.supabase!.rpc('configure_mission_rewards', {
+      p_system: p.data.systemId, p_mission: p.data.missionId, p_input: input.data,
+    });
     return sendResult(reply, data, error);
   });
   app.post(playerPath + '/:missionId/accept', options(httpSchemas.MissionTransition), async (request, reply) => {

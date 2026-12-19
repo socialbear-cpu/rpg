@@ -7,6 +7,7 @@ import { useManagementDraft, useManagementDrafts } from '../system-management/ma
 import { ManagementState } from '../system-management/management-state';
 import { useAdministrativeResource } from '../system-management/use-administrative-resource';
 import { missionKinds, MissionRunProgress } from './mission-progress';
+import { MissionRewardsButton } from './mission-rewards';
 
 type Mutate = ReturnType<typeof useAdministrativeResource<MissionPage>>['mutate'];
 const text = (form: FormData, key: string) => String(form.get(key) ?? '');
@@ -150,7 +151,7 @@ function RunControls({ run, disabled, resolve }: {
     {['accepted','in_progress','awaiting_review'].includes(run.state) && <form className="admin-actions" onSubmit={submit}>
       <label>Resultado<select name="action" required disabled={disabled}>
         <option value="">Selecione</option>
-        {run.state === 'awaiting_review' && <option value="complete">Aprovar conclusão</option>}
+        {run.state === 'awaiting_review' && <option value="complete">{run.reward_blocked ? 'Tentar entregar recompensa' : 'Aprovar conclusão'}</option>}
         <option value="fail">Marcar como falha</option><option value="cancel">Cancelar missão</option>
       </select></label>
       <button disabled={disabled}>Registrar resultado</button>
@@ -180,6 +181,8 @@ export function MissionAdministration({ systemId }: { systemId: string }) {
       <MissionForm key={selected + mission?.revision} mission={mission} data={data} systemId={systemId}
         disabled={disabled} busy={busy} mutate={mutate} select={setSelected} />
       {mission && <section className="admin-form" aria-label="Participantes da missão">
+        <MissionRewardsButton mission={mission} systemId={systemId} abilities={data.options.reward_abilities}
+          disabled={disabled} onSaved={refresh} />
         <h4>Participantes da missão</h4>
         <form className="admin-actions" onSubmit={event => {
           event.preventDefault();

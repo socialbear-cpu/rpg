@@ -82,3 +82,18 @@ it('rejects player-selected states and forwards the exact owner revision', async
     p_system: system, p_mission: mission, p_run: run, p_revision: 2, p_action: 'complete',
   }});
 });
+
+it('validates and forwards frozen reward settings without allowing clients to submit a receipt', async () => {
+  const input = { completion_mode: 'automatic', expected_revision: 2,
+    plan: { item_id: null, quantity: 0, currency_amount: 12.25, xp_source_id: null, ability_key: 'ranger' } };
+  const route = owner + '/' + mission + '/rewards';
+  expect((await request('PUT', route, { ...input, plan: { ...input.plan, quantity: 2 } })).statusCode).toBe(400);
+  expect((await request('PUT', route, { ...input, reward_snapshot: {} })).statusCode).toBe(400);
+  result = { status: 'ok', id: mission, revision: 3 };
+  expect((await request('PUT', route, input)).json()).toEqual(result);
+  expect(calls).toEqual([{ rpc: 'configure_mission_rewards', body: { p_system: system, p_mission: mission, p_input: input } }]);
+  result = { status: 'reward_blocked', details: 'internal only' };
+  const blocked = await request('PUT', route, input);
+  expect(blocked.statusCode).toBe(409);
+  expect(blocked.body).not.toContain('internal only');
+});

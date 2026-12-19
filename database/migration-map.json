@@ -722,6 +722,11 @@
       "canonical": "130_mission_progress.sql",
       "supabase": "20261215123400_mission_progress.sql",
       "sha256": "e140c89e6f6da07369470a9114fa31236242ae1c94c0883bdf65b4ff67dbce20"
+    },
+    {
+      "canonical": "131_mission_rewards.sql",
+      "supabase": "20261215123500_mission_rewards.sql",
+      "sha256": "d69afc48e657665da93e1b59cdd23c4712d38091d5f6a888481ea2079c1a042d"
     }
   ]
 }
