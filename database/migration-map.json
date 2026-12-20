@@ -742,6 +742,11 @@
       "canonical": "134_system_templates.sql",
       "supabase": "20261215123800_system_templates.sql",
       "sha256": "655269f4920351d40083a5d15628c91d1ab315dc955eaaf260bc5ea75464df4b"
+    },
+    {
+      "canonical": "135_system_template_imports.sql",
+      "supabase": "20261215123900_system_template_imports.sql",
+      "sha256": "fb88349ca2628cae99999fa965aa919215d5c9941851f9f7ca2290442a088399"
     }
   ]
 }

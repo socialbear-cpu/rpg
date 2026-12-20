@@ -80,3 +80,56 @@ export interface SystemTemplateClone {
   status: 'ok';
   system_id: string;
 }
+
+export interface SystemTemplateImportInput extends SystemTemplateCloneInput {
+  bundle: Record<string, unknown>;
+}
+
+export interface SystemTemplateImportPreview {
+  status: 'ok';
+  preview: { title: string; schema_version: 1; items: number; steps: number; play_mode: ('text' | 'voice')[] };
+}
+
+export type TemplateChangedSection = 'metadata' | 'sheet' | 'progression' | 'catalog' | 'settings' | 'dependencies';
+
+export interface SystemTemplateComparison {
+  from_version: number;
+  to_version: number;
+  changes: TemplateChangedSection[];
+}
+
+export interface SystemTemplateComparisonResponse {
+  status: 'ok';
+  comparison: SystemTemplateComparison;
+}
+
+export interface SystemTemplateOrigin {
+  title: string;
+  current_version: number;
+  latest_version: number;
+}
+
+export interface SystemTemplateOriginResponse {
+  status: 'ok';
+  origin: SystemTemplateOrigin | null;
+}
+
+export type TemplateUpdateBlocker = 'package_changed' | 'schema_changed' | 'local_sheet_changed' | 'missing_local_references'
+  | 'local_catalog_incompatible' | 'incompatible_characters' | 'local_progression_changed';
+
+export interface SystemTemplateUpdateImpact extends SystemTemplateComparison {
+  reasons: TemplateUpdateBlocker[];
+  existing_characters: number;
+  compatible: boolean;
+}
+
+export interface SystemTemplateUpdateInput {
+  action: 'preview' | 'apply';
+  expected_version: number;
+  version: number;
+}
+
+export interface SystemTemplateUpdateResponse {
+  status: 'ok';
+  impact: SystemTemplateUpdateImpact;
+}

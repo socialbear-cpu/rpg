@@ -104,3 +104,45 @@ it('validates pagination and clones only stored versions with an idempotency key
     { rpc: 'clone_system_template', body: { p_template: template, p_version: 1, p_request: requestId, p_name: 'Batedores' } },
   ]);
 });
+
+it('previews a file before importing and passes its idempotency key to the authorized RPC', async () => {
+  const imports = library + '/imports';
+  expect((await send('POST', imports + '/preview', { bundle: [] })).statusCode).toBe(400);
+  result = { status: 'ok', preview: { title: 'Exploração', schema_version: 1, steps: 1, items: 1, play_mode: ['text'] } };
+  expect((await send('POST', imports + '/preview', { bundle })).json()).toEqual(result);
+  result = { status: 'ok', system_id: system };
+  expect((await send('POST', imports, { bundle, request_id: requestId, name: 'Importado' })).json()).toEqual(result);
+  expect(calls).toEqual([
+    { rpc: 'preview_system_template_import', body: { p_bundle: bundle } },
+    { rpc: 'import_system_template', body: { p_bundle: bundle, p_request: requestId, p_name: 'Importado' } },
+  ]);
+  result = { status: 'missing_reference', internal: 'private details' };
+  const missing = await send('POST', imports + '/preview', { bundle });
+  expect(missing.statusCode).toBe(422);
+  expect(missing.body).not.toContain('private details');
+});
+
+it('permits the larger envelope only on import routes and protects the endpoint limit', async () => {
+  const wire = { bundle: { description: 'x'.repeat(1_100_000) } };
+  result = { status: 'unsupported_format' };
+  expect((await send('POST', library + '/imports/preview', wire)).statusCode).toBe(422);
+  expect((await send('PUT', owner, wire)).statusCode).toBe(413);
+  expect((await send('POST', library + '/imports/preview', { bundle: { description: 'x'.repeat(2_100_000) } })).statusCode).toBe(413);
+});
+
+it('scopes comparison and requires the expected version before applying a derived update', async () => {
+  const comparison = library + '/' + template + '/comparison';
+  const origin = '/api/v1/owner/game-systems/' + system + '/template-origin';
+  expect((await send('GET', comparison + '?from=1&to=0')).statusCode).toBe(400);
+  result = { status: 'ok', comparison: { from_version: 1, to_version: 2, changes: ['sheet'] } };
+  expect((await send('GET', comparison + '?from=1&to=2')).json()).toEqual(result);
+  result = { status: 'ok', origin: { title: 'Exploração', current_version: 1, latest_version: 2 } };
+  expect((await send('GET', origin)).json()).toEqual(result);
+  result = { status: 'conflict' };
+  expect((await send('POST', origin + '/updates', { action: 'apply', expected_version: 1, version: 2 })).statusCode).toBe(409);
+  expect(calls).toEqual([
+    { rpc: 'compare_system_template_versions', body: { p_template: template, p_from: 1, p_to: 2 } },
+    { rpc: 'read_system_template_origin', body: { p_system: system } },
+    { rpc: 'update_system_from_template', body: { p_system: system, p_action: 'apply', p_expected: 1, p_version: 2 } },
+  ]);
+});

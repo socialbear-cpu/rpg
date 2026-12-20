@@ -6,6 +6,7 @@ import { downloadSystemTemplate, readManagedSystemTemplate, saveSystemTemplate }
 import { Modal } from '../shell/modal';
 import { ManagementState } from './management-state';
 import { useAdministrativeResource } from './use-administrative-resource';
+import { SystemTemplateUpdate } from './system-template-update';
 
 function TemplateForm({ systemId, data, busy, mutate }: {
   systemId: string;
@@ -48,12 +49,16 @@ function TemplateForm({ systemId, data, busy, mutate }: {
 }
 
 function TemplateEditor({ systemId, onClose }: { systemId: string; onClose: () => void }) {
+  const [showOrigin, setShowOrigin] = useState(false);
   const load = useCallback(() => readManagedSystemTemplate(systemId), [systemId]);
   const { data, busy, loading, error, mutationError, refresh, mutate } = useAdministrativeResource(load, systemId);
   return <Modal open title="Templates e exportação" busy={busy} onClose={onClose}>
     <ManagementState loading={loading} error={error} onRetry={refresh} />
     {mutationError && <p role="alert">{mutationError}</p>}
     {data && !error && <TemplateForm key={data.template?.revision ?? 0} systemId={systemId} data={data} busy={busy || loading} mutate={mutate} />}
+    <button className="button secondary" type="button" aria-expanded={showOrigin}
+      onClick={() => setShowOrigin(value => !value)}>Atualizações do template de origem</button>
+    {showOrigin && <SystemTemplateUpdate systemId={systemId} />}
   </Modal>;
 }
 

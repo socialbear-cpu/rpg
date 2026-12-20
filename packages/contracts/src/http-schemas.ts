@@ -38498,6 +38498,390 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SystemTemplateImportInput": {
+    "type": "object",
+    "properties": {
+      "bundle": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {}
+      },
+      "request_id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "bundle",
+      "request_id",
+      "name"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateImportPreview": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "preview": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "items": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "number"
+          },
+          "play_mode": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "text",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "schema_version",
+          "items",
+          "steps",
+          "play_mode"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "status",
+      "preview"
+    ],
+    "additionalProperties": false
+  },
+  "TemplateChangedSection": {
+    "type": "string",
+    "enum": [
+      "progression",
+      "sheet",
+      "metadata",
+      "catalog",
+      "settings",
+      "dependencies"
+    ]
+  },
+  "SystemTemplateComparison": {
+    "type": "object",
+    "properties": {
+      "from_version": {
+        "type": "number"
+      },
+      "to_version": {
+        "type": "number"
+      },
+      "changes": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "progression",
+            "sheet",
+            "metadata",
+            "catalog",
+            "settings",
+            "dependencies"
+          ]
+        }
+      }
+    },
+    "required": [
+      "from_version",
+      "to_version",
+      "changes"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateComparisonResponse": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "comparison": {
+        "type": "object",
+        "properties": {
+          "from_version": {
+            "type": "number"
+          },
+          "to_version": {
+            "type": "number"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "progression",
+                "sheet",
+                "metadata",
+                "catalog",
+                "settings",
+                "dependencies"
+              ]
+            }
+          }
+        },
+        "required": [
+          "from_version",
+          "to_version",
+          "changes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "status",
+      "comparison"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateOrigin": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "current_version": {
+        "type": "number"
+      },
+      "latest_version": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "title",
+      "current_version",
+      "latest_version"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateOriginResponse": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "origin": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "current_version": {
+            "type": "number"
+          },
+          "latest_version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "title",
+          "current_version",
+          "latest_version"
+        ],
+        "additionalProperties": false,
+        "nullable": true
+      }
+    },
+    "required": [
+      "status",
+      "origin"
+    ],
+    "additionalProperties": false
+  },
+  "TemplateUpdateBlocker": {
+    "type": "string",
+    "enum": [
+      "package_changed",
+      "schema_changed",
+      "local_sheet_changed",
+      "missing_local_references",
+      "local_catalog_incompatible",
+      "incompatible_characters",
+      "local_progression_changed"
+    ]
+  },
+  "SystemTemplateUpdateImpact": {
+    "type": "object",
+    "properties": {
+      "reasons": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "package_changed",
+            "schema_changed",
+            "local_sheet_changed",
+            "missing_local_references",
+            "local_catalog_incompatible",
+            "incompatible_characters",
+            "local_progression_changed"
+          ]
+        }
+      },
+      "existing_characters": {
+        "type": "number"
+      },
+      "compatible": {
+        "type": "boolean"
+      },
+      "from_version": {
+        "type": "number"
+      },
+      "to_version": {
+        "type": "number"
+      },
+      "changes": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "progression",
+            "sheet",
+            "metadata",
+            "catalog",
+            "settings",
+            "dependencies"
+          ]
+        }
+      }
+    },
+    "required": [
+      "reasons",
+      "existing_characters",
+      "compatible",
+      "from_version",
+      "to_version",
+      "changes"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateUpdateInput": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "preview",
+          "apply"
+        ]
+      },
+      "expected_version": {
+        "type": "number"
+      },
+      "version": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "action",
+      "expected_version",
+      "version"
+    ],
+    "additionalProperties": false
+  },
+  "SystemTemplateUpdateResponse": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "impact": {
+        "type": "object",
+        "properties": {
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "package_changed",
+                "schema_changed",
+                "local_sheet_changed",
+                "missing_local_references",
+                "local_catalog_incompatible",
+                "incompatible_characters",
+                "local_progression_changed"
+              ]
+            }
+          },
+          "existing_characters": {
+            "type": "number"
+          },
+          "compatible": {
+            "type": "boolean"
+          },
+          "from_version": {
+            "type": "number"
+          },
+          "to_version": {
+            "type": "number"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "progression",
+                "sheet",
+                "metadata",
+                "catalog",
+                "settings",
+                "dependencies"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reasons",
+          "existing_characters",
+          "compatible",
+          "from_version",
+          "to_version",
+          "changes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "status",
+      "impact"
+    ],
+    "additionalProperties": false
+  },
   "GameSystem": {
     "type": "object",
     "properties": {

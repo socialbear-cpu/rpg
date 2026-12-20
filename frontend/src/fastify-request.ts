@@ -17,10 +17,11 @@ const hopByHopHeaders = new Set([
 
 let app: ReturnType<typeof buildApp> | undefined;
 const maxBodyBytes = 1024 * 1024;
+const maxTemplateImportBytes = 2_100_000;
 
-async function readBody(request: Request): Promise<Buffer | undefined> {
+async function readBody(request: Request, limit: number): Promise<Buffer | undefined> {
   if (['GET', 'HEAD'].includes(request.method) || !request.body) return undefined;
-  if (Number(request.headers.get('content-length')) > maxBodyBytes) {
+  if (Number(request.headers.get('content-length')) > limit) {
     await request.body.cancel();
     throw new RangeError('Request body is too large');
   }
@@ -32,7 +33,7 @@ async function readBody(request: Request): Promise<Buffer | undefined> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > maxBodyBytes) { await reader.cancel(); throw new RangeError('Request body is too large'); }
+      if (size > limit) { await reader.cancel(); throw new RangeError('Request body is too large'); }
       chunks.push(value);
     }
     return Buffer.concat(chunks, size);
@@ -53,7 +54,9 @@ export async function handleFastifyRequest(request: Request): Promise<Response> 
     [...request.headers].filter(([name]) => !hopByHopHeaders.has(name.toLowerCase())),
   );
   let body: Buffer | undefined;
-  try { body = await readBody(request); }
+  const isTemplateImport = request.method === 'POST'
+    && ['/api/v1/system-templates/imports', '/api/v1/system-templates/imports/preview'].includes(url.pathname);
+  try { body = await readBody(request, isTemplateImport ? maxTemplateImportBytes : maxBodyBytes); }
   catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return Response.json({ error: 'Request body is too large' }, { status: 413, headers: { 'Cache-Control': 'private, no-store' } });
