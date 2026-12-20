@@ -2,6 +2,7 @@
 
 ## Checkpoint vigente
 
+- **Execução do plano mestre encerrada por solicitação do usuário.** VAL-01 concluiu o aceite local, VAL-02 foi pulada e VAL-03 concluiu a consolidação local. A validação remota de RLS, o ensaio de restauração, a aplicação das migrations pendentes e a publicação com verificação posterior ficaram em aberto. [Registro de VAL-03](#registro-de-val-03)
 - **INC-20261218-01.** A proteção contra formulário vazio foi corrigida localmente. A atualização que restaura a leitura e a criação de personagens passou em PostgreSQL isolado, com fichas sintéticas de D&D e de um sistema personalizado. O usuário solicitou que a execução ocorra fora de produção. [Registro do incidente](#registro-de-inc-20261218-01)
 - **F05-02 concluído localmente.** Novas curvas podem limitar o nível ou repetir o último intervalo personalizado. A ficha publicada oferece marcos com escolhas, ramificações e revisão pelo mestre. O crédito manual usa fontes configuradas no sistema. O build passou no orçamento de JavaScript. [Registro de F05-02](#registro-de-f05-02)
 - **F06-01 concluído localmente.** Salas de texto e mesas de voz permitem iniciar, pausar, retomar e encerrar encontros, editar participantes e consultar o histórico de mudanças. [Registro de F06-01](#registro-de-f06-01)
@@ -22,7 +23,6 @@
 - **VAL-01 concluído localmente.** Os perfis tradicional, narrativo e autoral passaram em PostgreSQL e Chromium. O teste de criação passou isoladamente e o gate integral retornou 0 na retomada. [Registro de VAL-01](#registro-de-val-01)
 - **Branch e base do lote.** `codex/bifrost-mission-progress`, base `fb9b5ff`. F00-04 em `618aa8e` e F02-01 em `1a498ba` estão no histórico. As migrations 110–138 e a publicação coordenada da API e do frontend seguem pendentes no ambiente remoto. Os testes deste lote ocorreram fora de produção e sem Docker.
 - **VAL-03 parcialmente concluída.** A consolidação local vincula auditoria, testes, commits e migrations. O fechamento aguarda o aceite remoto de VAL-02 e a autorização de publicação. [Registro de VAL-03](#registro-de-val-03)
-- **Próxima tarefa.** Retomar a validação e a restauração em ambiente remoto isolado caso VAL-02 seja reaberta. Com esse aceite e a autorização de publicação, concluir a verificação pós-publicação de VAL-03. [Registro de VAL-02](#registro-de-val-02)
 - **SYNC-MAIN-20261218.** O merge `d7b38f5` integrou os commits até `188481b` e a base remota `5f818ff`. O mapa preservou a migration canônica 120 para escolhas de criação e atribuiu o número canônico 121 à validação de composições, com o timestamp Supabase original. Na integração passaram contratos, tipos, mapa, 89 testes de backend, 56 de frontend e SQL 063 e 136. Logs em `.test-tools/git-sync-*.log`.
 
 Este índice é a referência vigente de estado, escopo e retomada. O [anexo original](plano-mestre-original.md) foi recuperado e confrontado com as fases 0–12 e os 47 IDs. A [correspondência com o anexo](development-roadmap.md#correspondência-com-o-anexo-original) indexa os requisitos por fase, indica lacunas na descrição dos IDs e complementa o aceite de cada fase. Consulte só a seção pertinente. O [checklist de gerenciamento](system-management-checklist.md) tem numeração própria.
@@ -103,7 +103,7 @@ As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo �
 
 - **Estado e escopo.** Consolidação local concluída na branch `codex/bifrost-mission-progress`, base `cfc6dd3`. O [relatório de continuidade](validation-report.md#20122026--val-03-continuidade-local) reúne as revisões de referência, as evidências verificadas e os passos para retomada. F00-04 em `618aa8e` é ancestral da revisão local. A preparação usou os registros de F12-02 e VAL-01, sem nova auditoria geral.
 - **Arquivos e verificação.** Atualizados este checkpoint e o [relatório de validação](validation-report.md). O verificador e o teste do mapa de migrations retornaram 0. A revisão também confirmou os resultados nos logs locais de SQL, Chromium e do gate de VAL-01. Zero autocorreções.
-- **Continuidade.** VAL-02 foi pulada a pedido. RLS remoto, ensaio de restauração e reconciliação do histórico remoto seguem pendentes. A publicação coordenada depende de autorização. O registro pós-publicação deve vincular versão da aplicação, migrations efetivamente aplicadas e resultados das verificações no destino aprovado.
+- **Encerramento.** A execução foi encerrada a pedido na branch `codex/bifrost-mission-progress`, base `92d138c`. O registro de encerramento altera este checkpoint e foi conferido com `git diff --check`. VAL-02 foi pulada. Uma eventual retomada começa pela validação remota de RLS, pelo ensaio de restauração e pela reconciliação das migrations em ambiente autorizado. A publicação coordenada exige autorização explícita. O registro pós-publicação deve vincular versão da aplicação, migrations aplicadas e resultados das verificações no destino aprovado.
 
 ## Registro de VAL-02
 
