@@ -747,6 +747,11 @@
       "canonical": "135_system_template_imports.sql",
       "supabase": "20261215123900_system_template_imports.sql",
       "sha256": "fb88349ca2628cae99999fa965aa919215d5c9941851f9f7ca2290442a088399"
+    },
+    {
+      "canonical": "136_gameplay_module_dependencies.sql",
+      "supabase": "20261215124000_gameplay_module_dependencies.sql",
+      "sha256": "4e94ba46c8d135dca40b040a6cd4026aa66922f974f14d2f026cc3567d4a5fda"
     }
   ]
 }

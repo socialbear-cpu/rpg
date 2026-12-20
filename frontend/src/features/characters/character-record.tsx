@@ -36,7 +36,10 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   targetTable: VoiceTable | null;
 }) {
   const [selectedView, setSelectedView] = useState<Extract<SheetView, 'overview' | 'session' | 'evolution'>>('session');
-  const hasEffects = !!definition?.effects?.length;
+  const effectsEnabled = useSystemModule('effects');
+  const resourcesEnabled = useSystemModule('resources');
+  const abilitiesEnabled = useSystemModule('abilities');
+  const hasEffects = effectsEnabled && !!definition?.effects?.length;
   const hasEffectPanel = hasEffects || !!definition?.rule_events?.length;
   const effects = useCharacterEffects(character.game_system_id, character.id, hasEffectPanel && !error, refreshing, onResourceChange);
   const inventoryEnabled = useSystemModule('inventory');
@@ -65,7 +68,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       {hasEvolution && <button className="bifrost-tab" type="button" aria-pressed={view === 'evolution'}
         onClick={() => setSelectedView('evolution')}>Evolução</button>}
     </div>
-    {view === 'session' && !!definition.actions?.length && <CharacterSheetActions actions={definition.actions} abilities={definition.abilities} resources={definition.resources ?? []}
+    {view === 'session' && !!definition.actions?.length && <CharacterSheetActions actions={definition.actions} abilities={abilitiesEnabled ? definition.abilities : undefined} resources={definition.resources ?? []}
       effects={definition.effects ?? []}
       fields={definition.steps.flatMap(({ components }) => components)}
       shareTableId={shareTableId}
@@ -74,7 +77,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
     {view === 'session' && canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
       refreshing={effects.busy} onRefresh={onResourceChange} />}
     {view === 'session' && hasEffectPanel && <CharacterEffectPanel {...effects} />}
-    {view === 'session' && !!definition.resources?.length && <CharacterResourcePanel key={character.id}
+    {view === 'session' && resourcesEnabled && !!definition.resources?.length && <CharacterResourcePanel key={character.id}
       systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
@@ -211,6 +214,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
 }) {
   const [walletOpen, setWalletOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const missionsEnabled = useSystemModule('missions');
   const economyEnabled = useSystemModule('economy');
   const inventoryEnabled=useSystemModule('inventory'),experienceEnabled=useSystemModule('experience'),activeTab=requestedTab==='inventory'&&!inventoryEnabled?'sheet':requestedTab;
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
@@ -269,10 +273,10 @@ export function CharacterRecord({ character, definition, experience, inventory, 
         <CharacterWallet key={character.id} systemId={character.game_system_id} characterId={character.id} />
       }
     </details>}
-    <details onToggle={event => setMissionsOpen(event.currentTarget.open)}>
+    {missionsEnabled && <details onToggle={event => setMissionsOpen(event.currentTarget.open)}>
       <summary>Missões</summary>
       {missionsOpen && <CharacterMissions key={character.id} systemId={character.game_system_id} characterId={character.id} />}
-    </details>
+    </details>}
     <div className="character-record-tabs bifrost-tab-list--segment" role="tablist" aria-label="Dados do personagem">
       <button ref={(element) => { tabButtons.current.sheet = element ?? undefined; }} id="character-record-tab-sheet" type="button" role="tab" aria-selected={activeTab === 'sheet'} aria-controls="character-record-panel" tabIndex={activeTab === 'sheet' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('sheet')}>Ficha</button>
       {inventoryEnabled&&<button ref={(element) => { tabButtons.current.inventory = element ?? undefined; }} id="character-record-tab-inventory" type="button" role="tab" aria-selected={activeTab === 'inventory'} aria-controls="character-record-panel" tabIndex={activeTab === 'inventory' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('inventory')}>Inventário <span>{inventory?.stacks.length ?? 0}</span></button>}

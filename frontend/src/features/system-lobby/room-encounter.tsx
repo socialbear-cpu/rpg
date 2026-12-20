@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, authenticatedRequest, jsonRequest } from '../../api/client';
 import { subscribeRoomReconnect } from '../chats/room-reconnect';
 import { StatusNotice } from '../shell/status-notice';
+import { useSystemModule } from '../system-management/system-modules-context';
 import { EncounterEntities } from './encounter-entities';
 import './room-encounter.css';
 
@@ -22,7 +23,13 @@ const formats = [
   ['turns', 'fixed', 'Iniciativa fixa'], ['turns', 'variable', 'Iniciativa variável'],
 ] as const;
 
-export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: string }) {
+export function RoomEncounter(props: { systemId: string; roomId: string }) {
+  const enabled = useSystemModule('combat');
+  return enabled ? <ActiveRoomEncounter {...props} /> : null;
+}
+
+function ActiveRoomEncounter({ systemId, roomId }: { systemId: string; roomId: string }) {
+  const npcsEnabled = useSystemModule('npcs');
   const path = `/api/v1/game-systems/${encodeURIComponent(systemId)}/rooms/${encodeURIComponent(roomId)}/encounter`;
   const [state, setState] = useState<RoomEncounterState>();
   const [error, setError] = useState<string | null>(null);
@@ -151,7 +158,7 @@ export function RoomEncounter({ systemId, roomId }: { systemId: string; roomId: 
             <button className="button secondary" type="submit" disabled={busy}>{labels.add_participant}</button>
           </form>}
         </>}
-        <EncounterEntities key={encounter.id} encounter={encounter} models={state.entity_models} roomOpen={state.room_open} busy={busy} run={run} />
+        {npcsEnabled && <EncounterEntities key={encounter.id} encounter={encounter} models={state.entity_models} roomOpen={state.room_open} busy={busy} run={run} />}
         <details>
           <summary>Histórico do encontro</summary>
           <ol>{encounter.history.map(event => <li key={event.revision}>

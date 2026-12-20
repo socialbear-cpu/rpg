@@ -27178,6 +27178,24 @@ export const httpSchemas = {
               },
               "community": {
                 "type": "boolean"
+              },
+              "resources": {
+                "type": "boolean"
+              },
+              "abilities": {
+                "type": "boolean"
+              },
+              "effects": {
+                "type": "boolean"
+              },
+              "combat": {
+                "type": "boolean"
+              },
+              "npcs": {
+                "type": "boolean"
+              },
+              "missions": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -27736,6 +27754,24 @@ export const httpSchemas = {
       },
       "community": {
         "type": "boolean"
+      },
+      "resources": {
+        "type": "boolean"
+      },
+      "abilities": {
+        "type": "boolean"
+      },
+      "effects": {
+        "type": "boolean"
+      },
+      "combat": {
+        "type": "boolean"
+      },
+      "npcs": {
+        "type": "boolean"
+      },
+      "missions": {
+        "type": "boolean"
       }
     },
     "required": [
@@ -27753,6 +27789,8 @@ export const httpSchemas = {
   "SystemModuleKey": {
     "type": "string",
     "enum": [
+      "effects",
+      "resources",
       "events",
       "inventory",
       "economy",
@@ -27760,12 +27798,56 @@ export const httpSchemas = {
       "trading",
       "experience",
       "daily_rewards",
-      "community"
+      "community",
+      "abilities",
+      "combat",
+      "npcs",
+      "missions"
     ]
   },
   "SystemModules": {
     "type": "object",
     "properties": {
+      "blocked": {
+        "type": "boolean"
+      },
+      "reasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "counts": {
+        "type": "object",
+        "properties": {
+          "pending_trades": {
+            "type": "number"
+          },
+          "active_events": {
+            "type": "number"
+          },
+          "active_encounters": {
+            "type": "number"
+          },
+          "active_npcs": {
+            "type": "number"
+          },
+          "active_missions": {
+            "type": "number"
+          },
+          "open_polls": {
+            "type": "number"
+          },
+          "pending_milestones": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pending_trades",
+          "active_events"
+        ],
+        "additionalProperties": false
+      },
       "modules": {
         "type": "object",
         "properties": {
@@ -27792,6 +27874,24 @@ export const httpSchemas = {
           },
           "community": {
             "type": "boolean"
+          },
+          "resources": {
+            "type": "boolean"
+          },
+          "abilities": {
+            "type": "boolean"
+          },
+          "effects": {
+            "type": "boolean"
+          },
+          "combat": {
+            "type": "boolean"
+          },
+          "npcs": {
+            "type": "boolean"
+          },
+          "missions": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -27808,39 +27908,14 @@ export const httpSchemas = {
       },
       "revision": {
         "type": "number"
-      },
-      "blocked": {
-        "type": "boolean"
-      },
-      "reasons": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      },
-      "counts": {
-        "type": "object",
-        "properties": {
-          "pending_trades": {
-            "type": "number"
-          },
-          "active_events": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "pending_trades",
-          "active_events"
-        ],
-        "additionalProperties": false
       }
     },
     "required": [
-      "modules",
-      "revision",
       "blocked",
       "reasons",
-      "counts"
+      "counts",
+      "modules",
+      "revision"
     ],
     "additionalProperties": false
   },
@@ -27873,6 +27948,24 @@ export const httpSchemas = {
           },
           "community": {
             "type": "boolean"
+          },
+          "resources": {
+            "type": "boolean"
+          },
+          "abilities": {
+            "type": "boolean"
+          },
+          "effects": {
+            "type": "boolean"
+          },
+          "combat": {
+            "type": "boolean"
+          },
+          "npcs": {
+            "type": "boolean"
+          },
+          "missions": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -27894,6 +27987,57 @@ export const httpSchemas = {
     "required": [
       "modules",
       "expected_revision"
+    ],
+    "additionalProperties": false
+  },
+  "SystemModulePreview": {
+    "type": "object",
+    "properties": {
+      "blocked": {
+        "type": "boolean"
+      },
+      "reasons": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "counts": {
+        "type": "object",
+        "properties": {
+          "pending_trades": {
+            "type": "number"
+          },
+          "active_events": {
+            "type": "number"
+          },
+          "active_encounters": {
+            "type": "number"
+          },
+          "active_npcs": {
+            "type": "number"
+          },
+          "active_missions": {
+            "type": "number"
+          },
+          "open_polls": {
+            "type": "number"
+          },
+          "pending_milestones": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pending_trades",
+          "active_events"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "blocked",
+      "reasons",
+      "counts"
     ],
     "additionalProperties": false
   },
@@ -31467,6 +31611,24 @@ export const httpSchemas = {
               },
               "community": {
                 "type": "boolean"
+              },
+              "resources": {
+                "type": "boolean"
+              },
+              "abilities": {
+                "type": "boolean"
+              },
+              "effects": {
+                "type": "boolean"
+              },
+              "combat": {
+                "type": "boolean"
+              },
+              "npcs": {
+                "type": "boolean"
+              },
+              "missions": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -34874,6 +35036,24 @@ export const httpSchemas = {
                     "type": "boolean"
                   },
                   "community": {
+                    "type": "boolean"
+                  },
+                  "resources": {
+                    "type": "boolean"
+                  },
+                  "abilities": {
+                    "type": "boolean"
+                  },
+                  "effects": {
+                    "type": "boolean"
+                  },
+                  "combat": {
+                    "type": "boolean"
+                  },
+                  "npcs": {
+                    "type": "boolean"
+                  },
+                  "missions": {
                     "type": "boolean"
                   }
                 },
@@ -38396,6 +38576,24 @@ export const httpSchemas = {
                   },
                   "community": {
                     "type": "boolean"
+                  },
+                  "resources": {
+                    "type": "boolean"
+                  },
+                  "abilities": {
+                    "type": "boolean"
+                  },
+                  "effects": {
+                    "type": "boolean"
+                  },
+                  "combat": {
+                    "type": "boolean"
+                  },
+                  "npcs": {
+                    "type": "boolean"
+                  },
+                  "missions": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -38941,6 +39139,24 @@ export const httpSchemas = {
             "type": "boolean"
           },
           "community": {
+            "type": "boolean"
+          },
+          "resources": {
+            "type": "boolean"
+          },
+          "abilities": {
+            "type": "boolean"
+          },
+          "effects": {
+            "type": "boolean"
+          },
+          "combat": {
+            "type": "boolean"
+          },
+          "npcs": {
+            "type": "boolean"
+          },
+          "missions": {
             "type": "boolean"
           }
         },
@@ -41976,6 +42192,24 @@ export const httpSchemas = {
                 "type": "boolean"
               },
               "community": {
+                "type": "boolean"
+              },
+              "resources": {
+                "type": "boolean"
+              },
+              "abilities": {
+                "type": "boolean"
+              },
+              "effects": {
+                "type": "boolean"
+              },
+              "combat": {
+                "type": "boolean"
+              },
+              "npcs": {
+                "type": "boolean"
+              },
+              "missions": {
                 "type": "boolean"
               }
             },

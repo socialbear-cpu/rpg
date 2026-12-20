@@ -16,3 +16,19 @@ it('keeps preview errors visible and retries without saving',async()=>{
  api.preview.mockRejectedValueOnce(Error('Não foi possível calcular')).mockResolvedValueOnce({modules:flags,revision:1,blocked:false,reasons:[],counts:{pending_trades:0,active_events:0}});
  await act(async()=>root.render(h(SystemModulesSettings,{systemId:'s'})));await submit();expect(host.textContent).toContain('Não foi possível calcular');await submit();expect(api.save).not.toHaveBeenCalled();expect(host.textContent).toContain('Combinação válida');
 });
+
+it('defaults legacy responses to enabled and previews active gameplay operations', async () => {
+  api.preview.mockImplementation(async (_system, input) => ({
+    modules: input.modules, revision: 1, blocked: true, reasons: ['Resolva a missão em andamento.'],
+    counts: { pending_trades: 0, active_events: 0, active_encounters: 0, active_missions: 1 },
+  }));
+  await act(async () => root.render(h(SystemModulesSettings, { systemId: 's' })));
+  const missions = host.querySelector<HTMLInputElement>('[aria-label="Missões"]')!;
+  expect(missions.checked).toBe(true);
+  await act(async () => missions.click());
+  await submit();
+  expect(api.preview).toHaveBeenCalledWith('s', { modules: { ...flags, missions: false }, expected_revision: 1 });
+  expect(host.textContent).toContain('1 missões abertas');
+  expect(host.textContent).toContain('Resolva a missão em andamento.');
+  expect(api.save).not.toHaveBeenCalled();
+});

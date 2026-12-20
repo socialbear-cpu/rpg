@@ -6,3 +6,22 @@ async function request(method:'GET'|'POST'|'PUT',suffix:string,payload?:unknown,
 it('reads a scoped module matrix',async()=>{const res=await request('GET','/modules');expect(res.statusCode).toBe(200);expect(res.json()).toMatchObject({revision:1,modules:{events:true}});expect(calls[0]).toEqual({p_action:'read',p_system:system,p_payload:{}});});
 it('rejects essential and unknown flags before SQL',async()=>{expect((await request('PUT','/modules',{modules:{localities:false},expected_revision:1})).statusCode).toBe(400);expect(calls).toHaveLength(0);});
 it('preserves dependency conflict semantics',async()=>{result={status:'conflict',secret:'marker'};const res=await request('PUT','/modules',{modules:{inventory:false,economy:true,store:true,trading:true,experience:true,daily_rewards:true,events:true,community:true},expected_revision:1});expect(res.statusCode).toBe(409);expect(res.body).not.toContain('marker');});
+
+it('accepts the expanded flags and exposes scoped reasons from a conflicting save', async () => {
+  const modules = {
+    inventory: true, economy: true, store: true, trading: true, experience: true, daily_rewards: true, events: true, community: true,
+    resources: true, abilities: true, effects: true, combat: false, npcs: false, missions: false,
+  };
+  const preview = { blocked: true, reasons: ['Encerre os encontros abertos.'],
+    counts: { pending_trades: 0, active_events: 0, active_encounters: 1, active_npcs: 2, active_missions: 1 } };
+  result = { status: 'ok', data: { modules, revision: 1, ...preview } };
+  expect((await request('POST', '/modules/preview', { modules, expected_revision: 1 })).json())
+    .toEqual({ modules, revision: 1, ...preview });
+  expect(calls[0]).toEqual({ p_action: 'preview', p_system: system, p_payload: { modules, expected_revision: 1 } });
+
+  result = { status: 'conflict', data: preview, secret: 'marker' };
+  const blocked = await request('PUT', '/modules', { modules, expected_revision: 1 });
+  expect(blocked.statusCode).toBe(409);
+  expect(blocked.json()).toMatchObject({ preview });
+  expect(blocked.body).not.toContain('marker');
+});
