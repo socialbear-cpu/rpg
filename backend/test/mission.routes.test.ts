@@ -10,6 +10,7 @@ const base = '/api/v1/game-systems/' + system + '/characters/' + character + '/m
 const owner = '/api/v1/owner/game-systems/' + system + '/missions';
 const calls: { rpc: string; body: Record<string, unknown> }[] = [];
 let result: unknown;
+let app: ReturnType<typeof buildApp>;
 
 beforeEach(() => {
   calls.length = 0;
@@ -28,23 +29,23 @@ beforeEach(() => {
     }
     throw Error('Unexpected request to ' + path);
   }));
+  app = buildApp({ nodeEnv: 'test' });
 });
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
-
-async function request(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, authenticated = true) {
-  const app = buildApp({ nodeEnv: 'test' });
+afterEach(async () => {
   try {
-    return await app.inject({
-      method, url, ...(payload === undefined ? {} : { payload }),
-      headers: authenticated ? { authorization: 'Bearer test' } : {},
-    });
-  } finally {
     await app.close();
+  } finally {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   }
+});
+
+function request(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, authenticated = true) {
+  return app.inject({
+    method, url, ...(payload === undefined ? {} : { payload }),
+    headers: authenticated ? { authorization: 'Bearer test' } : {},
+  });
 }
 
 it('passes the scoped actor and character through the authorized mission read', async () => {

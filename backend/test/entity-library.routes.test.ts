@@ -14,6 +14,7 @@ const input = {
 const ownerEntry = { ...input, id: entity, revision: 1, sheet_publication_id: publication };
 let reply: unknown;
 let calls: unknown[];
+let app: ReturnType<typeof buildApp>;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -31,23 +32,23 @@ beforeEach(() => {
     calls.push(JSON.parse(String(init?.body)));
     return Response.json(reply);
   }));
+  app = buildApp({ nodeEnv: 'test' });
 });
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
+afterEach(async () => {
+  try {
+    await app.close();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
 });
 
-async function send(method: 'GET' | 'POST' | 'PUT', url = endpoint, body?: unknown, authenticated = true) {
-  const app = buildApp({ nodeEnv: 'test' });
-  try {
-    return await app.inject({
-      method, url,
-      headers: { ...(authenticated ? { authorization: 'Bearer test' } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
-      ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
-    });
-  } finally {
-    await app.close();
-  }
+function send(method: 'GET' | 'POST' | 'PUT', url = endpoint, body?: unknown, authenticated = true) {
+  return app.inject({
+    method, url,
+    headers: { ...(authenticated ? { authorization: 'Bearer test' } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
+  });
 }
 
 it('authenticates a system-scoped list and accepts only the public projection for a member', async () => {

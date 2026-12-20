@@ -75,6 +75,7 @@ let restResultStatus: string;
 let ruleEventResultStatus: string;
 let creationDefinition: unknown;
 let creationResult: unknown;
+let app: ReturnType<typeof buildApp>;
 
 beforeEach(() => {
   vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co');
@@ -238,25 +239,25 @@ beforeEach(() => {
     if (url.pathname === '/rest/v1/characters' && method === 'POST') return Response.json(character);
     throw new Error(`Unexpected request: ${method} ${url}`);
   }));
+  app = buildApp({ nodeEnv: 'test' });
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
-
-async function request(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: unknown, authorized = true) {
-  const app = buildApp({ nodeEnv: 'test' });
+afterEach(async () => {
   try {
-    return await app.inject({
-      method,
-      url,
-      headers: { ...(authorized ? { authorization } : {}), ...(payload === undefined ? {} : { 'content-type': 'application/json' }) },
-      ...(payload === undefined ? {} : { payload: JSON.stringify(payload) }),
-    });
-  } finally {
     await app.close();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
+});
+
+function request(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, payload?: unknown, authorized = true) {
+  return app.inject({
+    method,
+    url,
+    headers: { ...(authorized ? { authorization } : {}), ...(payload === undefined ? {} : { 'content-type': 'application/json' }) },
+    ...(payload === undefined ? {} : { payload: JSON.stringify(payload) }),
+  });
 }
 
 describe('character resource routes', () => {
