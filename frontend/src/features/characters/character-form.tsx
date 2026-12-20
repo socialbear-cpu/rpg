@@ -3,13 +3,15 @@ import {resolveSheetPreview} from '../character-sheet/expressions';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetStep } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
 import { creationAnswerError, creationBudgetCost } from '@rpg/contracts/sheet-creation';
+import type { CreationRollSubmission } from '@rpg/contracts/http/creation';
+import { CreationRollControl, useCreationRolls, type CreationRollScope } from './creation-rolls';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -19,7 +21,9 @@ interface CharacterFormProps {
   submitLabel?: string;
   error?: string | null;
   saving?: boolean;
-  onSubmit: (characterName: string, attributes: Record<string, unknown>, template?: string) => void;
+  rollScope?: CreationRollScope | undefined;
+  preview?: boolean;
+  onSubmit: (characterName: string, attributes: Record<string, unknown>, template?: string, rolls?: CreationRollSubmission) => void;
   onCancel: () => void;
 }
 
@@ -55,12 +59,21 @@ function validComponentValue(component: CharacterSheetComponent, value: unknown,
   return typeof value === 'string' && allowed.has(value);
 }
 
-export function CharacterForm({ definition, initialName = '', initialAttributes = {}, submitLabel = 'Criar personagem', error = null, saving = false, onSubmit, onCancel }: CharacterFormProps) {
+export function CharacterForm({ definition, initialName = '', initialAttributes = {}, submitLabel = 'Criar personagem', error = null, saving = false, rollScope, preview = false, onSubmit, onCancel }: CharacterFormProps) {
   const [name, setName] = useState(initialName);
   const [templateKey, setTemplateKey] = useState('');
   const [creationError, setCreationError] = useState('');
   const [rawValues, setValues] = useState<Record<string, unknown>>(() => pruneCharacterSheetValues(definition, { ...initialAttributes }));
-  const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,rawValues);
+  const rules = definition.creation?.rolls ?? [];
+  const rolls = useCreationRolls(rollScope);
+  const submission = useRef<{ input: string; requestId: string } | null>(null);
+  const answers = { ...rawValues };
+  for (const { field_key } of rules) {
+    const roll = rolls.draft?.results[field_key];
+    if (roll) answers[field_key] = roll.total;
+    else delete answers[field_key];
+  }
+  const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,answers);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
   const [nameError, setNameError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -80,11 +93,21 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const activePageIndex = foundIndex >= 0 ? foundIndex : 0;
   const page = pages[activePageIndex]!;
 
+  function renderRoll(component: CharacterSheetComponent) {
+    const rule = rules.find(({ field_key }) => field_key === component.key);
+    if (!rule) return null;
+    return <CreationRollControl rule={rule} result={rolls.draft?.results[rule.field_key]}
+      final={values[rule.result_key ?? rule.field_key]}
+      disabled={saving || rolls.busy || (rolls.pendingField !== undefined && rolls.pendingField !== rule.field_key)
+        || (!preview && !rolls.draft)} onRoll={() => void rolls.roll(rule)} />;
+  }
+
   function attributesForSubmit(): Record<string, unknown> {
     const attributes: Record<string, unknown> = {};
     const preset = definition.creation?.templates?.find(({ key }) => key === templateKey)?.values;
     for (const { component } of visibleComponents) {
       if (readOnlyFields.has(component.key)) continue;
+      if (rollScope && rules.some(({ field_key, result_key }) => field_key === component.key || result_key === component.key)) continue;
       const value = values[component.key];
       if (!isFilled(value)) {
         if (preset && Object.hasOwn(preset, component.key)) attributes[component.key] = null;
@@ -109,7 +132,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || rolls.busy || rolls.pendingField) return;
     const validateAll = layoutMode === 'single_page' || page.kind === 'summary';
     const invalidName = (validateAll || page.kind === 'name')
       ? !name.trim() ? 'Informe o nome do personagem.' : name.trim().length > 80 ? 'Use até 80 caracteres no nome do personagem.' : ''
@@ -118,6 +141,10 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       ? visibleComponents.filter(({ step }) => step.key === page.step.key) : [];
     const errors: Record<string, string> = {};
     for (const { component } of candidates) {
+      if (rules.some(({ field_key }) => field_key === component.key) && !rolls.draft?.results[component.key]) {
+        errors[component.key] = `Role os dados de ${component.label}.`;
+        continue;
+      }
       if(!validateAll&&component.type==='number'&&component.formula&&calculationErrors[component.key])continue;
       if (validComponentValue(component, values[component.key], values)) continue;
       errors[component.key] = !isFilled(values[component.key]) && component.required
@@ -139,7 +166,12 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       setCreationError(error ?? '');
       if (!error) {
         const attributes = attributesForSubmit();
-        if (templateKey) onSubmit(name.trim(), attributes, templateKey);
+        if (rollScope && rolls.draft) {
+          const { draft_id, revision } = rolls.draft;
+          const input = JSON.stringify([name.trim(), attributes, templateKey, draft_id, revision]);
+          if (submission.current?.input !== input) submission.current = { input, requestId: crypto.randomUUID() };
+          onSubmit(name.trim(), attributes, templateKey || undefined, { draft_id, revision, request_id: submission.current.requestId });
+        } else if (templateKey) onSubmit(name.trim(), attributes, templateKey);
         else onSubmit(name.trim(), attributes);
       }
     }
@@ -168,7 +200,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
       {visibleSteps.map((step, index) => <section className="character-creation-section" key={step.key} aria-labelledby={`character-step-${step.key}`}>
         <div className="character-creation-section-heading"><span aria-hidden="true">{['ᚱ', 'ᛟ', 'ᛉ'][index % 3]}</span><h2 id={`character-step-${step.key}`}>{step.label}</h2></div>
-        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
+        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} renderField={renderRoll} />
       </section>)}
 
       {error && <p role="alert" className="character-form-error">{error}</p>}
@@ -195,7 +227,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     </label>}
     {page.kind === 'step' && <section className="character-wizard-question" aria-label={page.step.label}>
       <h2>{page.step.label}</h2>
-      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
+      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} renderField={renderRoll} />
     </section>}
     {page.kind !== 'name' && definition.creation?.budgets?.map((budget) => {
       const cost = creationBudgetCost(budget, values);
@@ -214,6 +246,9 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     </section>}
 
     {creationError && <p role="alert" className="character-form-error">{creationError}</p>}
+    {rules.length > 0 && !preview && !rollScope && <p role="alert">Atualize a página para carregar a versão publicada da ficha.</p>}
+    {rolls.error && <p role="alert" className="character-form-error">{rolls.error}</p>}
+    {rolls.error && !rolls.draft && <button type="button" className="character-secondary-button" onClick={rolls.reload}>Consultar rolagens novamente</button>}
     {error && <p role="alert" className="character-form-error">{error}</p>}
     <div className="character-form-actions">
       <button type="button" className="character-secondary-button" disabled={saving} onClick={() => {
@@ -224,7 +259,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         }
       }}>{activePageIndex === 0 ? 'Cancelar' : 'Voltar'}</button>
       {page.kind === 'summary'
-        ? <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : definition.creation?.requires_approval && submitLabel === 'Criar personagem' ? 'Enviar para aprovação' : submitLabel}</button>
+        ? <button type="submit" className="character-primary-button" disabled={saving || rolls.busy || !!rolls.pendingField}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : definition.creation?.requires_approval && submitLabel === 'Criar personagem' ? 'Enviar para aprovação' : submitLabel}</button>
         : <button type="submit" className="character-primary-button" disabled={saving}>{page.kind === 'step' && activePageIndex === pages.length - 2 ? 'Revisar ficha' : 'Próxima etapa'}</button>}
     </div>
   </form>;

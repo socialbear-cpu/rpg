@@ -6,7 +6,7 @@ import { voiceRollInputSchema } from './voice-lobby.js';
 import { isSheetRepeaterValue, normalizeSheetRepeater, sheetFieldControlIsValid, sheetReferenceSources } from './sheet-field-controls.js';
 import { characterSheetViews, sheetCreationFieldMissing } from './sheet-views.js';
 import { maxPrerequisiteMinimum, maxSheetPrerequisites, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
-import { sheetCreationSchema } from './creation-schema.js';
+import { creationRollSubmissionSchema, sheetCreationSchema } from './creation-schema.js';
 import { creationReferencesAreValid } from './sheet-creation.js';
 import { sheetMilestonesSchema } from './progression.js';
 
@@ -626,6 +626,7 @@ export const createCharacterInputSchema = z.strictObject({
   attributes: z.record(z.string(), z.unknown()),
   system_password: z.string().max(72).optional(),
   creation_template: keySchema.optional(),
+  creation_rolls: creationRollSubmissionSchema.optional(),
 });
 
 export const systemTagOptionSchema = z.strictObject({
@@ -684,6 +685,7 @@ export const createGameSystemResultSchema = z.strictObject({
 
 export const characterSheetResponseSchema = z.strictObject({
   game_system_id: z.uuid(),
+  publication_id: z.uuid().optional(),
   definition: characterSheetDefinitionSchema,
 });
 

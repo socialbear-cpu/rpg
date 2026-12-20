@@ -17,6 +17,27 @@
   <p>Substitua as chaves de exemplo pelas chaves que o editor mostra para a sua ficha. Depois, valide o JSON no editor e publique o rascunho.</p>
   <section id="creation">
     <h2>Criação de personagens</h2>
+    <h3>Atributos por rolagem</h3>
+    <p>Selecione um campo numérico e ative <strong>Rolar este atributo na criação</strong>. Configure os dados,
+      o modificador fixo, a seleção dos dados mantidos, as tentativas e os limites opcionais do resultado.</p>
+    <p>Para aplicar bônus ou penalidades, crie um campo numérico com uma fórmula que use a chave do campo rolado.
+      Selecione esse campo em <strong>Atributo final da rolagem</strong>. Use a chave da opção na função
+      <code>selected()</code>. Por exemplo, <code>agilidade_base + if(selected(raca, "elfo"), 2, 0)</code>.</p>
+    <p>O jogador mantém a rolagem mais recente de cada campo e o saldo de tentativas na versão publicada,
+      inclusive ao fechar a criação ou criar outro personagem. O rascunho do editor oferece rolagens de teste locais.</p>
+    <pre><code>{
+  "rolls": [{
+    "field_key": "agilidade_base",
+    "result_key": "agilidade",
+    "quantity": 4,
+    "faces": 6,
+    "modifier": 0,
+    "keep": { "mode": "highest", "count": 3 },
+    "attempts": 2,
+    "minimum": 3,
+    "maximum": 20
+  }]
+}</code></pre>
     <p><code>budgets</code> define orçamentos de atributos. <code>groups</code> limita listas de múltipla seleção. <code>templates</code> preenche valores iniciais. <code>requires_approval</code> ativa a fila do mestre.</p>
     <pre><code>{
   "budgets": [{

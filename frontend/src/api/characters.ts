@@ -1,5 +1,5 @@
 import type { SystemCharacter, CreateCharacterInput, CreateCharacterResult } from '@rpg/contracts/http/characters';
-import type { CreationRequests } from '@rpg/contracts/http/creation';
+import type { CreationRequests, CreationRollDraft, CreationRollResult, CreationRollSubmission } from '@rpg/contracts/http/creation';
 export type { SystemCharacter, CreateCharacterInput };
 import { authenticatedRequest, jsonRequest } from './client';
 
@@ -14,6 +14,16 @@ export function createSystemCharacter(systemId: string, input: CreateCharacterIn
     `/api/v1/game-systems/${encodeURIComponent(systemId)}/characters`,
     'POST', input,
   );
+}
+
+const rollsPath = (systemId: string) => `/api/v1/game-systems/${encodeURIComponent(systemId)}/creation-rolls`;
+
+export function getCreationRollDraft(systemId: string, publicationId: string, signal?: AbortSignal) {
+  return authenticatedRequest<CreationRollDraft>(`${rollsPath(systemId)}?publication_id=${encodeURIComponent(publicationId)}`, signal ? { signal } : {});
+}
+
+export function rollCreationAttribute(systemId: string, input: CreationRollSubmission & { field_key: string }) {
+  return jsonRequest<{ revision: number; result: CreationRollResult }>(rollsPath(systemId), 'POST', input);
 }
 
 const requestsPath = (systemId: string) => `/api/v1/game-systems/${encodeURIComponent(systemId)}/character-creation-requests`;

@@ -82,7 +82,7 @@ export function setCharacterEffect(systemId: string, characterId: string, key: s
 }
 
 export function getCharacterSheet(systemId: string, characterId?:string) {
-  return authenticatedRequest<{ game_system_id: string; definition: CharacterSheetDefinition }>(
+  return authenticatedRequest<{ game_system_id: string; definition: CharacterSheetDefinition; publication_id?: string }>(
     `/api/v1/game-systems/${encodeURIComponent(systemId)}/character-sheet${characterId?`?character_id=${encodeURIComponent(characterId)}`:''}`,
   );
 }

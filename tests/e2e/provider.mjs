@@ -6,6 +6,7 @@ import { classifyDiceCritical, evaluateSheetState, matchesDieReroll, selectKeptD
 import { calculateProgression } from '@rpg/contracts/progression-model';
 import { sheetPrerequisitesAreMet } from '@rpg/contracts/sheet-prerequisites';
 import { creationAnswerError } from '@rpg/contracts/sheet-creation';
+import { creationRollsPostgres } from './creation-rolls-postgres.mjs';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
 const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api\/store-administration$/},()=>({path:'store-administration',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='store-administration'?"export const getStoreCatalog=async()=>({items:[],taxonomy:[]});":args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
@@ -17,6 +18,7 @@ const profile={user_id:id,username:'qa_player',username_change_used:false,displa
 const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:id,exp:Math.floor(Date.now()/1000)+3600,aal:'aal1',role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
 const session={access_token:token,refresh_token:'synthetic-refresh',expires_in:3600,token_type:'bearer',user};
 const administrationSystem='d2000000-0000-4000-8000-000000000001';
+const creationRollsRpc = await creationRollsPostgres(id, administrationSystem);
 const administrationUser='d4000000-0000-4000-8000-000000000001';
 const administrationRoom='d3000000-0000-4000-8000-000000000001';
 const voiceTable='d3000000-0000-4000-8000-000000000003';
@@ -235,6 +237,24 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
  if(url.pathname==='/auth/v1/logout'){res.writeHead(204);res.end();return}
  const rpc=url.pathname.split('/rpc/')[1];const replies={join_game_system_with_password:{status:'ok'},get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:profile,get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
+ if (creationRollsRpc && rpc) {
+  try {
+   const args = JSON.parse(input || '{}');
+   const data = await creationRollsRpc(rpc, args);
+   if (data !== undefined) {
+    if (rpc === 'create_sheet_character' && data.character) {
+     const sheet = await creationRollsRpc('get_character_sheet_version', { p_system: args.p_system, p_character: data.character.id });
+     const fixture = createFixtureCharacter(args.p_system, data.character.character_name, data.character.attributes, sheet.definition);
+     const ancillary = createdCharacters.get(fixture.id);
+     createdCharacters.delete(fixture.id);
+     createdCharacters.set(data.character.id, { ...ancillary, character: data.character });
+    }
+    res.end(JSON.stringify(data)); return;
+   }
+  } catch (error) {
+   res.writeHead(400); res.end(JSON.stringify({ code: error.code, message: error.message })); return;
+  }
+ }
  if(rpc&&Object.hasOwn(replies,rpc)){res.end(JSON.stringify(replies[rpc]));return}
  if(rpc==='get_daily_login_reward_state'){
   res.end(JSON.stringify({

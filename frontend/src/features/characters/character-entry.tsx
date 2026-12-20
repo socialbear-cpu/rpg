@@ -15,12 +15,14 @@ import { definitionToLegacyFields } from '../character-sheet/sheet-views';
 import { InviteFriendControl } from '../social/invite-friend-control';
 import Link from 'next/link';
 import{AdmissionLauncher}from'../system-community/community-requests';
+import type { CreationRollSubmission } from '@rpg/contracts/http/creation';
 
 export function CharacterEntry({ systemId, push, invitationId = null, invitationChatId = null }: { systemId: string; push: (path: string) => void; invitationId?: string | null; invitationChatId?: string | null }) {
   const generation = useRef(0);
   const [sheetLoadErrors, setSheetLoadErrors] = useState<Record<string, true>>({});
   const [system, setSystem] = useState<GameSystem | null>(null);
   const [definition, setDefinition] = useState<CharacterSheetDefinition | null>(null);
+  const [publicationId, setPublicationId] = useState<string>();
   const [characterDefinitions,setCharacterDefinitions]=useState<Record<string,CharacterSheetDefinition>>({});
   const [characters, setCharacters] = useState<SystemCharacter[]>([]);
   const [experienceByCharacterId, setExperienceByCharacterId] = useState<Record<string, number>>({});
@@ -85,6 +87,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     if (!isCancelled()) {
       const activeCharacters = characterResult.characters.filter((character) => character.status === 'active' && character.game_system_id === systemId);
       setDefinition(sheet.definition);
+      setPublicationId(sheet.publication_id);
       setCharacters(activeCharacters);
       setCharacterDefinitions({});
       void Promise.allSettled(activeCharacters.map(c=>getCharacterSheet(systemId,c.id))).then(results=>{if(isCancelled())return;setCharacterDefinitions(current=>({...current,...Object.fromEntries(results.flatMap((result,index)=>result.status==='fulfilled'?[[activeCharacters[index]!.id,result.value.definition]]:[]))}));});
@@ -135,12 +138,12 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     }
   }
 
-  async function createCharacter(characterName: string, attributes: Record<string, unknown>, template?: string) {
+  async function createCharacter(characterName: string, attributes: Record<string, unknown>, template?: string, rolls?: CreationRollSubmission) {
     setError(null);
     setSaving(true);
     const request = generation.current;
     try {
-      const result = await createSystemCharacter(systemId, { character_name: characterName, attributes, creation_template: template });
+      const result = await createSystemCharacter(systemId, { character_name: characterName, attributes, creation_template: template, creation_rolls: rolls });
       if (request !== generation.current) return;
       if ('request_id' in result) {
         setCreationPending(true);
@@ -202,7 +205,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     <button type="button" className="character-secondary-button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button>
   </main>;
   if (creating) return <CharacterCreationPage systemName={system.name}>
-    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => setCreating(false)} />
+    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => setCreating(false)}
+      rollScope={definition.creation?.rolls?.length && publicationId ? { systemId, publicationId } : undefined} />
   </CharacterCreationPage>;
   return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<>
     {creationPending && <p role="status">Pedido de criação enviado para aprovação.</p>}

@@ -1,4 +1,31 @@
-import type { SheetPrerequisite } from './sheets.js';
+import type { SheetActionRoll, SheetPrerequisite } from './sheets.js';
+
+export interface CreationRoll extends Pick<SheetActionRoll, 'faces' | 'quantity' | 'modifier' | 'keep'> {
+  field_key: string;
+  result_key?: string | undefined;
+  attempts: number;
+  minimum?: number | undefined;
+  maximum?: number | undefined;
+}
+
+export interface CreationRollResult {
+  attempt: number;
+  rolls: number[];
+  kept: number[];
+  total: number;
+}
+
+export interface CreationRollDraft {
+  draft_id: string;
+  revision: number;
+  results: Record<string, CreationRollResult>;
+}
+
+export interface CreationRollSubmission {
+  draft_id: string;
+  revision: number;
+  request_id: string;
+}
 
 export interface CreationGrant {
   items?: Array<{ item_id: string; quantity: number }> | undefined;
@@ -28,6 +55,7 @@ export interface CreationTemplate {
 }
 
 export interface SheetCreation {
+  rolls?: CreationRoll[] | undefined;
   budgets?: CreationBudget[] | undefined;
   groups?: CreationChoiceGroup[] | undefined;
   templates?: CreationTemplate[] | undefined;

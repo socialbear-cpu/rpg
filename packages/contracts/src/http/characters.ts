@@ -1,4 +1,5 @@
 import type { CharacterSheetDefinition } from './sheets.js';
+import type { CreationRollSubmission } from './creation.js';
 
 export interface SystemCharacter {
   id: string;
@@ -14,6 +15,7 @@ export interface CreateCharacterInput {
   attributes: Record<string, unknown>;
   system_password?: string;
   creation_template?: string | undefined;
+  creation_rolls?: CreationRollSubmission | undefined;
 }
 
 export type CreateCharacterResult = { character: SystemCharacter } | { request_id: string; status: 'pending' };

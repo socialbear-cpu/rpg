@@ -1,12 +1,14 @@
 import type { CreationBudget, SheetCreation } from './http/creation.js';
 import type { CharacterSheetView, SheetFieldAccess } from './http/sheets.js';
 import { sheetPrerequisitesAreMet, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
+import type { SheetExpression } from './sheet-expressions.js';
 
 type CreationField = {
   key: string;
   type: string;
   access?: SheetFieldAccess | undefined;
-  formula?: unknown;
+  formula?: SheetExpression | undefined;
+  default_value?: unknown;
   views?: readonly CharacterSheetView[] | undefined;
   selection_mode?: string | undefined;
   presentation?: string | undefined;
@@ -29,6 +31,15 @@ function matchesTemplateValue(field: CreationField, value: unknown): boolean {
   return Array.isArray(value) && new Set(value).size === value.length && value.every((entry) => options.has(entry));
 }
 
+function referencesField(expression: SheetExpression, key: string): boolean {
+  switch (expression.kind) {
+    case 'field': return expression.key === key;
+    case 'binary': return referencesField(expression.left, key) || referencesField(expression.right, key);
+    case 'call': return expression.args.some((argument) => referencesField(argument, key));
+    default: return false;
+  }
+}
+
 export function creationReferencesAreValid(definition: {
   creation?: SheetCreation | undefined;
   steps: readonly { components: readonly CreationField[] }[];
@@ -37,9 +48,20 @@ export function creationReferencesAreValid(definition: {
 }): boolean {
   const creation = definition.creation;
   if (!creation) return true;
-  const fields = definition.steps.flatMap(({ components }) => components).filter(isCreationField);
+  const components = definition.steps.flatMap(({ components }) => components);
+  const fields = components.filter(isCreationField);
   const byKey = new Map(fields.map((field) => [field.key, field]));
   const budgetFields = (creation.budgets ?? []).flatMap(({ fields }) => fields.map(({ field_key }) => field_key));
+  const rolled = new Set(creation.rolls?.map(({ field_key }) => field_key));
+  for (const { field_key, result_key } of creation.rolls ?? []) {
+    const base = byKey.get(field_key);
+    if (base?.type !== 'number' || base.default_value !== undefined || budgetFields.includes(field_key)) return false;
+    if (result_key) {
+      const result = components.find(({ key }) => key === result_key);
+      if (result?.type !== 'number' || result.access?.read === 'master' || (result.views && !result.views.includes('creation'))
+        || !result.formula || !referencesField(result.formula, field_key)) return false;
+    }
+  }
   if (new Set(budgetFields).size !== budgetFields.length || budgetFields.some((key) => byKey.get(key)?.type !== 'number')) return false;
   const allGrants = [...(creation.templates ?? []).map(({ grants }) => grants)];
   for (const group of creation.groups ?? []) {
@@ -54,7 +76,7 @@ export function creationReferencesAreValid(definition: {
   }
   return (creation.templates ?? []).every(({ values }) => Object.entries(values).every(([key, value]) => {
     const field = byKey.get(key);
-    return !!field && matchesTemplateValue(field, value);
+    return !!field && !rolled.has(key) && matchesTemplateValue(field, value);
   })) && allGrants.every((grant) => (!grant?.ability_keys || grant.ability_keys.every((key) => definition.abilities?.some((ability) => ability.key === key)))
     && (!grant?.effect_keys || grant.effect_keys.every((key) => definition.effects?.some((effect) => effect.key === key))));
 }
@@ -71,6 +93,14 @@ export function creationBudgetCost(budget: CreationBudget, attributes: Record<st
 }
 
 export function creationAnswerError(creation: SheetCreation | undefined, attributes: Record<string, unknown>): string | undefined {
+  for (const { field_key, result_key, minimum, maximum } of creation?.rolls ?? []) {
+    const base = attributes[field_key];
+    const result = attributes[result_key ?? field_key];
+    if (typeof base !== 'number' || typeof result !== 'number') return 'Role todos os atributos e confira os campos usados nas fórmulas.';
+    if ((minimum !== undefined && result < minimum) || (maximum !== undefined && result > maximum)) {
+      return 'O resultado de um atributo ficou fora dos limites configurados.';
+    }
+  }
   for (const budget of creation?.budgets ?? []) {
     const cost = creationBudgetCost(budget, attributes);
     if (cost === undefined) return `Confira os limites dos campos em ${budget.label}.`;

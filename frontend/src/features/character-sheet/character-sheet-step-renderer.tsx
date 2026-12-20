@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { repeaterItemLength, repeaterLimit } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetStep, CharacterSheetVisualElement } from '../../api';
 import { availableOptions, conditionMatches, nextSelectionValue } from './conditions';
@@ -103,13 +103,14 @@ function VisualElement({ element }: { element: CharacterSheetVisualElement }) {
   </div>;
 }
 
-export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, errors = {}, readOnlyFields }: {
+export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, errors = {}, readOnlyFields, renderField }: {
   step: CharacterSheetStep;
   values: Record<string, unknown>;
   onValueChange: (key: string, value: unknown) => void;
   mode: 'preview' | 'entry';
   errors?: Readonly<Record<string, string>>;
   readOnlyFields?: ReadonlySet<string>;
+  renderField?: (component: CharacterSheetComponent) => ReactNode;
 }) {
   const errorPrefix = useId();
   const errorId = (key: string) => `${errorPrefix}-${key}-error`;
@@ -175,7 +176,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, 
       </section>
       : <fieldset className={`character-sheet-component width-${component.width}`} key={component.key}>
         <legend>{component.label}{component.required ? ' *' : ''}</legend>
-        <CharacterSheetField component={component} values={values} onValueChange={onValueChange} mode={fieldMode(component.key)} error={errors[component.key]} errorId={errorId(component.key)} />
+        {renderField?.(component) ?? <CharacterSheetField component={component} values={values} onValueChange={onValueChange} mode={fieldMode(component.key)} error={errors[component.key]} errorId={errorId(component.key)} />}
         {errors[component.key] && <p id={errorId(component.key)} role="alert" className="character-sheet-field-error">{errors[component.key]}</p>}
       </fieldset>)}</div>
   </>;

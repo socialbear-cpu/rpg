@@ -179,6 +179,26 @@ export const httpSchemas = {
       },
       "creation_template": {
         "type": "string"
+      },
+      "creation_rolls": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "draft_id",
+          "revision",
+          "request_id"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
@@ -2643,6 +2663,66 @@ export const httpSchemas = {
           "creation": {
             "type": "object",
             "properties": {
+              "rolls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "result_key": {
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "number"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "maximum": {
+                      "type": "number"
+                    },
+                    "modifier": {
+                      "type": "number"
+                    },
+                    "faces": {
+                      "type": "number"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "keep": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "field_key",
+                    "attempts",
+                    "modifier",
+                    "faces",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "budgets": {
                 "type": "array",
                 "items": {
@@ -4737,6 +4817,164 @@ export const httpSchemas = {
     },
     "additionalProperties": false
   },
+  "CreationRoll": {
+    "type": "object",
+    "properties": {
+      "field_key": {
+        "type": "string"
+      },
+      "result_key": {
+        "type": "string"
+      },
+      "attempts": {
+        "type": "number"
+      },
+      "minimum": {
+        "type": "number"
+      },
+      "maximum": {
+        "type": "number"
+      },
+      "modifier": {
+        "type": "number"
+      },
+      "faces": {
+        "type": "number"
+      },
+      "quantity": {
+        "type": "number"
+      },
+      "keep": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "highest",
+              "lowest"
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "field_key",
+      "attempts",
+      "modifier",
+      "faces",
+      "quantity"
+    ],
+    "additionalProperties": false
+  },
+  "CreationRollResult": {
+    "type": "object",
+    "properties": {
+      "attempt": {
+        "type": "number"
+      },
+      "rolls": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "kept": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "total": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "attempt",
+      "rolls",
+      "kept",
+      "total"
+    ],
+    "additionalProperties": false
+  },
+  "CreationRollDraft": {
+    "type": "object",
+    "properties": {
+      "draft_id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "results": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "attempt": {
+              "type": "number"
+            },
+            "rolls": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "kept": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "total": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "attempt",
+            "rolls",
+            "kept",
+            "total"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "draft_id",
+      "revision",
+      "results"
+    ],
+    "additionalProperties": false
+  },
+  "CreationRollSubmission": {
+    "type": "object",
+    "properties": {
+      "draft_id": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "number"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "draft_id",
+      "revision",
+      "request_id"
+    ],
+    "additionalProperties": false
+  },
   "CreationGrant": {
     "type": "object",
     "properties": {
@@ -5026,6 +5264,66 @@ export const httpSchemas = {
   "SheetCreation": {
     "type": "object",
     "properties": {
+      "rolls": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field_key": {
+              "type": "string"
+            },
+            "result_key": {
+              "type": "string"
+            },
+            "attempts": {
+              "type": "number"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "modifier": {
+              "type": "number"
+            },
+            "faces": {
+              "type": "number"
+            },
+            "quantity": {
+              "type": "number"
+            },
+            "keep": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "highest",
+                    "lowest"
+                  ]
+                },
+                "count": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "mode",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "field_key",
+            "attempts",
+            "modifier",
+            "faces",
+            "quantity"
+          ],
+          "additionalProperties": false
+        }
+      },
       "budgets": {
         "type": "array",
         "items": {
@@ -22632,6 +22930,66 @@ export const httpSchemas = {
       "creation": {
         "type": "object",
         "properties": {
+          "rolls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_key": {
+                  "type": "string"
+                },
+                "result_key": {
+                  "type": "string"
+                },
+                "attempts": {
+                  "type": "number"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                },
+                "modifier": {
+                  "type": "number"
+                },
+                "faces": {
+                  "type": "number"
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "keep": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "highest",
+                        "lowest"
+                      ]
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "field_key",
+                "attempts",
+                "modifier",
+                "faces",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
           "budgets": {
             "type": "array",
             "items": {
@@ -30771,6 +31129,66 @@ export const httpSchemas = {
           "creation": {
             "type": "object",
             "properties": {
+              "rolls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "result_key": {
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "number"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "maximum": {
+                      "type": "number"
+                    },
+                    "modifier": {
+                      "type": "number"
+                    },
+                    "faces": {
+                      "type": "number"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "keep": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "field_key",
+                    "attempts",
+                    "modifier",
+                    "faces",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "budgets": {
                 "type": "array",
                 "items": {
@@ -34197,6 +34615,66 @@ export const httpSchemas = {
               "creation": {
                 "type": "object",
                 "properties": {
+                  "rolls": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "result_key": {
+                          "type": "string"
+                        },
+                        "attempts": {
+                          "type": "number"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        },
+                        "maximum": {
+                          "type": "number"
+                        },
+                        "modifier": {
+                          "type": "number"
+                        },
+                        "faces": {
+                          "type": "number"
+                        },
+                        "quantity": {
+                          "type": "number"
+                        },
+                        "keep": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "highest",
+                                "lowest"
+                              ]
+                            },
+                            "count": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "attempts",
+                        "modifier",
+                        "faces",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
                   "budgets": {
                     "type": "array",
                     "items": {
@@ -37736,6 +38214,66 @@ export const httpSchemas = {
               "creation": {
                 "type": "object",
                 "properties": {
+                  "rolls": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "result_key": {
+                          "type": "string"
+                        },
+                        "attempts": {
+                          "type": "number"
+                        },
+                        "minimum": {
+                          "type": "number"
+                        },
+                        "maximum": {
+                          "type": "number"
+                        },
+                        "modifier": {
+                          "type": "number"
+                        },
+                        "faces": {
+                          "type": "number"
+                        },
+                        "quantity": {
+                          "type": "number"
+                        },
+                        "keep": {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "highest",
+                                "lowest"
+                              ]
+                            },
+                            "count": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "attempts",
+                        "modifier",
+                        "faces",
+                        "quantity"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
                   "budgets": {
                     "type": "array",
                     "items": {
@@ -41706,6 +42244,66 @@ export const httpSchemas = {
           "creation": {
             "type": "object",
             "properties": {
+              "rolls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "result_key": {
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "number"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "maximum": {
+                      "type": "number"
+                    },
+                    "modifier": {
+                      "type": "number"
+                    },
+                    "faces": {
+                      "type": "number"
+                    },
+                    "quantity": {
+                      "type": "number"
+                    },
+                    "keep": {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "highest",
+                            "lowest"
+                          ]
+                        },
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "field_key",
+                    "attempts",
+                    "modifier",
+                    "faces",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "budgets": {
                 "type": "array",
                 "items": {

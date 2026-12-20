@@ -24,6 +24,7 @@ import { characterSheetDefinitionSchema, characterSheetDefinitionWriteSchema } f
 import { rejectSystemAccess } from './system-access.js';
 import { playModeJsonSchema, systemJsonSchema, definitionJsonSchema, characterJsonSchema } from './game-systems.http-schema.js';
 import { creationAnswerError } from '@rpg/contracts/sheet-creation';
+import { creationRollSubmissionSchema } from '@rpg/contracts/creation-schema';
 
 const systemAccessInputSchema = z.strictObject({ system_password: z.string().max(72).optional() });
 const systemLifecycleInputSchema = z.strictObject({ action: z.enum(['archive', 'activate']) });
@@ -280,7 +281,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       ...authOptions.schema,
       summary: 'Read the character sheet definition for an active game system',
       response: {
-        200: { type: 'object', required: ['game_system_id', 'definition'], additionalProperties: false, properties: { game_system_id: { type: 'string', format: 'uuid' }, definition: definitionJsonSchema } },
+        200: { type: 'object', required: ['game_system_id', 'definition'], additionalProperties: false, properties: { game_system_id: { type: 'string', format: 'uuid' }, publication_id: { type: 'string', format: 'uuid' }, definition: definitionJsonSchema } },
         400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 429: errorSchema, 500: errorSchema,
       },
     },
@@ -386,6 +387,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
         201: { type: 'object', required: ['character'], additionalProperties: false, properties: { character: characterJsonSchema } },
         202: { type: 'object', required: ['request_id', 'status'], additionalProperties: false,
           properties: { request_id: { type: 'string', format: 'uuid' }, status: { const: 'pending' } } },
+        409: errorSchema,
         400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 429: errorSchema, 500: errorSchema,
       },
     },
@@ -394,7 +396,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
         ...schema,
         body: {
           type: 'object', required: ['character_name', 'attributes'], additionalProperties: false,
-          properties: { character_name: { type: 'string', minLength: 1, maxLength: 80 }, attributes: { type: 'object', additionalProperties: true }, system_password: { type: 'string', maxLength: 72 }, creation_template: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' } },
+          properties: { character_name: { type: 'string', minLength: 1, maxLength: 80 }, attributes: { type: 'object', additionalProperties: true }, system_password: { type: 'string', maxLength: 72 }, creation_template: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' }, creation_rolls: z.toJSONSchema(creationRollSubmissionSchema, { target: 'draft-7' }) },
         },
       } }),
     },
@@ -408,8 +410,13 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       const accessStatus = await authorizeSystemAccess(request.supabase!, systemId, input.data.system_password);
       const accessError = rejectSystemAccess(reply, accessStatus);
       if (accessError) return accessError;
+      if (input.data.creation_rolls) {
+        const result = await createSystemCharacter(request.supabase!, systemId, input.data);
+        return 'request_id' in result ? reply.code(202).send(result) : reply.code(201).send(result);
+      }
       const sheet = await readGameSystemCharacterSheet(request.supabase!, systemId);
       if (!sheet) return reply.code(404).send({ error: 'Game system character sheet not found' });
+      if (sheet.definition.creation?.rolls?.length) return reply.code(409).send({ error: 'Abra a criação e confira as rolagens dos atributos.' });
       if (sheet.definition.steps.some(({ components }) => components.some((field) => field.access
         && !['creation', 'player'].includes(field.access.write) && Object.hasOwn(input.data.attributes, field.key)))) {
         return reply.code(403).send({ error: 'Field cannot be set during creation' });
@@ -433,6 +440,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       const sqlCode = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
       if (sqlCode === '42501') return reply.code(403).send({ error: 'Forbidden' });
       if (sqlCode === 'P0002') return reply.code(404).send({ error: 'Game system character sheet not found' });
+      if (sqlCode === 'P1390') return reply.code(409).send({ error: 'A ficha publicada ou as rolagens mudaram.' });
       if (sqlCode === '22023' || sqlCode === '22003') return reply.code(400).send({ error: 'Invalid character attributes' });
       request.log.error(error);
       return databaseError(reply);
