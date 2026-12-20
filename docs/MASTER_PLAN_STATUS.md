@@ -3,6 +3,7 @@
 ## Checkpoint vigente
 
 - **Execução do plano mestre encerrada por solicitação do usuário.** VAL-01 concluiu o aceite local, VAL-02 foi pulada e VAL-03 concluiu a consolidação local. A validação remota de RLS, o ensaio de restauração, a aplicação das migrations pendentes e a publicação com verificação posterior ficaram em aberto. [Registro de VAL-03](#registro-de-val-03)
+- **Atualização operacional de 20/12/2026.** O banco `rpg_db` contém dois sistemas ativos. A consulta confirmou a criação de **D&D 5e — Teste de criação v2** e a permanência de **Ninpō: New Order.** [Verificação do banco](#registro-da-atualização-operacional)
 - **INC-20261218-01.** A proteção contra formulário vazio foi corrigida localmente. A atualização que restaura a leitura e a criação de personagens passou em PostgreSQL isolado, com fichas sintéticas de D&D e de um sistema personalizado. O usuário solicitou que a execução ocorra fora de produção. [Registro do incidente](#registro-de-inc-20261218-01)
 - **F05-02 concluído localmente.** Novas curvas podem limitar o nível ou repetir o último intervalo personalizado. A ficha publicada oferece marcos com escolhas, ramificações e revisão pelo mestre. O crédito manual usa fontes configuradas no sistema. O build passou no orçamento de JavaScript. [Registro de F05-02](#registro-de-f05-02)
 - **F06-01 concluído localmente.** Salas de texto e mesas de voz permitem iniciar, pausar, retomar e encerrar encontros, editar participantes e consultar o histórico de mudanças. [Registro de F06-01](#registro-de-f06-01)
@@ -98,6 +99,11 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 | VAL-03 | P0 | Continuidade e publicação | VAL-01, VAL-02, autorização de publicação | Parcial | Consolidar auditoria, evidências e documentação de retomada. Registrar verificação dos incrementos em produção quando publicados. | Rastreabilidade local conferida. Verificação pós-publicação pendente. |
 
 As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo à implementação de cada módulo novo.
+
+## Registro da atualização operacional
+
+- **Base e escopo.** Conferência na branch `main`, base `4133821`. A alteração foi identificada nos dados do Supabase. O Git estava limpo antes da atualização deste checkpoint.
+- **Resultado.** A consulta de leitura confirmou a criação de **D&D 5e — Teste de criação v2** em 20/12/2026 às 14h09 UTC, com um registro de ficha, zero personagens e zero salas. **Ninpō: New Order.** também estava ativo. A conferência registra o estado dos dados e mantém o plano encerrado.
 
 ## Registro de VAL-03
 
