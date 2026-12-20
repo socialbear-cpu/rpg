@@ -6,3 +6,19 @@ async function request(method:'GET'|'POST'|'PUT',suffix:string,payload?:unknown,
 it('reads paginated audit with validated scope',async()=>{const res=await request('GET','/audit?page=2&action=save_access');expect(res.statusCode).toBe(200);expect(res.json()).toMatchObject({entries:[],page:1});expect(calls[0]).toEqual({p_system:system,p_query:{page:2,page_size:20,action:'save_access'}});});
 it('rejects unbounded and unknown queries before SQL',async()=>{expect((await request('GET','/audit?page_size=101')).statusCode).toBe(400);expect((await request('GET','/audit?token=secret')).statusCode).toBe(400);expect(calls).toHaveLength(0);});
 it('protects sensitive audit and sanitizes errors',async()=>{result={status:'forbidden',secret:'marker'};const res=await request('GET','/audit');expect(res.statusCode).toBe(403);expect(res.body).not.toContain('marker');});
+
+it('filters modern audit entries by target account, resource type and dotted action', async () => {
+  const subject = 'e3100000-0000-4000-8000-000000000002';
+  const entry = {
+    id: '42', actor_user_id: null, actor_name: null, subject_user_id: subject, occurred_at: '2026-12-19T12:00:00Z',
+    action: 'edit_character_field', resource_type: 'character', resource_id: system, format_version: 1,
+    changes: { before: { revision: 1 }, after: { revision: 2, field_key: 'keeper_note' }, fields_changed: ['revision', 'field_key'] },
+  };
+  result = { status: 'ok', data: { entries: [entry], total: 1, page: 1, page_size: 20 } };
+  const response = await request('GET', '/audit?resource_type=character&subject_user_id=' + subject);
+  expect(response.statusCode).toBe(200);
+  expect(response.json().entries).toEqual([entry]);
+  expect(calls[0]).toEqual({ p_system: system, p_query: { page: 1, page_size: 20, resource_type: 'character', subject_user_id: subject } });
+  expect((await request('GET', '/audit?resource_type=currency&action=currency.currency')).statusCode).toBe(200);
+  expect((await request('GET', '/audit?action=currency..currency')).statusCode).toBe(400);
+});

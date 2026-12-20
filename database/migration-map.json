@@ -752,6 +752,11 @@
       "canonical": "136_gameplay_module_dependencies.sql",
       "supabase": "20261215124000_gameplay_module_dependencies.sql",
       "sha256": "4e94ba46c8d135dca40b040a6cd4026aa66922f974f14d2f026cc3567d4a5fda"
+    },
+    {
+      "canonical": "137_campaign_administration_audit.sql",
+      "supabase": "20261215124100_campaign_administration_audit.sql",
+      "sha256": "eb27aa49919ee98252b3ccf57ce2d9f9d3e66306371909f82bc76962604fe3e0"
     }
   ]
 }

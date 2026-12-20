@@ -27267,6 +27267,38 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "SystemAuditResourceType": {
+    "type": "string",
+    "enum": [
+      "progression",
+      "event",
+      "poll",
+      "suggestion",
+      "mission",
+      "experience",
+      "daily_rewards",
+      "locality",
+      "system",
+      "invitation",
+      "member",
+      "locality_permission",
+      "store_item",
+      "store_offer",
+      "store_taxonomy",
+      "stock",
+      "sheet",
+      "publication",
+      "admission",
+      "administration",
+      "currency",
+      "storefront",
+      "mission_run",
+      "system_template",
+      "encounter",
+      "character",
+      "entity_template"
+    ]
+  },
   "SystemAudit": {
     "type": "object",
     "properties": {
@@ -27331,6 +27363,10 @@ export const httpSchemas = {
               ],
               "additionalProperties": false,
               "nullable": true
+            },
+            "subject_user_id": {
+              "type": "string",
+              "nullable": true
             }
           },
           "required": [
@@ -27373,6 +27409,9 @@ export const httpSchemas = {
       "actor_user_id": {
         "type": "string"
       },
+      "subject_user_id": {
+        "type": "string"
+      },
       "resource_id": {
         "type": "string"
       },
@@ -27383,6 +27422,7 @@ export const httpSchemas = {
           "event",
           "poll",
           "suggestion",
+          "mission",
           "experience",
           "daily_rewards",
           "locality",
@@ -27397,7 +27437,14 @@ export const httpSchemas = {
           "sheet",
           "publication",
           "admission",
-          "administration"
+          "administration",
+          "currency",
+          "storefront",
+          "mission_run",
+          "system_template",
+          "encounter",
+          "character",
+          "entity_template"
         ]
       },
       "action": {
