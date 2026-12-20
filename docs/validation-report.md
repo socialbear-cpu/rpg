@@ -2,6 +2,23 @@
 
 Resultados agrupados por rodada. Consulte [testes](TESTING.md) para executar uma verificação atual e o [plano mestre](MASTER_PLAN_STATUS.md#evidências-e-trabalho-local-preservado) para o fechamento vigente.
 
+## 20/12/2026 — VAL-01, perfis integrados
+
+Execução local na branch `codex/bifrost-mission-progress`, base `fb9b5ff`, usando PostgreSQL portátil e Chromium nativo. As campanhas de teste foram escritas para a validação. As mutações e os recibos foram verificados em PostgreSQL. O navegador exercitou o app local com provedor sintético e respostas controladas para confirmar o contrato e a interface dos marcos narrativos.
+
+| Perfil | Fluxos integrados e evidência SQL |
+| --- | --- |
+| Tradicional — Vigias da Passagem | **F** Orçamento rejeita a criação excessiva. A escolha de Topografia concede habilidade e o modelo concede o bastão. **A** Equipar recalcula Impacto e o teto de Fôlego e grava um recibo. **B/D** A personagem age em seu turno com alvo inscrito, gasta Fôlego, resolve um d20 e aplica a condição configurada. **E/C** A ação conclui a missão aceita, credita moeda e XP, registra um recibo e leva ao nível 2. Reenviar a ação conserva o resultado e os saldos. |
+| Narrativo — Os Sinos do Cais | **C** A revisão de um marco pendente continua disponível após desligar XP. A aprovação concede Convicção uma vez e libera o próximo marco, que pode ser solicitado com XP desligado. Concessão de XP e marcos por nível permanecem bloqueados. A economia fica desativada e sem crédito. **D** Encontro livre com inclusão da personagem e encerramento manual. |
+| Autoral — Cartografia dos Ecos | **B** Ressonância altera uma rolagem configurada de dois d12 que mantém o menor, gasta Fluxo e dispara Eco no limiar. O efeito recalcula a ficha e o reenvio preserva a rolagem. **C** Uma curva de 0, 11 e 37 pontos limita a progressão ao nível 3. O marco dessa curva restaura Âncora, independente do Fluxo. |
+
+A fixture [154](../supabase/tests/154_integrated_game_profiles.test.sql) roda com `node database/tests/run-portable-postgres.mjs supabase/tests/154_integrated_game_profiles.test.sql`, após configurar o servidor portátil conforme [Testes](TESTING.md). Passaram 32 arquivos SQL em cada base descartável, com instalação pelos espelhos e atualização da base 137 pela migration canônica 138. O lote incluiu os caminhos negativos de pré-requisitos, resultados de ações, rollback de recompensa de grupo, isolamento de campanha, sanções, filtros de auditoria e exclusão de dados privados. Evidência em `.test-tools/val01-sql-acceptance.log`.
+
+- **Chromium.** Passaram oito cenários de missão, combate em mesa, ações, eventos de regra, limiares, XP, criação e equipamento. O cenário narrativo passou na reexecução focada após corrigir o endpoint da fixture. Ele verificou pedido, aprovação, consulta após recarga e ausência de chamadas de XP. Logs em `.test-tools/val01-chromium.log` e `.test-tools/val01-chromium-narrative.log`.
+- **Build.** `npm run build` e `npm run perf:build` retornaram 0. O agregado mediu 458.159 bytes gzip de JavaScript e 76.072 de CSS, dentro dos limites de 500.000 e 80.000. Logs em `.test-tools/val01-build.log` e `.test-tools/val01-budget.log`.
+- **Suítes.** O backend passou os 714 testes na primeira rodada com os esquemas OpenAPI. Os 707 testes de frontend passaram na execução separada após atualizar as duas asserções legadas. Contratos, tipos e mapa passaram. A rodada concorrente de `npm run quality` saiu com código 1 após dois timeouts de 5 s e uma divergência de contagem na administração. O gate em série saiu com código 1 após dois timeouts de 5 s (administração e criação). A repetição focada, também com código 1, aprovou os 13 casos de administração e o OpenAPI após reutilizar o Fastify por teste. O caso de criação continuou atingindo 5 s. Logs em `.test-tools/val01-quality.log`, `.test-tools/val01-quality-final.log`, `.test-tools/val01-quality-serial.log`, `.test-tools/val01-backend-focused.log` e `.test-tools/val01-frontend-tests.log`.
+- **Pendências.** VAL-02 cobre RLS e restauração em ambiente remoto autorizado. A aplicação remota da migration 138 e a publicação coordenada continuam pendentes.
+
 ## 10/12/2026 — gerenciamento
 
 Base `5725038`. Evidências anteriores nos relatórios de fases não são tratadas como execução atual.

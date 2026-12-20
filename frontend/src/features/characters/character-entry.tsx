@@ -66,7 +66,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
           setAccessRequired(true);
           return;
         }
-        await loadSystemContent(() => cancelled);
+        await loadSystemContent(() => cancelled, activeSystem.modules?.experience !== false);
       } catch {
         if (!cancelled) setError('Não foi possível carregar a ficha e os personagens deste sistema.');
       } finally {
@@ -77,7 +77,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     return () => { cancelled = true; generation.current++; };
   }, [systemId, loadAttempt]);
 
-  async function loadSystemContent(isCancelled: () => boolean = () => false) {
+  async function loadSystemContent(isCancelled: () => boolean = () => false, experienceEnabled = system?.modules?.experience !== false) {
     const [sheet, characterResult] = await Promise.all([
       getCharacterSheet(systemId),
       getSystemCharacters(systemId),
@@ -89,6 +89,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       setCharacterDefinitions({});
       void Promise.allSettled(activeCharacters.map(c=>getCharacterSheet(systemId,c.id))).then(results=>{if(isCancelled())return;setCharacterDefinitions(current=>({...current,...Object.fromEntries(results.flatMap((result,index)=>result.status==='fulfilled'?[[activeCharacters[index]!.id,result.value.definition]]:[]))}));});
       setExperienceByCharacterId({});
+      if (!experienceEnabled) return;
       void Promise.allSettled(activeCharacters.map((character) => getCharacterExperience(character.id))).then((results) => {
         if (isCancelled()) return;
         const levels = results.flatMap((result, index) => result.status === 'fulfilled'
@@ -152,7 +153,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       setCharacters((current) => [...current, character]);
       void loadNewCharacterDefinition(character.id, request);
       setSelectedCharacterId(character.id);
-      void getCharacterExperience(character.id).then(({ level }) => {
+      if (system?.modules?.experience !== false) void getCharacterExperience(character.id).then(({ level }) => {
+        if (request !== generation.current) return;
         setExperienceByCharacterId((current) => ({ ...current, [character.id]: level }));
       }).catch(() => undefined);
       setCreating(false);

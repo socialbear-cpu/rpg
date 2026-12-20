@@ -757,6 +757,11 @@
       "canonical": "137_campaign_administration_audit.sql",
       "supabase": "20261215124100_campaign_administration_audit.sql",
       "sha256": "eb27aa49919ee98252b3ccf57ce2d9f9d3e66306371909f82bc76962604fe3e0"
+    },
+    {
+      "canonical": "138_narrative_milestones_without_xp.sql",
+      "supabase": "20261215124200_narrative_milestones_without_xp.sql",
+      "sha256": "ea4c611a5553799350774e27ed96a92543ce1054d5ec1f6724a21aabff33a687"
     }
   ]
 }

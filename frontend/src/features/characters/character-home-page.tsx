@@ -11,13 +11,15 @@ import { PageNavigation } from '../shell/page-navigation';
 import { definitionToLegacyFields } from '../character-sheet/sheet-views';
 
 export async function loadCharacterHomePageData(systemId: string, characterId: string) {
+  const selectedSystem = getGameSystems().then(result => result.systems.find(item => item.id === systemId) ?? null);
   const [systemsResult, charactersResult, sheetResult, experienceResult] = await Promise.allSettled([
-    getGameSystems(), getSystemCharacters(systemId), getCharacterSheet(systemId,characterId), getCharacterExperience(characterId),
+    selectedSystem, getSystemCharacters(systemId), getCharacterSheet(systemId, characterId),
+    selectedSystem.then(system => system && system.modules?.experience !== false ? getCharacterExperience(characterId) : null),
   ]);
   if (systemsResult.status === 'rejected') throw systemsResult.reason;
   if (charactersResult.status === 'rejected') throw charactersResult.reason;
 
-  const system = systemsResult.value.systems.find((item) => item.id === systemId) ?? null;
+  const system = systemsResult.value;
   const character = charactersResult.value.characters.find((item) =>
     item.id === characterId && item.game_system_id === systemId && item.status === 'active') ?? null;
   const sheet = sheetResult.status === 'fulfilled' ? sheetResult.value.definition : null;
@@ -91,9 +93,9 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     setInventoryError(null);
     const [sheetResult, inventoryResult, charactersResult, experienceResult] = await Promise.allSettled([
       getCharacterSheet(selectedSystemId,selectedCharacterId),
-      getMyCharacterInventory(selectedCharacterId),
+      system?.modules?.inventory === false ? null : getMyCharacterInventory(selectedCharacterId),
       getSystemCharacters(selectedSystemId),
-      getCharacterExperience(selectedCharacterId),
+      system?.modules?.experience === false ? null : getCharacterExperience(selectedCharacterId),
     ]);
     if (requestId !== recordRequestId.current) return;
     if (experienceResult.status === 'fulfilled') setExperience(experienceResult.value);
@@ -104,7 +106,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
       setSheetError('Não foi possível atualizar a ficha. Tente novamente.');
     }
     if (inventoryResult.status === 'fulfilled') {
-      if (inventoryResult.value.character.id === selectedCharacterId) setInventory(inventoryResult.value);
+      if (!inventoryResult.value || inventoryResult.value.character.id === selectedCharacterId) setInventory(inventoryResult.value);
       else setInventoryError('O inventário retornado não corresponde ao personagem selecionado.');
     } else {
       setInventoryError('Não foi possível carregar o inventário deste personagem. Tente novamente.');

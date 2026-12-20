@@ -60,7 +60,7 @@ BEGIN
         'An outcome with an invalid formula was accepted');
     result := public.execute_character_sheet_action(system_id,hero,'dash',command);
     PERFORM pg_temp.verify(result#>>'{data,roll,outcome}' = 'success' AND result#>>'{data,roll,applied_effect_key}' = 'focus'
-        AND (SELECT attributes->'impact' = '10' FROM public.characters WHERE id = hero),
+        AND public.get_character_sheet_record(system_id,hero)#>>'{character,attributes,impact}' = '10',
         'The success condition did not recalculate the character sheet');
     RESET ROLE;
     SELECT expires_at INTO deadline FROM private.character_effect_states WHERE character_id = hero AND effect_key = 'focus';
@@ -70,7 +70,7 @@ BEGIN
     failure_result := public.execute_character_sheet_action(system_id,hero,'risky',gen_random_uuid());
     PERFORM pg_temp.verify(failure_result#>>'{data,roll,outcome}' = 'failure'
         AND failure_result#>>'{data,roll,applied_effect_key}' = 'fatigue'
-        AND (SELECT attributes->'impact' = '11' FROM public.characters WHERE id = hero),
+        AND public.get_character_sheet_record(system_id,hero)#>>'{character,attributes,impact}' = '11',
         'The failure condition was skipped or recalculated incorrectly');
     RESET ROLE;
     PERFORM pg_temp.verify((SELECT expires_at = deadline AND revision = 1 FROM private.character_effect_states
@@ -82,7 +82,7 @@ BEGIN
         'Could not remove the successful action condition');
     PERFORM set_config('request.jwt.claim.sub',player::text,true);
     PERFORM pg_temp.verify(public.execute_character_sheet_action(system_id,hero,'dash',command) = result
-        AND (SELECT attributes->'impact' = '1' FROM public.characters WHERE id = hero),
+        AND public.get_character_sheet_record(system_id,hero)#>>'{character,attributes,impact}' = '1',
         'Retry reapplied the removed condition or changed the recorded result');
     RESET ROLE;
     PERFORM pg_temp.verify(

@@ -6,6 +6,7 @@ const roomId = 'a3000000-0000-4000-8000-000000000001';
 const userId = 'a4000000-0000-4000-8000-000000000001';
 const prefix = `/api/v1/owner/game-systems/${systemId}/administration`;
 let result: unknown; let calls: Record<string, unknown>[]; let signed: number; let rpcError: boolean;
+let app: ReturnType<typeof buildApp>;
 const input = { name: 'Bosque', description: null, kind: 'locality', featured: false, sort_order: 0, is_visible: true, image_path: null, max_players: null, roles: [], users: [] };
 beforeEach(() => {
  vi.stubEnv('SUPABASE_URL', 'https://example.supabase.co'); vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
@@ -17,11 +18,14 @@ beforeEach(() => {
   if (url.pathname.startsWith('/storage/v1/object/sign/system-locality-images/')) { expect(JSON.parse(String(init?.body))).toMatchObject({expiresIn:60}); signed++; return Response.json({ signedURL: '/object/sign/system-locality-images/image?token=test' }); }
   throw Error(`Unexpected ${url}`);
  }));
+ app = buildApp({ nodeEnv: 'test' });
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(async () => {
+ try { await app.close(); }
+ finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
+});
 async function request(method: 'GET'|'POST'|'PUT', suffix: string, payload?: unknown, token = true, fullUrl?: string) {
- const app = buildApp({ nodeEnv: 'test' });
- try { return await app.inject({ method, url: fullUrl ?? prefix + suffix, headers: { ...(token ? { authorization: 'Bearer test' } : {}), ...(payload === undefined ? {} : { 'content-type': 'application/json' }) }, ...(payload === undefined ? {} : { payload: JSON.stringify(payload) }) }); } finally { await app.close(); }
+ return app.inject({ method, url: fullUrl ?? prefix + suffix, headers: { ...(token ? { authorization: 'Bearer test' } : {}), ...(payload === undefined ? {} : { 'content-type': 'application/json' }) }, ...(payload === undefined ? {} : { payload: JSON.stringify(payload) }) });
 }
 describe('system administration', () => {
  it('requires token before RPC access', async () => { expect((await request('GET', '/members', undefined, false)).statusCode).toBe(401); expect(calls).toEqual([]); });

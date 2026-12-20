@@ -6,8 +6,8 @@ const frontendManifest = JSON.parse(readFileSync(new URL('../package.json', impo
 };
 
 describe('workspace scripts', () => {
-  it('lets Vercel run the Next.js service without building the backend package into it', () => {
+  it('uses Next.js for local development and Turbopack for the production build', () => {
     expect(frontendManifest.scripts.dev).toBe('next dev');
-    expect(frontendManifest.scripts.build).toBe('next build --webpack');
+    expect(frontendManifest.scripts.build).toBe('next build --turbopack');
   });
 });

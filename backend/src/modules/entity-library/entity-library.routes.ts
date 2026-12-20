@@ -1,7 +1,7 @@
 import type { EntityDirectoryEntry, EntityLibrary, EntityTemplate, EntityTemplateInput, EntityTemplateProfile } from '@rpg/contracts/http/entity-library';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { authOptions } from '../../http/route-options.js';
+import { authOptions, errorSchema } from '../../http/route-options.js';
 
 const path = '/api/v1/game-systems/:systemId/entity-library';
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
@@ -63,6 +63,11 @@ export async function entityLibraryRoutes(app: FastifyInstance) {
       : z.object({ systemId: z.uuid() });
     app.route({
       method, url: path + (method === 'PUT' ? '/:entityId' : ''), ...authOptions,
+      schema: { ...authOptions.schema, response: {
+        [method === 'POST' ? 201 : 200]: z.toJSONSchema(method === 'GET' ? library : template, { target: 'draft-7' }),
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema,
+        409: errorSchema, 422: errorSchema, 500: errorSchema,
+      } },
       handler: async (request, reply) => {
         const params = paramsSchema.safeParse(request.params);
         const payload = method === 'GET' ? z.strictObject({}).safeParse(request.query)

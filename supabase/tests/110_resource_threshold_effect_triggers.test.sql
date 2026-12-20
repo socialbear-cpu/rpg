@@ -80,12 +80,12 @@ BEGIN
     PERFORM pg_temp.verify(result#>>'{data,effects,0,revision}' = '1' AND deadline > clock_timestamp()
         AND result#>>'{data,effects,2,revision}' = '0',
         'Capacity clamping re-emitted a resource event or effect did not get a deadline');
-    PERFORM pg_temp.verify((SELECT attributes @> '{"strength":10,"impact":7}' FROM public.characters WHERE id = hero),
+    PERFORM pg_temp.verify(public.get_character_sheet_record(system_id,hero)#>'{character,attributes}' @> '{"strength":10,"impact":7}',
         'Threshold did not update the derived value with the original base');
 
     result := public.character_resource_action(system_id,hero,'energy','recover',2);
     PERFORM pg_temp.verify(result#>>'{data,resources,0,current}' = '7'
-        AND (SELECT attributes->>'impact' FROM public.characters WHERE id = hero) = '8',
+        AND public.get_character_sheet_record(system_id,hero)#>>'{character,attributes,impact}' = '8',
         'Recovery reaching the upward boundary did not activate the condition');
     PERFORM pg_temp.verify(public.character_resource_state(system_id,hero,'energy',2,3)->>'status' = 'ok',
         'Manual adjustment crossing the downward threshold failed');

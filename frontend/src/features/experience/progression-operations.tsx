@@ -8,23 +8,23 @@ import { ApiError } from '../../api/client';
 import { useAdministrativeResource, useAdministrativeSearch } from '../system-management/use-administrative-resource';
 import { ManagementState } from '../system-management/management-state';
 
-export function ProgressionOperations({systemId}:{systemId:string}) {
+export function ProgressionOperations({systemId,experienceEnabled=true}:{systemId:string;experienceEnabled?:boolean}) {
   const [open,setOpen]=useState(false);
   return <details onToggle={(event)=>setOpen(event.currentTarget.open)}>
-    <summary>Concessões e revisão de marcos</summary>
-    {open&&<Operations systemId={systemId}/>}
+    <summary>{experienceEnabled?'Concessões e revisão de marcos':'Revisão de marcos'}</summary>
+    {open&&<Operations systemId={systemId} experienceEnabled={experienceEnabled}/>}
   </details>;
 }
 
-function Operations({systemId}:{systemId:string}) {
+function Operations({systemId,experienceEnabled}:{systemId:string;experienceEnabled:boolean}) {
   const [filter,setFilter]=useState('');
   const query=useAdministrativeSearch(filter.trim());
   const [notice,setNotice]=useState('');
   const receipt=useRef<ProgressionCredit|null>(null);
   const load=useCallback(()=>Promise.all([
-    getMilestoneReviews(systemId),getOwnerExperienceSettings(systemId),
-    getAdministrativeMembers(systemId,{query,page_size:50}),
-  ]),[systemId,query]);
+    getMilestoneReviews(systemId),experienceEnabled?getOwnerExperienceSettings(systemId):null,
+    experienceEnabled?getAdministrativeMembers(systemId,{query,page_size:50}):null,
+  ]),[systemId,query,experienceEnabled]);
   const resource=useAdministrativeResource(load,systemId);
   const [queue,settings,people]=resource.data??[];
   async function mutate(operation:()=>Promise<string>){
@@ -62,7 +62,7 @@ function Operations({systemId}:{systemId:string}) {
           return decision==='granted'?'Marco aprovado.':'Marco recusado.';
         })}>{decision==='granted'?'Aprovar':'Recusar'} {entry.milestone_label}</button>)}
     </fieldset>)}
-    <label>Buscar jogador<input value={filter} onChange={(event)=>setFilter(event.target.value)}/></label>
+    {experienceEnabled&&<><label>Buscar jogador<input value={filter} onChange={(event)=>setFilter(event.target.value)}/></label>
     <form onSubmit={credit}><fieldset disabled={resource.busy||resource.loading}><legend>Crédito manual de pontos</legend>
       <label>Personagem<select name="character" required defaultValue=""><option value="">Selecione um personagem</option>
         {people?.members.flatMap((member)=>member.characters.filter(({status})=>status==='active').map(({id,name})=>
@@ -73,6 +73,6 @@ function Operations({systemId}:{systemId:string}) {
           <option key={id} value={id}>{name} · {award_amount} pontos</option>)}
       </select></label>
       <button type="submit">Conceder pontos</button>
-    </fieldset></form>
+    </fieldset></form></>}
   </div>;
 }

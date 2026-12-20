@@ -1,7 +1,7 @@
 import type { RoomEncounterCommand, RoomEncounterState } from '@rpg/contracts/http/encounters';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { authOptions } from '../../http/route-options.js';
+import { authOptions, errorSchema } from '../../http/route-options.js';
 import { entityTemplateProfileSchema } from '../entity-library/entity-library.routes.js';
 
 const path = '/api/v1/game-systems/:systemId/rooms/:roomId/encounter';
@@ -78,6 +78,7 @@ const rpcStatus = z.object({
   status: z.enum(['ok', 'forbidden', 'not_found', 'invalid_input', 'conflict', 'participant_unavailable', 'entity_unavailable', 'formula_error']),
   data: z.unknown().optional(),
 });
+const encounterResponse = z.toJSONSchema(stateSchema, { target: 'draft-7' });
 const errors = {
   forbidden: [403, 'Você não tem permissão para acessar ou alterar este encontro.'],
   not_found: [404, 'Sala, mesa ou encontro indisponível.'],
@@ -94,6 +95,11 @@ export async function encounterRoutes(app: FastifyInstance) {
       method,
       url: path,
       ...authOptions,
+      schema: { ...authOptions.schema, response: {
+        200: encounterResponse, ...(method === 'POST' ? { 201: encounterResponse } : {}),
+        400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema,
+        409: errorSchema, 422: errorSchema, 500: errorSchema,
+      } },
       handler: async (request, reply) => {
         const params = paramsSchema.safeParse(request.params);
         const input = method === 'POST' ? commandSchema.safeParse(request.body) : null;

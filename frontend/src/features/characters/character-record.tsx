@@ -39,6 +39,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const effectsEnabled = useSystemModule('effects');
   const resourcesEnabled = useSystemModule('resources');
   const abilitiesEnabled = useSystemModule('abilities');
+  const experienceEnabled = useSystemModule('experience');
   const hasEffects = effectsEnabled && !!definition?.effects?.length;
   const hasEffectPanel = hasEffects || !!definition?.rule_events?.length;
   const effects = useCharacterEffects(character.game_system_id, character.id, hasEffectPanel && !error, refreshing, onResourceChange);
@@ -56,7 +57,8 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
     typeof activate_on === 'object' && activate_on.event === 'attribute_threshold' ? [activate_on.attribute_key] : []));
   const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
-  const hasMilestones = !!experience && !!definition.milestones?.length;
+  const milestones = (definition.milestones ?? []).filter(milestone => experienceEnabled || milestone.level === undefined);
+  const hasMilestones = milestones.length > 0;
   const hasEvolution = hasMilestones || definition.steps.some((step) => step.components.some((field) => sheetFieldAppearsIn(field, 'evolution')));
   const view = selectedView === 'evolution' && !hasEvolution ? 'session' : selectedView;
   const visibleSteps = sheetViewSteps(definition, view, character.attributes);
@@ -87,10 +89,10 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
         <progress aria-label="Progresso para o próximo nível" max={100} value={Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100))} />
       </>}
     </section>}
-    {view === 'evolution' && (experience?.level ?? 0) < 2
+    {view === 'evolution' && experience && experience.level < 2
       && <p className="character-record-notice">Os campos de evolução podem ser alterados a partir do nível 2.</p>}
     {view === 'evolution' && hasMilestones && <CharacterMilestonePanel key={character.id} systemId={character.game_system_id}
-      characterId={character.id} milestones={definition.milestones!} refreshing={refreshing} onChange={onResourceChange} />}
+      characterId={character.id} milestones={milestones} refreshing={refreshing} onChange={onResourceChange} />}
     {!visibleSteps.length && <p className="character-record-notice">Nenhum campo visível nesta apresentação.</p>}
     <CharacterSheetSections key={view} steps={visibleSteps} values={character.attributes}
       modifiers={pendingModifiers ? undefined : modifierTotals} renderEditor={(component, step) => {
