@@ -67,6 +67,8 @@ BEGIN
     PERFORM set_config('request.jwt.claims','{"role":"authenticated","aal":"aal2"}',true);
     PERFORM set_config('request.jwt.claim.sub',player::text,true);
     SET LOCAL ROLE authenticated;
+    PERFORM pg_temp.verify(NOT public.get_current_character_sheet(system) ? 'publication_id',
+        'Legacy creation sheets must retain their response shape');
     legacy := (public.create_sheet_character(system,'Legacy','{"strength":2}')#>>'{character,id}')::uuid;
     PERFORM pg_temp.verify(legacy IS NOT NULL,'Legacy creation did not return its character');
 

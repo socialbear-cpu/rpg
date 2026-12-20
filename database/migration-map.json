@@ -766,7 +766,7 @@
     {
       "canonical": "139_character_creation_rolls.sql",
       "supabase": "20261220120000_character_creation_rolls.sql",
-      "sha256": "006382e37a201dcfb1d2ce6833bc861a4981fc7b2d4e426875f2c48f5349c607"
+      "sha256": "edd9e9a7b275b2ec48cdef9011b01fe42fe8607491f67d14b1009618f095dad0"
     }
   ]
 }

@@ -166,8 +166,9 @@ BEGIN
     IF private.system_lobby_user_id() IS NULL OR NOT private.can_access_game_system(p_system) THEN
         RAISE EXCEPTION 'Forbidden' USING ERRCODE='42501';
     END IF;
-    RETURN (SELECT jsonb_build_object('game_system_id',p_system,'publication_id',p.id,
-        'definition',private.sheet_visible_definition(p.definition))
+    RETURN (SELECT jsonb_build_object('game_system_id',p_system,'definition',private.sheet_visible_definition(p.definition))
+        || CASE WHEN COALESCE(jsonb_array_length(p.definition#>'{creation,rolls}'),0)>0
+            THEN jsonb_build_object('publication_id',p.id) ELSE '{}'::jsonb END
         FROM private.sheet_editorial_state s JOIN private.sheet_publications p ON p.id=s.published_id
         WHERE s.game_system_id=p_system);
 END;
