@@ -21,7 +21,8 @@
 - **F12-02 concluído localmente.** Operações narrativas e editoriais exigem papel ativo na campanha. A auditoria cobre as novas operações e permite filtrar pelo recurso e pela pessoa afetada. [Registro de F12-02](#registro-de-f12-02)
 - **VAL-01 concluído localmente.** Os perfis tradicional, narrativo e autoral passaram em PostgreSQL e Chromium. O teste de criação passou isoladamente e o gate integral retornou 0 na retomada. [Registro de VAL-01](#registro-de-val-01)
 - **Branch e base do lote.** `codex/bifrost-mission-progress`, base `fb9b5ff`. F00-04 em `618aa8e` e F02-01 em `1a498ba` estão no histórico. As migrations 110–138 e a publicação coordenada da API e do frontend seguem pendentes no ambiente remoto. Os testes deste lote ocorreram fora de produção e sem Docker.
-- **Próxima tarefa.** VAL-03 pode começar pela consolidação local da auditoria, das evidências e da documentação de retomada. O fechamento de VAL-03 mantém como requisitos o aceite remoto de VAL-02 e a autorização de publicação. [Registro de VAL-02](#registro-de-val-02)
+- **VAL-03 parcialmente concluída.** A consolidação local vincula auditoria, testes, commits e migrations. O fechamento aguarda o aceite remoto de VAL-02 e a autorização de publicação. [Registro de VAL-03](#registro-de-val-03)
+- **Próxima tarefa.** Retomar a validação e a restauração em ambiente remoto isolado caso VAL-02 seja reaberta. Com esse aceite e a autorização de publicação, concluir a verificação pós-publicação de VAL-03. [Registro de VAL-02](#registro-de-val-02)
 - **SYNC-MAIN-20261218.** O merge `d7b38f5` integrou os commits até `188481b` e a base remota `5f818ff`. O mapa preservou a migration canônica 120 para escolhas de criação e atribuiu o número canônico 121 à validação de composições, com o timestamp Supabase original. Na integração passaram contratos, tipos, mapa, 89 testes de backend, 56 de frontend e SQL 063 e 136. Logs em `.test-tools/git-sync-*.log`.
 
 Este índice é a referência vigente de estado, escopo e retomada. O [anexo original](plano-mestre-original.md) foi recuperado e confrontado com as fases 0–12 e os 47 IDs. A [correspondência com o anexo](development-roadmap.md#correspondência-com-o-anexo-original) indexa os requisitos por fase, indica lacunas na descrição dos IDs e complementa o aceite de cada fase. Consulte só a seção pertinente. O [checklist de gerenciamento](system-management-checklist.md) tem numeração própria.
@@ -94,9 +95,15 @@ Cada linha delimita um resultado verificável. **Parcial** indica base existente
 | F12-02 | P0 | Administração e auditoria | Papéis, sanções e auditoria existentes, módulo da entrega | Concluído localmente | Aplicar permissões administrativas, isolamento e trilha de auditoria a cada módulo novo. | SQL de papéis, sanções, permissões individuais, isolamento, proteção de dados e rollback. API e Chromium dos filtros. |
 | VAL-01 | P0 | Validação da plataforma | Fluxos completos das fases 0–12 | Concluído localmente | Jogar de ponta a ponta nos perfis tradicional, narrativo e autoral e concluir verificações estáticas, testes, navegador e auditoria. | Matriz, builds, gate integral, SQL, auditoria e E2E aprovados. |
 | VAL-02 | P0 | Banco remoto e restauração | Validação local dos fluxos, ambiente autorizado | Pulado por solicitação do usuário | Confirmar políticas e execução em ambiente remoto e demonstrar restauração de registros. | Validação de RLS com identidades descartáveis e ensaio de recuperação autorizado continuam pendentes. |
-| VAL-03 | P0 | Continuidade e publicação | VAL-01, VAL-02, autorização de publicação | Pendente | Consolidar auditoria, evidências e documentação de retomada. Registrar verificação dos incrementos em produção quando publicados. | Revisão de rastreabilidade e verificação pós-publicação. |
+| VAL-03 | P0 | Continuidade e publicação | VAL-01, VAL-02, autorização de publicação | Parcial | Consolidar auditoria, evidências e documentação de retomada. Registrar verificação dos incrementos em produção quando publicados. | Rastreabilidade local conferida. Verificação pós-publicação pendente. |
 
 As tarefas F12-01 e F12-02 são critérios de entrega por módulo, em paralelo à implementação de cada módulo novo.
+
+## Registro de VAL-03
+
+- **Estado e escopo.** Consolidação local concluída na branch `codex/bifrost-mission-progress`, base `cfc6dd3`. O [relatório de continuidade](validation-report.md#20122026--val-03-continuidade-local) reúne as revisões de referência, as evidências verificadas e os passos para retomada. F00-04 em `618aa8e` é ancestral da revisão local. A preparação usou os registros de F12-02 e VAL-01, sem nova auditoria geral.
+- **Arquivos e verificação.** Atualizados este checkpoint e o [relatório de validação](validation-report.md). O verificador e o teste do mapa de migrations retornaram 0. A revisão também confirmou os resultados nos logs locais de SQL, Chromium e do gate de VAL-01. Zero autocorreções.
+- **Continuidade.** VAL-02 foi pulada a pedido. RLS remoto, ensaio de restauração e reconciliação do histórico remoto seguem pendentes. A publicação coordenada depende de autorização. O registro pós-publicação deve vincular versão da aplicação, migrations efetivamente aplicadas e resultados das verificações no destino aprovado.
 
 ## Registro de VAL-02
 
