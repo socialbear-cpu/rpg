@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useManagementDrafts } from './management-drafts-provider';
-import { managementSections, type ManagementCategory } from './management-sections';
+import { managementSections, managementTopics, type ManagementCategory } from './management-sections';
 import { managementHistoryIndex as indexKey, registerManagementHistoryGuard } from './management-history-guard';
 
 type NavigationEvent = Event & { navigationType: string; hashChange?: boolean; destination: { key: string; url: string; sameDocument: boolean } };
@@ -12,9 +12,17 @@ function browserNavigation() { return (window as Window & { navigation?: Browser
 function browserIndex(): number | undefined {
   return browserNavigation()?.currentEntry?.index;
 }
-function readSection(roomsOnly: boolean): ManagementCategory {
-  const hash = window.location.hash.slice(1);
-  return roomsOnly ? 'localities' : managementSections.find(section => section.id === hash)?.id ?? 'overview';
+type ManagementLocation = { section: ManagementCategory; topic?: string };
+
+function readSection(roomsOnly: boolean): ManagementLocation {
+  const [hash, requestedTopic] = window.location.hash.slice(1).split('/');
+  const section = roomsOnly ? 'localities' : managementSections.find(section => section.id === hash)?.id ?? 'overview';
+  const topic = managementTopics[section]?.some(([id]) => id === requestedTopic) ? requestedTopic : undefined;
+  return { section, topic };
+}
+
+function sectionHash({ section, topic }: ManagementLocation) {
+  return topic ? `#${section}/${topic}` : `#${section}`;
 }
 
 export function useManagementNavigation(roomsOnly: boolean) {
@@ -22,7 +30,7 @@ export function useManagementNavigation(roomsOnly: boolean) {
   const drafts = useManagementDrafts();
   const draftsRef = useRef(drafts);
   draftsRef.current = drafts;
-  const [section, setSection] = useState<ManagementCategory>('overview');
+  const [position, setPosition] = useState<ManagementLocation>({ section: 'overview' });
   const current = useRef<{ href: string; index: number; state: Record<string, unknown> | null }>({ href: '', index: 0, state: null });
   useEffect(() => {
     let restoring = false;
@@ -42,9 +50,9 @@ export function useManagementNavigation(roomsOnly: boolean) {
     function sync() {
       if (location.pathname !== managementPath) return;
       const next = readSection(roomsOnly);
-      if (location.hash !== `#${next}`) history.replaceState(history.state, '', `#${next}`);
+      if (location.hash !== sectionHash(next)) history.replaceState(history.state, '', sectionHash(next));
       trackCurrentEntry();
-      setSection(next);
+      setPosition(next);
     }
     sync();
     function pop(event: PopStateEvent) {
@@ -121,11 +129,12 @@ export function useManagementNavigation(roomsOnly: boolean) {
     document.addEventListener('click', click, true);
     return () => { unregisterHistoryGuard(); navigation?.removeEventListener('navigate', navigate); window.removeEventListener('hashchange', hash); document.removeEventListener('click', click, true); };
   }, [roomsOnly, router]);
-  function selectSection(next: ManagementCategory) {
-    if (roomsOnly) next = 'localities';
-    if (next === section) return;
-    const proceed = () => { history.pushState(history.state, '', `#${next}`); setSection(next); };
-    if (drafts) drafts.requestNavigation(proceed); else proceed();
+  function selectSection(section: ManagementCategory, topic?: string) {
+    const next = roomsOnly ? { section: 'localities' } as const : { section, topic };
+    if (sectionHash(next) === sectionHash(position)) return;
+    const proceed = () => { history.pushState(history.state, '', sectionHash(next)); setPosition(next); };
+    const staysInEditor = section === position.section && (section === 'overview' || section === 'settings');
+    if (drafts && !staysInEditor) drafts.requestNavigation(proceed); else proceed();
   }
-  return { section, selectSection };
+  return { ...position, selectSection };
 }

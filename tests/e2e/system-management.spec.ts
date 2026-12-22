@@ -5,8 +5,6 @@ async function login(page:Page){
  await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);
 }
 async function openIdentity(page:Page){
- const identity=page.locator('details.admin-identity');await expect(identity.locator('summary')).toBeVisible();
- if(!await identity.evaluate(node=>(node as HTMLDetailsElement).open))await identity.locator('summary').click();
  await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
 }
 test.beforeEach(async({request})=>{const response=await request.post('http://127.0.0.1:41901/__qa/administration/reset');expect(response.ok()).toBe(true);});
@@ -17,6 +15,20 @@ test('hash navigation, reload, back and forward use the selected section',async(
  await expect.poll(() => icons.evaluateAll(elements => elements.every(element => (element as SVGUseElement).getBBox().width > 0))).toBe(true);
  await page.getByRole('button',{name:'Comunidade',exact:true}).click();await expect(page).toHaveURL(/#community$/);await page.reload();await expect(page.getByRole('heading',{name:'Comunidade',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Visão geral',exact:true}).click();await page.goBack();await expect(page.getByRole('heading',{name:'Comunidade',exact:true})).toBeVisible();await page.goForward();await openIdentity(page);await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
+});
+test('Codex opens a specific topic and keeps the shared app shell', async ({page}) => {
+ await login(page);
+ await page.goto(path);
+ await expect(page.getByRole('banner').getByRole('link', {name:'Jogar'})).toBeVisible();
+ await expect(page.getByRole('contentinfo').getByRole('link', {name:'Privacidade'})).toBeVisible();
+ const search = page.getByRole('searchbox', {name:'Buscar no Códice'});
+ await search.fill('auditoria');
+ await search.press('Enter');
+ await expect(page).toHaveURL(/#settings\/audit$/);
+ await expect(page.getByRole('button', {name:'Auditoria', exact:true})).toHaveAttribute('aria-current', 'location');
+ await expect(page.getByRole('heading', {name:'Auditoria administrativa'})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('button', {name:'Auditoria', exact:true})).toHaveAttribute('aria-current', 'location');
 });
 test('pending changes survive failed saves, browser back, and staying',async({page})=>{
  await login(page);await page.goto(path+'#community');await page.getByRole('button',{name:'Visão geral',exact:true}).click();await openIdentity(page);
@@ -46,6 +58,7 @@ for(const width of [360,768,1440])test(`management layout and dialog at ${width}
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('overview.png'),fullPage:true});
  await page.getByLabel('Nome do sistema',{exact:true}).fill('Alterado');await page.getByRole('button',{name:'Comunidade',exact:true}).click();
+ await expect(page.getByRole('complementary',{name:'Prévia da apresentação'})).toContainText('Alterado');
  await expect(page.getByRole('dialog',{name:'Alterações não salvas'})).toBeVisible();await expect(page.getByRole('button',{name:'Permanecer na página'})).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:testInfo.outputPath('unsaved.png'),fullPage:true});
  await page.keyboard.press('Escape');await expect(page.getByRole('dialog',{name:'Alterações não salvas'})).not.toBeVisible();
@@ -57,7 +70,7 @@ test('phase 2 overview shows real counts, pending setup and shortcuts',async({pa
  await expect(page.locator('.admin-counts > div').filter({hasText:'Personagens'}).locator('dd')).toHaveText('1');
  await expect(page.locator('.admin-counts > div').filter({hasText:'Localidades'}).locator('dd')).toHaveText('3');
  await expect(page.getByText('Agende um evento.',{exact:true})).toBeVisible();
- await expect(page.getByLabel('Nome do sistema',{exact:true})).not.toBeVisible();
+ await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Abrir Pessoas',exact:true}).click();await expect(page).toHaveURL(/#people$/);await expect(page.getByRole('heading',{name:'Ayla',exact:true})).toBeVisible();
 });
 

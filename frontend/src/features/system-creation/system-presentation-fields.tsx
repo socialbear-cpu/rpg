@@ -21,6 +21,8 @@ export function SystemPresentationFields({
   onFocusYChange,
   showModeAndTags = true,
   showCover = true,
+  showCoverPreview = true,
+  onTagOptions,
   modeError = '',
   imageError = '',
 }: {
@@ -37,6 +39,8 @@ export function SystemPresentationFields({
   onFocusYChange: (value: number) => void;
   showModeAndTags?: boolean;
   showCover?: boolean;
+  showCoverPreview?: boolean;
+  onTagOptions?: (options: SystemTagOption[]) => void;
   modeError?: string;
   imageError?: string;
 }) {
@@ -49,10 +53,14 @@ export function SystemPresentationFields({
     if (!showModeAndTags) return;
     let active = true;
     getGameSystemTagOptions()
-      .then(({ tags: options }) => { if (active) setTagOptions(options); })
+      .then(({ tags: options }) => {
+        if (!active) return;
+        setTagOptions(options);
+        onTagOptions?.(options);
+      })
       .catch(() => { if (active) setTagError('Não foi possível carregar as etiquetas disponíveis.'); });
     return () => { active = false; };
-  }, [showModeAndTags]);
+  }, [showModeAndTags, onTagOptions]);
 
   function toggleTag(slug: string) {
     if (tags.includes(slug)) {
@@ -101,7 +109,7 @@ export function SystemPresentationFields({
       {imageError && <p className="systems-error" id={`${errorId}-image`} role="alert">{imageError}</p>}
       {imagePreviewUrl
         ? <div className="system-cover-preview">
-          <img src={imagePreviewUrl} alt="Prévia da imagem do sistema" style={{ objectPosition: `${focusX}% ${focusY}%` }} />
+          {showCoverPreview && <img src={imagePreviewUrl} alt="Prévia da imagem do sistema" style={{ objectPosition: `${focusX}% ${focusY}%` }} />}
           <button type="button" className="secondary-button" onClick={removeImage}>Remover imagem</button>
           <label className="system-cover-focus">Ajustar enquadramento horizontal
             <input type="range" min="0" max="100" value={focusX} onChange={(event) => onFocusXChange(Number(event.target.value))} />

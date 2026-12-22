@@ -2,14 +2,15 @@
 
 import { useManagementDraft } from './management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { UiIcon } from '../shell/ui-icon';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { deleteGameSystemCover, getGameSystemCoverUrl, updateGameSystem, uploadGameSystemCover, type GameSystem, type GameSystemPlayMode } from '../../api';
+import { deleteGameSystemCover, getGameSystemCoverUrl, updateGameSystem, uploadGameSystemCover, type GameSystem, type GameSystemPlayMode, type SystemTagOption } from '../../api';
 import { SystemDetailsFields } from '../system-creation/system-details-fields';
 import { SystemPresentationFields } from '../system-creation/system-presentation-fields';
 
 export function SystemDetailsEditor({ system, section, onSaved }: {
-  system: Pick<GameSystem, 'id' | 'name' | 'description' | 'is_public' | 'play_mode' | 'tags' | 'cover_image_path' | 'cover_focus_x' | 'cover_focus_y'>;
+  system: Pick<GameSystem, 'id' | 'name' | 'description' | 'is_public' | 'play_mode' | 'tags' | 'cover_image_path' | 'cover_focus_x' | 'cover_focus_y'> & Partial<Pick<GameSystem, 'is_active'>>;
   section: 'overview' | 'settings';
   onSaved: (system: GameSystem) => void;
 }) {
@@ -18,6 +19,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   const [isPublic, setIsPublic] = useState(system.is_public ?? true);
   const [playMode, setPlayMode] = useState<GameSystemPlayMode>(system.play_mode ?? ['text']);
   const [tags, setTags] = useState((system.tags ?? []).map(({ slug }) => slug));
+  const [tagOptions, setTagOptions] = useState<SystemTagOption[]>([]);
   const [coverImagePath, setCoverImagePath] = useState(system.cover_image_path ?? null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(getGameSystemCoverUrl(system.cover_image_path));
@@ -129,7 +131,8 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     }
   }
 
-  return <form className="system-details-editor" onSubmit={(event) => void submit(event)}>
+  return <div className={section === 'overview' ? 'system-management-presentation' : undefined}>
+    <form className="system-details-editor" onSubmit={(event) => void submit(event)}>
     <fieldset disabled={saving} style={{ display: 'contents' }}>
     {section === 'overview' && <SystemDetailsFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />}
     <SystemPresentationFields
@@ -156,6 +159,8 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       onFocusYChange={setCoverFocusY}
       showModeAndTags={section === 'overview'}
       showCover={section === 'overview'}
+      showCoverPreview={false}
+      onTagOptions={setTagOptions}
     />
     {section === 'settings' && <label className="daily-field">Visibilidade do sistema
       <select value={isPublic ? 'public' : 'private'} onChange={(event) => setIsPublic(event.target.value === 'public')}>
@@ -173,5 +178,24 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     </div>
     </fieldset>
     {message && <p className={error ? 'systems-error' : 'system-sheet-saved'} role={error ? 'alert' : 'status'}>{message}</p>}
-  </form>;
+    </form>
+    {section === 'overview' && <aside className="system-management-presentation-preview" aria-label="Prévia da apresentação">
+      <h4>Prévia</h4>
+      <div className="system-management-preview-card">
+        <img src={coverPreview ?? '/images/codex-landscape.png'} alt={coverPreview ? 'Prévia da imagem do sistema' : ''} style={{ objectPosition: `${coverFocusX}% ${coverFocusY}%` }} />
+        <div className="system-management-preview-copy">
+          <div className="system-management-preview-status">
+            <span className={system.is_active === false ? undefined : 'is-active'}>{system.is_active === false ? 'Desativado' : 'Ativo'}</span>
+            <span>{isPublic ? 'Público' : 'Privado'}</span>
+          </div>
+          <h5>{name.trim() || 'Nome do sistema'}</h5>
+          {description.trim() && <p>{description.trim()}</p>}
+          {playMode.length > 0 && <span className="system-management-preview-mode"><UiIcon name={playMode.length > 1 ? 'message' : playMode[0] === 'voice' ? 'microphone' : 'text'} />{playMode.map(mode => mode === 'voice' ? 'Voz' : 'Texto').join(' e ')}</span>}
+          {tags.length > 0 && <ul className="system-management-preview-tags">{tags.map(slug => (
+            <li key={slug}>{tagOptions.find(tag => tag.slug === slug)?.label ?? system.tags?.find(tag => tag.slug === slug)?.label ?? slug}</li>
+          ))}</ul>}
+        </div>
+      </div>
+    </aside>}
+  </div>;
 }

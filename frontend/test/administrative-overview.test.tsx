@@ -51,13 +51,11 @@ it('shows system data and routes shortcuts through the guarded navigation callba
   await render();
   expect(load).toHaveBeenCalledWith('s1');
   expect([...host.querySelectorAll('dd')].map(el => el.textContent)).toEqual(['12', '31', '4']);
-  for (const label of ['Festa no vale', 'Lia', 'Salvou uma localidade', 'Adicione uma descrição ao sistema', 'Uma terra de gigantes', 'Fantasia', 'Privado', 'Ativo']) {
+  for (const label of ['Festa no vale', 'Lia', 'Salvou uma localidade', 'Adicione uma descrição ao sistema', 'Apresentação do sistema']) {
     expect(host.textContent).toContain(label);
   }
-  expect(host.querySelector('img')?.getAttribute('src')).toBe('/covers/vale.webp');
-  expect(host.querySelector('img')?.style.objectPosition).toBe('15% 70%');
   expect(host.querySelectorAll('time[datetime]')).toHaveLength(2);
-  expect(host.querySelector('summary')?.textContent).toBe('Editar identidade e apresentação');
+  expect(host.querySelector('#management-overview-presentation input[name=overview]')).not.toBeNull();
   for (const button of host.querySelectorAll<HTMLButtonElement>('nav button')) button.click();
   expect(navigate.mock.calls).toEqual([['localities'], ['people'], ['events']]);
 });
@@ -68,12 +66,12 @@ it('keeps identity edits through loading, failure, and retry and distinguishes z
   await render();
   expect(host.querySelector('[aria-label="Carregando visão geral…"]')).not.toBeNull();
   expect(host.querySelector('dd')).toBeNull();
-  const editor = host.querySelector<HTMLInputElement>('details input[name=overview]')!;
+  const editor = host.querySelector<HTMLInputElement>('#management-overview-presentation input[name=overview]')!;
   editor.value = 'Rascunho';
   await act(async () => fail(new Error('Sem conexão')));
   expect(host.querySelector('[role=alert]')?.textContent).toContain('Sem conexão');
   await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Tentar novamente')!.click());
-  expect(host.querySelector<HTMLInputElement>('details input')?.value).toBe('Rascunho');
+  expect(host.querySelector<HTMLInputElement>('#management-overview-presentation input')?.value).toBe('Rascunho');
   expect([...host.querySelectorAll('dd')].map(el => el.textContent)).toEqual(['0', '0', '0']);
   for (const label of ['Nenhum evento agendado', 'Nenhuma atividade recente', 'Nenhuma configuração pendente']) {
     expect(host.textContent).toContain(label);

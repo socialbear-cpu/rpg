@@ -17,7 +17,7 @@ test.beforeEach(async ({ page, request }) => {
 
 test('fallback protects a direct hash change and preserves the draft on failed save', async ({ page }) => {
   await openManagement(page);
-  await page.locator('details.admin-identity > summary').click();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toBeVisible();
   await page.getByLabel('Nome do sistema', { exact: true }).fill('Rascunho sem Navigation API');
   await page.evaluate(() => { location.hash = '#events'; });
   const dialog = page.getByRole('dialog', { name: 'Alterações não salvas' });
@@ -39,7 +39,7 @@ test('fallback protects a direct hash change and preserves the draft on failed s
 
 test('fallback protects back to the dashboard and retains forward navigation', async ({ page }) => {
   await page.getByRole('button', { name: 'Gerenciar Órbita de Aço', exact: true }).click();
-  await page.locator('details.admin-identity > summary').click();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toBeVisible();
   await page.getByLabel('Nome do sistema', { exact: true }).fill('Preservar histórico');
   await expect(page.getByText('Alterações não salvas. Salve antes de trocar de seção.')).toBeVisible();
   await page.evaluate(() => history.back());
@@ -61,7 +61,7 @@ test('fallback preserves indexed section history when staying and discarding', a
   await openManagement(page);
   await page.getByRole('button', { name: 'Comunidade', exact: true }).click();
   await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
-  await page.locator('details.admin-identity > summary').click();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toBeVisible();
   await page.getByLabel('Nome do sistema', { exact: true }).fill('Manter seção');
   const dialog = page.getByRole('dialog', { name: 'Alterações não salvas' });
   await page.evaluate(() => history.back());
@@ -80,13 +80,14 @@ test('fallback preserves indexed section history when staying and discarding', a
 
 test('fallback saves before leaving through a header link', async ({ page }) => {
   await openManagement(page);
-  await page.locator('details.admin-identity > summary').click();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toBeVisible();
   await page.getByLabel('Nome do sistema', { exact: true }).fill('Sistema salvo pelo fallback');
   await page.getByRole('link', { name: '← Voltar aos sistemas', exact: true }).click();
   await page.getByRole('dialog', { name: 'Alterações não salvas' }).getByRole('button', { name: 'Salvar e continuar' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await openManagement(page, 'Sistema salvo pelo fallback');
-  await expect(page.getByRole('heading', { name: 'Sistema salvo pelo fallback', exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toHaveValue('Sistema salvo pelo fallback');
+  await expect(page.locator('.system-management-codex-name')).toHaveText('Sistema salvo pelo fallback');
 });
 
 test('fallback keeps native hash entries distinct from earlier sections', async ({ page }) => {
@@ -95,7 +96,7 @@ test('fallback keeps native hash entries distinct from earlier sections', async 
   await page.evaluate(() => { location.hash = '#events'; });
   await expect(page.getByRole('heading', { name: 'Eventos', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
-  await page.locator('details.admin-identity > summary').click();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toBeVisible();
   await page.getByLabel('Nome do sistema', { exact: true }).fill('Preservar depois do hash');
   await page.evaluate(() => history.go(-2));
   const dialog = page.getByRole('dialog', { name: 'Alterações não salvas' });
@@ -112,7 +113,7 @@ test('fallback keeps native hash entries distinct from earlier sections', async 
 
 test('fallback distinguishes duplicate URLs during history traversal', async ({ page }) => {
   await openManagement(page);
-  await page.locator('details.admin-identity > summary').click();
+  await expect(page.getByLabel('Nome do sistema', { exact: true })).toBeVisible();
   await page.evaluate(() => history.pushState({ ...history.state, testDuplicateEntry: true }, '', location.href));
   await page.getByLabel('Nome do sistema', { exact: true }).fill('Rascunho na segunda entrada');
 

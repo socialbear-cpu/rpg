@@ -10,6 +10,7 @@ import{SystemInvitations}from'../system-invitations';
 import {BifrostLoading} from '../../loading/bifrost-loading';
 import {Modal} from '../../shell/modal';
 import {SystemTemplateSettings} from '../system-template-settings';
+import { managementAnchor } from '../management-sections';
 export function ManagementSettingsSection({system,onSaved}:{system:GameSystem;onSaved:(system:GameSystem)=>void}) {
  const systemId=system.id;
  const latestSystem=useRef(system);latestSystem.current=system;
@@ -60,12 +61,14 @@ export function ManagementSettingsSection({system,onSaved}:{system:GameSystem;on
   }
 
 
-return <>              <div className="system-management-sheet-editor">
-                
-                <SystemAccessSettings key={systemId} systemId={systemId} onSaved={settings=>onSaved({...latestSystem.current,access_mode:settings.access_mode,access_revision:settings.revision,is_public:settings.access_mode==='public'})}/><SystemInvitations key={systemId+'invites'} systemId={systemId}/><SystemModulesSettings key={systemId+'modules'} systemId={systemId} onSaved={settings=>onSaved({...latestSystem.current,modules:settings.modules,modules_revision:settings.revision})}/>
-              </div>
-              <SystemTemplateSettings key={systemId} systemId={systemId}/>
-              <SystemOwnerTransfer key={systemId+'owner'} systemId={systemId}/><SystemAuditLog key={systemId+'audit'} systemId={systemId}/><section className="system-management-lifecycle" aria-label="Disponibilidade do sistema">
+return <>
+    <div id={managementAnchor('settings', 'access')}><SystemAccessSettings key={systemId} systemId={systemId} onSaved={settings=>onSaved({...latestSystem.current,access_mode:settings.access_mode,access_revision:settings.revision,is_public:settings.access_mode==='public'})}/></div>
+    <div id={managementAnchor('settings', 'invites')}><SystemInvitations key={systemId+'invites'} systemId={systemId}/></div>
+    <div id={managementAnchor('settings', 'modules')}><SystemModulesSettings key={systemId+'modules'} systemId={systemId} onSaved={settings=>onSaved({...latestSystem.current,modules:settings.modules,modules_revision:settings.revision})}/></div>
+    <div id={managementAnchor('settings', 'templates')}><SystemTemplateSettings key={systemId} systemId={systemId}/></div>
+    <div id={managementAnchor('settings', 'audit')}><SystemAuditLog key={systemId+'audit'} systemId={systemId}/></div>
+    <div id={managementAnchor('settings', 'transfer')}><SystemOwnerTransfer key={systemId+'owner'} systemId={systemId}/></div>
+    <section id={managementAnchor('settings', 'availability')} className="system-management-lifecycle" aria-label="Disponibilidade do sistema">
                 <div>
                   <h3>{system.is_active ? 'Sistema ativo' : 'Sistema desativado'}</h3>
                 </div>
@@ -73,7 +76,7 @@ return <>              <div className="system-management-sheet-editor">
                   {lifecycleBusy ? <BifrostLoading variant="inline" label="Salvando..." /> : system.is_active ? 'Desativar sistema' : 'Reativar sistema'}
                 </button>}
               </section>
-              <section className="system-management-danger-zone" aria-label="Excluir sistema permanentemente">
+              <section id={managementAnchor('settings', 'deletion')} className="system-management-danger-zone" aria-label="Excluir sistema permanentemente">
                 <div>
                   <h3>Excluir sistema e dados</h3>
                 </div>

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback } from 'react';
-import { getGameSystemCoverUrl, type GameSystem } from '../../api';
+import type { GameSystem } from '../../api';
 import { getAdministrativeOverview } from '../../api/system-administration';
 import { administrativeActionLabel } from './administrative-labels';
-import type { ManagementCategory } from './management-sections';
+import { managementAnchor, type ManagementCategory } from './management-sections';
 import { ManagementState } from './management-state';
 import { SystemDetailsEditor } from './system-details-editor';
 import { useAdministrativeResource } from './use-administrative-resource';
@@ -26,10 +26,15 @@ type Props = {
 export function AdministrativeOverviewSection({ system, onSaved, onNavigate }: Props) {
   const load = useCallback(() => getAdministrativeOverview(system.id), [system.id]);
   const { data, loading, error, refresh } = useAdministrativeResource(load);
-  const cover = getGameSystemCoverUrl(system.cover_image_path);
 
   return <div className="admin-overview">
-    <nav className="admin-shortcuts" aria-label="Atalhos do sistema">
+    <section id={managementAnchor('overview', 'presentation')} tabIndex={-1} aria-labelledby="management-presentation-title">
+      <h3 id="management-presentation-title">Apresentação do sistema</h3>
+      <SystemDetailsEditor key={system.id} system={system} section="overview" onSaved={updated => { onSaved(updated); refresh(); }} />
+    </section>
+    <section className="system-management-activity" id={managementAnchor('overview', 'activity')} tabIndex={-1} aria-labelledby="management-activity-title">
+      <h3 id="management-activity-title">Atividade do sistema</h3>
+      <nav className="admin-shortcuts" aria-label="Atalhos do sistema">
       <button type="button" className="button secondary" onClick={() => onNavigate('localities')}>Abrir Localidades</button>
       <button type="button" className="button secondary" onClick={() => onNavigate('people')}>Abrir Pessoas</button>
       <button type="button" className="button secondary" onClick={() => onNavigate('events')}>Abrir Eventos</button>
@@ -66,22 +71,6 @@ export function AdministrativeOverviewSection({ system, onSaved, onNavigate }: P
       </div>
     </>}
 
-    <section className="admin-panel">
-      <h3>Prévia da apresentação</h3>
-      <div className="admin-preview">
-        {cover && <img src={cover} alt="" style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />}
-        <div>
-          <h4>{system.name}</h4>
-          <p>{system.is_active ? 'Ativo' : 'Desativado'} · {system.is_public ? 'Público' : 'Privado'}</p>
-          <p>{system.description?.trim() || 'Sem descrição.'}</p>
-          {Boolean(system.play_mode?.length) && <p>{system.play_mode?.map(mode => mode === 'voice' ? 'Voz' : 'Texto').join(' · ')}</p>}
-          {Boolean(system.tags?.length) && <p>{system.tags?.map(tag => tag.label).join(' · ')}</p>}
-        </div>
-      </div>
     </section>
-    <details className="admin-identity">
-      <summary>Editar identidade e apresentação</summary>
-      <SystemDetailsEditor key={system.id} system={system} section="overview" onSaved={updated => { onSaved(updated); refresh(); }} />
-    </details>
   </div>;
 }
