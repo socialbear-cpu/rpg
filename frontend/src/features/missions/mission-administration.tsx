@@ -135,7 +135,7 @@ function MissionForm({ mission, data, systemId, disabled, busy, mutate, select }
         onRemove={() => update(objectives.length > 1 ? objectives.filter((_, i) => i !== index) : [emptyObjective()])} />)}
       <div className="admin-actions">
         <button type="button" disabled={objectives.length >= 20} onClick={() => update([...objectives, emptyObjective()])}>Adicionar etapa</button>
-        <button>Salvar missão</button>
+        <button type="submit" className="button primary">Salvar missão</button>
       </div>
     </fieldset>
   </form>;
@@ -169,18 +169,31 @@ export function MissionAdministration({ systemId }: { systemId: string }) {
   const { data, busy, loading, error, mutationError, refresh, mutate } = useAdministrativeResource(load, systemId);
   const mission = data?.missions.find(item => item.id === selected);
   const disabled = loading || busy;
-  return <section className="admin-form">
-    <h3>Missões da campanha</h3>
+  return <section className="admin-form mission-workspace" aria-label="Missões da campanha">
     <ManagementState loading={loading} error={error || mutationError} onRetry={refresh} />
     {data && !error && <>
-      <label>Missão para editar<select value={selected} disabled={disabled} onChange={event => {
+      <section className="admin-panel mission-register" aria-labelledby="mission-register-title">
+        <h3 id="mission-register-title">Missões cadastradas</h3>
+        <label>Missão para editar<select value={selected} disabled={disabled} onChange={event => {
         const next = event.target.value;
         if (drafts) drafts.requestNavigation(() => setSelected(next), ['mission-definition']);
         else setSelected(next);
       }}>
         <option value="">Nova missão</option>
         {data.missions.map(item => <option key={item.id} value={item.id}>{item.title}{item.active ? '' : ' (inativa)'}</option>)}
-      </select></label>
+        </select></label>
+        {!data.missions.length && <ManagementState empty="Nenhuma missão cadastrada." />}
+        {data.missions.length > 0 && <ul className="admin-list">
+          {data.missions.map(item => <li key={item.id}>
+            <div className="admin-list-identity">
+              <strong>{item.title}</strong>
+              <span className="admin-badge">{item.active ? 'Ativa' : 'Inativa'}</span>
+              {item.minimum_level !== null && <small>Nível mínimo {item.minimum_level}</small>}
+              {item.reward_plan && <small className="mission-reward-label">Recompensa configurada</small>}
+            </div>
+          </li>)}
+        </ul>}
+      </section>
       <MissionForm key={selected + mission?.revision} mission={mission} data={data} systemId={systemId}
         disabled={disabled} busy={busy} mutate={mutate} select={setSelected} />
       {mission && <section className="admin-form" aria-label="Participantes da missão">

@@ -66,31 +66,28 @@ function ManagementWorkspace({systemId}:{systemId:string}){
             else selectCategory(section, nextTopic);
           }} />
           <div className="system-management-workspace">
-            <header className="system-management-header">
-              <h1>Configurações do sistema</h1>
-            </header>
             <Suspense fallback={<BifrostLoading variant="panel" label="Carregando seção…" />}>
             <ManagementTopicPosition section={activeCategory} topic={selectedTopic} />
-            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><header className="system-management-section-heading"><h2 id="management-heading-localities">Localidades</h2><p>Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão.</p></header>
+            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><ManagementPageHeading section="localities" title="Localidades" description="Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão." />
               {capabilities?.configureRooms
                 ? <SystemLocalities key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
                 : <p>Somente o dono do sistema pode gerenciar as localidades.</p>}
             </section>}
-            {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><header className="system-management-section-heading"><h2 id="management-heading-overview">Visão geral</h2></header><AdministrativeOverviewSection system={gameSystem} onSaved={updateSystemDetails} onNavigate={selectCategory}/></section>}
-            {isVisibleCategory('people') && <section className="system-management-section" id="people" aria-labelledby="management-heading-people"><header className="system-management-section-heading"><h2 id="management-heading-people">Pessoas e permissões</h2><p>Consulte membros e personagens e gerencie o acesso ao sistema.</p></header>{canEditOwnerSettings&&<AdministrativePeople systemId={systemId}/>}</section>}
-            {isVisibleCategory('game') && <section className="system-management-section" id="game" aria-labelledby="management-heading-game"><header className="system-management-section-heading"><h2 id="management-heading-game">Regras e progressão</h2><p>Configure a experiência e as recompensas dos jogadores.</p></header>
+            {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><ManagementPageHeading section="overview" title="Visão geral" description="Edite a apresentação e acompanhe a atividade da campanha." /><AdministrativeOverviewSection system={gameSystem} onSaved={updateSystemDetails} onNavigate={selectCategory}/></section>}
+            {isVisibleCategory('people') && <section className="system-management-section" id="people" aria-labelledby="management-heading-people"><ManagementPageHeading section="people" title="Pessoas e permissões" description="Consulte membros e personagens e gerencie o acesso ao sistema." />{canEditOwnerSettings&&<AdministrativePeople systemId={systemId}/>}</section>}
+            {isVisibleCategory('game') && <section className="system-management-section" id="game" aria-labelledby="management-heading-game"><ManagementPageHeading section="game" title={topics.game.find(([id]) => id === activeTopic)?.[1] ?? "Regras e progressão"} />
               <ManagementGameSection systemId={systemId} name={gameSystem.name} area={activeTopic as GameTopic}
                 experienceEnabled={experienceEnabled} isOwner={isOwner} />
             </section>}
-            {isVisibleCategory('store') && <section className="system-management-section" id="store" aria-labelledby="management-heading-store"><header className="system-management-section-heading"><h2 id="management-heading-store">Loja do sistema</h2><p>Gerencie o catálogo, os itens e as ofertas da sua loja.</p></header>
+            {isVisibleCategory('store') && <section className="system-management-section" id="store" aria-labelledby="management-heading-store"><ManagementPageHeading section="store" title={topics.store?.find(([id]) => id === activeTopic)?.[1] ?? "Loja do sistema"} />
               <SystemStoreAdmin key={systemId} systemId={systemId} area={activeTopic as StoreTopic} />
             </section>}
-            {isVisibleCategory('sheet') && <section className="system-management-section" id="sheet" aria-labelledby="management-heading-sheet"><header className="system-management-section-heading"><h2 id="management-heading-sheet">Ficha de personagem</h2><p>Defina os campos e a estrutura das fichas do sistema.</p></header>
+            {isVisibleCategory('sheet') && <section className="system-management-section" id="sheet" aria-labelledby="management-heading-sheet"><ManagementPageHeading section="sheet" title="Ficha de personagem" description="Defina os campos e a estrutura das fichas do sistema." />
               <div className="system-management-sheet-editor">{canEditOwnerSettings ? <SystemSheetEditor systemId={systemId} systemName={gameSystem.name} /> : <p>Somente o Owner do sistema pode editar a ficha de personagem.</p>}</div>
             </section>}
-            {isVisibleCategory('events') && <section className="system-management-section" id="events" aria-labelledby="management-heading-events"><header className="system-management-section-heading"><h2 id="management-heading-events">Eventos</h2><p>Prepare os próximos encontros e atividades do seu sistema.</p></header><SystemEventsCard systemId={systemId} canManage={canEditOwnerSettings} /></section>}
-            {isVisibleCategory('community') && <section className="system-management-section" id="community" aria-labelledby="management-heading-community"><header className="system-management-section-heading"><h2 id="management-heading-community">Comunidade</h2><p>Publique avisos, regras e acompanhe a campanha com seu grupo.</p></header><CommunitySection key={systemId} systemId={systemId} canManage={canEditOwnerSettings} activeTopic={activeTopic as CommunityTopic}/></section>}
-            {isVisibleCategory('settings') && <section className="system-management-section" id="settings" aria-labelledby="management-heading-settings"><header className="system-management-section-heading"><h2 id="management-heading-settings">Configurações</h2><p>Controle o acesso e a disponibilidade do seu sistema.</p></header>
+            {isVisibleCategory('events') && <section className="system-management-section" id="events" aria-labelledby="management-heading-events"><ManagementPageHeading section="events" title="Eventos" description="Prepare os próximos encontros e atividades do seu sistema." /><SystemEventsCard systemId={systemId} canManage={canEditOwnerSettings} /></section>}
+            {isVisibleCategory('community') && <section className="system-management-section" id="community" aria-labelledby="management-heading-community"><ManagementPageHeading section="community" title={topics.community.find(([id]) => id === activeTopic)?.[1] ?? "Comunidade"} /><CommunitySection key={systemId} systemId={systemId} canManage={canEditOwnerSettings} activeTopic={activeTopic as CommunityTopic}/></section>}
+            {isVisibleCategory('settings') && <section className="system-management-section" id="settings" aria-labelledby="management-heading-settings"><ManagementPageHeading section="settings" title="Configurações" description="Controle o acesso e a disponibilidade do seu sistema." />
               <ManagementSettingsSection system={gameSystem} onSaved={updateSystemDetails} />
             </section>}
           </Suspense></div>
@@ -98,6 +95,25 @@ function ManagementWorkspace({systemId}:{systemId:string}){
       </>}
     </main>
   </div>;
+}
+
+const headingRunes: Record<ManagementCategory, string> = {
+  overview: 'ᛒ', localities: 'ᚱ', events: 'ᚱ', community: 'ᚱ',
+  sheet: 'ᚲ', game: 'ᛃ', store: 'ᛏ', people: 'ᛟ', settings: 'ᛟ',
+};
+
+function ManagementPageHeading({ section, title, description }: {
+  section: ManagementCategory;
+  title: string;
+  description?: string;
+}) {
+  return <header className="system-management-section-heading">
+    <span className="system-management-heading-rune" aria-hidden="true">{headingRunes[section]}</span>
+    <div>
+      <h1 id={`management-heading-${section}`}>{title}</h1>
+      {description && <p>{description}</p>}
+    </div>
+  </header>;
 }
 
 function ManagementTopicPosition({ section, topic }: { section: ManagementCategory; topic?: string }) {

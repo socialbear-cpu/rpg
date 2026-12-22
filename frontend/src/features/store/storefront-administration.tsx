@@ -73,7 +73,7 @@ function StorefrontForm({ systemId, store, data, disabled, busy, mutate, onSaved
         <option value="staff">Mestre e moderadores</option>
       </select></label>
       <label><input name="active" type="checkbox" defaultChecked={store?.active ?? true} /> Loja ativa</label>
-      <button>Salvar loja</button>
+      <button className="button primary" type="submit">Salvar loja</button>
     </fieldset>
   </form>;
 }
@@ -127,7 +127,7 @@ function OfferForm({ systemId, store, offer, data, disabled, busy, mutate, onSav
         <label>Início da promoção<input type="datetime-local" name="promotion_start" defaultValue={localDate(offer?.promotion_start)} /></label>
         <label>Fim da promoção<input type="datetime-local" name="promotion_end" defaultValue={localDate(offer?.promotion_end)} /></label>
       </fieldset>
-      <button>Salvar oferta da loja</button>
+      <button className="button primary" type="submit">Salvar oferta da loja</button>
     </fieldset>
   </form>;
 }

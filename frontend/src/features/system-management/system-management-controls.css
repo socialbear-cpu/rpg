@@ -1,6 +1,6 @@
-/* Administrative actions share the Bifrost palette; widgets keep their own controls. */
-.system-management-page :where(.system-management-workspace, .system-management-state) :where(.admin-shortcuts, .admin-toolbar, .admin-actions, .admin-pagination, .admin-form, .admin-list > li, .bifrost-modal-actions) > button,
-.system-management-page :where(.system-management-workspace, .system-management-state) button.button {
+/* Native administrative buttons and existing action variants share one treatment. */
+.system-management-page :where(.system-management-workspace, .system-management-state)
+  :is(button.button, button.primary-button, button.secondary-button, button.sheet-add-button, button:is(:not([class]), [class='']):not(:where(.professional-sheet *, .events-calendar *))) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -9,34 +9,91 @@
   min-width: 0;
   min-height: var(--bifrost-control-min-height);
   max-width: 100%;
-  padding: 10px 16px;
-  border: 1px solid var(--management-line);
+  padding: 8px 16px;
+  border: 1px solid var(--management-line-control);
   border-radius: var(--bifrost-control-radius);
   color: var(--management-text);
-  background: transparent;
-  font: 500 14px/1.4 var(--bifrost-font-body);
+  background: var(--management-elevated);
+  font: 600 14px/1.4 var(--bifrost-font-body);
   text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback), color var(--bifrost-motion-feedback);
+  transition: var(--management-control-transition, background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback));
 }
-.system-management-page :where(.system-management-workspace, .system-management-state) :where(.admin-shortcuts, .admin-toolbar, .admin-actions, .admin-pagination, .admin-form, .admin-list > li, .bifrost-modal-actions) > button:hover:not(:disabled),
-.system-management-page :where(.system-management-workspace, .system-management-state) button.button:hover:not(:disabled) {
+.system-management-page :where(.system-management-workspace, .system-management-state)
+  :is(button.button, button.primary-button, button.secondary-button, button.sheet-add-button, button:is(:not([class]), [class='']):not(:where(.professional-sheet *, .events-calendar *))):hover:not(:disabled) {
   border-color: var(--management-accent);
-  background: #ceb4ff0a;
+  background: var(--management-tint);
 }
-.system-management-page :where(.system-management-workspace, .system-management-state) button:is(.primary, .primary-button) {
+.system-management-page :where(.system-management-workspace, .system-management-state)
+  button:is(.primary, .primary-button),
+.system-management-page :where(.system-management-workspace, .system-management-state)
+  button:is(.primary, .primary-button):hover:not(:disabled) {
   border-color: transparent;
-  color: #20102f;
+  color: var(--management-on-accent);
   background: var(--management-accent);
-  font-weight: 600;
 }
-.system-management-page :where(.system-management-workspace, .system-management-state) button:is(.primary, .primary-button):hover:not(:disabled) { border-color: transparent; background: #e1cfff; }
-.system-management-page :where(.system-management-workspace, .system-management-state) button.danger { border-color: #c58199; color: #ffe1eb; background: #361c2c; }
-.system-management-page :where(.system-management-workspace, .system-management-state) button.danger:hover:not(:disabled) { border-color: #efb0c5; background: #4b263b; }
-.system-management-page :where(.system-management-workspace, .system-management-state) button:focus-visible { outline: 2px solid var(--management-accent); outline-offset: 3px; }
-.system-management-page :where(.system-management-workspace, .system-management-state) button:disabled { opacity: .5; cursor: not-allowed; }
+.system-management-page :where(.system-management-workspace, .system-management-state)
+  button:is(.primary, .primary-button):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--management-accent), white 18%);
+}
+.system-management-page :where(.system-management-workspace, .system-management-state) button.danger,
+.system-management-page :where(.system-management-workspace, .system-management-state) button.danger:hover:not(:disabled) {
+  border-color: #c58199;
+  color: #ffe1eb;
+  background: #4b263b;
+}
+.system-management-page dialog:is(.bifrost-modal, .store-admin-item-dialog) {
+  --overlay-bg: var(--management-surface);
+  --overlay-text: var(--management-text);
+  --overlay-muted: var(--management-muted);
+  --overlay-accent: var(--management-accent);
+  --overlay-line: var(--management-line-control);
+  --overlay-divider: var(--management-line);
+}
+.system-management-page dialog:is(.bifrost-modal, .store-admin-item-dialog) :is(button[type='submit'], .button.primary) {
+  color: var(--management-on-accent);
+}
+.system-management-page dialog:is(.bifrost-modal, .store-admin-item-dialog) button:not(.bifrost-modal-close):is(.secondary, :not([class]):not([type='submit'])) {
+  border: 1px solid var(--management-line-control);
+  background: var(--management-elevated);
+}
+.system-management-page dialog:is(.bifrost-modal, .store-admin-item-dialog) button:not(.bifrost-modal-close):is(.secondary, :not([class]):not([type='submit'])):hover:not(:disabled) {
+  border-color: var(--management-accent);
+  background: var(--management-tint);
+}
+.system-management-page dialog.bifrost-modal .button.danger {
+  border: 1px solid #c58199;
+  background: #4b263b;
+}
+.system-management-page :where(.system-management-workspace, .system-management-state) button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.system-management-workspace :where(input[type='checkbox'], input[type='radio']) {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.system-management-workspace :where(input, select, textarea):disabled { opacity: .65; }
+.system-management-workspace input[type='file']::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--management-line-control);
+  border-radius: var(--bifrost-control-radius);
+  color: var(--management-text);
+  background: var(--management-elevated);
+  font: 600 14px var(--bifrost-font-body);
+  cursor: pointer;
+}
+.system-management-workspace input[type='file']:hover:not(:disabled)::file-selector-button {
+  border-color: var(--management-accent);
+}
+.system-management-workspace :where(summary) { cursor: pointer; }
+.system-management-workspace :where(summary, [tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--management-accent);
+  outline-offset: 4px;
+}
 @media (prefers-reduced-motion: reduce) {
-  .system-management-page :where(.system-management-workspace, .system-management-state) button { transition: none; }
+  .system-management-page { --management-control-transition: none; }
 }

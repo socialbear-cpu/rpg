@@ -1,4 +1,5 @@
 'use client';
+import { UiIcon } from '../shell/ui-icon';
 
 import { useManagementDraft, useManagementDrafts } from '../system-management/management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -79,6 +80,7 @@ export function DailyLoginAdminCard({
             const item = calendar.items.find((entry) => entry.id === reward?.item_id);
             return <button className="daily-day-tile" key={weekday} type="button" aria-haspopup="dialog" aria-label={`Editar recompensa de ${day}`} disabled={saving} onClick={() => setEditingDay(weekday)}>
               <span className="daily-day-name">{day}</span>
+              {(item || (reward?.currency_amount ?? 0) > 0) && <UiIcon name="gift" />}
               <strong>{item ? `${reward?.quantity} × ${item.name}` : (reward?.currency_amount??0)>0?'Recompensa monetária':'Configurar recompensa'}</strong>
               {(reward?.currency_amount ?? 0) > 0 && <span className="daily-day-currency">+{reward!.currency_amount} {calendar.system.currency_name || 'moedas'}</span>}
               <span className="daily-day-edit">{!reward||(!reward.item_id&&(reward.currency_amount??0)<=0)?'Incompleto · Editar':'Editar'}</span>

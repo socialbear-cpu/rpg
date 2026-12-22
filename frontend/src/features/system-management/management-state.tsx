@@ -5,5 +5,5 @@ export function ManagementState({ loading = false, label = 'Carregando…', erro
 }) {
   if (loading) return <BifrostLoading variant="panel" label={label} />;
   if (error) return <div className="management-feedback"><p role="alert">{error}</p>{onRetry && <button type="button" className="button secondary" onClick={onRetry}>Tentar novamente</button>}</div>;
-  return empty ? <p role="status">{empty}</p> : null;
+  return empty ? <p className="management-feedback management-empty" role="status">{empty}</p> : null;
 }

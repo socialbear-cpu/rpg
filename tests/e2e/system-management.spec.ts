@@ -13,8 +13,8 @@ test('hash navigation, reload, back and forward use the selected section',async(
  const icons = page.getByRole('navigation', { name: 'Seções de gerenciamento' }).locator('svg use');
  await expect(icons).toHaveCount(9);
  await expect.poll(() => icons.evaluateAll(elements => elements.every(element => (element as SVGUseElement).getBBox().width > 0))).toBe(true);
- await page.getByRole('button',{name:'Comunidade',exact:true}).click();await expect(page).toHaveURL(/#community$/);await page.reload();await expect(page.getByRole('heading',{name:'Comunidade',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Visão geral',exact:true}).click();await page.goBack();await expect(page.getByRole('heading',{name:'Comunidade',exact:true})).toBeVisible();await page.goForward();await openIdentity(page);await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Comunidade',exact:true}).click();await expect(page).toHaveURL(/#community$/);await page.reload();await expect(page.getByRole('heading',{name:'Mural',level:1,exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Visão geral',exact:true}).click();await page.goBack();await expect(page.getByRole('heading',{name:'Mural',level:1,exact:true})).toBeVisible();await page.goForward();await openIdentity(page);await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
 });
 test('Codex opens a specific topic and keeps the shared app shell', async ({page}) => {
  await login(page);

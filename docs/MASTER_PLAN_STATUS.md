@@ -2,6 +2,24 @@
 
 ## Checkpoint vigente
 
+- **Redesign visual do Códice (UI-01 a UI-10) · Validado localmente.** Branch `codex/codice-redesign`, base `a9783e2`. Tarefa complexa. A interface usa a paleta Nordic Minimalism dentro da rota de gestão, as fontes e os componentes já adotados no Bifrost e títulos por área ou tópico. A navegação e os contratos continuam os de CFG-UX-01. Última tarefa validada, UI-10. Próximo passo, revisão do diff e das capturas. Publicação pendente de autorização.
+
+| Fase | Estado | Arquivos e evidência |
+| --- | --- | --- |
+| UI-01 | VALIDADA | `system-management-page.css`. Paleta escopada ao Códice. Contraste dos controles conferido em Chromium. |
+| UI-02 | VALIDADA | `system-management-controls.css`, `management-state.tsx` e `check-management-controls.mjs`. Variantes, foco, desabilitado, movimento reduzido e isolamento em 360, 768 e 1.440 px. |
+| UI-03 | VALIDADA | `system-management-page.tsx` e `system-management-page.css`. Hierarquia, formulários, filtros, painéis, 47 testes direcionados e verificação isolada de overflow dos controles. |
+| UI-04 | VALIDADA | Apresentação e prévia, `system-localities.tsx` e `events-agenda.tsx`. Prévia, filtros, edição de localidades, calendário e ciclo de eventos em Chromium. |
+| UI-05 | VALIDADA | Ficha e fontes de XP no CSS da gestão, painéis e curva com dados do simulador em `progression-editor.tsx`. Vitest de XP e regressão de ficha e progressão no build final. |
+| UI-06 | VALIDADA | `entity-library.tsx`, `mission-administration.tsx`, `daily-login-admin-card.tsx` e `currency-settings.tsx`. Edição de modelos, recompensa de missão, calendário com modal e layout de moedas. |
+| UI-07 | VALIDADA | `store-catalog.tsx`, `store-economy.tsx` e `storefront-administration.tsx`. Catálogo, filtros, transações e criação de loja com compra sintética. |
+| UI-08 | VALIDADA | `administrative-people.tsx` e painéis compartilhados da gestão. Publicações, enquetes, pesquisa de personagens, suspensão, convites, módulos e auditoria. |
+| UI-09 | VALIDADA | Runas decorativas no cabeçalho e movimento reduzido nos controles. Inspeção visual e testes Chromium de foco, teclado e contraste. |
+| UI-10 | VALIDADA | `bifrost-management-buttons.spec.ts` e `system-management.spec.ts`. Build, Vitest, tipos, artefatos e regressão Chromium a 360, 768 e 1.440 px. |
+
+- **Verificação e métricas do redesign.** Vitest direcionado retornou 0 com 47 testes em 10 arquivos (`.test-tools/codice-ui-vitest-final.log`). `tsc --noEmit --incremental false`, a inspeção dos controles em Chromium, o verificador de imports de contratos e `npm run perf:build` retornaram 0. O build de aceite registrou 464.112 bytes gzip de JavaScript e 78.531 de CSS. Sem script de lint configurado. O sandbox bloqueou junções do Turbopack (`.test-tools/codice-ui-e2e.log`). A regressão com build local prosseguiu fora do sandbox após encerrar o provedor sintético da primeira tentativa. Modelo GPT-6 Codex, sem mecanismo de troca de modelo para a execução principal. Consumo de tokens indisponível.
+- **Regressão e autocorreções.** A primeira regressão integrada passou em 66 de 70 cenários e apontou a precedência dos estilos do modal e a asserção do título do Mural (`.test-tools/codice-ui-e2e-final.log`). No build final passaram 44 cenários (`.test-tools/codice-ui-e2e-acceptance.log`, saída 1 pelas 3 execuções do cenário de layout sem respostas sintéticas). A rodada complementar retornou 0 com 8 cenários, incluindo as três larguras corrigidas e verificações de Ficha, Progressão e Catálogo (`.test-tools/codice-ui-e2e-confirmation.log`). As capturas estão em `test-results/codice-ui-confirmation`. Foram 11 autocorreções contando comando de Vitest, caminho do Chromium, tipos, movimento reduzido, execução do build, recuperação da porta, modal, asserção de navegação, período da agenda no celular, botão de arquivo e dados sintéticos do novo teste. Sem bloqueio de aceite local.
+
 - **CRI-ROL-01 validado no navegador em produção.** A revisão 5 da ficha de **D&D 5e — Teste de criação v2** usa 4d6 e soma os três maiores para cada um dos seis atributos base. A criação e a reabertura do personagem de teste preservaram os seis resultados. A migration 139 consta no histórico de `rpg_db`. [Registro de CRI-ROL-01](#registro-de-cri-rol-01)
 
 - **Execução do plano mestre encerrada por solicitação do usuário.** VAL-01 concluiu o aceite local, VAL-02 foi pulada e VAL-03 concluiu a consolidação local. A validação remota de RLS, o ensaio de restauração, a aplicação das migrations pendentes e a publicação com verificação posterior ficaram em aberto. [Registro de VAL-03](#registro-de-val-03)

@@ -1,4 +1,5 @@
 'use client';
+import {ManagementState} from './management-state';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {
@@ -52,8 +53,7 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
   }finally{pending.current=false;}
  }
  const total=resource.data?.total??0,pages=Math.max(1,Math.ceil(total/20));
- return <section className="admin-people" aria-labelledby="admin-people-title">
-  <header className="admin-section-heading"><h2 id="admin-people-title">Pessoas</h2><p>Consulte participantes, personagens e histórico deste sistema.</p></header>
+ return <section className="admin-people" aria-label="Participantes do sistema">
   <div className="admin-filters">
    <label>Buscar usuário ou personagem<input type="search" maxLength={80} value={query} onChange={event=>setQuery(event.target.value)}/></label>
    <label>Cargo<select aria-label="Cargo" value={role} onChange={event=>{setRole(event.target.value as typeof role);setPage(1);}}><option value="">Todos os cargos</option><option value="owner">Owner</option><option value="mod">Mod</option><option value="user">User</option></select></label>
@@ -64,7 +64,7 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
   {!resource.loading&&!resource.error&&<>
    <p className="admin-results" aria-live="polite">{total} pessoa(s) encontrada(s)</p>
    <div className="admin-people-list">{resource.data?.members.map(member=><article className="admin-person" key={member.user_id}>
-    <header><h3>{member.display_name}</h3>{member.username&&<span>@{member.username}</span>}<span className="admin-badge">{roleLabel[member.role]}</span><span className="admin-badge">{statusLabel[member.status]}</span></header>
+    <header className="admin-person-header"><span className="admin-person-avatar" aria-hidden="true">{Array.from(member.display_name.trim())[0]?.toLocaleUpperCase("pt-BR")}</span><div><h3>{member.display_name}</h3>{member.username&&<span>@{member.username}</span>}<span className="admin-badge">{roleLabel[member.role]}</span><span className="admin-badge">{statusLabel[member.status]}</span></div></header>
     <p>Participa desde <time dateTime={member.joined_at}>{date(member.joined_at)}</time></p>
     {member.characters.length?<ul className="admin-characters" aria-label={`Personagens de ${member.display_name}`}>{member.characters.map(character=><li key={character.id}>
       {character.name} <span>({character.status})</span>
@@ -79,8 +79,8 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
      </>}
     </div>
    </article>)}</div>
-   {total===0&&<p>Nenhuma pessoa encontrada com estes filtros.</p>}
-   <nav className="admin-pagination" aria-label="Paginação de pessoas"><button type="button" disabled={page<=1||resource.busy} onClick={()=>setPage(value=>value-1)}>Anterior</button><span>Página {page} de {pages}</span><button type="button" disabled={page>=pages||resource.busy} onClick={()=>setPage(value=>value+1)}>Próxima</button></nav>
+   {total===0&&<ManagementState empty="Nenhuma pessoa encontrada com estes filtros."/>}
+   {(page > 1 || pages > 1) && <nav className="admin-pagination" aria-label="Paginação de pessoas"><button type="button" disabled={page<=1||resource.busy} onClick={()=>setPage(value=>value-1)}>Anterior</button><span>Página {page} de {pages}</span><button type="button" disabled={page>=pages||resource.busy} onClick={()=>setPage(value=>value+1)}>Próxima</button></nav>}
   </>}
   {confirmation?.systemId===systemId&&<Modal open title={`${confirmation.label} ${confirmation.member.display_name}`} busy={resource.busy} onClose={()=>{if(!pending.current)setConfirmation(null);}} actions={<><button type="button" disabled={resource.busy} onClick={()=>setConfirmation(null)}>Cancelar</button><button type="button" disabled={resource.busy} onClick={()=>void confirm()}>Confirmar</button></>}>
    <p>{confirmation.kind==='status'?'A mudança afeta a participação somente neste sistema. Personagens, inventários e histórico serão preservados. Direitos administrativos globais permanecem.':'O cargo será alterado somente neste sistema.'}</p>

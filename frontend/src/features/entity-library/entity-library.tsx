@@ -49,8 +49,8 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
   return <div className="admin-form">
     <ManagementState loading={resource.loading} error={resource.error} onRetry={resource.refresh}
       empty={ownerData?.entries.length === 0 ? 'Nenhum modelo disponível.' : undefined} />
-    {canEdit && <button type="button" onClick={() => open(null)}>Novo modelo</button>}
-    {canEdit && <ul className="admin-list">{ownerData.entries.map(entry => <EntityEntry key={entry.id} entry={entry}>
+    {canEdit && <button className="button primary" type="button" onClick={() => open(null)}>Novo modelo</button>}
+    {canEdit && <ul className="admin-list management-catalog">{ownerData.entries.map(entry => <EntityEntry key={entry.id} entry={entry}>
       <button type="button" onClick={() => open(entry)}>
         {entry.archived ? 'Editar arquivado' : 'Editar'} {entry.name}
       </button>
@@ -76,7 +76,7 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
           defaultValue={JSON.stringify(editing?.profile ?? {}, null, 2)} /></label>
         <small>Use chaves da ficha publicada em attributes, resources, abilities e effects. Use IDs do catálogo em inventory e rewards.items.</small>
         {editing && <label><input type="checkbox" name="archived" defaultChecked={editing.archived} /> Arquivado</label>}
-        <button type="submit">Salvar modelo</button><button type="button" onClick={() => open()}>Cancelar</button>
+        <button className="button primary" type="submit">Salvar modelo</button><button type="button" onClick={() => open()}>Cancelar</button>
       </fieldset>
     </form>}
   </div>;
