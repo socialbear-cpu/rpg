@@ -2,10 +2,12 @@
 
 import type { CreationRoll } from '@rpg/contracts/http/creation';
 import type { CharacterSheetComponent } from '@rpg/contracts/http/sheets';
-import { diceFaces } from '@rpg/contracts/sheet-expressions';
+import { creationReferencesAreValid, isCreationField } from '@rpg/contracts/sheet-creation';
+import { SheetDiceEditor } from './sheet-dice-editor';
 
-export function CreationRollEditor({ fieldKey, fields, rule, onChange }: {
+export function CreationRollEditor({ fieldKey, fields, conflict, rule, onChange }: {
   fieldKey: string;
+  conflict?: string | undefined;
   fields: CharacterSheetComponent[];
   rule?: CreationRoll | undefined;
   onChange: (rule: CreationRoll | undefined) => void;
@@ -13,34 +15,28 @@ export function CreationRollEditor({ fieldKey, fields, rule, onChange }: {
   function update(patch: Partial<CreationRoll>) {
     if (rule) onChange({ ...rule, ...patch });
   }
-  const calculated = fields.filter((field) => field.type === 'number' && !!field.formula && field.access?.read !== 'master');
-  return <fieldset>
+  const base = fields.find(field => field.key === fieldKey)!;
+  const blocked = !isCreationField(base) ? 'Use um número sem fórmula, visível e editável pelo jogador na criação.' : conflict;
+  const calculated = rule && !blocked ? fields.filter(field => field.type === 'number' && field.formula &&
+    creationReferencesAreValid({ steps: [{ components: fields }], creation: { rolls: [{ ...rule, result_key: field.key }] } })) : [];
+  const missing = rule?.result_key && !calculated.some(field => field.key === rule.result_key);
+  return <fieldset className="sheet-rules">
     <legend>Rolagem na criação</legend>
-    <label><input type="checkbox" checked={!!rule} onChange={(event) => onChange(event.target.checked
+    <label><input type="checkbox" disabled={!!blocked && !rule} checked={!!rule} onChange={(event) => onChange(event.target.checked
       ? { field_key: fieldKey, quantity: 1, faces: 6, modifier: 0, attempts: 1 } : undefined)} /> Rolar este atributo na criação</label>
+    {blocked && <p>{blocked}</p>}
+    {!blocked && !rule && base.default_value !== undefined && <small>A rolagem substitui o valor inicial.</small>}
     {rule && <>
-      <label>Tipo de dado da criação<select value={rule.faces} onChange={(event) => update({ faces: Number(event.target.value) })}>
-        {diceFaces.map((faces) => <option key={faces} value={faces}>d{faces}</option>)}
-      </select></label>
-      <label>Quantidade de dados da criação<input type="number" min={1} max={20} value={rule.quantity}
-        onChange={(event) => update({ quantity: Number(event.target.value) })} /></label>
-      <label>Modificador fixo da criação<input type="number" min={-100} max={100} value={rule.modifier}
-        onChange={(event) => update({ modifier: Number(event.target.value) })} /></label>
-      <label>Dados da criação que entram no total<select value={rule.keep?.mode ?? 'all'} onChange={(event) => {
-        const mode = event.target.value;
-        update({ keep: mode === 'highest' || mode === 'lowest' ? { mode, count: rule.keep?.count ?? 1 } : undefined });
-      }}>
-        <option value="all">Todos</option><option value="highest">Maiores</option><option value="lowest">Menores</option>
-      </select></label>
-      {rule.keep && <label>Dados mantidos na criação<input type="number" min={1} max={rule.quantity} value={rule.keep.count}
-        onChange={(event) => update({ keep: { mode: rule.keep!.mode, count: Number(event.target.value) } })} /></label>}
-      <label>Limite de tentativas<input type="number" min={1} max={100} value={rule.attempts}
-        onChange={(event) => update({ attempts: Number(event.target.value) })} /></label>
-      <label>Atributo final da rolagem<select value={rule.result_key ?? ''} onChange={(event) => update({ result_key: event.target.value || undefined })}>
-        <option value="">Este campo</option>
-        {calculated.map(({ key, label }) => <option key={key} value={key}>{label} ({key})</option>)}
-      </select></label>
-      <p>Para aplicar bônus ou penalidades, escolha um atributo calculado cuja fórmula use a chave deste campo.</p>
+      <SheetDiceEditor roll={rule} onChange={update} />
+      <label>Rerolagens permitidas<input type="number" min={0} max={99} value={Number.isFinite(rule.attempts) ? rule.attempts - 1 : ''}
+        onChange={(event) => update({ attempts: event.target.valueAsNumber + 1 })} /></label>
+      <small>Use 0 para permitir apenas a rolagem inicial.</small>
+      {(calculated.length > 0 || missing) && <label>Atributo final da rolagem<select value={rule.result_key ?? ''} onChange={(event) => update({ result_key: event.target.value || undefined })}>
+        <option value="">{base.label}</option>
+        {missing && <option value={rule.result_key}>Fórmula indisponível</option>}
+        {calculated.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+      </select></label>}
+      {missing && <p role="alert">Escolha o próprio atributo ou uma fórmula que use este valor na criação.</p>}
       <label>Resultado mínimo<input type="number" step="any" value={rule.minimum ?? ''}
         onChange={(event) => update({ minimum: event.target.value === '' ? undefined : event.target.valueAsNumber })} /></label>
       <label>Resultado máximo<input type="number" step="any" value={rule.maximum ?? ''}

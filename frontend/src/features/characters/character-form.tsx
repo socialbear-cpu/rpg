@@ -5,13 +5,14 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
-import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetStep } from '../../api';
+import type { CharacterSheetComponent, CharacterSheetDefinition } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
 import { creationAnswerError, creationBudgetCost } from '@rpg/contracts/sheet-creation';
 import type { CreationRollSubmission } from '@rpg/contracts/http/creation';
 import { CreationRollControl, useCreationRolls, type CreationRollScope } from './creation-rolls';
+import { creationStepPages, MobileRollPage, useMobileRolls, type StepPage } from './mobile-roll-pages';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -29,7 +30,7 @@ interface CharacterFormProps {
 
 type CreationPage =
   | { key: 'character_name'; kind: 'name' }
-  | { key: string; kind: 'step'; step: CharacterSheetStep }
+  | StepPage
   | { key: 'summary'; kind: 'summary' };
 
 function isFilled(value: unknown): boolean {
@@ -75,6 +76,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   }
   const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,answers);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
+  const [direction, setDirection] = useState(1);
+  const mobile = useMobileRolls();
   const [nameError, setNameError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const nameErrorId = useId();
@@ -86,17 +89,34 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     component.access && !['creation', 'player'].includes(component.access.write) ? [component.key] : []));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
-    ...visibleSteps.map((step) => ({ key: `step:${step.key}`, kind: 'step' as const, step })),
+    ...visibleSteps.flatMap(step => creationStepPages(step, mobile ? rules : [])),
     { key: 'summary', kind: 'summary' },
   ];
   const foundIndex = pages.findIndex((page) => page.key === activePageKey);
-  const activePageIndex = foundIndex >= 0 ? foundIndex : 0;
+  // When rotating the device, keep the same sheet step across both layouts.
+  const activePageIndex = foundIndex >= 0 ? foundIndex : Math.max(0, pages.findIndex(item =>
+    item.kind === 'step' && item.step.key === activePageKey.split(':')[1]));
   const page = pages[activePageIndex]!;
+  const activeRoll = page.kind === 'step' ? page.roll : undefined;
+  const ready = !saving && !rolls.busy && !rolls.pendingField;
+  const canAdvance = ready && (!activeRoll || !!rolls.draft?.results[activeRoll.field_key]);
+  const next = pages[activePageIndex + 1];
+  const rollPages = pages.filter(item => item.kind === 'step' && item.roll);
+
+  function back() {
+    if (saving || (activeRoll && !ready)) return;
+    if (!activePageIndex) return onCancel();
+    setDirection(-1);
+    setFieldErrors({});
+    setActivePageKey(pages[activePageIndex - 1]!.key);
+  }
 
   function renderRoll(component: CharacterSheetComponent) {
     const rule = rules.find(({ field_key }) => field_key === component.key);
     if (!rule) return null;
-    return <CreationRollControl rule={rule} result={rolls.draft?.results[rule.field_key]}
+    const spinning = rolls.spinning === rule.field_key;
+    return <CreationRollControl rule={rule} focused={!!activeRoll} spinning={spinning}
+      result={spinning ? undefined : rolls.draft?.results[rule.field_key]}
       final={values[rule.result_key ?? rule.field_key]}
       disabled={saving || rolls.busy || (rolls.pendingField !== undefined && rolls.pendingField !== rule.field_key)
         || (!preview && !rolls.draft)} onRoll={() => void rolls.roll(rule)} />;
@@ -130,15 +150,15 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     return attributes;
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving || rolls.busy || rolls.pendingField) return;
+  function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    if (!canAdvance) return;
     const validateAll = layoutMode === 'single_page' || page.kind === 'summary';
     const invalidName = (validateAll || page.kind === 'name')
       ? !name.trim() ? 'Informe o nome do personagem.' : name.trim().length > 80 ? 'Use até 80 caracteres no nome do personagem.' : ''
       : '';
     const candidates = validateAll ? visibleComponents : page.kind === 'step'
-      ? visibleComponents.filter(({ step }) => step.key === page.step.key) : [];
+      ? visibleComponents.filter(({ component }) => page.step.components.includes(component)) : [];
     const errors: Record<string, string> = {};
     for (const { component } of candidates) {
       if (rules.some(({ field_key }) => field_key === component.key) && !rolls.draft?.results[component.key]) {
@@ -156,7 +176,9 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     if (invalidName || Object.keys(errors).length) {
       if (layoutMode === 'step_by_step' && page.kind === 'summary') {
         const invalid = visibleComponents.find(({ component }) => errors[component.key]);
-        setActivePageKey(invalidName ? 'character_name' : `step:${invalid!.step.key}`);
+        const target = pages.find(item => item.kind === 'step' && invalid &&
+          (item.step.components.includes(invalid.component) || item.roll?.result_key === invalid.component.key));
+        setActivePageKey(invalidName ? 'character_name' : target?.key ?? 'summary');
       }
       return;
     }
@@ -175,7 +197,10 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         else onSubmit(name.trim(), attributes);
       }
     }
-    else setActivePageKey(pages[activePageIndex + 1]!.key);
+    else if (next) {
+      setDirection(1);
+      setActivePageKey(next.key);
+    }
   }
 
   function updateValue(key: string, value: unknown) {
@@ -212,11 +237,11 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   }
 
   return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>
-    <div className="character-step-progress" aria-live="polite">
+    {!activeRoll && <div className="character-step-progress" aria-live="polite">
       <span>Página {activePageIndex + 1} de {pages.length}</span>
       <strong>{page.kind === 'name' ? 'Nome do personagem' : page.kind === 'summary' ? 'Resumo do personagem' : page.step.label}</strong>
       <progress value={activePageIndex + 1} max={pages.length} />
-    </div>
+    </div>}
 
     {page.kind === 'name' && <label className="character-form-field character-wizard-question"><span>Como seu personagem se chama?</span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} autoFocus value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} />{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>}
     {page.kind === 'name' && !!definition.creation?.templates?.length && <label className="character-form-field">
@@ -225,11 +250,18 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         {definition.creation.templates.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
       </select>
     </label>}
-    {page.kind === 'step' && <section className="character-wizard-question" aria-label={page.step.label}>
+    {page.kind === 'step' && activeRoll && <MobileRollPage key={page.key} label={page.step.label}
+      index={rollPages.indexOf(page) + 1} count={rollPages.length} busy={!ready}
+      nextLabel={next?.kind === 'summary' ? 'Revisar ficha' : next?.kind === 'step' && next.roll ? 'Próximo atributo' : 'Próxima etapa'}
+      ready={canAdvance} back={back} forward={() => submit()} direction={direction}>
+      {renderRoll(page.step.components[0]!)}
+      {fieldErrors[activeRoll.field_key] && <p role="alert">{fieldErrors[activeRoll.field_key]}</p>}
+    </MobileRollPage>}
+    {page.kind === 'step' && !activeRoll && <section className="character-wizard-question" aria-label={page.step.label}>
       <h2>{page.step.label}</h2>
       <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} renderField={renderRoll} />
     </section>}
-    {page.kind !== 'name' && definition.creation?.budgets?.map((budget) => {
+    {page.kind !== 'name' && !activeRoll && definition.creation?.budgets?.map((budget) => {
       const cost = creationBudgetCost(budget, values);
       return <p key={budget.key} aria-live="polite">{budget.label} · {cost === undefined ? 'Confira os limites dos atributos' : `${cost} de ${budget.points} pontos`}</p>;
     })}
@@ -250,17 +282,14 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     {rolls.error && <p role="alert" className="character-form-error">{rolls.error}</p>}
     {rolls.error && !rolls.draft && <button type="button" className="character-secondary-button" onClick={rolls.reload}>Consultar rolagens novamente</button>}
     {error && <p role="alert" className="character-form-error">{error}</p>}
-    <div className="character-form-actions">
-      <button type="button" className="character-secondary-button" disabled={saving} onClick={() => {
-        if (activePageIndex === 0) onCancel();
-        else {
-          setFieldErrors({});
-          setActivePageKey(pages[activePageIndex - 1]!.key);
-        }
-      }}>{activePageIndex === 0 ? 'Cancelar' : 'Voltar'}</button>
+    {!activeRoll && <div className="character-form-actions">
+      <button type="button" className="character-secondary-button" disabled={saving}
+        onClick={back}>{activePageIndex === 0 ? 'Cancelar' : 'Voltar'}</button>
       {page.kind === 'summary'
         ? <button type="submit" className="character-primary-button" disabled={saving || rolls.busy || !!rolls.pendingField}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : definition.creation?.requires_approval && submitLabel === 'Criar personagem' ? 'Enviar para aprovação' : submitLabel}</button>
-        : <button type="submit" className="character-primary-button" disabled={saving}>{page.kind === 'step' && activePageIndex === pages.length - 2 ? 'Revisar ficha' : 'Próxima etapa'}</button>}
-    </div>
+        : <button type="submit" className="character-primary-button" disabled={!canAdvance}>
+          {next?.kind === 'summary' ? 'Revisar ficha' : 'Próxima etapa'}
+        </button>}
+    </div>}
   </form>;
 }

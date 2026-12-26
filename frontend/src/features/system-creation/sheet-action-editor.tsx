@@ -1,7 +1,8 @@
 'use client';
 
 import type { CharacterSheetComponent, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
-import { criticalThresholdsAreValid, diceFaces, maxActionRechargeMinutes } from '@rpg/contracts/sheet-expressions';
+import { criticalThresholdsAreValid, maxActionRechargeMinutes } from '@rpg/contracts/sheet-expressions';
+import { SheetDiceEditor } from './sheet-dice-editor';
 import { SheetPrerequisiteEditor } from './sheet-prerequisite-editor';
 
 const criticalInputs = [
@@ -29,7 +30,6 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
     {actions.map((action) => {
       const invalidCost = action.resource_key && !costs.some(({ key }) => key === action.resource_key);
       const roll = action.roll;
-      const keep = roll?.keep;
       const reroll = roll?.reroll;
       const critical = roll?.critical;
       const missingAttribute = roll?.attribute_key && !numericFields.some(({ key }) => key === roll.attribute_key);
@@ -87,17 +87,9 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
         <label><input type="checkbox" checked={!!roll} onChange={(event) => patch(action.key, {
           roll: event.target.checked ? { faces: 20, quantity: 1, modifier: 0 } : undefined,
         })} />Rolar dados ao executar</label>
-        {roll && <div>
-          <label>Tipo de dado<select value={roll.faces}
-            onChange={(event) => patch(action.key, { roll: { ...roll, faces: Number(event.target.value) } })}>
-            {diceFaces.map((faces) => <option key={faces} value={faces}>d{faces}</option>)}
-          </select></label>
-          <label>Quantidade de dados<input type="number" min={1} max={20} step={1}
-            value={Number.isFinite(roll.quantity) ? roll.quantity : ''}
-            onChange={(event) => patch(action.key, { roll: { ...roll, quantity: event.target.valueAsNumber } })} /></label>
-          <label>Modificador fixo<input type="number" min={-100} max={100} step={1}
-            value={Number.isFinite(roll.modifier) ? roll.modifier : ''}
-            onChange={(event) => patch(action.key, { roll: { ...roll, modifier: event.target.valueAsNumber } })} /></label>
+        {roll && <div className="sheet-rules">
+          <SheetDiceEditor roll={roll} attribute={numericFields.find(field => field.key === roll.attribute_key)?.label}
+            onChange={change => patch(action.key, { roll: { ...roll, ...change } })} />
           <label>Atributo da rolagem<select value={roll.attribute_key ?? ''} aria-invalid={!!missingAttribute}
             onChange={(event) => patch(action.key, { roll: { ...roll, attribute_key: event.target.value || undefined } })}>
             <option value="">Sem atributo</option>
@@ -105,24 +97,6 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
             {numericFields.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
           </select></label>
           {missingAttribute && <p role="alert">Escolha um campo numérico ou retire o atributo da rolagem.</p>}
-          <label>Dados que entram no total<select value={keep?.mode ?? 'all'} onChange={(event) => {
-            const mode = event.target.value;
-            patch(action.key, { roll: {
-              ...roll, keep: mode === 'highest' || mode === 'lowest' ? { mode, count: keep?.count ?? 1 } : undefined,
-            } });
-          }}>
-            <option value="all">Todos os dados</option>
-            <option value="highest">Maiores resultados</option>
-            <option value="lowest">Menores resultados</option>
-          </select></label>
-          {keep && <label>Quantidade de dados mantidos<input type="number" min={1} max={roll.quantity || 20} step={1}
-            value={Number.isFinite(keep.count) ? keep.count : ''}
-            onChange={(event) => patch(action.key, { roll: {
-              ...roll, keep: { mode: keep.mode, count: event.target.valueAsNumber },
-            } })} /></label>}
-          {keep && keep.count > roll.quantity && <p role="alert">
-            Mantenha no máximo a quantidade de dados rolados.
-          </p>}
           <label>Repetição de dados<select value={reroll?.direction ?? ''} onChange={(event) => {
             const direction = event.target.value;
             patch(action.key, { roll: {

@@ -462,21 +462,8 @@ dialog.bifrost-modal:has(> .bifrost-modal-body > .character-record-page) { width
   width: calc(100% + clamp(24px, 4.8vw, 72px));
   margin: 0 calc(-1 * clamp(12px, 2.4vw, 36px)) 10px;
 }
-.character-creation-page .character-entry-heading { max-width: 1100px; margin: 0 auto 6px; }
-.character-creation-page .character-entry-heading h1 { margin: 4px 0; font-size: clamp(21px, 2.4vw, 30px); }
-.character-creation-page .character-wizard-form {
-  width: 100%;
-  max-width: 1100px;
-  min-height: 0;
-  flex: 0 0 auto;
-  align-content: start;
-  margin-top: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
+.character-creation-page .character-wizard-form { flex: 0 0 auto; align-content: start; }
+.character-creation-page:has(.roll-page) :is(.character-creation-heading, .character-creation-footer) { display: none; }
 .character-creation-page .character-wizard-question { padding: 12px 0 18px; border-bottom: 1px solid #302b36; }
 .character-creation-page .character-wizard-question > .character-form-field { max-width: 720px; }
 .character-creation-page .character-form-actions { align-items: center; gap: 12px; }

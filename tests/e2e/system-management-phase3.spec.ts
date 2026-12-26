@@ -6,13 +6,66 @@ function sheetTopic(editor: Locator, name: string) {
 }
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
+test('renames an attribute and previews dice on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  const name = editor.getByLabel('Nome do atributo', { exact: true });
+  await expect(name).toBeFocused();
+  await page.keyboard.type('Vigor');
+  await expect(name).toHaveValue('Vigor');
+  const toggle = editor.getByLabel('Rolar este atributo na criação');
+  await toggle.check();
+  const dice = editor.getByRole('group', { name: 'Rolagem na criação', exact: true });
+  await expect(dice.locator('svg use')).toHaveCount(7);
+  await dice.getByRole('button', { name: 'd12', exact: true }).click();
+  await dice.getByLabel('Quantidade de dados', { exact: true }).fill('3');
+  await dice.getByRole('button', { name: 'Maiores', exact: true }).click();
+  await dice.getByLabel('Quantidade de dados mantidos').fill('2');
+  await dice.getByLabel('Modificador fixo').fill('-1');
+  await name.fill('Resistência');
+  await expect(dice).toContainText('3d12 − 1');
+  await expect(dice).toContainText('1 a 23');
+  await expect(editor.getByLabel('Valor inicial', { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await dice.screenshot({ path: '.test-tools/dice-mobile.png' });
+  await toggle.uncheck();
+  await expect(editor.getByLabel('Valor inicial', { exact: true })).toBeVisible();
+});
+
+test('fits twenty percentile dice on mobile with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel('Nome do atributo').fill('Sorte');
+  await editor.getByLabel('Rolar este atributo na criação').check();
+  await editor.getByRole('button', { name: 'd100', exact: true }).click();
+  await editor.getByLabel('Quantidade de dados', { exact: true }).fill('20');
+  await editor.getByRole('button', { name: 'Prévia e teste', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
+  await preview.getByLabel('Como seu personagem se chama?').fill('Aventureira');
+  const next = preview.getByRole('button', { name: 'Próxima etapa', exact: true });
+  await next.click();
+  await next.click();
+  await preview.getByRole('button', { name: 'Rolar dados' }).click();
+  const dice = preview.getByRole('list', { name: 'Dados rolados' });
+  await expect(dice.locator('canvas')).toHaveCount(20);
+  expect(await dice.evaluate(list => list.scrollWidth <= list.clientWidth)).toBe(true);
+  await dice.screenshot({ path: '.test-tools/tray-percentile.png' });
+});
+
 test('publishes character actions and preserves their configured roll and cost across retries', async ({ page }) => {
   test.setTimeout(45_000);
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Força');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('-3.75');
   const strengthKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await sheetTopic(editor, 'Recursos da ficha').click();
@@ -36,11 +89,11 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('spinbutton', { name: 'Usos por descanso' }).fill('1');
   await dash.getByRole('combobox', { name: 'Recurso consumido' }).selectOption({ label: 'Energia (3)' });
   await dash.getByRole('checkbox', { name: 'Rolar dados ao executar' }).check();
-  await dash.getByRole('combobox', { name: 'Tipo de dado' }).selectOption('6');
+  await dash.getByRole('button', { name: 'd6', exact: true }).click();
   await dash.getByRole('spinbutton', { name: 'Quantidade de dados', exact: true }).fill('3');
   await dash.getByRole('spinbutton', { name: 'Modificador fixo' }).fill('-3');
   await dash.getByRole('combobox', { name: 'Atributo da rolagem' }).selectOption({ label: 'Força' });
-  await dash.getByRole('combobox', { name: 'Dados que entram no total' }).selectOption('lowest');
+  await dash.getByRole('button', { name: 'Menores', exact: true }).click();
   const keptCount = dash.getByRole('spinbutton', { name: 'Quantidade de dados mantidos' });
   await keptCount.fill('4');
   await expect(dash.getByRole('alert')).toContainText('Mantenha no máximo a quantidade de dados rolados.');
@@ -48,6 +101,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await expect(page.getByText('Confira campos, valores iniciais, referências e fórmulas antes de salvar.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirmar publicação', exact: true })).toHaveCount(0);
   await keptCount.fill('2');
+  await expect(dash.getByText('3d6 − 3 + Força', { exact: true })).toBeVisible();
   await dash.getByRole('combobox', { name: 'Repetição de dados' }).selectOption('at_or_above');
   await dash.getByRole('spinbutton', { name: 'Limite para repetir' }).fill('5');
   await dash.getByRole('spinbutton', { name: 'Sucesso crítico a partir de' }).fill('2');
@@ -127,9 +181,22 @@ test('publishes character actions and preserves their configured roll and cost a
     }
   });
   const execute = actions.getByRole('button', { name: 'Executar Investida' });
-  await execute.click();
+  await expect(execute.locator('svg use')).toHaveAttribute('href', '/images/ui-icons.svg#d6');
+  async function executeWithMotion(preference: 'reduce' | 'no-preference') {
+    await page.emulateMedia({ reducedMotion: preference });
+    await execute.evaluate(button => {
+      document.addEventListener('click', () => {
+        button.dataset.rolling = String(button.querySelector('svg')!.getAnimations().length > 0);
+      }, { once: true });
+    });
+    await execute.click();
+    await expect(execute).toHaveAttribute('data-rolling', String(preference === 'no-preference'));
+  }
+  await executeWithMotion('no-preference');
   await expect(actions.getByRole('alert')).toBeVisible();
-  await execute.click();
+  await execute.locator('svg').evaluate(async svg => Promise.all(svg.getAnimations().map(animation => animation.finished.then(() => true))));
+  await executeWithMotion('reduce');
+  await expect(actions.getByRole('list', { name: 'Dados rolados' }).getByRole('listitem')).toHaveText(['1', '2', '4descartado']);
   await expect(actions.getByText('Investida executada. Consumo de 3 de Energia.')).toBeVisible();
   const displayedRoll = 'Rolagem 3d6 − 3 · Dados 6 → 1, 5 → 2, 4 · Mantidos 1, 2 · Força -3 · Total -3 · Sucesso (dificuldade -3) · Sucesso crítico e falha crítica';
   await expect(actions.getByRole('status').filter({ hasText: 'Investida executada.' })
@@ -256,13 +323,13 @@ test('publishes field permissions and edits only the allowed field during play',
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Vigor de jogo');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Vigor de jogo');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('3');
   await editor.getByText('Permissões de Vigor de jogo', { exact: true }).click();
   await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
   await editor.getByRole('button', { name: 'Texto curto', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Anotação privada');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Anotação privada');
   await editor.getByText('Permissões de Anotação privada', { exact: true }).click();
   await editor.getByLabel('Quem pode ver o campo').selectOption('master');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -291,8 +358,8 @@ test('applies a published maximum formula to the character resource', async ({ p
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Nível');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Nível');
   const levelKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await sheetTopic(editor, 'Recursos da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
@@ -355,8 +422,8 @@ test('publishes resource threshold conditions and activates them when spending a
   const depletion = await depleted.locator('code').innerText();
   const restoration = await restored.locator('code').innerText();
   await sheetTopic(editor, 'Estrutura').click();
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Total de energia');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Total de energia');
   const reference = editor.getByRole('combobox', { name: 'Referência de recurso' });
   await reference.selectOption({ label: 'Valor atual de Energia' });
   const current = await reference.inputValue();
@@ -413,10 +480,10 @@ test('builds and publishes a formula using an option reference from the editor',
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const fieldName = editor.getByLabel('Nome do campo selecionado', { exact: true });
+  const fieldName = editor.getByLabel(/^Nome do (campo selecionado|atributo)$/, { exact: true });
   await editor.getByRole('button', { name: 'Lista de opções', exact: true }).click();
   await fieldName.fill('Origem');
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
   await fieldName.fill('Bônus');
   const reference = editor.getByRole('combobox', { name: 'Referência de opção' });
   await reference.selectOption({ label: 'Opção 1' });
@@ -450,8 +517,8 @@ test('previews a conditional formula and preserves it after publishing and reloa
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const addNumber = editor.getByRole('button', { name: 'Número', exact: true });
-  const fieldName = editor.getByLabel('Nome do campo selecionado', { exact: true });
+  const addNumber = editor.getByRole('button', { name: 'Atributo numérico', exact: true });
+  const fieldName = editor.getByLabel(/^Nome do (campo selecionado|atributo)$/, { exact: true });
   await addNumber.click();
   await fieldName.fill('Entrada');
   const key = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
@@ -484,8 +551,8 @@ test('activates a level-up condition and updates progression formulas after clai
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Bônus de progressão');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Bônus de progressão');
   const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
   await formula.fill('progression_level(2)');
   await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
@@ -552,8 +619,8 @@ test('publishes a modifier formula and displays the base and effective attribute
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const addNumber = editor.getByRole('button', { name: 'Número', exact: true });
-  const selectedName = editor.getByLabel('Nome do campo selecionado');
+  const addNumber = editor.getByRole('button', { name: 'Atributo numérico', exact: true });
+  const selectedName = editor.getByLabel(/^Nome do (campo selecionado|atributo)$/);
   await addNumber.click();
   await selectedName.fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
@@ -596,9 +663,9 @@ test('publishes conditions, restores the sheet on manual removal and refreshes i
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const addNumber = editor.getByRole('button', { name: 'Número', exact: true });
+  const addNumber = editor.getByRole('button', { name: 'Atributo numérico', exact: true });
   await addNumber.click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Força');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
   const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await sheetTopic(editor, 'Efeitos e condições da ficha').click();
@@ -617,7 +684,7 @@ test('publishes conditions, restores the sheet on manual removal and refreshes i
   const pulse = await timedEffect.locator('code').innerText();
   await sheetTopic(editor, 'Estrutura').click();
   await addNumber.click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Impacto');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Impacto');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${condition} + 3 * ${pulse}`);
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -664,13 +731,13 @@ test('edits a character on its linked sheet after publication and preserves answ
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const addNumber = editor.getByRole('button', { name: 'Número', exact: true });
+  const addNumber = editor.getByRole('button', { name: 'Atributo numérico', exact: true });
   await addNumber.click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Força');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
   const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await addNumber.click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Impacto');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Impacto');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target})`);
   await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
@@ -704,7 +771,7 @@ test('edits a character on its linked sheet after publication and preserves answ
 
   await page.goto(path + '#sheet');
   await editor.getByRole('button', { name: 'História', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('História revisada');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('História revisada');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await page.getByRole('button', { name: 'Histórico de versões' }).click();
@@ -747,7 +814,7 @@ test('publishes composed sheet controls and restores them without changing saved
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
   const palette = editor.locator('.sheet-palette');
   const canvas = editor.getByRole('region', { name: 'Canvas da ficha' });
-  const fieldName = editor.getByLabel('Nome do campo selecionado');
+  const fieldName = editor.getByLabel(/^Nome do (campo selecionado|atributo)$/);
   await sheetTopic(editor, 'Ações da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
   await editor.getByLabel('Nome da ação').fill('Inspecionar');
@@ -825,7 +892,7 @@ test('uses published sheet views for new characters and preserves the older layo
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
   const canvas = editor.getByRole('region', { name: 'Canvas da ficha' });
-  const selectedName = editor.getByLabel('Nome do campo selecionado');
+  const selectedName = editor.getByLabel(/^Nome do (campo selecionado|atributo)$/);
   const field = (name: string) => canvas.getByRole('button', { name, exact: true });
   const select = (name: string) => field(name).click();
   const appearance = (name: string) => editor.locator('details').filter({
@@ -837,7 +904,7 @@ test('uses published sheet views for new characters and preserves the older layo
     return appearance(name);
   }
   async function addNumber(name: string, writer: string, initial: string) {
-    await editor.getByRole('button', { name: 'Número', exact: true }).click();
+    await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
     await selectedName.fill(name);
     await editor.getByLabel('Valor inicial', { exact: true }).fill(initial);
     await editor.getByText(`Permissões de ${name}`, { exact: true }).click();
@@ -988,8 +1055,8 @@ test('publishes prerequisites and unlocks an action when the saved attribute mee
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Força de treino');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Força de treino');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
   await editor.getByText('Permissões de Força de treino', { exact: true }).click();
   await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
@@ -1086,8 +1153,8 @@ test('publishes a rest trigger and retries the same rest when its response is lo
   await editor.getByRole('combobox', { name: 'Ativação da condição' }).selectOption({ label: 'Ao descansar' });
   const condition = await editor.getByRole('group', { name: 'Descansada', exact: true }).locator('code').innerText();
   await sheetTopic(editor, 'Estrutura').click();
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Disposição');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Disposição');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(condition);
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -1151,7 +1218,7 @@ test('guides missing sheet dependencies and saves multiple choices on mobile', a
   await sheetTopic(editor, 'Regras de criação').click();
   await editor.getByRole('button', { name: 'Configurar lista' }).click();
   await editor.getByRole('button', { name: 'Lista de opções', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Talentos');
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Talentos');
   await editor.getByLabel('Permitir seleção múltipla').check();
   await sheetTopic(editor, 'Regras de criação').click();
   await editor.getByRole('button', { name: 'Configurar Talentos' }).click();
@@ -1188,8 +1255,8 @@ test('applies a creation template, checks the budget and waits for approval', as
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Agilidade inicial');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Agilidade inicial');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
   await sheetTopic(editor, 'Regras de criação').click();
   await editor.getByLabel('Exigir aprovação do mestre').check();
@@ -1331,8 +1398,8 @@ test('publishes equipment triggers and equips and removes a multi-slot item', as
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByRole('button', { name: 'Número', exact: true }).click();
-  await editor.getByLabel('Nome do campo selecionado').fill('Força de combate');
+  await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Força de combate');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('2');
   await editor.getByText('Permissões de Força de combate', { exact: true }).click();
   await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
@@ -1432,7 +1499,7 @@ for (const width of [360, 768, 1440]) {
     await editor.getByRole('button', { name: 'Por etapas', exact: true }).click();
     await expect(editor.getByRole('button', { name: 'Por etapas', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await editor.getByRole('button', { name: 'História', exact: true }).click();
-    await editor.getByLabel('Nome do campo selecionado', { exact: true }).fill('História revisada');
+    await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/, { exact: true }).fill('História revisada');
     await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
     await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Revisar e publicar' }).click();

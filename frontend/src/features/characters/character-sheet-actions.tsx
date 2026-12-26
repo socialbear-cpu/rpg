@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CharacterActionHistory, CharacterActionRequest, CharacterActionResult, CharacterActionRollResult, CharacterActionUses, CharacterSheetComponent, SheetActionCriticalResult, SheetActionRoll, SheetActionDefinition, SheetEffectDefinition, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import type { SheetAbilityDefinition } from '@rpg/contracts/http/sheets';
 import { ApiError } from '../../api/client';
+import { animateDie, DieIcon } from '../shell/die-icon';
+import { RollingDice, useDiceAnimation } from './rolling-dice';
 import { executeCharacterAction, getCharacterAbilities, getCharacterActionHistory, getCharacterActionUses } from '../../api/sheets';
 import { shareVoiceTableActionRoll, type VoiceTable } from '../../api/voice';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -65,6 +67,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, usage
   onExecuted: () => void;
 }) {
   const [result, setResult] = useState<CharacterActionResult | null>(null);
+  const animation = useDiceAnimation();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selection, setSelection] = useState<CharacterActionRequest['target']>();
@@ -86,6 +89,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, usage
   async function execute() {
     if (refreshing || inFlight.current || (!retry && (recharging || (action.requires_target && !target)))) return;
     inFlight.current = true;
+    if (action.roll) animation.start(action.key);
     setBusy(true);
     setResult(null);
     setError('');
@@ -102,6 +106,7 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, usage
       if (result.cost > 0 || result.roll?.applied_effect_key || hasActionTrigger || action.field_change) onRefresh();
     } catch (cause) {
       if (mounted.current) {
+        animation.stop();
         if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) setRetry(null);
         if (cause instanceof ApiError && cause.status === 422 && action.recharge_minutes !== undefined) onExecuted();
         setError(cause instanceof ApiError ? cause.message : 'Não foi possível executar a ação.');
@@ -136,9 +141,16 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, usage
         {candidates.map((candidate) => <option key={candidate.character_id} value={candidate.character_id}>{candidate.character_name}</option>)}
       </select>
     </label> : <p>Nenhum outro personagem disponível na mesa.</p>)}
-    <button type="button" className="character-record-refresh" disabled={busy || refreshing || (!retry && (recharging || (!!action.requires_target && !target)))}
-      onClick={() => { void execute(); }}>Executar {action.label}</button>
-    {result && <div role="status">
+    <button type="button" className="character-record-refresh" disabled={busy || !!animation.spinning || refreshing || (!retry && (recharging || (!!action.requires_target && !target)))}
+      onClick={event => {
+        if (action.roll) animateDie(event.currentTarget);
+        void execute();
+      }}>
+      {action.roll && <DieIcon faces={action.roll.faces} />}Executar {action.label}
+    </button>
+    {action.roll && (animation.spinning || result?.roll) && <RollingDice size={action.roll.faces}
+      count={action.roll.quantity} spinning={!!animation.spinning} result={animation.spinning ? undefined : result?.roll} />}
+    {result && !animation.spinning && <div role="status">
       <p>{result.cost && resource ? `${action.label} executada. Consumo de ${result.cost} de ${resource.label}.`
         : `${action.label} executada.`}</p>
       {result.target && <p>Alvo <strong>{result.target.character_name}</strong></p>}

@@ -69,6 +69,10 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  const invalidFormulas=useRef(new Set<string>());
  function formulaValidity(key:string,valid:boolean){if(valid)invalidFormulas.current.delete(key);else invalidFormulas.current.add(key);onValidityChange?.(invalidFormulas.current.size===0);}
  const fields=definition.steps.flatMap(step=>step.components),selected=fields.find(field=>field.key===selection),step=definition.steps.find(s=>s.components.some(c=>c.key===selection))??definition.steps.find(s=>s.key===selectedStep)??definition.steps[0]!;
+ const nameInput = useRef<HTMLInputElement>(null);
+ const roll = definition.creation?.rolls?.find(rule => rule.field_key === selection);
+ const budget = definition.creation?.budgets?.find(group => group.fields.some(field => field.field_key === selection));
+ const template = definition.creation?.templates?.find(model => selection && Object.hasOwn(model.values, selection));
  const snapshot = { definition, selection, stepKey: step.key };
  const group = useRef<Snapshot | null>(null);
  const latest = useRef(snapshot);
@@ -120,7 +124,12 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
      components: section.components.map((field) => rule && field.key === key ? { ...field, default_value: undefined } : field),
    })) });
  }
- function add(type:'short_text'|'long_text'|'number'|'single_select'){if(fields.length>=50)return;let next=type==='single_select'?addSheetChoiceComponent(definition,step.key):addSheetComponent(definition,step.key);const key=next.steps.find(s=>s.key===step.key)!.components.at(-1)!.key;if(type!=='single_select')next={...next,steps:next.steps.map(s=>({...s,components:s.components.map(c=>c.key===key?{...c,type,label:type==='number'?'Novo número':type==='long_text'?'Novo texto longo':'Novo texto'} as CharacterSheetComponent:c)}))};change(next,key);}
+ function add(type:'short_text'|'long_text'|'number'|'single_select'){if(fields.length>=50)return;let next=type==='single_select'?addSheetChoiceComponent(definition,step.key):addSheetComponent(definition,step.key);const key=next.steps.find(s=>s.key===step.key)!.components.at(-1)!.key;if(type!=='single_select')next={...next,steps:next.steps.map(s=>({...s,components:s.components.map(c=>c.key===key?{...c,type,label:type==='number'?'Novo atributo':type==='long_text'?'Novo texto longo':'Novo texto'} as CharacterSheetComponent:c)}))};change(next,key);
+   if(type==='number') requestAnimationFrame(() => {
+     nameInput.current?.focus();
+     nameInput.current?.select();
+   });
+ }
  function reorder(key:string,target:string,position:number){const source=definition.steps.find(s=>s.components.some(f=>f.key===key));if(!source)return definition;if(source.key!==target)return moveSheetComponentToStep(definition,source.key,target,key,position);const ordered=[...source.components].sort((a,b)=>a.position-b.position),index=ordered.findIndex(f=>f.key===key),[field]=ordered.splice(index,1);ordered.splice(position,0,field!);return clearInvalidCharacterSheetConditions({...definition,steps:definition.steps.map(s=>s.key===target?{...s,components:ordered.map((f,i)=>({...f,position:i}))}:s)}).definition;}
  function duplicate(){if(!selected)return;const next=copySheetComponent(definition,selected.key);const key=next.steps.find(s=>s.key===step.key)?.components[step.components.length]?.key??selection;change(next,key);}
  function keys(event:KeyboardEvent){if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'&&!['INPUT','TEXTAREA','SELECT'].includes((event.target as HTMLElement).tagName)){event.preventDefault();travel(!event.shiftKey);}if(event.key==='Escape')setFull(false);}
@@ -223,8 +232,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  </div>}{(searchActive ? definition.steps.filter(item => item.components.some(field => sheetFieldMatches(field, fieldSearch))) : [step]).map(s=><section key={s.key}><label>Nome da etapa<input maxLength={80} value={s.label} onChange={e=>change({...definition,steps:definition.steps.map(other=>other.key===s.key?{...other,label:e.target.value}:other)})}/></label>{s.components.filter((field) => sheetFieldMatches(field, fieldSearch)).sort((a,b)=>a.position-b.position).map(c=><div className={`sheet-selectable-field width-${c.width}${selection === c.key ? ' selected' : ''}`} key={c.key} role="group" aria-label={c.label}>
  <button type="button" className="sheet-field-handle" draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(fields.some(f=>f.key===key))change(reorder(key,s.key,c.position),key);}} onClick={()=>{setSelectedStep(s.key);setSelection(c.key);}} aria-pressed={selection===c.key}>{c.label}</button><span>{c.control ? controlLabels[c.control.kind] : fieldTypes[c.type]}</span></div>)}</section>)}{!searchActive && !step.components.length && <p>Adicione o primeiro campo desta etapa com os botões abaixo.</p>}
   <div className="sheet-palette">
-   <p>Use texto para respostas livres, número para atributos e lista de opções para escolhas como classe ou origem.</p>
-   <div className="sheet-field-tools">{([['short_text','Texto curto'],['long_text','Texto longo'],['number','Número'],['single_select','Lista de opções']] as const).map(([type,label])=><button type="button" key={type} disabled={fields.length>=50} onClick={()=>add(type)}>{label}</button>)}</div>
+   <p>Use texto para respostas livres, atributo numérico para valores fixos, fórmulas ou dados e lista de opções para escolhas como classe ou origem.</p>
+   <div className="sheet-field-tools">{([['short_text','Texto curto'],['long_text','Texto longo'],['number','Atributo numérico'],['single_select','Lista de opções']] as const).map(([type,label])=><button type="button" key={type} disabled={fields.length>=50} onClick={()=>add(type)}>{label}</button>)}</div>
   <details className="sheet-more-fields"><summary>Controles especiais e modelos</summary>
    <p>Use caixa de seleção para marcar estados, listas repetíveis para registrar anotações e referências para escolher ações, recursos ou efeitos já cadastrados.</p>
    <div className="sheet-field-tools"><SheetControlPalette definition={definition} disabled={fields.length >= 50} onAdd={addControl}/><label>Modelo local<select defaultValue="" onChange={e=>{if(!e.target.value)return;let next=definition;if(e.target.value==='attributes'){for(const label of ['Força','Agilidade','Vigor']){next=addSheetComponent(next,step.key);const s=next.steps.find(s=>s.key===step.key)!;s.components[s.components.length-1]={...s.components.at(-1)!,type:'number',label,default_value:1} as CharacterSheetComponent;}}else next=addSheetChoiceComponent(next,step.key);change(next);e.target.value='';}}><option value="">Adicionar modelo…</option><option value="attributes" disabled={fields.length > 47}>Atributos básicos</option><option value="choice">Escolha com opções</option></select></label><label>Reutilizar etapa do sistema<select aria-label="Reutilizar etapa do sistema" value="" onChange={e=>{if(e.target.value)change(copySheetStep(definition,e.target.value));}}><option value="">Copiar uma etapa…</option>{definition.steps.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label></div>
@@ -232,7 +241,18 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
   </div>
  </section>
  <aside className="sheet-properties" hidden={!selected}><h4>Propriedades do campo</h4>
- <p>Defina um valor inicial para começar com o campo preenchido. Use Permissões e Apresentações para decidir quem pode editar o campo e onde ele aparece.</p>{selected?<><label>Nome do campo selecionado<input maxLength={80} value={selected.label} onChange={e=>patch({label:e.target.value})}/></label><p>Chave do campo <code>{selected.key}</code></p>
+ {selected?<><label>{selected.type === 'number' ? 'Nome do atributo' : 'Nome do campo selecionado'}
+   <input ref={nameInput} maxLength={80} value={selected.label} onChange={e=>patch({label:e.target.value})}/>
+ </label>
+ {selected.type === 'number' && <>
+   {!roll && !selected.formula && <DefaultProperty key={selected.key} field={selected} onChange={patch}/>}
+   {selected.formula && <p>Valor calculado pela fórmula.</p>}
+   {(!selected.formula || roll) && <CreationRollEditor fieldKey={selected.key} fields={fields} rule={roll}
+     conflict={budget ? 'Retire o atributo da distribuição de pontos em “' + budget.label + '” para usar dados.'
+       : template ? 'Retire o valor inicial do modelo “' + template.label + '” para usar dados.' : undefined}
+     onChange={rule => setCreationRoll(selected.key, rule)} />}
+ </>}
+ <p>Chave do campo <code>{selected.key}</code></p>
  {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
  {selected.type === 'single_select' && !selected.control && selected.presentation === 'select' &&
   <label><input type="checkbox" checked={selected.selection_mode === 'multiple'} onChange={e => {
@@ -242,14 +262,10 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
       ? (typeof value === 'string' ? [value] : undefined) : (Array.isArray(value) ? value[0] : undefined)});
   }} />Permitir seleção múltipla</label>}
  {selected && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}
- <label>Largura<select value={selected.width} onChange={e=>patch({width:e.target.value as 'full'})}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label><label><input type="checkbox" checked={selected.required} onChange={e=>patch({required:e.target.checked})}/>Obrigatório</label><label><input type="checkbox" checked={selected.show_on_card} onChange={e=>patch({show_on_card:e.target.checked})}/>Exibir na galeria</label>{selected.type!=='visual_composition'&&<DefaultProperty key={'default:'+selected.key} field={selected} onChange={patch}/>} <SheetReferenceProperty definition={definition} field={selected} onChange={patch}/>
- {selected.type === 'number' && selected.formula && <p>Valor calculado pela fórmula.</p>}
- {selected.type === 'number' && (!selected.formula || definition.creation?.rolls?.some(({ field_key }) => field_key === selected.key)) && <CreationRollEditor
-   fieldKey={selected.key} fields={fields} rule={definition.creation?.rolls?.find(({ field_key }) => field_key === selected.key)}
-   onChange={(rule) => setCreationRoll(selected.key, rule)} />}
+ <label>Largura<select value={selected.width} onChange={e=>patch({width:e.target.value as 'full'})}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label><label><input type="checkbox" checked={selected.required} onChange={e=>patch({required:e.target.checked})}/>Obrigatório</label><label><input type="checkbox" checked={selected.show_on_card} onChange={e=>patch({show_on_card:e.target.checked})}/>Exibir na galeria</label>{selected.type!=='visual_composition'&&selected.type!=='number'&&<DefaultProperty key={'default:'+selected.key} field={selected} onChange={patch}/>} <SheetReferenceProperty definition={definition} field={selected} onChange={patch}/>
  {dependents.length > 0 && <div><h5>Usos deste campo</h5><ul>
   {dependents.map((item, index) => <li key={index}>{item}</li>)}
- </ul></div>}<button type="button" onClick={duplicate}>Duplicar campo</button><button type="button" disabled={selected.position===0} onClick={()=>change(moveSheetComponent(definition,step.key,selected.key,'up'))}>Mover para cima</button><button type="button" disabled={selected.position>=step.components.length-1} onClick={()=>change(moveSheetComponent(definition,step.key,selected.key,'down'))}>Mover para baixo</button><button type="button" onClick={()=>change(removeSheetComponent(definition,step.key,selected.key),null)}>Remover campo</button></>:<p>Selecione um campo na ficha.</p>}{fields.filter((f):f is Extract<CharacterSheetComponent,{type:'number'}>=>f.type==='number').map(field=><div key={field.key} hidden={selection!==field.key}><SheetFormulaInput key={'formula:'+field.key+':'+formulaReset} value={field.formula} label="Fórmula" placeholder="floor(forca / 2)"
+ </ul></div>}<button type="button" onClick={duplicate}>Duplicar campo</button><button type="button" disabled={selected.position===0} onClick={()=>change(moveSheetComponent(definition,step.key,selected.key,'up'))}>Mover para cima</button><button type="button" disabled={selected.position>=step.components.length-1} onClick={()=>change(moveSheetComponent(definition,step.key,selected.key,'down'))}>Mover para baixo</button><button type="button" onClick={()=>change(removeSheetComponent(definition,step.key,selected.key),null)}>Remover campo</button></>:<p>Selecione um campo na ficha.</p>}{fields.filter((f):f is Extract<CharacterSheetComponent,{type:'number'}>=>f.type==='number').map(field=><div key={field.key} hidden={selection!==field.key || (!!roll && !field.formula)}><SheetFormulaInput key={'formula:'+field.key+':'+formulaReset} value={field.formula} label="Fórmula" placeholder="floor(forca / 2)"
     onChange={formula=>change({...definition,steps:definition.steps.map(s=>({...s,components:s.components.map(c=>c.key===field.key&&c.type==='number'?{...c,formula}:c)}))})}
     numericFields={fields.filter((candidate) => candidate.type === 'number' && candidate.key !== field.key)}
     onValidityChange={valid=>formulaValidity(field.key,valid)}>
@@ -257,7 +273,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
     <small>Use <code>progression_level()</code> para o nível e <code>progression_xp()</code> para o XP total. A prévia começa no nível 1 com 0 XP.</small>
     {!!definition.modifiers?.length && <small>Use <code>modifier(chave)</code> para ler um ajuste ou <code>effective(campo)</code> para somá-los ao valor do atributo.</small>}
     {!!definition.effects?.length && <small><code>condition_active(chave)</code> retorna 1 quando a condição está ativa e 0 quando está inativa.</small>}
-   </SheetFormulaInput></div>)}{selected?.type==='number'&&<><FormulaChoiceReference key={selected.key} fields={fields}/><FormulaResourceReference key={'resource:'+selected.key} resources={definition.resources ?? []}/></>}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
+   </SheetFormulaInput></div>)}{selected?.type==='number'&&!roll&&<><FormulaChoiceReference key={selected.key} fields={fields}/><FormulaResourceReference key={'resource:'+selected.key} resources={definition.resources ?? []}/></>}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
  <div className="sheet-visual-workspace" onPointerDownCapture={() => { group.current = snapshot; }} onPointerUpCapture={endGroup} onPointerCancelCapture={endGroup}>
   <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: selection }} onChange={next => change(next)} />
  </div>

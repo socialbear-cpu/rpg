@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { selectKeptDice } from '@rpg/contracts/sheet-expressions';
+import { DieIcon } from '../shell/die-icon';
+import { RollingDice, useDiceAnimation } from './rolling-dice';
 import type { CreationRoll, CreationRollDraft, CreationRollResult, CreationRollSubmission } from '@rpg/contracts/http/creation';
 import { getCreationRollDraft, rollCreationAttribute } from '../../api/characters';
 import { ApiError } from '../../api/client';
@@ -22,6 +24,7 @@ export function useCreationRolls(scope?: CreationRollScope) {
   const publicationId = scope?.publicationId;
   const [draft, setDraft] = useState<CreationRollDraft | null>(null);
   const [busy, setBusy] = useState(false);
+  const { spinning, start, stop } = useDiceAnimation();
   const [error, setError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const pending = useRef<(CreationRollSubmission & { field_key: string }) | null>(null);
@@ -37,9 +40,11 @@ export function useCreationRolls(scope?: CreationRollScope) {
   }, [systemId, publicationId, loadAttempt]);
 
   async function roll(rule: CreationRoll) {
-    if (rolling.current || (scope && !draft)) return;
+    if (spinning || rolling.current || (scope && !draft)) return;
     const attempt = (draft?.results[rule.field_key]?.attempt ?? 0) + 1;
     if (attempt > rule.attempts) return;
+    if (pending.current && pending.current.field_key !== rule.field_key) return;
+    start(rule.field_key);
     setError('');
     if (!scope) {
       const result = previewRoll(rule, attempt);
@@ -50,7 +55,6 @@ export function useCreationRolls(scope?: CreationRollScope) {
     const input = pending.current ?? {
       draft_id: draft.draft_id, revision: draft.revision, request_id: crypto.randomUUID(), field_key: rule.field_key,
     };
-    if (input.field_key !== rule.field_key) return;
     pending.current = input;
     rolling.current = true;
     setBusy(true);
@@ -59,6 +63,7 @@ export function useCreationRolls(scope?: CreationRollScope) {
       pending.current = null;
       setDraft({ ...draft, revision: rolled.revision, results: { ...draft.results, [rule.field_key]: rolled.result } });
     } catch (reason) {
+      stop();
       if (reason instanceof ApiError && reason.status < 500) {
         pending.current = null;
         setDraft(null);
@@ -71,7 +76,7 @@ export function useCreationRolls(scope?: CreationRollScope) {
     }
   }
 
-  return { draft, busy, error, pendingField: pending.current?.field_key, roll, reload: () => {
+  return { draft, spinning, busy: busy || !!spinning, error, pendingField: pending.current?.field_key, roll, reload: () => {
     setError('');
     setLoadAttempt((value) => value + 1);
   } };
@@ -81,18 +86,43 @@ function signed(value: number) {
   return `${value >= 0 ? '+' : ''}${value}`;
 }
 
-export function CreationRollControl({ rule, result, final, disabled, onRoll }: {
+export function CreationRollControl({ rule, result, final, disabled, onRoll, focused, spinning }: {
   rule: CreationRoll;
+  spinning: boolean;
+  focused?: boolean;
   result?: CreationRollResult | undefined;
   final: unknown;
   disabled: boolean;
   onRoll: () => void;
 }) {
   const remaining = rule.attempts - (result?.attempt ?? 0);
-  const kept = result?.kept.slice() ?? [];
   const adjustment = result && typeof final === 'number' ? final - result.total : undefined;
   const outsideLimits = typeof final === 'number' && ((rule.minimum !== undefined && final < rule.minimum)
     || (rule.maximum !== undefined && final > rule.maximum));
+  if (focused) {
+    const showTotal = result && (rule.quantity > 1 || rule.modifier !== 0 || final !== result.total);
+    return <div style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
+      <div style={{ display: 'grid', alignItems: 'center', minHeight: 'clamp(230px,38svh,340px)',
+        background: 'radial-gradient(ellipse closest-side, #8058b844, transparent)' }}>
+        <RollingDice size={rule.faces} count={spinning || result ? rule.quantity : 1}
+          spinning={spinning} result={result} focused />
+      </div>
+      <div className="character-form-actions" aria-live="polite">
+        {showTotal && <strong style={{ fontSize: 36 }}>
+          <small style={{ color: '#b8b1c9', fontSize: 15, verticalAlign: 'middle' }}>Total </small>
+          {typeof final === 'number' ? final : result.total}
+        </strong>}
+        {result && typeof final !== 'number' && <small>O valor final depende dos próximos campos.</small>}
+        {result && outsideLimits && <p role="alert">Resultado fora dos limites do atributo.</p>}
+        {!result && <button type="button" className="character-primary-button" onClick={onRoll}
+          aria-label={spinning ? 'Rolando…' : 'Rolar dados'} disabled={disabled}>
+          {spinning ? 'Rolando…' : 'Rolar ' + rule.quantity + 'd' + rule.faces}
+        </button>}
+        {result && remaining > 0 && <button type="button" className="character-secondary-button"
+          onClick={onRoll} disabled={disabled}>Rolar novamente · {remaining} {remaining === 1 ? 'vez' : 'vezes'}</button>}
+      </div>
+    </div>;
+  }
   return <div className="character-creation-roll">
     <p>{rule.quantity}d{rule.faces}{rule.modifier !== 0 && ` ${signed(rule.modifier)}`}
       {rule.keep && ` · ${rule.keep.count} ${rule.keep.mode === 'highest' ? 'maiores' : 'menores'}`}</p>
@@ -100,18 +130,15 @@ export function CreationRollControl({ rule, result, final, disabled, onRoll }: {
       {rule.minimum !== undefined && `Mínimo ${rule.minimum}`}
       {rule.minimum !== undefined && rule.maximum !== undefined && ' · '}
       {rule.maximum !== undefined && `Máximo ${rule.maximum}`}</p>}
-    <button type="button" className="character-secondary-button" disabled={disabled || remaining <= 0} onClick={onRoll}>
-      {result ? 'Rolar novamente' : 'Rolar dados'}
+    <RollingDice size={rule.faces} count={rule.quantity} spinning={spinning} result={result} />
+    <button type="button" className="character-secondary-button" disabled={disabled || remaining <= 0}
+      onClick={onRoll}>
+      <DieIcon faces={rule.faces} />
+      {spinning ? 'Rolando…' : result ? 'Rolar novamente' : 'Rolar dados'}
     </button>
     <div aria-live="polite">
-      <p>{remaining} de {rule.attempts} tentativas disponíveis</p>
+      {spinning ? <p>Rolando os dados…</p> : <p>{remaining} de {rule.attempts} tentativas disponíveis</p>}
       {result && <>
-        <ul aria-label="Dados rolados">{result.rolls.map((die, index) => {
-          const position = kept.indexOf(die);
-          if (position < 0) return <li key={index}><s>{die}</s> descartado</li>;
-          kept.splice(position, 1);
-          return <li key={index}>{die}</li>;
-        })}</ul>
         <dl>
           <div><dt>Resultado base</dt><dd>{result.total}</dd></div>
           {adjustment !== undefined && <div><dt>Ajuste da ficha</dt><dd>{signed(adjustment)}</dd></div>}
