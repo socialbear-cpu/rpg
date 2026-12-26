@@ -84,7 +84,8 @@ test('manages independent creature copies in an encounter', async ({ page, reque
   await expect(entities.getByText('energy 4/10', { exact: true })).toHaveCount(2);
   await entities.getByRole('button', { name: 'Editar instância 1' }).click();
   await entities.getByLabel('Nome da instância').fill('Guardião cansado');
-  await entities.getByLabel('Ficha da instância (JSON)').fill('{"resources":{"energy":1}}');
+  await expect(entities.getByLabel(/JSON/)).toHaveCount(0);
+  await entities.getByLabel('energy', {exact:true}).fill('1');
   await entities.getByRole('button', { name: 'Salvar instância' }).click();
   await expect(entities.getByText('energy 1/10', { exact: true })).toHaveCount(1);
   await expect(entities.getByText('energy 4/10', { exact: true })).toHaveCount(1);

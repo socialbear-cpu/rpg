@@ -24,7 +24,11 @@ type VisualDrag = (
   y: number;
 };
 
-export function CharacterSheetBuilder({ definition, onChange }: { definition: CharacterSheetDefinition; onChange: (definition: CharacterSheetDefinition) => void }) {
+export function CharacterSheetBuilder({ definition, onChange, managed }: {
+  definition: CharacterSheetDefinition;
+  onChange: (definition: CharacterSheetDefinition) => void;
+  managed?: { stepKey: string; fieldKey: string | null };
+}) {
   const builderId = useId();
   const [selectedElement, setSelectedElement] = useState<{ key: string; stepKey: string } | null>(null);
   const [selectedOptionKey, setSelectedOptionKey] = useState<{ componentKey: string; optionIndex: number } | null>(null);
@@ -231,15 +235,18 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
     });
   }
 
-  return <section className="sheet-builder" aria-labelledby="sheet-builder-title">
-    <div className="sheet-builder-heading"><div><span className="sheet-builder-eyebrow">FICHA DO PERSONAGEM</span><h2 id="sheet-builder-title">Monte a experiência de criação</h2><p>Organize os campos e elementos visuais da ficha.</p></div></div>
+  return <section className="sheet-builder" aria-labelledby={managed ? undefined : `${builderId}-title`}>
+    {!managed && <>
+    <div className="sheet-builder-heading"><div><span className="sheet-builder-eyebrow">FICHA DO PERSONAGEM</span><h2 id={`${builderId}-title`}>Monte a experiência de criação</h2><p>Defina o que os jogadores vão preencher, como atributos, história e escolhas de criação.</p></div></div>
     <p className="sheet-editor-description">Todos os campos serão exibidos juntos em uma única ficha.</p>
     <div className="sheet-built-in-field"><span className="sheet-field-number">01</span><div><strong>Nome do personagem</strong><span>Campo obrigatório incluído automaticamente</span></div><span className="sheet-required-badge">Obrigatório</span></div>
 
-    {steps.map((step) => <div className="sheet-page-content" key={step.key}>
+    </>}
+    {steps.filter(step => !managed || step.key === managed.stepKey).map((step) => <div className="sheet-page-content" key={step.key}>
       {builderNotice && <p className="sheet-editor-notice" role="status">{builderNotice}</p>}
 
-      <div className="visual-sheet-components">{step.components.filter((component) => component.type !== 'single_select' || component.presentation !== 'canvas').slice().sort((a, b) => a.position - b.position).map((component, index) => <fieldset className="sheet-field-card" key={component.key} draggable onDragStart={(event) => event.dataTransfer.setData('application/json', JSON.stringify({ stepKey: step.key, componentKey: component.key }))} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+      <div className="visual-sheet-components">{step.components.filter(component => !managed || component.key === managed.fieldKey)
+        .filter(component => component.type !== 'single_select' || component.presentation !== 'canvas').slice().sort((a, b) => a.position - b.position).map((component, index) => <fieldset className="sheet-field-card" key={component.key} draggable onDragStart={(event) => event.dataTransfer.setData('application/json', JSON.stringify({ stepKey: step.key, componentKey: component.key }))} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
         event.preventDefault();
         const payload = event.dataTransfer.getData('application/json');
         if (!payload) return;
@@ -253,10 +260,10 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
       }}>
       <legend className="sr-only">Componente {index + 1}</legend>
       <div className="sheet-field-topline">
-        <label className="sheet-field-label-control"><span>Nome do campo</span><input value={component.label} maxLength={80} onChange={(event) => patchComponent(component.key, { label: event.target.value })} /></label>
+        {!managed && <label className="sheet-field-label-control"><span>Nome do campo</span><input value={component.label} maxLength={80} onChange={(event) => patchComponent(component.key, { label: event.target.value })} /></label>}
         {component.control ? <span className="sheet-component-kind">{controlLabels[component.control.kind]}</span> : component.type === 'visual_composition' ? <span className="sheet-component-kind">Composição visual</span> : component.type === 'single_select' ? <span className="sheet-component-kind">Lista de opções</span> : <label className="sheet-field-type-control"><span>Tipo</span><select value={component.type} onChange={(event) => changeType(component, event.target.value as 'short_text' | 'long_text' | 'number')}><option value="short_text">Texto curto</option><option value="long_text">Texto longo</option><option value="number">Número</option></select></label>}
       </div>
-      {component.type !== 'visual_composition' && <label className="sheet-field-type-control"><span>Largura</span><select value={component.width} onChange={(event) => patchComponent(component.key, { width: event.target.value as CharacterSheetComponent['width'] })}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label>}
+      {!managed && component.type !== 'visual_composition' && <label className="sheet-field-type-control"><span>Largura</span><select value={component.width} onChange={(event) => patchComponent(component.key, { width: event.target.value as CharacterSheetComponent['width'] })}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label>}
       {!component.control && component.type === 'single_select' && component.presentation === 'select' && <div className="sheet-list-options-editor"><strong>Opções disponíveis</strong>{component.options.map((option, optionIndex) => {
         const sourceComponents = priorChoiceComponents(component.key);
         const selectedSource = option.condition?.rules[0];
@@ -268,7 +275,7 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
         </div>;
       })}<button type="button" onClick={() => addListOption(component)}>+ Adicionar opção</button></div>}
       {component.type === 'visual_composition' && <p className="sheet-composition-hint">Edite textos, imagens e escolhas na área visual abaixo. Esta composição aparece aqui na ficha do jogador.</p>}
-      <div className="sheet-field-settings">
+      {!managed && <div className="sheet-field-settings">
         {component.type !== 'visual_composition' && <>
           <label className="sheet-checkbox"><input type="checkbox" checked={component.required} onChange={(event) => patchComponent(component.key, { required: event.target.checked })} /><span>Obrigatório</span></label>
           <label className="sheet-checkbox"><input type="checkbox" checked={component.show_on_card} onChange={(event) => patchComponent(component.key, { show_on_card: event.target.checked })} /><span>Exibir na galeria</span></label>
@@ -278,12 +285,12 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
           <button type="button" aria-label={`Mover campo ${component.label} para baixo`} disabled={component.position === step.components.length - 1} onClick={() => applyMove(moveSheetComponent(definition, step.key, component.key, 'down'))}>↓</button>
           <button type="button" className="sheet-remove-button" onClick={() => removeComponent(step.key, component)}>Remover</button>
         </div>
-      </div>
+      </div>}
       </fieldset>)}</div>
-      <div className="sheet-add-component-actions"><button type="button" className="sheet-add-button" onClick={() => onChange(addSheetComponent(definition, step.key))}>+ Campo de texto</button><button type="button" className="sheet-add-button" onClick={() => onChange(addSheetChoiceComponent(definition, step.key))}>+ Lista de opções</button><button type="button" className="sheet-add-button" onClick={() => addComposition(step.key)}>+ Composição visual</button></div>
+      <div className="sheet-add-component-actions">{!managed && <><button type="button" className="sheet-add-button" onClick={() => onChange(addSheetComponent(definition, step.key))}>+ Campo de texto</button><button type="button" className="sheet-add-button" onClick={() => onChange(addSheetChoiceComponent(definition, step.key))}>+ Lista de opções</button></>}<button type="button" className="sheet-add-button" onClick={() => addComposition(step.key)}>+ Composição visual</button></div>
 
       <section className="sheet-visual-editor" aria-label="Composição visual da ficha">
-        <div className="sheet-visual-editor-heading"><div><h3>Editor visual</h3><p>Selecione um elemento para editar. Arraste para posicionar ou informe as coordenadas nos controles.</p></div></div>
+        <div className="sheet-visual-editor-heading"><div><h3>Editor visual</h3><p>Use uma composição para reunir textos, imagens e escolhas clicáveis. Arraste os elementos ou ajuste suas coordenadas.</p></div></div>
         {(() => {
           const compositions = sheetCompositionKeys(step);
           const activeComposition = activeCompositionForStep(step);
@@ -380,6 +387,6 @@ export function CharacterSheetBuilder({ definition, onChange }: { definition: Ch
       </section>
 
     </div>)}
-    <div className="visual-sheet-preview"><h3>Prévia completa para jogadores</h3>{steps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={{}} onValueChange={() => {}} mode="preview" />)}</div>
+    {!managed && <div className="visual-sheet-preview"><h3>Prévia completa para jogadores</h3>{steps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={{}} onValueChange={() => {}} mode="preview" />)}</div>}
   </section>;
 }

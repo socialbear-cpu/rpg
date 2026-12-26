@@ -7,78 +7,32 @@
   <style>
     :root { color-scheme: light dark; }
     body { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
-    pre { overflow: auto; padding: 1rem; border: 1px solid GrayText; border-radius: .5rem; }
+    li { margin-block: .5rem; }
     section { margin-block: 2rem; }
   </style>
 </head>
 <body>
 <main>
   <h1>Regras da ficha</h1>
-  <p>Substitua as chaves de exemplo pelas chaves que o editor mostra para a sua ficha. Depois, valide o JSON no editor e publique o rascunho.</p>
+  <p>No Códice, abra <strong>Ficha</strong>. Use <strong>Estrutura</strong> para criar os campos e selecione as regras pelo nome. Salve o rascunho e use <strong>Revisar e publicar</strong> para conferir o impacto antes de publicar.</p>
   <section id="creation">
-    <h2>Criação de personagens</h2>
-    <h3>Atributos por rolagem</h3>
-    <p>Selecione um campo numérico e ative <strong>Rolar este atributo na criação</strong>. Configure os dados,
-      o modificador fixo, a seleção dos dados mantidos, as tentativas e os limites opcionais do resultado.</p>
-    <p>Para aplicar bônus ou penalidades, crie um campo numérico com uma fórmula que use a chave do campo rolado.
-      Selecione esse campo em <strong>Atributo final da rolagem</strong>. Use a chave da opção na função
-      <code>selected()</code>. Por exemplo, <code>agilidade_base + if(selected(raca, "elfo"), 2, 0)</code>.</p>
-    <p>O jogador mantém a rolagem mais recente de cada campo e o saldo de tentativas na versão publicada,
-      inclusive ao fechar a criação ou criar outro personagem. O rascunho do editor oferece rolagens de teste locais.</p>
-    <pre><code>{
-  "rolls": [{
-    "field_key": "agilidade_base",
-    "result_key": "agilidade",
-    "quantity": 4,
-    "faces": 6,
-    "modifier": 0,
-    "keep": { "mode": "highest", "count": 3 },
-    "attempts": 2,
-    "minimum": 3,
-    "maximum": 20
-  }]
-}</code></pre>
-    <p><code>budgets</code> define orçamentos de atributos. <code>groups</code> limita listas de múltipla seleção. <code>templates</code> preenche valores iniciais. <code>requires_approval</code> ativa a fila do mestre.</p>
-    <pre><code>{
-  "budgets": [{
-    "key": "atributos",
-    "label": "Atributos",
-    "points": 6,
-    "fields": [{ "field_key": "forca", "minimum": 0, "maximum": 3, "costs": [1, 2, 3] }]
-  }],
-  "groups": [{
-    "field_key": "talentos",
-    "minimum": 1,
-    "maximum": 2,
-    "options": [{
-      "value": "escalada",
-      "prerequisites": [{ "kind": "attribute", "field_key": "forca", "minimum": 2 }]
-    }]
-  }],
-  "templates": [{
-    "key": "batedor",
-    "label": "Batedor",
-    "values": { "forca": 2 },
-    "grants": { "ability_keys": ["rastrear"] }
-  }],
-  "requires_approval": true
-}</code></pre>
-    <p>As concessões aceitam <code>ability_keys</code>, <code>effect_keys</code> e <code>items</code> com <code>item_id</code> e <code>quantity</code>. Para exigir uma escolha anterior, use <code>kind</code> igual a <code>choice</code>, <code>field_key</code> e <code>value</code>.</p>
+    <h2>Regras de criação</h2>
+    <h3>Distribuir pontos ou rolar um atributo</h3>
+    <p>Em Estrutura, crie um campo numérico, por exemplo Agilidade. Deixe-o visível e editável na criação, sem fórmula. Escolha como o jogador obtém o valor.</p>
+    <ul>
+      <li><strong>Pontos.</strong> Em Regras de criação, adicione um orçamento. Escolha Agilidade, informe os pontos e os limites. Se cada aumento tiver um custo diferente, marque Custos por incremento. Com mínimo 1 e custos de 1, 2 e 3 pontos, chegar a 3 custa 3 pontos no total.</li>
+      <li><strong>Rolagem.</strong> Na estrutura, selecione Agilidade e marque Rolar este atributo na criação. Ajuste dados, tentativas e limites. Um campo rolado não aceita pontos nem valor inicial de um modelo.</li>
+    </ul>
+    <h3>Limitar escolhas</h3>
+    <p>Crie uma lista de opções em Estrutura e marque Permitir seleção múltipla. Em Regras de criação, escolha a lista e defina o mínimo e o máximo. Cada opção pode exigir um atributo ou outra escolha e conceder recompensas.</p>
+    <h3>Modelos e aprovação</h3>
+    <p>Adicione um modelo, dê um nome e preencha apenas os campos que ele deve definir. Use Recompensas iniciais para conceder itens, habilidades ou condições. Marque Exigir aprovação do mestre para revisar novos personagens.</p>
   </section>
   <section id="milestones">
     <h2>Marcos de evolução</h2>
-    <p>Sem <code>level</code>, o marco narrativo precisa de aprovação. Use <code>requires_approval</code> para pedir revisão também em um marco por nível.</p>
-    <pre><code>[{
-  "key": "trilha",
-  "label": "Escolher trilha",
-  "level": 2,
-  "choices": [{
-    "key": "batedor",
-    "label": "Batedor",
-    "attributes": { "agilidade": 1 }
-  }]
-}]</code></pre>
-    <p><code>after</code> referencia um <code>milestone_key</code> e um <code>choice_key</code> anteriores. As recompensas aceitam <code>attributes</code>, <code>resources</code> e <code>ability_keys</code>.</p>
+    <p>Adicione um marco, informe o nome e o nível necessário, começando em 2. Para uma conquista narrativa, marque Marco narrativo. Nesse caso, a escolha precisa de aprovação do mestre.</p>
+    <p>Nomeie cada escolha e defina os ajustes. Para alterar um atributo, use um número sem fórmula visível ao jogador e selecione Jogador ao evoluir nas permissões. Para conceder habilidades ou aumentar recursos, cadastre-os primeiro nos tópicos da ficha.</p>
+    <p>Para criar uma sequência, adicione outro marco e indique a Escolha anterior. Por exemplo, a especialização Rastreador pode depender da escolha Batedor no primeiro marco.</p>
   </section>
 </main>
 </body>

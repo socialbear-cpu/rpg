@@ -12,7 +12,7 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await expect(page).toHaveURL(/dashboard/);
   await page.goto(`/dashboard/systems/${system}/manage#sheet`);
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const key = () => editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
+  const key = () => editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Agilidade base');
   const baseKey = await key();

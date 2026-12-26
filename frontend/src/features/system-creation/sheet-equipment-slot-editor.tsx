@@ -6,19 +6,19 @@ import type { CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 import { getStoreCatalog, type StoreTaxonomy } from '../../api/store-administration';
 import { EquipmentBonusesEditor } from './equipment-bonuses-editor';
 
-export function SheetEquipmentSlotEditor({ systemId, definition, onChange, onSetsChange }: {
+export function SheetEquipmentSlotEditor({ systemId, definition, active, onChange, onSetsChange }: {
   systemId: string;
+  active: boolean;
   definition: CharacterSheetDefinition;
   onChange: (slots: SheetEquipmentSlot[]) => void;
   onSetsChange: (sets: SheetEquipmentSet[]) => void;
 }) {
   const slots = definition.equipment_slots ?? [];
   const sets = definition.equipment_sets ?? [];
-  const [open, setOpen] = useState(false);
   const [categories, setCategories] = useState<StoreTaxonomy[]>([]);
   const [error, setError] = useState(false);
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     let cancelled = false;
     void getStoreCatalog(systemId, { page_size: 1 }).then(({ taxonomy }) => {
       if (cancelled) return;
@@ -26,7 +26,7 @@ export function SheetEquipmentSlotEditor({ systemId, definition, onChange, onSet
       setError(false);
     }).catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
-  }, [open, systemId]);
+  }, [active, systemId]);
 
   function patch(key: string, changes: Partial<SheetEquipmentSlot>) {
     onChange(slots.map((slot) => slot.key === key ? { ...slot, ...changes } : slot));
@@ -35,8 +35,7 @@ export function SheetEquipmentSlotEditor({ systemId, definition, onChange, onSet
     onSetsChange(sets.map((entry) => entry.key === key ? { ...entry, ...changes } : entry));
   }
 
-  return <details className="card" onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>Slots de equipamento</summary>
+  return <div className="card sheet-topic-editor">
     {error && <p role="alert">Não foi possível carregar as categorias da loja.</p>}
     {slots.map((slot) => {
       const selected = slot.category_ids ?? [];
@@ -75,5 +74,5 @@ export function SheetEquipmentSlotEditor({ systemId, definition, onChange, onSet
         Adicionar conjunto
       </button>
     </details>
-  </details>;
+  </div>;
 }

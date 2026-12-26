@@ -5,7 +5,8 @@ import {
   maxPrerequisiteMinimum, maxSheetPrerequisites, sheetPrerequisiteFieldIsUsable, sheetPrerequisitesAreValid,
 } from '@rpg/contracts/sheet-prerequisites';
 
-export function SheetPrerequisiteEditor({ fields, rules = [], onChange }: {
+export function SheetPrerequisiteEditor({ fields, rules = [], onChange, allowLevel = true }: {
+  allowLevel?: boolean;
   fields: CharacterSheetComponent[];
   rules?: SheetPrerequisite[] | undefined;
   onChange: (rules: SheetPrerequisite[] | undefined) => void;
@@ -58,8 +59,10 @@ export function SheetPrerequisiteEditor({ fields, rules = [], onChange }: {
       </fieldset>;
     })}
     {rules.length > 0 && !sheetPrerequisitesAreValid(rules, fields) && <p role="alert">Confira os campos, opções e valores exigidos.</p>}
-    <button type="button" disabled={full || rules.some(({ kind }) => kind === 'level')}
-      onClick={() => onChange([...rules, { kind: 'level', minimum: 1 }])}>Exigir nível</button>
+    {allowLevel && <button type="button" disabled={full || rules.some(({ kind }) => kind === 'level')}
+      onClick={() => onChange([...rules, { kind: 'level', minimum: 1 }])}>Exigir nível</button>}
+    {!attributes.length && <p>Para exigir um atributo, adicione um número sem fórmula visível ao jogador.</p>}
+    {!choices.length && <p>Para exigir uma escolha, adicione uma lista de opções visível ao jogador.</p>}
     <button type="button" disabled={full || !availableAttribute} onClick={() => {
       if (availableAttribute) onChange([...rules, { kind: 'attribute', field_key: availableAttribute.key, minimum: 0 }]);
     }}>Exigir atributo</button>

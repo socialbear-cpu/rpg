@@ -2,6 +2,7 @@
 import{useSystemModule}from'../system-management/system-modules-context';
 
 import { UiIcon } from '../shell/ui-icon';
+import { Modal } from '../shell/modal';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
@@ -36,6 +37,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   targetTable: VoiceTable | null;
 }) {
   const [selectedView, setSelectedView] = useState<Extract<SheetView, 'overview' | 'session' | 'evolution'>>('session');
+  const attributesPanel = useRef<HTMLDivElement>(null);
   const effectsEnabled = useSystemModule('effects');
   const resourcesEnabled = useSystemModule('resources');
   const abilitiesEnabled = useSystemModule('abilities');
@@ -63,24 +65,21 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const view = selectedView === 'evolution' && !hasEvolution ? 'session' : selectedView;
   const visibleSteps = sheetViewSteps(definition, view, character.attributes);
 
+  const hasSessionTools = view === 'session' && (!!definition.actions?.length || canRest || hasEffectPanel
+    || (resourcesEnabled && !!definition.resources?.length));
+
   return <>
     <div className="character-record-tabs character-record-views bifrost-tab-list--segment" role="group" aria-label="Apresentação da ficha">
-      <button className="bifrost-tab" type="button" aria-pressed={view === 'overview'} onClick={() => setSelectedView('overview')}>Visualização</button>
-      <button className="bifrost-tab" type="button" aria-pressed={view === 'session'} onClick={() => setSelectedView('session')}>Em jogo</button>
+      <button className="bifrost-tab" type="button" aria-pressed={view === 'overview'} onClick={() => setSelectedView('overview')}><UiIcon name="sheet" />Visualização</button>
+      <button className="bifrost-tab" type="button" aria-pressed={view === 'session'} onClick={() => setSelectedView('session')}><UiIcon name="swords" />Em jogo</button>
       {hasEvolution && <button className="bifrost-tab" type="button" aria-pressed={view === 'evolution'}
-        onClick={() => setSelectedView('evolution')}>Evolução</button>}
+        onClick={() => setSelectedView('evolution')}><UiIcon name="bridge" />Evolução</button>}
     </div>
-    {view === 'session' && !!definition.actions?.length && <CharacterSheetActions actions={definition.actions} abilities={abilitiesEnabled ? definition.abilities : undefined} resources={definition.resources ?? []}
-      effects={definition.effects ?? []}
-      fields={definition.steps.flatMap(({ components }) => components)}
-      shareTableId={shareTableId}
-      targetTable={targetTable}
-      systemId={character.game_system_id} characterId={character.id} refreshing={refreshing || effects.busy} onRefresh={onResourceChange} />}
-    {view === 'session' && canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
-      refreshing={effects.busy} onRefresh={onResourceChange} />}
-    {view === 'session' && hasEffectPanel && <CharacterEffectPanel {...effects} />}
-    {view === 'session' && resourcesEnabled && !!definition.resources?.length && <CharacterResourcePanel key={character.id}
-      systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
+    <p className="character-record-view-help">{view === 'session'
+      ? 'Use os controles da sessão e atualize os campos liberados para edição.'
+      : view === 'evolution'
+        ? 'Acompanhe seus marcos e aplique as melhorias disponíveis.'
+        : 'Consulte os dados e as escolhas registradas neste personagem.'}</p>
     {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
       <div><span>Experiência total</span><strong>{experience.total_xp} XP</strong></div>
@@ -89,26 +88,48 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
         <progress aria-label="Progresso para o próximo nível" max={100} value={Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100))} />
       </>}
     </section>}
-    {view === 'evolution' && experience && experience.level < 2
-      && <p className="character-record-notice">Os campos de evolução podem ser alterados a partir do nível 2.</p>}
-    {view === 'evolution' && hasMilestones && <CharacterMilestonePanel key={character.id} systemId={character.game_system_id}
-      characterId={character.id} milestones={milestones} refreshing={refreshing} onChange={onResourceChange} />}
-    {!visibleSteps.length && <p className="character-record-notice">Nenhum campo visível nesta apresentação.</p>}
-    <CharacterSheetSections key={view} steps={visibleSteps} values={character.attributes}
-      modifiers={pendingModifiers ? undefined : modifierTotals} renderEditor={(component, step) => {
-        if (view === 'session' && !component.access && component.type === 'number' && !component.formula
-          && watchedAttributes.has(component.key) && character.sheet_revision !== undefined) {
-          return <CharacterBaseAttributeEditor systemId={character.game_system_id} characterId={character.id} fieldKey={component.key}
-            label={component.label} value={character.attributes[component.key]} revision={character.sheet_revision}
-            refreshing={refreshing} onRefresh={onResourceChange} />;
-        }
-        if ((view === 'session' && component.access?.write === 'player')
-          || (view === 'evolution' && component.access?.write === 'evolution' && (experience?.level ?? 0) >= 2)) {
-          return <CharacterSheetFieldEditor character={character} component={component} step={step}
-            refreshing={refreshing} onRefresh={onResourceChange} />;
-        }
-        return null;
-      }} />
+    {hasSessionTools && visibleSteps.length > 0 && <button type="button" className="character-record-refresh character-record-jump"
+      onClick={() => {
+        attributesPanel.current?.focus({ preventScroll: true });
+        attributesPanel.current?.scrollIntoView({ block: 'start' });
+      }}><UiIcon name="sheet" />Ir para campos da ficha</button>}
+    <div className="character-record-workspace" data-session-tools={hasSessionTools || undefined}>
+      {hasSessionTools && <aside className="character-record-session" aria-label="Controles de sessão">
+        {resourcesEnabled && !!definition.resources?.length && <CharacterResourcePanel key={character.id}
+          systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
+        {!!definition.actions?.length && <CharacterSheetActions actions={definition.actions} abilities={abilitiesEnabled ? definition.abilities : undefined} resources={definition.resources ?? []}
+          effects={definition.effects ?? []}
+          fields={definition.steps.flatMap(({ components }) => components)}
+          shareTableId={shareTableId}
+          targetTable={targetTable}
+          systemId={character.game_system_id} characterId={character.id} refreshing={refreshing || effects.busy} onRefresh={onResourceChange} />}
+        {canRest && <CharacterRestAction systemId={character.game_system_id} characterId={character.id}
+          refreshing={effects.busy} onRefresh={onResourceChange} />}
+        {hasEffectPanel && <CharacterEffectPanel {...effects} />}
+      </aside>}
+      <div className="character-record-attributes" ref={attributesPanel} tabIndex={-1} role="region" aria-label="Campos do personagem">
+        {view === 'evolution' && experience && experience.level < 2
+          && <p className="character-record-notice">Os campos de evolução podem ser alterados a partir do nível 2.</p>}
+        {view === 'evolution' && hasMilestones && <CharacterMilestonePanel key={character.id} systemId={character.game_system_id}
+          characterId={character.id} milestones={milestones} refreshing={refreshing} onChange={onResourceChange} />}
+        {!visibleSteps.length && <p className="character-record-notice">Nenhum campo visível nesta apresentação.</p>}
+        <CharacterSheetSections key={view} steps={visibleSteps} values={character.attributes}
+          modifiers={pendingModifiers ? undefined : modifierTotals} renderEditor={(component, step) => {
+            if (view === 'session' && !component.access && component.type === 'number' && !component.formula
+              && watchedAttributes.has(component.key) && character.sheet_revision !== undefined) {
+              return <CharacterBaseAttributeEditor systemId={character.game_system_id} characterId={character.id} fieldKey={component.key}
+                label={component.label} value={character.attributes[component.key]} revision={character.sheet_revision}
+                refreshing={refreshing} onRefresh={onResourceChange} />;
+            }
+            if ((view === 'session' && component.access?.write === 'player')
+              || (view === 'evolution' && component.access?.write === 'evolution' && (experience?.level ?? 0) >= 2)) {
+              return <CharacterSheetFieldEditor character={character} component={component} step={step}
+                refreshing={refreshing} onRefresh={onResourceChange} />;
+            }
+            return null;
+          }} />
+      </div>
+    </div>
   </>;
 }
 
@@ -188,7 +209,8 @@ export function CharacterInventoryView({ inventory, selectedStackId, onSelect, o
       <dl>
         <div><dt>Quantidade</dt><dd>{selectedStack.quantity}</dd></div>
         <div><dt>Tipo</dt><dd>{selectedStack.item_type}</dd></div>
-        {itemAttributes(selectedStack).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{displayValue(value)}</dd></div>)}
+        {itemAttributes(selectedStack).map(([key, value]) => <div key={key}><dt>{key.replaceAll('_', ' ')}</dt>
+          <dd>{typeof value === 'boolean' ? (value ? 'Sim' : 'Não') : displayValue(value)}</dd></div>)}
         {Object.keys(selectedStack.metadata).length > 0 && <div className="character-record-item-metadata"><dt>Características da pilha</dt><dd>{Object.entries(selectedStack.metadata).map(([key, value]) => <span key={key}><strong>{key}:</strong> {displayValue(value)}</span>)}</dd></div>}
       </dl>
       {onConsume && selectedStack.can_consume && <button type="button" disabled={consuming}
@@ -214,8 +236,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
   shareTableId?: string | null;
   targetTable?: VoiceTable | null;
 }) {
-  const [walletOpen, setWalletOpen] = useState(false);
-  const [missionsOpen, setMissionsOpen] = useState(false);
+  const [accessory, setAccessory] = useState<'wallet' | 'missions' | null>(null);
   const missionsEnabled = useSystemModule('missions');
   const economyEnabled = useSystemModule('economy');
   const inventoryEnabled=useSystemModule('inventory'),experienceEnabled=useSystemModule('experience'),activeTab=requestedTab==='inventory'&&!inventoryEnabled?'sheet':requestedTab;
@@ -260,29 +281,33 @@ export function CharacterRecord({ character, definition, experience, inventory, 
     tabButtons.current[nextTab]?.focus();
   }
   return <section className={`character-record-page${embedded ? ' is-embedded' : ''}`} aria-labelledby="character-record-title">
-    <div className="character-record-topline">
-      {!embedded && <button type="button" className="character-record-back" onClick={onClose}>← Voltar à aventura</button>}
-      <button type="button" className="character-record-refresh" onClick={onRefresh} disabled={loading}>{loading ? <BifrostLoading variant="inline" label="Atualizando..." /> : 'Atualizar dados'}</button>
-    </div>
+    {!embedded && <button type="button" className="character-record-back" onClick={onClose}><UiIcon name="back" />Voltar à aventura</button>}
     <header className="character-record-heading">
-      <span className="character-entry-eyebrow">{activeTab === 'inventory' ? 'INVENTÁRIO DA AVENTURA' : 'FICHA DA AVENTURA'}</span>
+      <span className="character-record-emblem" aria-hidden="true"><UiIcon name="sheet" /></span>
       <h1 id="character-record-title">{character.character_name}</h1>
-      <p>{activeTab === 'inventory' ? 'Itens e características deste personagem.' : 'Ficha e inventário deste personagem.'}</p>
+      <button type="button" className="character-record-refresh" onClick={onRefresh} disabled={loading}
+        title={loading ? 'Atualizando...' : 'Atualizar dados'} aria-label={loading ? 'Atualizando...' : 'Atualizar dados'}>
+        <UiIcon name="refresh" /><span>{loading ? 'Atualizando...' : 'Atualizar dados'}</span>
+      </button>
     </header>
-    {economyEnabled && <details open={walletOpen} onToggle={event => setWalletOpen(event.currentTarget.open)}>
-      <summary>Carteira</summary>
-      {walletOpen &&
-        <CharacterWallet key={character.id} systemId={character.game_system_id} characterId={character.id} />
-      }
-    </details>}
-    {missionsEnabled && <details onToggle={event => setMissionsOpen(event.currentTarget.open)}>
-      <summary>Missões</summary>
-      {missionsOpen && <CharacterMissions key={character.id} systemId={character.game_system_id} characterId={character.id} />}
-    </details>}
+    <div className="character-record-toolbar">
     <div className="character-record-tabs bifrost-tab-list--segment" role="tablist" aria-label="Dados do personagem">
-      <button ref={(element) => { tabButtons.current.sheet = element ?? undefined; }} id="character-record-tab-sheet" type="button" role="tab" aria-selected={activeTab === 'sheet'} aria-controls="character-record-panel" tabIndex={activeTab === 'sheet' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('sheet')}>Ficha</button>
-      {inventoryEnabled&&<button ref={(element) => { tabButtons.current.inventory = element ?? undefined; }} id="character-record-tab-inventory" type="button" role="tab" aria-selected={activeTab === 'inventory'} aria-controls="character-record-panel" tabIndex={activeTab === 'inventory' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('inventory')}>Inventário <span>{inventory?.stacks.length ?? 0}</span></button>}
+      <button ref={(element) => { tabButtons.current.sheet = element ?? undefined; }} id="character-record-tab-sheet" type="button" role="tab" aria-selected={activeTab === 'sheet'} aria-controls="character-record-panel" tabIndex={activeTab === 'sheet' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('sheet')}><UiIcon name="sheet" />Ficha</button>
+      {inventoryEnabled&&<button ref={(element) => { tabButtons.current.inventory = element ?? undefined; }} id="character-record-tab-inventory" type="button" role="tab" aria-selected={activeTab === 'inventory'} aria-controls="character-record-panel" tabIndex={activeTab === 'inventory' ? 0 : -1} className="bifrost-tab" onKeyDown={handleTabKeyDown} onClick={() => onTabChange('inventory')}><UiIcon name="inventory" />Inventário <span>{inventory?.stacks.length ?? 0}</span></button>}
     </div>
+      {(economyEnabled || missionsEnabled) && <div className="character-record-accessories" role="group" aria-label="Recursos do personagem">
+        {economyEnabled && <button type="button" className="character-record-refresh" aria-haspopup="dialog"
+          onClick={() => setAccessory('wallet')}><UiIcon name="gift" />Carteira</button>}
+        {missionsEnabled && <button type="button" className="character-record-refresh" aria-haspopup="dialog"
+          onClick={() => setAccessory('missions')}><UiIcon name="tag" />Missões</button>}
+      </div>}
+    </div>
+    {accessory === 'wallet' && economyEnabled && <Modal open title="Carteira" onClose={() => setAccessory(null)}>
+      <CharacterWallet key={character.id} systemId={character.game_system_id} characterId={character.id} />
+    </Modal>}
+    {accessory === 'missions' && missionsEnabled && <Modal open title="Missões" onClose={() => setAccessory(null)}>
+      <CharacterMissions key={character.id} systemId={character.game_system_id} characterId={character.id} />
+    </Modal>}
     <div id="character-record-panel" role="tabpanel" aria-labelledby={activeTab === 'sheet' ? 'character-record-tab-sheet' : 'character-record-tab-inventory'} className="character-record-panel" tabIndex={tabPanelNeedsTabStop ? 0 : undefined}>
       {activeTab === 'sheet'
         ? <CharacterSheetView key={character.id} character={character} definition={definition} experience={experienceEnabled?experience:null} error={sheetError} refreshing={loading} onResourceChange={onRefresh} shareTableId={shareTableId} targetTable={targetTable} />

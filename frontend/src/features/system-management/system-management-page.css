@@ -407,3 +407,20 @@ body:has(.system-management-page) { min-width: 0; }
   .system-management-workspace .events-period button { justify-self: stretch; }
   .system-management-workspace .events-calendar-day { min-height: 56px; }
 }
+
+@media (max-width: 767px) {
+  .system-management-page:has(.system-sheet-editor, .entity-profile) > .page-navigation {
+    anchor-name: --sheet-navigation;
+    padding-right: 52px;
+  }
+  body:has(.system-sheet-editor, .entity-profile) .messages-launcher {
+    position: relative; inset: auto; margin: 0 16px 16px auto;
+    width: 44px; height: 44px; padding: 7px;
+  }
+  @supports (top: anchor(top)) {
+    body:has(.system-sheet-editor, .entity-profile) .messages-launcher {
+      position: absolute; position-anchor: --sheet-navigation;
+      top: anchor(top); right: anchor(right); margin: 0;
+    }
+  }
+}

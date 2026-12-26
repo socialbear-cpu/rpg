@@ -25,8 +25,7 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
     onChange(actions.map((action) => action.key === key ? { ...action, ...changes } : action));
   }
 
-  return <details className="card">
-    <summary>Ações da ficha</summary>
+  return <div className="card sheet-topic-editor">
     {actions.map((action) => {
       const invalidCost = action.resource_key && !costs.some(({ key }) => key === action.resource_key);
       const roll = action.roll;
@@ -184,5 +183,5 @@ export function SheetActionEditor({ actions, resources, effects, fields, onChang
     <button type="button" disabled={actions.length >= 20} onClick={() => onChange([...actions, {
       key: `act_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Nova ação',
     }])}>Adicionar ação</button>
-  </details>;
+  </div>;
 }

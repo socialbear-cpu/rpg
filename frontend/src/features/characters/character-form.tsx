@@ -37,7 +37,7 @@ function isFilled(value: unknown): boolean {
   return value !== undefined && value !== null && String(value).trim().length > 0;
 }
 
-function summaryValue(component: CharacterSheetComponent, value: unknown): string {
+export function summaryValue(component: CharacterSheetComponent, value: unknown): string {
   if (value === undefined || value === null || value === '') return '—';
   if (component.control?.kind === 'repeater') return normalizeSheetRepeater(String(value)).split('\n').join(', ');
   if (component.type === 'single_select') {

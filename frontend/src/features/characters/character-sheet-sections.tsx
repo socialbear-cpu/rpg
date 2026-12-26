@@ -83,6 +83,7 @@ export function CharacterSheetSections({ steps, values, modifiers, renderEditor 
   renderEditor?: (component: ValueField, step: CharacterSheetStep) => ReactNode;
 }) {
   return steps.map((step) => <section className="character-record-sheet-section" key={step.key} aria-label={step.label}>
+    <header><h2>{step.label}</h2></header>
     <SheetArt step={step} excludeCompositions={step.components.flatMap((component) =>
       component.type === 'visual_composition' ? [component.composition_key] : [])} />
     <div className="character-record-fields">

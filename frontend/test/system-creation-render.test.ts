@@ -139,7 +139,7 @@ describe('character sheet builder', () => {
     expect(html).not.toContain('Adicionar etapa');
     expect(html).toContain('Prévia completa para jogadores');
     expect(html).toContain('Composição visual da ficha');
-    expect(html).toContain('informe as coordenadas nos controles');
+    expect(html).toContain('Arraste os elementos ou ajuste suas coordenadas');
     expect(html).toContain('+ Imagem');
   });
 });

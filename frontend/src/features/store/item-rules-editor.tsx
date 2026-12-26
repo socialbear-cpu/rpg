@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
 import type { ItemConsumable, ItemProperties, ItemRules } from '@rpg/contracts/http/item-rules';
 import type { CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 import { getCharacterSheet } from '../../api/sheets';
+import { CustomItemProperties } from './custom-item-properties';
 import { SheetPrerequisiteEditor } from '../system-creation/sheet-prerequisite-editor';
 
 const measures = [
@@ -19,8 +20,6 @@ export function ItemRulesEditor({ systemId, consumable, rules, onChange, onCusto
 }) {
   const [definition, setDefinition] = useState<CharacterSheetDefinition | null>(null);
   const [failed, setFailed] = useState(false);
-  const [customInput, setCustomInput] = useState(() => rules?.properties?.custom
-    ? JSON.stringify(rules.properties.custom, null, 2) : '');
   useEffect(() => {
     if (!consumable) return;
     let cancelled = false;
@@ -38,32 +37,13 @@ export function ItemRulesEditor({ systemId, consumable, rules, onChange, onCusto
     {selected && !entries.some(({ key }) => key === selected) && <option value={selected}>{selected} (indisponível)</option>}
     {entries.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
   </>;
-  const customChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
-    const text = event.target.value;
-    setCustomInput(text);
-    try {
-      const custom: unknown = text.trim() ? JSON.parse(text) : {};
-      if (!custom || typeof custom !== 'object' || Array.isArray(custom)) throw Error();
-      const entries = Object.entries(custom);
-      if (entries.length > 20 || entries.some(([key, value]) => !/^[a-z][a-z0-9_]{0,39}$/.test(key)
-        || !(typeof value === 'boolean' || (typeof value === 'number' && Math.abs(value) <= 1_000_000)
-          || (typeof value === 'string' && [...value].length <= 500)))) throw Error();
-      const valid = Object.fromEntries(entries);
-      onCustomValidity(true);
-      updateProperties({ custom: entries.length ? valid : undefined });
-    } catch {
-      onCustomValidity(false);
-    }
-  };
-
   return <>
     <details>
       <summary>Propriedades do item</summary>
       {measures.map(([key, label]) => <label key={key}>{label}<input type="number" min={key === 'uses' ? 1 : 0}
         max={1_000_000} step={key === 'weight' || key === 'capacity' ? 'any' : 1} value={properties?.[key] ?? ''}
         onChange={(event) => updateProperties({ [key]: event.target.value === '' ? undefined : event.target.valueAsNumber })} /></label>)}
-      <label>Dados personalizados (JSON)<textarea value={customInput} maxLength={12000} onChange={customChange} /></label>
-      <small>Use chaves como material e valores de texto, número ou verdadeiro/falso.</small>
+      <CustomItemProperties custom={properties?.custom} onChange={custom => updateProperties({ custom })} onValidity={onCustomValidity} />
     </details>
     {consumable && <fieldset>
       <legend>Regra de consumo</legend>

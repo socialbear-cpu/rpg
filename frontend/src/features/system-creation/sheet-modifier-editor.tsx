@@ -13,8 +13,7 @@ export function SheetModifierEditor({ fields, modifiers, onChange }: {
     onChange(modifiers.map((modifier) => modifier.key === key ? { ...modifier, ...changes } : modifier));
   }
 
-  return <details className="card">
-    <summary>Modificadores da ficha</summary>
+  return <div className="card sheet-topic-editor">
     {modifiers.map((modifier) => <fieldset key={modifier.key}>
       <legend>{modifier.label.trim() || 'Modificador'}</legend>
       <label>Nome do modificador<input maxLength={80} value={modifier.label}
@@ -37,5 +36,5 @@ export function SheetModifierEditor({ fields, modifiers, onChange }: {
     <button type="button" disabled={!targets.length || modifiers.length >= 20} onClick={() => onChange([...modifiers, {
       key: `mod_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Novo modificador', target_key: targets[0]!.key, amount: 1,
     }])}>Adicionar modificador</button>
-  </details>;
+  </div>;
 }

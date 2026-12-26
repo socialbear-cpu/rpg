@@ -1,6 +1,9 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page,type Locator} from '@playwright/test';
 const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${system}/manage`;
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+function sheetTopic(editor: Locator, name: string) {
+  return editor.getByRole('navigation', { name: 'Tópicos da ficha' }).getByRole('button', { name, exact: true });
+}
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
 
 test('publishes character actions and preserves their configured roll and cost across retries', async ({ page }) => {
@@ -11,19 +14,19 @@ test('publishes character actions and preserves their configured roll and cost a
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('-3.75');
-  const strengthKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
-  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  const strengthKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
+  await sheetTopic(editor, 'Recursos da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Energia');
   const energy = editor.getByRole('group', { name: 'Energia', exact: true });
   await energy.getByLabel('Valor inicial', { exact: true }).fill('5');
   await energy.getByLabel('Custo por uso').fill('3');
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Concentrada');
   const concentration = await editor.getByRole('group', { name: 'Concentrada', exact: true }).locator('code').innerText();
   const concentrationKey = /condition_active\(([^)]+)\)/.exec(concentration)![1]!;
-  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Ações da ficha').click();
   const addAction = editor.getByRole('button', { name: 'Adicionar ação', exact: true });
   await addAction.click();
   const draftAction = editor.getByRole('group', { name: 'Nova ação', exact: true });
@@ -53,11 +56,13 @@ test('publishes character actions and preserves their configured roll and cost a
   await dash.getByRole('combobox', { name: 'Condição em caso de sucesso' }).selectOption({ label: 'Concentrada' });
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Observar');
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByRole('group', { name: 'Nova condição', exact: true }).getByLabel('Nome da condição').fill('Vigilante');
   const watch = editor.getByRole('group', { name: 'Vigilante', exact: true });
   await watch.getByLabel('Ativação da condição').selectOption('action_used');
   await watch.getByLabel('Ação observada').selectOption({ label: 'Observar' });
+  await sheetTopic(editor, 'Ações da ficha').click();
   await addAction.click();
   await draftAction.getByLabel('Nome da ação').fill('Mirar');
   await editor.getByRole('group', { name: 'Mirar', exact: true })
@@ -77,6 +82,16 @@ test('publishes character actions and preserves their configured roll and cost a
   const actions = record.getByRole('region', { name: 'Ações do personagem' });
   const conditions = record.getByRole('region', { name: 'Condições do personagem' });
   await expect(actions.getByText('Avance pela passagem.')).toBeVisible();
+  await expect(record.getByRole('button', { name: 'Ir para campos da ficha' })).toBeHidden();
+  expect((await record.boundingBox())?.width).toBeGreaterThan(900);
+  await page.screenshot({ path: '.test-tools/ficha-personagem-1280.png' });
+  await page.setViewportSize({ width: 360, height: 850 });
+  expect((await record.getByRole('heading', { name: 'Heroína de ações' }).boundingBox())?.height).toBeLessThan(90);
+  await page.screenshot({ path: '.test-tools/ficha-personagem-360.png' });
+  await record.getByRole('button', { name: 'Ir para campos da ficha' }).click();
+  await expect(record.getByRole('region', { name: 'Campos do personagem' })).toBeFocused();
+  expect(await record.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await expect(actions.getByText('Nenhum outro personagem disponível na mesa.')).toBeVisible();
   await expect(actions.getByRole('button', { name: 'Executar Mirar' })).toBeDisabled();
   await expect(actions.getByText('1 / 1 usos por descanso', { exact: true })).toBeVisible();
@@ -191,7 +206,7 @@ test('publishes custom rule events and registers them once across a lost respons
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   const events = editor.getByRole('group', { name: 'Eventos personalizados' });
   const addEvent = events.getByRole('button', { name: 'Adicionar evento personalizado' });
   await addEvent.click();
@@ -278,15 +293,18 @@ test('applies a published maximum formula to the character resource', async ({ p
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Nível');
-  const levelKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
-  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  const levelKey = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
+  await sheetTopic(editor, 'Recursos da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Fôlego');
   await editor.getByRole('group', { name: 'Fôlego', exact: true }).getByLabel('Valor inicial', { exact: true }).fill('2');
   await editor.getByRole('combobox', { name: 'Recuperação ao descansar', exact: true }).selectOption('full');
   const formula = editor.getByLabel('Fórmula do máximo', { exact: true });
   await formula.fill(`${levelKey} +`);
+  await sheetTopic(editor, 'Estrutura').click();
   await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
+  await sheetTopic(editor, 'Recursos da ficha').click();
+  await expect(formula).toHaveValue(`${levelKey} +`);
   await formula.fill(`${levelKey} * 2 + 0.9`);
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -313,7 +331,7 @@ test('publishes resource threshold conditions and activates them when spending a
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Recursos da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Energia');
   await editor.getByLabel('Mínimo').fill('2');
@@ -321,7 +339,7 @@ test('publishes resource threshold conditions and activates them when spending a
   await editor.getByLabel('Custo por uso').fill('3');
   await editor.getByRole('combobox', { name: 'Recuperação', exact: true }).selectOption('fixed');
   await editor.getByLabel('Quantidade recuperada').fill('5');
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByRole('group', { name: 'Nova condição' }).getByLabel('Nome da condição').fill('Exaustão');
   const depleted = editor.getByRole('group', { name: 'Exaustão', exact: true });
@@ -336,6 +354,7 @@ test('publishes resource threshold conditions and activates them when spending a
   await restored.getByRole('spinbutton', { name: 'Limite de saldo' }).fill('7');
   const depletion = await depleted.locator('code').innerText();
   const restoration = await restored.locator('code').innerText();
+  await sheetTopic(editor, 'Estrutura').click();
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Total de energia');
   const reference = editor.getByRole('combobox', { name: 'Referência de recurso' });
@@ -435,7 +454,7 @@ test('previews a conditional formula and preserves it after publishing and reloa
   const fieldName = editor.getByLabel('Nome do campo selecionado', { exact: true });
   await addNumber.click();
   await fieldName.fill('Entrada');
-  const key = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
+  const key = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await addNumber.click();
   await fieldName.fill('Resultado');
   const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
@@ -470,24 +489,27 @@ test('activates a level-up condition and updates progression formulas after clai
   const formula = editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true });
   await formula.fill('progression_level(2)');
   await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Vigor');
   await editor.getByRole('combobox', { name: 'Ativação da condição' }).selectOption('level_up');
   const vigor = await editor.getByRole('group', { name: 'Vigor', exact: true }).locator('code').innerText();
+  await sheetTopic(editor, 'Estrutura').click();
   await formula.fill(`progression_level() * 10 + progression_xp() + 5 * ${vigor}`);
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
     .getByRole('spinbutton', { name: 'Bônus de progressão' })).toHaveValue('10');
   await page.keyboard.press('Escape');
-  await editor.getByText('Marcos de evolução', { exact: true }).click();
-  await editor.getByLabel('Configuração de marcos (JSON)').fill(JSON.stringify([
-    { key: 'path', label: 'Trilha de campanha', level: 2, choices: [{ key: 'scout', label: 'Batedor' }] },
-    { key: 'next', label: 'Especialização', after: { milestone_key: 'path', choice_key: 'scout' },
-      choices: [{ key: 'expert', label: 'Especialista' }] },
-  ]));
-  await editor.getByRole('button', { name: 'Validar e aplicar marcos' }).click();
-  await expect(editor.getByLabel('Configuração de marcos (JSON)')).toBeHidden();
+  await sheetTopic(editor, 'Marcos de evolução').click();
+  await editor.getByRole('button', { name: 'Adicionar marco' }).click();
+  await editor.getByLabel('Nome do marco').fill('Trilha de campanha');
+  await editor.getByLabel('Nome da escolha', { exact: true }).fill('Batedor');
+  await editor.getByRole('button', { name: 'Adicionar marco' }).click();
+  await editor.getByLabel('Nome do marco').last().fill('Especialização');
+  await editor.getByLabel('Nome da escolha', { exact: true }).last().fill('Especialista');
+  await editor.getByLabel('Marco narrativo').last().check();
+  await editor.getByLabel('Escolha anterior').selectOption({ label: 'Trilha de campanha — Batedor' });
+  await expect(editor.getByLabel(/\(JSON\)/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -535,12 +557,13 @@ test('publishes a modifier formula and displays the base and effective attribute
   await addNumber.click();
   await selectedName.fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
-  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
-  await editor.getByText('Modificadores da ficha', { exact: true }).click();
+  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
+  await sheetTopic(editor, 'Modificadores da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar modificador' }).click();
   await editor.getByLabel('Nome do modificador').fill('Treino');
   await editor.getByRole('spinbutton', { name: 'Ajuste', exact: true }).fill('3');
   const modifier = await editor.getByRole('group', { name: 'Treino', exact: true }).locator('code').innerText();
+  await sheetTopic(editor, 'Estrutura').click();
   await addNumber.click();
   await selectedName.fill('Impacto');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${modifier}`);
@@ -577,8 +600,8 @@ test('publishes conditions, restores the sheet on manual removal and refreshes i
   await addNumber.click();
   await editor.getByLabel('Nome do campo selecionado').fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
-  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Fadiga');
   await editor.getByLabel('Descrição da condição').fill('Diminui a força.');
@@ -592,6 +615,7 @@ test('publishes conditions, restores the sheet on manual removal and refreshes i
   await timedEffect.getByRole('combobox', { name: 'Duração da condição' }).selectOption('timed');
   await timedEffect.getByRole('spinbutton', { name: 'Duração em minutos' }).fill('1');
   const pulse = await timedEffect.locator('code').innerText();
+  await sheetTopic(editor, 'Estrutura').click();
   await addNumber.click();
   await editor.getByLabel('Nome do campo selecionado').fill('Impacto');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${condition} + 3 * ${pulse}`);
@@ -644,11 +668,11 @@ test('edits a character on its linked sheet after publication and preserves answ
   await addNumber.click();
   await editor.getByLabel('Nome do campo selecionado').fill('Força');
   await editor.getByLabel('Valor inicial', { exact: true }).filter({ visible: true }).fill('10');
-  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave estável:' }).locator('code').innerText();
+  const target = await editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
   await addNumber.click();
   await editor.getByLabel('Nome do campo selecionado').fill('Impacto');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target})`);
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Enfraquecido');
   await editor.getByRole('combobox', { name: 'Ativação da condição' }).selectOption('attribute_threshold');
@@ -683,7 +707,9 @@ test('edits a character on its linked sheet after publication and preserves answ
   await editor.getByLabel('Nome do campo selecionado').fill('História revisada');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
-  await expect(page.getByText('Versão 3 ·', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Histórico de versões' }).click();
+  await expect(page.getByRole('dialog', { name: 'Histórico de versões' }).getByText('Versão 3 ·', { exact: false })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.goto(characterUrl);
   await openSheet();
@@ -702,7 +728,10 @@ test('edits a character on its linked sheet after publication and preserves answ
   await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
   await page.getByRole('button', { name: 'Restaurar versão 2', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar restauração' }).click();
-  await expect(page.getByText('Versão 4 ·', { exact: false })).toBeVisible();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Histórico de versões' }).click();
+  await expect(page.getByRole('dialog', { name: 'Histórico de versões' }).getByText('Versão 4 ·', { exact: false })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.goto(characterUrl);
   await openSheet();
@@ -719,10 +748,12 @@ test('publishes composed sheet controls and restores them without changing saved
   const palette = editor.locator('.sheet-palette');
   const canvas = editor.getByRole('region', { name: 'Canvas da ficha' });
   const fieldName = editor.getByLabel('Nome do campo selecionado');
-  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Ações da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
   await editor.getByLabel('Nome da ação').fill('Inspecionar');
+  await sheetTopic(editor, 'Estrutura').click();
 
+  await palette.getByText('Controles especiais e modelos', { exact: true }).click();
   for (const [control, label] of [
     ['Caixa de seleção', 'Voto'],
     ['Lista repetível', 'Pistas'],
@@ -776,7 +807,10 @@ test('publishes composed sheet controls and restores them without changing saved
   await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
   await page.getByRole('button', { name: 'Restaurar versão 2', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar restauração' }).click();
-  await expect(page.getByText('Versão 4 ·', { exact: false })).toBeVisible();
+  await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Histórico de versões' }).click();
+  await expect(page.getByRole('dialog', { name: 'Histórico de versões' }).getByText('Versão 4 ·', { exact: false })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(canvas.getByRole('button', { name: 'Voto', exact: true })).toBeVisible();
 
   await page.goto(characterUrl);
@@ -812,12 +846,12 @@ test('uses published sheet views for new characters and preserves the older layo
   async function publish(version: number) {
     await page.getByRole('button', { name: 'Revisar e publicar' }).click();
     await page.getByRole('button', { name: 'Confirmar publicação' }).click();
-    await expect(page.getByText(`Versão ${version} ·`, { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Histórico de versões' }).click();
+    await expect(page.getByRole('dialog', { name: 'Histórico de versões' }).getByText(`Versão ${version} ·`, { exact: false })).toBeVisible();
+    await page.keyboard.press('Escape');
   }
-  const setup = editor.getByText('Composições visuais, imagens, opções e condições', { exact: true });
-  await setup.click();
+  await expect(editor.getByRole('heading', { name: 'Editor visual' })).toBeVisible();
   await editor.getByRole('button', { name: '+ Composição visual', exact: true }).click();
-  await setup.click();
   await select('Composição visual');
   await selectedName.fill('Mapa da campanha');
   await addNumber('Energia de jogo', 'player', '1');
@@ -896,17 +930,17 @@ test('grants and revokes published abilities while preserving completed actions'
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Ações da ficha').click();
   for (const label of ['Investida de treino', 'Ler mapas']) {
     await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
     await editor.getByRole('group', { name: 'Nova ação', exact: true }).getByLabel('Nome da ação').fill(label);
   }
-  await editor.getByText('Habilidades da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Habilidades da ficha').click();
   for (const [label, action, starter] of [['Corredora', 'Investida de treino', false], ['Cartógrafa', 'Ler mapas', true]] as const) {
     await editor.getByRole('button', { name: 'Adicionar habilidade', exact: true }).click();
     await editor.getByRole('group', { name: 'Nova habilidade', exact: true }).getByLabel('Nome da habilidade').fill(label);
     const ability = editor.getByRole('group', { name: label, exact: true });
-    await ability.getByRole('listbox', { name: 'Ações vinculadas' }).selectOption({ label: action });
+    await ability.getByRole('checkbox', { name: action, exact: true }).check();
     if (starter) await ability.getByRole('checkbox', { name: 'Conceder na criação' }).check();
   }
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -959,7 +993,7 @@ test('publishes prerequisites and unlocks an action when the saved attribute mee
   await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
   await editor.getByText('Permissões de Força de treino', { exact: true }).click();
   await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
-  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Ações da ficha').click();
   for (const label of ['Impulso', 'Golpe avançado']) {
     await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
     await editor.getByRole('group', { name: 'Nova ação', exact: true }).getByLabel('Nome da ação').fill(label);
@@ -968,11 +1002,11 @@ test('publishes prerequisites and unlocks an action when the saved attribute mee
   await impulse.getByText('Pré-requisitos', { exact: true }).click();
   await impulse.getByRole('button', { name: 'Exigir atributo' }).click();
   await impulse.getByRole('spinbutton', { name: 'Valor mínimo' }).fill('2');
-  await editor.getByText('Habilidades da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Habilidades da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar habilidade', exact: true }).click();
   await editor.getByRole('group', { name: 'Nova habilidade', exact: true }).getByLabel('Nome da habilidade').fill('Treino avançado');
   const ability = editor.getByRole('group', { name: 'Treino avançado', exact: true });
-  await ability.getByRole('listbox', { name: 'Ações vinculadas' }).selectOption({ label: 'Golpe avançado' });
+  await ability.getByRole('checkbox', { name: 'Golpe avançado', exact: true }).check();
   await ability.getByRole('checkbox', { name: 'Conceder na criação' }).check();
   await ability.getByText('Pré-requisitos', { exact: true }).click();
   await ability.getByRole('button', { name: 'Exigir nível' }).click();
@@ -1005,7 +1039,7 @@ test('publishes a timed recharge and restores uses in game when the server deadl
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Ações da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Ações da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar ação', exact: true }).click();
   await editor.getByRole('group', { name: 'Nova ação', exact: true }).getByLabel('Nome da ação').fill('Passo rápido');
   const action = editor.getByRole('group', { name: 'Passo rápido', exact: true });
@@ -1040,17 +1074,18 @@ test('publishes a rest trigger and retries the same rest when its response is lo
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Recursos da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Vigor');
   await editor.getByRole('group', { name: 'Vigor', exact: true }).getByLabel('Valor inicial', { exact: true }).fill('2');
   await editor.getByRole('combobox', { name: 'Recuperação ao descansar', exact: true }).selectOption('fixed');
   await editor.getByLabel('Quantidade recuperada ao descansar', { exact: true }).fill('3');
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Descansada');
   await editor.getByRole('combobox', { name: 'Ativação da condição' }).selectOption({ label: 'Ao descansar' });
   const condition = await editor.getByRole('group', { name: 'Descansada', exact: true }).locator('code').innerText();
+  await sheetTopic(editor, 'Estrutura').click();
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Disposição');
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(condition);
@@ -1104,6 +1139,51 @@ test('publishes a rest trigger and retries the same rest when its response is lo
 });
 
 test('progression simulator and publication use the scoped application API',async({page})=>{await login(page);await page.goto(path+'#game');await page.getByLabel('XP de teste').fill('250');await page.getByRole('button',{name:'Simular progressão'}).click();await expect(page.getByRole('heading',{name:'Nível 3',exact:true})).toBeVisible();await page.getByLabel('Custo por nível').fill('200');const published=page.waitForResponse(r=>r.url().includes('/progression/publish')&&r.request().method()==='POST');await page.getByRole('button',{name:'Publicar para novos personagens'}).click();expect((await published).ok()).toBe(true);await expect(page.getByLabel('Custo por nível')).toHaveValue('200');});
+test('guides missing sheet dependencies and saves multiple choices on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await sheetTopic(editor, 'Habilidades da ficha').click();
+  await editor.getByRole('button', { name: 'Abrir ações da ficha' }).click();
+  await editor.getByRole('button', { name: 'Configurar recurso' }).click();
+  await expect(editor.getByRole('button', { name: 'Adicionar recurso' })).toBeVisible();
+  await sheetTopic(editor, 'Regras de criação').click();
+  await editor.getByRole('button', { name: 'Configurar lista' }).click();
+  await editor.getByRole('button', { name: 'Lista de opções', exact: true }).click();
+  await editor.getByLabel('Nome do campo selecionado').fill('Talentos');
+  await editor.getByLabel('Permitir seleção múltipla').check();
+  await sheetTopic(editor, 'Regras de criação').click();
+  await editor.getByRole('button', { name: 'Configurar Talentos' }).click();
+  await editor.getByLabel('Mínimo de escolhas').fill('3');
+  await expect(editor.getByRole('alert')).toContainText('limites de escolha');
+  await editor.getByLabel('Mínimo de escolhas').fill('1');
+  await expect(editor.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', {name: 'Salvar rascunho'}).click();
+  await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+  await page.reload();
+  await sheetTopic(editor, 'Regras de criação').click();
+  await expect(editor.getByLabel('Mínimo de escolhas')).toHaveValue('1');
+  await expect(editor.getByLabel('Máximo de escolhas')).toHaveValue('2');
+  await expect(editor.getByLabel(/\(JSON\)/)).toHaveCount(0);
+  const messages = page.getByRole('button', { name: 'Abrir mensagens', exact: true });
+  await expect(messages).toBeVisible();
+  expect((await messages.boundingBox())!.y + 44).toBeLessThanOrEqual((await editor.boundingBox())!.y);
+  await messages.click();
+  await expect(page.getByRole('dialog', { name: 'Mensagens' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: '.test-tools/nav-sheet-creation-360.png', fullPage: true });
+  await sheetTopic(editor, 'Marcos de evolução').click();
+  await editor.getByRole('button', { name: 'Adicionar marco' }).click();
+  await editor.getByLabel('Nível necessário').fill('1');
+  await expect(editor.getByRole('alert')).toContainText('a partir de 2');
+  await editor.getByLabel('Nível necessário').fill('2');
+  await expect(editor.getByRole('alert')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: '.test-tools/nav-sheet-milestone-360.png', fullPage: true });
+});
+
 test('applies a creation template, checks the budget and waits for approval', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
@@ -1111,24 +1191,25 @@ test('applies a creation template, checks the budget and waits for approval', as
   await editor.getByRole('button', { name: 'Número', exact: true }).click();
   await editor.getByLabel('Nome do campo selecionado').fill('Agilidade inicial');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('1');
-  const creationSummary = editor.getByText('Regras de criação', { exact: true });
-  await creationSummary.click();
-  await creationSummary.locator('..').getByText('Formato e chaves disponíveis', { exact: true }).click();
-  const guide = creationSummary.locator('..').getByRole('link', { name: 'Consultar formato e exemplos' });
-  await expect(guide).toHaveAttribute('href', '/ajuda/regras-da-ficha.html#creation');
-  const help = await page.request.get('/ajuda/regras-da-ficha.html');
-  expect(help.ok()).toBe(true);
-  expect(await help.text()).toContain('<section id="milestones">');
-  const key = await editor.getByRole('listitem').filter({ hasText: 'Agilidade inicial' }).locator('code').innerText();
-  await editor.getByLabel('Configuração de criação (JSON)').fill(JSON.stringify({
-    budgets: [{ key: 'attributes', label: 'Atributos iniciais', points: 3, fields: [
-      { field_key: key, minimum: 1, maximum: 4, costs: [1, 2, 3] },
-    ] }],
-    templates: [{ key: 'scout', label: 'Batedora', values: { [key]: 3 } }],
-    requires_approval: true,
-  }));
-  await editor.getByRole('button', { name: 'Validar e aplicar regras' }).click();
-  await expect(editor.getByRole('button', { name: 'Remover regras de criação', includeHidden: true })).toHaveCount(1);
+  await sheetTopic(editor, 'Regras de criação').click();
+  await editor.getByLabel('Exigir aprovação do mestre').check();
+  await editor.getByRole('button', { name: 'Adicionar orçamento' }).click();
+  await editor.getByLabel('Nome do orçamento').fill('Atributos iniciais');
+  await editor.getByLabel('Pontos disponíveis').fill('3');
+  await editor.getByLabel('Valor mínimo do atributo').fill('1');
+  await editor.getByLabel('Valor máximo do atributo').fill('4');
+  await editor.getByLabel('Custos por incremento').check();
+  await editor.getByLabel('Custo para atingir 3').fill('2');
+  await editor.getByLabel('Custo para atingir 4').fill('3');
+  await editor.getByRole('button', { name: 'Adicionar modelo', exact: true }).click();
+  await editor.getByLabel('Nome do modelo').fill('Batedora');
+  await editor.getByLabel('Valor para Agilidade inicial').fill('3');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+  await page.reload();
+  await sheetTopic(editor, 'Regras de criação').click();
+  await expect(editor.getByLabel('Valor para Agilidade inicial')).toHaveValue('3');
+  await expect(editor.getByLabel('Custo para atingir 3')).toHaveValue('2');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
   await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
@@ -1161,12 +1242,12 @@ test('configures a consumable and recovers its effects once after a lost respons
   await login(page);
   await page.goto(path + '#sheet');
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Recursos da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Recursos da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Energia da poção');
   await editor.getByLabel('Valor inicial', { exact: true }).fill('2');
   await editor.getByLabel('Máximo', { exact: true }).fill('10');
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
   await editor.getByLabel('Nome da condição').fill('Revigorada');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
@@ -1180,7 +1261,27 @@ test('configures a consumable and recovers its effects once after a lost respons
   await form.getByLabel('Tipo do item').selectOption('consumable');
   await form.getByText('Propriedades do item', { exact: true }).click();
   await form.getByLabel('Peso', { exact: true }).fill('0.5');
-  await form.getByLabel('Dados personalizados (JSON)').fill('{"sabor":"menta","lacrado":true}');
+  await expect(form.getByLabel(/JSON/)).toHaveCount(0);
+  await form.getByRole('button', {name:'Adicionar propriedade'}).click();
+  await form.getByLabel('Nome da propriedade').fill('sabor');
+  await form.getByLabel('Valor de texto').fill('menta');
+  await form.getByRole('button', {name:'Adicionar propriedade'}).click();
+  const second = form.getByRole('group', {name:'Propriedade 2',exact:true});
+  await second.getByLabel('Nome da propriedade').fill('Sabor');
+  await expect(form.getByText('Dê um nome diferente a cada propriedade.')).toBeVisible();
+  await second.getByLabel('Nome da propriedade').fill('lacrado');
+  await second.getByRole('button', {name:'Sim ou não'}).click();
+  await second.getByRole('checkbox').check();
+  await form.getByRole('button', {name:'Adicionar propriedade'}).click();
+  const third = form.getByRole('group', {name:'Propriedade 3',exact:true});
+  await third.getByLabel('Nome da propriedade').fill('Bônus mágico');
+  await third.getByRole('button', {name:'Número'}).click();
+  await third.getByLabel('Valor numérico').fill('2.5');
+  await page.setViewportSize({width:360,height:800});
+  await third.scrollIntoViewIfNeeded();
+  await expect.poll(() => form.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({path:'.test-tools/nav-item-360.png'});
+  await page.setViewportSize({width:1280,height:800});
   await form.getByRole('button', { name: 'Configurar consumo' }).click();
   await form.getByLabel('Recurso recuperado').selectOption({ label: 'Energia da poção' });
   await form.getByLabel('Quantidade recuperada').fill('4');
@@ -1203,6 +1304,9 @@ test('configures a consumable and recovers its effects once after a lost respons
   await record.getByRole('tab', { name: /^Inventário/ }).click();
   await record.getByRole('button', { name: /Poção de menta/ }).click();
   await expect(record.getByText('sabor', { exact: true })).toBeVisible();
+  await expect(record.getByText('menta', { exact: true })).toBeVisible();
+  await expect(record.getByText('lacrado', { exact: true }).locator('..').locator('dd')).toHaveText('Sim');
+  await expect(record.getByText('bonus magico', { exact: true }).locator('..').locator('dd')).toHaveText('2.5');
   let receipt: string;
   await page.route('**/inventory/consume', async (route) => {
     receipt = route.request().postDataJSON().request_id;
@@ -1232,14 +1336,14 @@ test('publishes equipment triggers and equips and removes a multi-slot item', as
   await editor.getByLabel('Valor inicial', { exact: true }).fill('2');
   await editor.getByText('Permissões de Força de combate', { exact: true }).click();
   await editor.getByLabel('Quem pode alterar o campo').selectOption('player');
-  await editor.getByText('Slots de equipamento', { exact: true }).click();
+  await sheetTopic(editor, 'Slots de equipamento').click();
   for (const label of ['Mão principal', 'Mão secundária']) {
     await editor.getByRole('button', { name: 'Adicionar slot', exact: true }).click();
     await editor.getByRole('group', { name: 'Novo slot', exact: true }).getByLabel('Nome do slot').fill(label);
   }
   const mainSlot = editor.getByRole('group', { name: 'Mão principal', exact: true });
   await mainSlot.getByRole('listbox', { name: 'Categorias aceitas' }).selectOption({ label: 'Armas de teste' });
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   for (const [label, operation] of [['Postura de combate', 'equip'], ['Guarda baixada', 'unequip']]) {
     await editor.getByRole('button', { name: 'Adicionar condição' }).click();
     await editor.getByRole('group', { name: 'Nova condição', exact: true }).getByLabel('Nome da condição').fill(label);
@@ -1316,5 +1420,34 @@ test('publishes equipment triggers and equips and removes a multi-slot item', as
 });
 
 test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});
-for(const width of [360,768,1440])test(`sheet draft, publish, history and restore at ${width}px`,async({page})=>{await page.setViewportSize({width,height:1000});await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await expect(editor).toBeVisible();if(width<768)await editor.getByRole('button',{name:'Ficha',exact:true}).click();await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByLabel('Nome do campo selecionado',{exact:true}).fill('História revisada');await page.getByRole('button',{name:'Salvar rascunho',exact:true}).click();await expect(page.getByText('Rascunho salvo.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('personagens existentes');await page.getByRole('button',{name:'Confirmar publicação',exact:true}).click();await expect(page.getByText('Nova versão publicada.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Restaurar versão 1',exact:true}).click();await page.getByRole('button',{name:'Confirmar restauração'}).click();await expect(page.getByText('Versão 3 ·',{exact:false})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);await page.screenshot({path:`.test-tools/phase3-sheet-${width}.png`,fullPage:true});});
+for (const width of [360, 768, 1440]) {
+  test(`sheet draft, publish, history and restore at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await login(page);
+    await page.goto(path + '#sheet');
+    const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole('heading', { name: 'Editor visual' })).toBeVisible();
+    await expect(editor.getByRole('heading', { name: 'Prévia completa para jogadores' })).toBeVisible();
+    await editor.getByRole('button', { name: 'Por etapas', exact: true }).click();
+    await expect(editor.getByRole('button', { name: 'Por etapas', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await editor.getByRole('button', { name: 'História', exact: true }).click();
+    await editor.getByLabel('Nome do campo selecionado', { exact: true }).fill('História revisada');
+    await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
+    await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+    await expect(page.getByRole('dialog')).toContainText('personagens existentes');
+    await page.getByRole('button', { name: 'Confirmar publicação', exact: true }).click();
+    await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
+    await page.getByRole('button', { name: 'Restaurar versão 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirmar restauração' }).click();
+    await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Histórico de versões', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Histórico de versões' }).getByText('Versão 3 ·', { exact: false })).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: `.test-tools/phase3-sheet-${width}.png`, fullPage: true });
+  });
+}
 test('removing a used field shows impact and blocks publication',async({page})=>{await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByRole('button',{name:'Remover campo'}).click();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('Publicação bloqueada');await expect(page.getByRole('button',{name:'Confirmar publicação',exact:true})).toHaveCount(0);});

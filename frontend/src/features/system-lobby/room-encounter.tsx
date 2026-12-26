@@ -158,7 +158,7 @@ function ActiveRoomEncounter({ systemId, roomId }: { systemId: string; roomId: s
             <button className="button secondary" type="submit" disabled={busy}>{labels.add_participant}</button>
           </form>}
         </>}
-        {npcsEnabled && <EncounterEntities key={encounter.id} encounter={encounter} models={state.entity_models} roomOpen={state.room_open} busy={busy} run={run} />}
+        {npcsEnabled && <EncounterEntities systemId={systemId} key={encounter.id} encounter={encounter} models={state.entity_models} roomOpen={state.room_open} busy={busy} run={run} />}
         <details>
           <summary>Histórico do encontro</summary>
           <ol>{encounter.history.map(event => <li key={event.revision}>

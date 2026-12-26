@@ -9,7 +9,8 @@ const recoveryFields = [
   ['rest_recovery', 'Recuperação ao descansar', 'Quantidade recuperada ao descansar'],
 ] as const;
 
-export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: {
+export function SheetResourceEditor({ resources, onChange, onFormulaValidity, fields = [] }: {
+  fields?: {key: string; label: string; type: string}[];
   resources: SheetResourceDefinition[];
   onChange: (resources: SheetResourceDefinition[]) => void;
   onFormulaValidity: (key: string, valid: boolean) => void;
@@ -18,8 +19,7 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
     onChange(resources.map((resource) => resource.key === key ? { ...resource, ...changes } : resource));
   }
 
-  return <details className="card">
-    <summary>Recursos da ficha</summary>
+  return <div className="card sheet-topic-editor">
     {resources.map((resource, index) => <fieldset key={resource.key}>
       <legend>{resource.label.trim() || `Recurso ${index + 1}`}</legend>
       <label>Nome do recurso<input maxLength={80} value={resource.label}
@@ -29,7 +29,7 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
           value={Number.isFinite(resource[key]) ? resource[key] : ''}
           onChange={(event) => patch(resource.key, { [key]: event.target.valueAsNumber })} />
       </label>)}
-      <SheetFormulaInput label="Fórmula do máximo" value={resource.maximum_formula}
+      <SheetFormulaInput label="Fórmula do máximo" value={resource.maximum_formula} numericFields={fields.filter(f => f.type === 'number')}
         onChange={(maximum_formula) => patch(resource.key, { maximum_formula })}
         onValidityChange={(valid) => onFormulaValidity(resource.key, valid)}>
         <small>Opcional. Use chaves da ficha, <code>resource_current(chave)</code> ou <code>resource_max(chave)</code>. O resultado é arredondado para baixo e limitado aos valores fixos.</small>
@@ -76,5 +76,5 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity }: 
       key: `res_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Novo recurso',
       minimum: 0, initial: 10, maximum: 10, edit_mode: 'player',
     }])}>Adicionar recurso</button>
-  </details>;
+  </div>;
 }

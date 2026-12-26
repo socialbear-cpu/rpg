@@ -21,6 +21,7 @@
   <path id="search" d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6"/>
   <path id="expand" d="M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5"/>
   <path id="next" d="M5 12h14 M12 5l7 7-7 7"/>
+  <path id="refresh" d="M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7"/>
   <path id="location" d="M12 22s8-8 8-14a8 8 0 0 0-16 0c0 6 8 14 8 14 M12 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/>
   <path id="swords" d="m3 3 12 12 M3 3l1 5 4-4-5-1 M14 17l3-3 M16 16l5 5 M21 3 9 15 M21 3l-1 5-4-4 5-1 M10 17l-3-3 M8 16l-5 5"/>
   <path id="management-overview" d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/>

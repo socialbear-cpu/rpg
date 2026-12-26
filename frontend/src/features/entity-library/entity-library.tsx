@@ -1,11 +1,12 @@
 'use client';
 
-import type { EntityLibrary as Library, EntityTemplate, EntityTemplateInput } from '@rpg/contracts/http/entity-library';
+import type { EntityLibrary as Library, EntityTemplate, EntityTemplateProfile } from '@rpg/contracts/http/entity-library';
 import { useCallback, useRef, useState } from 'react';
 import { authenticatedRequest, jsonRequest } from '../../api/client';
 import { ManagementState } from '../system-management/management-state';
 import { useAdministrativeResource } from '../system-management/use-administrative-resource';
 import { useManagementDraft, useManagementDrafts } from '../system-management/management-drafts-provider';
+import { EntityProfileEditor } from './entity-profile-editor';
 import { EntityEntry, entityLibraryPath } from './entity-directory';
 
 export function EntityLibrary({ systemId }: { systemId: string }) {
@@ -13,6 +14,7 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
   const load = useCallback(() => authenticatedRequest<Library>(path), [path]);
   const resource = useAdministrativeResource(load, systemId);
   const [editing, setEditing] = useState<EntityTemplate | null>();
+  const [profile, setProfile] = useState<EntityTemplateProfile>({});
   const [dirty, setDirty] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const drafts = useManagementDrafts();
@@ -21,6 +23,7 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
 
   function choose(next?: EntityTemplate | null) {
     setEditing(next);
+    setProfile(next?.profile ?? {});
     setDirty(false);
   }
 
@@ -28,7 +31,6 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
     if (!canEdit || !form.current?.reportValidity()) return false;
     const fields = new FormData(form.current);
     const saved = await resource.mutate(() => {
-      const profile = JSON.parse(String(fields.get('profile'))) as EntityTemplateInput['profile'];
       const input = {
         kind: fields.get('kind'), name: fields.get('name'), description: fields.get('description'),
         private_notes: fields.get('private_notes'), visibility: fields.get('visibility'),
@@ -60,7 +62,11 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
       onChange={() => setDirty(true)} onSubmit={event => { event.preventDefault(); void save(); }}>
       <fieldset disabled={resource.busy}>
         <legend>{editing ? 'Editar modelo' : 'Criar modelo'}</legend>
-        <label>Tipo<select name="kind" defaultValue={editing?.kind}><option value="npc">NPC</option><option value="creature">Criatura</option></select></label>
+        <div className="entity-options" role="radiogroup" aria-label="Tipo">
+          <strong>Tipo</strong>
+          <label><input type="radio" name="kind" value="npc" defaultChecked={editing?.kind !== 'creature'} />NPC</label>
+          <label><input type="radio" name="kind" value="creature" defaultChecked={editing?.kind === 'creature'} />Criatura</label>
+        </div>
         <label>Nome<input name="name" required maxLength={80} defaultValue={editing?.name} /></label>
         <label>Descrição pública<textarea name="description" maxLength={2000} defaultValue={editing?.description} /></label>
         <label>Notas do mestre<textarea name="private_notes" maxLength={4000} defaultValue={editing?.private_notes} /></label>
@@ -69,12 +75,13 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
           <option value="">Sem localidade</option>
           {ownerData.localities.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
         </select></label>
-        <label>Visibilidade<select name="visibility" defaultValue={editing?.visibility}>
-          <option value="master">Somente mestre</option><option value="members">Membros do sistema</option>
-        </select></label>
-        <label>Configuração da ficha (JSON)<textarea name="profile" rows={7} required
-          defaultValue={JSON.stringify(editing?.profile ?? {}, null, 2)} /></label>
-        <small>Use chaves da ficha publicada em attributes, resources, abilities e effects. Use IDs do catálogo em inventory e rewards.items.</small>
+        <div className="entity-options" role="radiogroup" aria-label="Visibilidade">
+          <strong>Visibilidade</strong>
+          <label><input type="radio" name="visibility" value="master" defaultChecked={editing?.visibility !== 'members'} />Somente mestre</label>
+          <label><input type="radio" name="visibility" value="members" defaultChecked={editing?.visibility === 'members'} />Membros do sistema</label>
+        </div>
+        <EntityProfileEditor systemId={systemId} publication={editing?.sheet_publication_id} profile={profile}
+          onChange={next => { setProfile(next); setDirty(true); }} />
         {editing && <label><input type="checkbox" name="archived" defaultChecked={editing.archived} /> Arquivado</label>}
         <button className="button primary" type="submit">Salvar modelo</button><button type="button" onClick={() => open()}>Cancelar</button>
       </fieldset>

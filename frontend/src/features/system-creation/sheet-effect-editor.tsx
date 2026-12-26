@@ -21,8 +21,7 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
     onChange(effects.map((effect) => effect.key === key ? { ...effect, ...changes } : effect));
   }
 
-  return <details className="card">
-    <summary>Efeitos e condições da ficha</summary>
+  return <div className="card sheet-topic-editor">
     <fieldset>
       <legend>Eventos personalizados</legend>
       {events.map((event) => {
@@ -42,6 +41,16 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
         key: `evt_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Novo evento',
       }])}>Adicionar evento personalizado</button>
     </fieldset>
+    {!!effects.length && (!actions.length || !events.length || !balances.length || !baseFields.length) &&
+      <div>
+        <strong>Como liberar outras ativações</strong>
+        <ul>
+          {!actions.length && <li>Para observar o uso de uma ação, cadastre-a em Ações da ficha.</li>}
+          {!events.length && <li>Para ativar ou encerrar por evento, adicione um evento personalizado acima.</li>}
+          {!balances.length && <li>Para observar um saldo, crie um recurso com máximo maior que o mínimo.</li>}
+          {!baseFields.length && <li>Para observar um atributo, adicione um número sem fórmula em Estrutura.</li>}
+        </ul>
+      </div>}
     {effects.map((effect) => {
       const modifier = effect.modifier;
       const eventTrigger = typeof effect.activate_on === 'object' ? effect.activate_on : undefined;
@@ -191,5 +200,5 @@ export function SheetEffectEditor({ fields, resources, actions, effects, events,
     <button type="button" disabled={effects.length >= 20} onClick={() => onChange([...effects, {
       key: `eff_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Nova condição',
     }])}>Adicionar condição</button>
-  </details>;
+  </div>;
 }

@@ -85,7 +85,28 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
       && trigger.event === 'attribute_threshold' && trigger.attribute_key === key)) dependents.push(`Efeito ${effect.label}`);
   }
   for (const action of definition.actions ?? []) {
-    if (action.roll?.attribute_key === key || action.field_change?.key === key) dependents.push(`Ação ${action.label}`);
+    if (action.roll?.attribute_key === key || action.field_change?.key === key ||
+      action.prerequisites?.some(rule => rule.kind !== 'level' && rule.field_key === key)) dependents.push(`Ação ${action.label}`);
+  }
+  for (const ability of definition.abilities ?? []) {
+    if (ability.prerequisites?.some(rule => rule.kind !== 'level' && rule.field_key === key)) dependents.push(`Habilidade ${ability.label}`);
+  }
+  const creation = definition.creation;
+  if (creation?.rolls?.some(roll => roll.field_key === key || roll.result_key === key)) dependents.push('Rolagem na criação');
+  for (const budget of creation?.budgets ?? []) {
+    if (budget.fields.some(field => field.field_key === key)) dependents.push(`Orçamento ${budget.label}`);
+  }
+  for (const model of creation?.templates ?? []) {
+    if (Object.hasOwn(model.values, key)) dependents.push(`Modelo ${model.label}`);
+  }
+  for (const group of creation?.groups ?? []) {
+    if (group.field_key === key || group.options?.some(option => option.prerequisites?.some(rule => rule.field_key === key))) {
+      const list = definition.steps.flatMap(step => step.components).find(field => field.key === group.field_key);
+      dependents.push('Limites e regras de ' + (list?.label ?? 'lista removida'));
+    }
+  }
+  for (const milestone of definition.milestones ?? []) {
+    if (milestone.choices.some(choice => Object.hasOwn(choice.attributes ?? {}, key))) dependents.push(`Marco ${milestone.label}`);
   }
   return dependents;
 }

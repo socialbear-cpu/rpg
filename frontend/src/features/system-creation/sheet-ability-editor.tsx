@@ -2,6 +2,7 @@
 
 import type { CharacterSheetComponent, SheetAbilityDefinition, SheetActionDefinition } from '@rpg/contracts/http/sheets';
 import { SheetPrerequisiteEditor } from './sheet-prerequisite-editor';
+import { NamedChoices } from './sheet-rule-fields';
 
 export function SheetAbilityEditor({ abilities, actions, fields, onChange }: {
   abilities: SheetAbilityDefinition[];
@@ -14,8 +15,7 @@ export function SheetAbilityEditor({ abilities, actions, fields, onChange }: {
     onChange(abilities.map((ability) => ability.key === key ? { ...ability, ...changes } : ability));
   }
 
-  return <details className="card">
-    <summary>Habilidades da ficha</summary>
+  return <div className="card sheet-topic-editor">
     <p>Uma ação vinculada exige pelo menos uma das habilidades que a incluem.</p>
     {abilities.map((ability) => <fieldset key={ability.key}>
       <legend>{ability.label.trim() || 'Habilidade'}</legend>
@@ -25,10 +25,10 @@ export function SheetAbilityEditor({ abilities, actions, fields, onChange }: {
         onChange={(event) => patch(ability.key, { description: event.target.value || undefined })} /></label>
       <SheetPrerequisiteEditor fields={fields} rules={ability.prerequisites}
         onChange={(prerequisites) => patch(ability.key, { prerequisites })} />
-      <label>Ações vinculadas<select multiple value={ability.action_keys}
-        onChange={(event) => patch(ability.key, { action_keys: [...event.target.selectedOptions].map(({ value }) => value) })}>
-        {actions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
+      <fieldset><legend>Ações vinculadas</legend>
+        <NamedChoices options={actions} selected={ability.action_keys}
+          onChange={keys => patch(ability.key, { action_keys: keys ?? [] })} />
+      </fieldset>
       {(!ability.action_keys.length || ability.action_keys.some((key) => !available.has(key)))
         && <p role="alert">Vincule a habilidade a pelo menos uma ação da ficha e substitua ações removidas.</p>}
       <label><input type="checkbox" checked={!!ability.grant_on_creation}
@@ -38,7 +38,7 @@ export function SheetAbilityEditor({ abilities, actions, fields, onChange }: {
     {!actions.length && <p>Cadastre uma ação para criar uma habilidade.</p>}
     <button type="button" disabled={!actions.length || abilities.length >= 20} onClick={() => onChange([
       ...abilities,
-      { key: `ability_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Nova habilidade', action_keys: [actions[0]!.key] },
+      { key: `ability_${crypto.randomUUID().replaceAll('-', '')}`, label: 'Nova habilidade', action_keys: actions.length === 1 ? [actions[0]!.key] : [] },
     ])}>Adicionar habilidade</button>
-  </details>;
+  </div>;
 }
