@@ -12,7 +12,7 @@ import { sheetViewSteps } from '../character-sheet/sheet-views';
 import { creationAnswerError, creationBudgetCost, creationRollBonus } from '@rpg/contracts/sheet-creation';
 import type { CreationRollSubmission } from '@rpg/contracts/http/creation';
 import { CreationRollControl, useCreationRolls, type CreationRollScope } from './creation-rolls';
-import { creationStepPages, MobileRollPage, useMobileRolls, type StepPage } from './mobile-roll-pages';
+import { creationStepPages, RollPage, type StepPage } from './roll-pages';
 import './characters.css';
 
 interface CharacterFormProps {
@@ -82,7 +82,6 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,answers);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
   const [direction, setDirection] = useState(1);
-  const mobile = useMobileRolls();
   const [nameError, setNameError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const nameErrorId = useId();
@@ -94,11 +93,10 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     component.access && !['creation', 'player'].includes(component.access.write) ? [component.key] : []));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
-    ...visibleSteps.flatMap(step => creationStepPages(step, mobile ? rules : [])),
+    ...visibleSteps.flatMap(step => creationStepPages(step, rules)),
     { key: 'summary', kind: 'summary' },
   ];
   const foundIndex = pages.findIndex((page) => page.key === activePageKey);
-  // When rotating the device, keep the same sheet step across both layouts.
   const activePageIndex = foundIndex >= 0 ? foundIndex : Math.max(0, pages.findIndex(item =>
     item.kind === 'step' && item.step.key === activePageKey.split(':')[1]));
   const page = pages[activePageIndex]!;
@@ -120,7 +118,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     const rule = rules.find(({ field_key }) => field_key === component.key);
     if (!rule) return null;
     const spinning = rolls.spinning === rule.field_key;
-    return <CreationRollControl rule={rule} focused={!!activeRoll} spinning={spinning}
+    return <CreationRollControl rule={rule} spinning={spinning}
       result={spinning ? undefined : rolls.draft?.results[rule.field_key]}
       final={values[rule.result_key ?? rule.field_key]}
       disabled={saving || rolls.busy || (rolls.pendingField !== undefined && rolls.pendingField !== rule.field_key)
@@ -230,7 +228,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
 
       {visibleSteps.map((step, index) => <section className="character-creation-section" key={step.key} aria-labelledby={`character-step-${step.key}`}>
         <div className="character-creation-section-heading"><span aria-hidden="true">{['ᚱ', 'ᛟ', 'ᛉ'][index % 3]}</span><h2 id={`character-step-${step.key}`}>{step.label}</h2></div>
-        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} renderField={renderRoll} />
+        <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
       </section>)}
 
       {error && <p role="alert" className="character-form-error">{error}</p>}
@@ -255,16 +253,16 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         {definition.creation.templates.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
       </select>
     </label>}
-    {page.kind === 'step' && activeRoll && <MobileRollPage key={page.key} label={page.step.label}
+    {page.kind === 'step' && activeRoll && <RollPage key={page.key} label={page.step.label}
       index={rollPages.indexOf(page) + 1} count={rollPages.length} busy={!ready}
       nextLabel={next?.kind === 'summary' ? 'Revisar ficha' : next?.kind === 'step' && next.roll ? 'Próximo atributo' : 'Próxima etapa'}
       ready={canAdvance} back={back} forward={() => submit()} direction={direction}>
       {renderRoll(page.step.components[0]!)}
       {fieldErrors[activeRoll.field_key] && <p role="alert">{fieldErrors[activeRoll.field_key]}</p>}
-    </MobileRollPage>}
+    </RollPage>}
     {page.kind === 'step' && !activeRoll && <section className="character-wizard-question" aria-label={page.step.label}>
       <h2>{page.step.label}</h2>
-      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} renderField={renderRoll} />
+      <CharacterSheetStepRenderer step={page.step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
     </section>}
     {page.kind !== 'name' && !activeRoll && definition.creation?.budgets?.map((budget) => {
       const cost = creationBudgetCost(budget, values);

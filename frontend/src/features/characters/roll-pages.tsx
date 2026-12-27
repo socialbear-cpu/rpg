@@ -1,20 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type Touch } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type Touch } from 'react';
 import type { CharacterSheetStep } from '../../api';
 import type { CreationRoll } from '@rpg/contracts/http/creation';
 
 import { UiIcon } from '../shell/ui-icon';
-
-const mobile = '(max-width: 760px)';
-
-function subscribe(notify: () => void) {
-  const query = window.matchMedia?.(mobile);
-  query?.addEventListener('change', notify);
-  return () => query?.removeEventListener('change', notify);
-}
-
-export function useMobileRolls() {
-  return useSyncExternalStore(subscribe, () => window.matchMedia?.(mobile).matches ?? false, () => false);
-}
 
 export interface StepPage {
   key: string;
@@ -44,7 +32,7 @@ export function creationStepPages(step: CharacterSheetStep, rules: CreationRoll[
   return pages;
 }
 
-export function MobileRollPage({ label, index, count, busy, nextLabel, ready, back, forward, direction, children }: {
+export function RollPage({ label, index, count, busy, nextLabel, ready, back, forward, direction, children }: {
   label: string;
   index: number;
   count: number;
@@ -76,7 +64,7 @@ export function MobileRollPage({ label, index, count, busy, nextLabel, ready, ba
   }, [direction]);
   return <section ref={panel} tabIndex={-1} className="character-wizard-question roll-page" role="group" aria-label={label}
     style={{ touchAction: 'pan-y pinch-zoom', border: 0, padding: 0, textAlign: 'center',
-      alignContent: 'center', minHeight: 'calc(100svh - 142px)', gap: 12, overflowAnchor: 'none' }}
+      alignContent: 'center', gap: 12, overflowAnchor: 'none' }}
     onTouchStart={event => { start.current = event.touches.length === 1 ? event.touches[0]! : null; }}
     onTouchCancel={() => { start.current = null; }}
     onTouchEnd={event => {
@@ -102,7 +90,7 @@ export function MobileRollPage({ label, index, count, busy, nextLabel, ready, ba
       <button type="button" className="character-primary-button" onClick={forward}>
         {nextLabel} <UiIcon name="next" />
       </button>
-      <small style={{ marginTop: 6, color: '#b8b1c9' }}>Ou deslize para a esquerda</small>
+      <small className="roll-swipe-hint" style={{ marginTop: 6, color: '#b8b1c9' }}>Ou deslize para a esquerda</small>
     </div>}
   </section>;
 }
