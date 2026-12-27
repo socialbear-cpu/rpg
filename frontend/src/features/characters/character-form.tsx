@@ -119,6 +119,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     if (!rule) return null;
     const spinning = rolls.spinning === rule.field_key;
     return <CreationRollControl rule={rule} spinning={spinning}
+      onReveal={rolls.hasSavedRoll(rule.field_key) ? () => rolls.reveal(rule.field_key) : undefined}
       result={spinning ? undefined : rolls.draft?.results[rule.field_key]}
       final={values[rule.result_key ?? rule.field_key]}
       disabled={saving || rolls.busy || (rolls.pendingField !== undefined && rolls.pendingField !== rule.field_key)

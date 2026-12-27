@@ -21,7 +21,8 @@ function previewRoll(rule: CreationRoll, attempt: number): CreationRollResult {
 export function useCreationRolls(scope?: CreationRollScope) {
   const systemId = scope?.systemId;
   const publicationId = scope?.publicationId;
-  const [draft, setDraft] = useState<CreationRollDraft | null>(null);
+  // Restored dice must not populate the form or its formulas before the player reveals them.
+  const [draft, setDraft] = useState<(CreationRollDraft & { saved?: CreationRollDraft['results'] }) | null>(null);
   const [busy, setBusy] = useState(false);
   const { spinning, start, stop } = useDiceAnimation();
   const [error, setError] = useState('');
@@ -32,13 +33,26 @@ export function useCreationRolls(scope?: CreationRollScope) {
   useEffect(() => {
     if (!systemId || !publicationId) return;
     const controller = new AbortController();
-    getCreationRollDraft(systemId, publicationId, controller.signal).then(setDraft, (reason: unknown) => {
+    getCreationRollDraft(systemId, publicationId, controller.signal).then(loaded => {
+      if (!controller.signal.aborted) setDraft({ ...loaded, saved: loaded.results, results: {} });
+    }, (reason: unknown) => {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Não foi possível recuperar as rolagens.');
     });
     return () => controller.abort();
   }, [systemId, publicationId, loadAttempt]);
 
+  function hasSavedRoll(key: string) {
+    return !!draft?.saved?.[key] && !draft.results[key];
+  }
+
+  function reveal(key: string) {
+    const saved = draft?.saved?.[key];
+    if (!draft || !saved || draft.results[key]) return;
+    setDraft({ ...draft, results: { ...draft.results, [key]: saved } });
+  }
+
   async function roll(rule: CreationRoll) {
+    if (hasSavedRoll(rule.field_key)) return;
     if (spinning || rolling.current || (scope && !draft)) return;
     const attempt = (draft?.results[rule.field_key]?.attempt ?? 0) + 1;
     if (attempt > rule.attempts) return;
@@ -75,7 +89,7 @@ export function useCreationRolls(scope?: CreationRollScope) {
     }
   }
 
-  return { draft, spinning, busy: busy || !!spinning, error, pendingField: pending.current?.field_key, roll, reload: () => {
+  return { draft, spinning, busy: busy || !!spinning, error, pendingField: pending.current?.field_key, roll, hasSavedRoll, reveal, reload: () => {
     setError('');
     setLoadAttempt((value) => value + 1);
   } };
@@ -85,13 +99,14 @@ function signed(value: number) {
   return `${value >= 0 ? '+' : ''}${value}`;
 }
 
-export function CreationRollControl({ rule, result, final, disabled, onRoll, spinning }: {
+export function CreationRollControl({ rule, result, final, disabled, onRoll, onReveal, spinning }: {
   rule: CreationRoll;
   spinning: boolean;
   result?: CreationRollResult | undefined;
   final: unknown;
   disabled: boolean;
   onRoll: () => void;
+  onReveal?: (() => void) | undefined;
 }) {
   const remaining = rule.attempts - (result?.attempt ?? 0);
   const adjustment = result && typeof final === 'number' ? final - result.total : undefined;
@@ -112,7 +127,9 @@ export function CreationRollControl({ rule, result, final, disabled, onRoll, spi
       </strong>}
       {result && typeof final !== 'number' && <small>O valor final depende dos próximos campos.</small>}
       {result && outsideLimits && <p role="alert">Resultado fora dos limites do atributo.</p>}
-      {!result && <button type="button" className="character-primary-button" onClick={onRoll}
+      {onReveal && <button type="button" className="character-primary-button" onClick={onReveal}
+        disabled={disabled}>Ver rolagem salva</button>}
+      {!result && !onReveal && <button type="button" className="character-primary-button" onClick={onRoll}
         aria-label={spinning ? 'Rolando…' : 'Rolar dados'} disabled={disabled}>
         {spinning ? 'Rolando…' : 'Rolar ' + rule.quantity + 'd' + rule.faces + (rule.modifier ? ' ' + signed(rule.modifier) : '')}
       </button>}

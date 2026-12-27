@@ -118,6 +118,8 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await page.screenshot({ path: '.test-tools/roll-ready.png' });
   await swipe(270, 90);
   await expect(roll).toBeVisible();
+  const attempts = () => rollRequests.filter(method => method === 'POST').length;
+  expect(attempts()).toBe(0);
   const response = page.waitForResponse((result) => result.url().endsWith('/creation-rolls') && result.request().method() === 'POST');
   await roll.getByRole('button', { name: 'Rolar dados' }).click();
   const receipt = await response;
@@ -137,6 +139,7 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await swipe(270, 90);
   await expect(vigor).toBeVisible();
   await expect(roll).toHaveCount(0);
+  expect(attempts()).toBe(1);
   await expect(vigor.getByRole('img', { name: 'd12' })).toBeVisible();
   await vigor.getByRole('button', { name: 'Rolar dados' }).click();
   await expect(vigor.getByRole('img', { name: 'd12' })).toHaveCount(0);
@@ -168,12 +171,22 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await vigor.getByRole('button', { name: 'Voltar' }).click();
   await roll.getByRole('button', { name: 'Voltar' }).click();
   await race.selectOption('human');
-  const checkRestored = async (bonus: number) => {
+  const revealSaved = async (attribute: typeof roll) => {
+    const reveal = attribute.getByRole('button', { name: 'Ver rolagem salva' });
+    await expect(reveal).toBeEnabled();
+    await expect(attribute.getByRole('list', { name: 'Dados rolados' })).toHaveCount(0);
+    await expect(attribute.getByRole('img')).toHaveCount(1);
+    await expect(attribute.getByRole('button', { name: /Próximo atributo|Revisar ficha|Rolar/ })).toHaveCount(0);
+    await reveal.click();
+  };
+  const checkRestored = async (bonus: number, reopened = false) => {
     await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    if (reopened) await revealSaved(roll);
     await expect(listedDice.getByRole('listitem')).toHaveText(originalDice);
     await expect(roll.getByText('Total ' + (result.total + (bonus ? 2 : 0)), { exact: true })).toBeVisible();
     await expect(roll.getByRole('button', { name: /Rolar novamente/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Próximo atributo' }).click();
+    if (reopened) await revealSaved(vigor);
     await expect(vigorDie).toHaveText(String(vigorTotal));
     await expect(vigor.getByText(/Ajuste da ficha/)).toHaveCount(bonus ? 1 : 0);
     if (bonus) await expect(vigor.getByText('Total ' + (vigorTotal + bonus), { exact: true })).toBeVisible();
@@ -182,7 +195,8 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await page.reload();
   await openCreation();
   await race.selectOption('elf');
-  await checkRestored(3);
+  await checkRestored(3, true);
+  expect(attempts()).toBe(3);
   await page.getByRole('button', { name: 'Revisar ficha' }).click();
   const created = page.waitForResponse((request) => request.url().endsWith('/characters') && request.request().method() === 'POST');
   await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
