@@ -12,14 +12,20 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await expect(page).toHaveURL(/dashboard/);
   await page.goto(`/dashboard/systems/${system}/manage#sheet`);
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  const key = () => editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').innerText();
+  const key = () => editor.locator('.sheet-properties p').filter({ hasText: 'Chave do campo' }).locator('code').evaluate(node => node.textContent!);
   await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
   await editor.getByLabel('Nome do atributo').fill('Agilidade base');
   const baseKey = await key();
   await editor.getByRole('button', { name: 'Atributo numérico', exact: true }).click();
   await editor.getByLabel('Nome do atributo').fill('Agilidade final');
   const finalKey = await key();
-  await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`${baseKey} + if(selected(ancestry, "elf"), 2, 0)`);
+  const operand = editor.getByLabel('Usar na fórmula').filter({ visible: true });
+  const insert = editor.getByRole('button', { name: 'Inserir na fórmula' });
+  await operand.selectOption({ label: 'Agilidade base' });
+  await insert.click();
+  await operand.selectOption({ label: 'Raça · Elfo' });
+  await editor.getByLabel('Valor se a opção for escolhida').fill('2');
+  await insert.click();
   await editor.getByRole('button', { name: 'Agilidade base', exact: true }).click();
   await editor.getByLabel('Rolar este atributo na criação').check();
   await editor.getByLabel('Quantidade de dados', { exact: true }).fill('4');
@@ -65,6 +71,8 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await expect(rerolls).toHaveValue('0');
   await rerolls.fill('1');
   await editor.getByRole('button', { name: 'd12', exact: true }).click();
+  await editor.getByLabel('Adicionar bônus por escolha').selectOption({ label: 'Raça · Elfo' });
+  await editor.getByRole('spinbutton', { name: 'Raça · Elfo' }).fill('3');
   const vigorKey = await key();
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -138,6 +146,7 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   }).toBeLessThan(110);
   await page.screenshot({ path: '.test-tools/roll-vigor.png' });
   const vigorTotal = Number(await vigorDie.innerText());
+  await expect(vigor.getByText('Total ' + (vigorTotal + 3), { exact: true })).toBeVisible();
   await swipe(90, 270);
   await expect(listedDice.getByRole('listitem')).toHaveText(originalDice);
   await page.getByRole('button', { name: 'Próximo atributo' }).click();
@@ -148,7 +157,10 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await expect(vigor.getByRole('listitem')).toHaveText(String(vigorTotal));
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.getByRole('spinbutton', { name: 'Agilidade final' })).toHaveValue(String(result.total + 2));
+  await expect(vigor.getByText('+3', { exact: true })).toBeVisible();
   await race.selectOption('human');
+  await expect(vigor.getByText('+0', { exact: true })).toBeVisible();
+  await expect(vigorDie).toHaveText(String(vigorTotal));
   await expect(page.getByRole('spinbutton', { name: 'Agilidade final' })).toHaveValue(String(result.total));
   await expect(listedDice.getByRole('listitem')).toHaveText(originalDice);
 
@@ -164,7 +176,7 @@ test('publishes a creation roll and keeps its dice through choice changes and re
   await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
   const createdResponse = await created;
   expect(createdResponse.status()).toBe(201);
-  expect((await createdResponse.json()).character.attributes).toMatchObject({ [baseKey]: result.total, [finalKey]: result.total + 2, [vigorKey]: vigorTotal });
+  expect((await createdResponse.json()).character.attributes).toMatchObject({ [baseKey]: result.total, [finalKey]: result.total + 2, [vigorKey]: vigorTotal + 3 });
   await page.getByRole('button', { name: 'Entrar com Personagem de rolagem' }).click();
   await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
   const record = page.getByRole('dialog', { name: 'Ficha do personagem' });

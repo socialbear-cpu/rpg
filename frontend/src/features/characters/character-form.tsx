@@ -9,7 +9,7 @@ import type { CharacterSheetComponent, CharacterSheetDefinition } from '../../ap
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
-import { creationAnswerError, creationBudgetCost } from '@rpg/contracts/sheet-creation';
+import { creationAnswerError, creationBudgetCost, creationRollBonus } from '@rpg/contracts/sheet-creation';
 import type { CreationRollSubmission } from '@rpg/contracts/http/creation';
 import { CreationRollControl, useCreationRolls, type CreationRollScope } from './creation-rolls';
 import { creationStepPages, MobileRollPage, useMobileRolls, type StepPage } from './mobile-roll-pages';
@@ -69,9 +69,14 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const rolls = useCreationRolls(rollScope);
   const submission = useRef<{ input: string; requestId: string } | null>(null);
   const answers = { ...rawValues };
-  for (const { field_key } of rules) {
+  const choices = { ...answers };
+  for (const step of definition.steps) for (const field of step.components) {
+    if (field.type === 'single_select' && !Object.hasOwn(choices, field.key)) choices[field.key] = field.default_value;
+  }
+  for (const rule of rules) {
+    const { field_key } = rule;
     const roll = rolls.draft?.results[field_key];
-    if (roll) answers[field_key] = roll.total;
+    if (roll) answers[field_key] = roll.total + creationRollBonus(rule, choices);
     else delete answers[field_key];
   }
   const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,answers);

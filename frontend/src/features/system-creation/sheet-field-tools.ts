@@ -92,7 +92,8 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
     if (ability.prerequisites?.some(rule => rule.kind !== 'level' && rule.field_key === key)) dependents.push(`Habilidade ${ability.label}`);
   }
   const creation = definition.creation;
-  if (creation?.rolls?.some(roll => roll.field_key === key || roll.result_key === key)) dependents.push('Rolagem na criação');
+  if (creation?.rolls?.some(roll => roll.field_key === key || roll.result_key === key ||
+    roll.bonuses?.some(bonus => bonus.field_key === key))) dependents.push('Rolagem na criação');
   for (const budget of creation?.budgets ?? []) {
     if (budget.fields.some(field => field.field_key === key)) dependents.push(`Orçamento ${budget.label}`);
   }

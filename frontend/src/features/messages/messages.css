@@ -5,7 +5,7 @@
   box-shadow: 0 6px 20px #0003; cursor: pointer; transition: background-color var(--bifrost-motion-feedback), border-color var(--bifrost-motion-feedback);
 }
 .messages-launcher:hover { background: #292035; border-color: #ceb4ff; }
-body:has(.roll-page) .messages-launcher { position: static; margin: 0 16px 16px auto; }
+body:has(.roll-page, .system-creation-sheet-panel) .messages-launcher { position: static; margin: 0 16px 16px auto; }
 .messages-launcher[aria-expanded='true'] { border-color: #ceb4ff; }
 .messages-launcher:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 4px; }
 .messages-launcher-mark, .messages-launcher-mark svg { display: block; width: 28px; height: 28px; }

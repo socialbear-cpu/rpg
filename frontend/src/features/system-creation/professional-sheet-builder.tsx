@@ -7,7 +7,6 @@ import {CharacterSheetBuilder} from './character-sheet-builder';
 import {CharacterForm, summaryValue} from '../characters/character-form';
 import {Modal} from '../shell/modal';
 import {UiIcon} from '../shell/ui-icon';
-import {formatSheetExpression} from '@rpg/contracts/sheet-expressions';
 import { SheetResourceEditor } from './sheet-resource-editor';
 import { SheetModifierEditor } from './sheet-modifier-editor';
 import { SheetEffectEditor } from './sheet-effect-editor';
@@ -19,7 +18,6 @@ import { SheetEquipmentSlotEditor } from './sheet-equipment-slot-editor';
 import { SheetCreationEditor } from './sheet-creation-editor';
 import { SheetMilestoneEditor } from './sheet-milestone-editor';
 import { creationIssue, milestoneIssue } from './sheet-rule-validation';
-import type { SheetResourceDefinition } from '@rpg/contracts/http/sheets';
 import { SheetFormulaInput } from './sheet-formula-input';
 import { CreationRollEditor } from './creation-roll-editor';
 import type { CreationRoll } from '@rpg/contracts/http/creation';
@@ -157,7 +155,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
    </button>)}
  </nav>
  <SheetTopicPanel id={topicId + '-resource'} topic='resource' active={topic}>
-  <SheetResourceEditor key={formulaReset} resources={definition.resources ?? []} fields={fields}
+  <SheetResourceEditor sources={definition} key={formulaReset} resources={definition.resources ?? []} fields={fields}
   onChange={(resources) => change({...definition, resources})}
   onFormulaValidity={(key, valid) => formulaValidity('resource:'+key, valid)} />
  </SheetTopicPanel>
@@ -252,7 +250,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
        : template ? 'Retire o valor inicial do modelo “' + template.label + '” para usar dados.' : undefined}
      onChange={rule => setCreationRoll(selected.key, rule)} />}
  </>}
- <p>Chave do campo <code>{selected.key}</code></p>
+ <details><summary>Identificador técnico</summary><p>Chave do campo <code>{selected.key}</code></p></details>
  {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
  {selected.type === 'single_select' && !selected.control && selected.presentation === 'select' &&
   <label><input type="checkbox" checked={selected.selection_mode === 'multiple'} onChange={e => {
@@ -267,13 +265,13 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
   {dependents.map((item, index) => <li key={index}>{item}</li>)}
  </ul></div>}<button type="button" onClick={duplicate}>Duplicar campo</button><button type="button" disabled={selected.position===0} onClick={()=>change(moveSheetComponent(definition,step.key,selected.key,'up'))}>Mover para cima</button><button type="button" disabled={selected.position>=step.components.length-1} onClick={()=>change(moveSheetComponent(definition,step.key,selected.key,'down'))}>Mover para baixo</button><button type="button" onClick={()=>change(removeSheetComponent(definition,step.key,selected.key),null)}>Remover campo</button></>:<p>Selecione um campo na ficha.</p>}{fields.filter((f):f is Extract<CharacterSheetComponent,{type:'number'}>=>f.type==='number').map(field=><div key={field.key} hidden={selection!==field.key || (!!roll && !field.formula)}><SheetFormulaInput key={'formula:'+field.key+':'+formulaReset} value={field.formula} label="Fórmula" placeholder="floor(forca / 2)"
     onChange={formula=>change({...definition,steps:definition.steps.map(s=>({...s,components:s.components.map(c=>c.key===field.key&&c.type==='number'?{...c,formula}:c)}))})}
-    numericFields={fields.filter((candidate) => candidate.type === 'number' && candidate.key !== field.key)}
+    fields={fields.filter(candidate => candidate.key !== field.key)} sources={definition}
     onValidityChange={valid=>formulaValidity(field.key,valid)}>
     <small>Use chaves numéricas, + − * /, comparações e if(condição, valor, alternativa). Comparações retornam 1 ou 0. Combine condições com &amp;&amp;, || e !. A função selected testa se uma opção foi escolhida.</small>
     <small>Use <code>progression_level()</code> para o nível e <code>progression_xp()</code> para o XP total. A prévia começa no nível 1 com 0 XP.</small>
     {!!definition.modifiers?.length && <small>Use <code>modifier(chave)</code> para ler um ajuste ou <code>effective(campo)</code> para somá-los ao valor do atributo.</small>}
     {!!definition.effects?.length && <small><code>condition_active(chave)</code> retorna 1 quando a condição está ativa e 0 quando está inativa.</small>}
-   </SheetFormulaInput></div>)}{selected?.type==='number'&&!roll&&<><FormulaChoiceReference key={selected.key} fields={fields}/><FormulaResourceReference key={'resource:'+selected.key} resources={definition.resources ?? []}/></>}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
+   </SheetFormulaInput></div>)}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
  <div className="sheet-visual-workspace" onPointerDownCapture={() => { group.current = snapshot; }} onPointerUpCapture={endGroup} onPointerCancelCapture={endGroup}>
   <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: selection }} onChange={next => change(next)} />
  </div>
@@ -294,44 +292,3 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  </section>;
 }
 function DefaultProperty({field,onChange}:{field:CharacterSheetComponent;onChange:(patch:Partial<CharacterSheetComponent>)=>void}){const current=field.default_value;return <label>Valor inicial{field.type==='single_select'?<select multiple={field.selection_mode==='multiple'} value={field.selection_mode==='multiple'?(Array.isArray(current)?current:[]):typeof current==='string'?current:''} onChange={e=>onChange({default_value:field.selection_mode==='multiple'?[...e.target.selectedOptions].map(o=>o.value):e.target.value||undefined})}>{field.control?.kind!=='checkbox'&&field.selection_mode!=='multiple'&&<option value="">Sem valor inicial</option>}{field.options.map(o=><option key={o.value??o.label} value={o.value??o.label}>{o.label}</option>)}</select>:field.control?.kind==='repeater'?<textarea value={typeof current==='string'?current:''} onChange={e=>onChange({default_value:e.target.value||undefined})}/>:<input type={field.type==='number'?'number':'text'} value={typeof current==='string'||typeof current==='number'?current:''} onChange={e=>onChange({default_value:field.type==='number'?e.target.value===''?undefined:Number(e.target.value):e.target.value} as Partial<CharacterSheetComponent>)}/>}</label>;}
-function FormulaChoiceReference({ fields }: { fields: readonly CharacterSheetComponent[] }) {
- const [reference, setReference] = useState('');
- const groups = fields.filter((field) => field.type === 'single_select').map((field) => ({
-  key: field.key,
-  label: field.label,
-  options: field.options.map(({ label, value }) => ({
-   label, source: formatSheetExpression({ kind: 'selection', key: field.key, option: value ?? label }),
-  })),
- }));
- if (groups.length === 0) return null;
- const current = groups.some(({ options }) => options.some(({ source }) => source === reference)) ? reference : '';
- return <div>
-  <label>Referência de opção
-   <select value={current} onChange={(event) => setReference(event.target.value)}>
-    <option value="">Selecione uma opção</option>
-    {groups.map(({ key, label, options }) => <optgroup key={key} label={label}>
-     {options.map(({ label: optionLabel, source }) => <option key={source} value={source}>{optionLabel}</option>)}
-    </optgroup>)}
-   </select>
-  </label>
-  {current && <p><code>{current}</code></p>}
- </div>;
-}
-
-function FormulaResourceReference({ resources }: { resources: readonly SheetResourceDefinition[] }) {
- const [reference, setReference] = useState('');
- if (resources.length === 0) return null;
- const current = resources.some(({ key }) => reference === 'resource_current(' + key + ')' || reference === 'resource_max(' + key + ')') ? reference : '';
- return <div>
-  <label>Referência de recurso
-   <select value={current} onChange={(event) => setReference(event.target.value)}>
-    <option value="">Selecione um recurso</option>
-    {resources.map(({ key, label }) => <optgroup key={key} label={label}>
-     <option value={'resource_current(' + key + ')'}>Valor atual de {label}</option>
-     <option value={'resource_max(' + key + ')'}>Máximo de {label}</option>
-    </optgroup>)}
-   </select>
-  </label>
-  {current && <p><code>{current}</code></p>}
- </div>;
-}

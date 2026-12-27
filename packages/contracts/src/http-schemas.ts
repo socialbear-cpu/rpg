@@ -2674,6 +2674,29 @@ export const httpSchemas = {
                     "result_key": {
                       "type": "string"
                     },
+                    "bonuses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "option": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "field_key",
+                          "option",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "attempts": {
                       "type": "number"
                     },
@@ -4826,6 +4849,29 @@ export const httpSchemas = {
       "result_key": {
         "type": "string"
       },
+      "bonuses": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "field_key": {
+              "type": "string"
+            },
+            "option": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "field_key",
+            "option",
+            "amount"
+          ],
+          "additionalProperties": false
+        }
+      },
       "attempts": {
         "type": "number"
       },
@@ -5274,6 +5320,29 @@ export const httpSchemas = {
             },
             "result_key": {
               "type": "string"
+            },
+            "bonuses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field_key": {
+                    "type": "string"
+                  },
+                  "option": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "field_key",
+                  "option",
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
             },
             "attempts": {
               "type": "number"
@@ -22941,6 +23010,29 @@ export const httpSchemas = {
                 "result_key": {
                   "type": "string"
                 },
+                "bonuses": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field_key": {
+                        "type": "string"
+                      },
+                      "option": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "field_key",
+                      "option",
+                      "amount"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "attempts": {
                   "type": "number"
                 },
@@ -31140,6 +31232,29 @@ export const httpSchemas = {
                     "result_key": {
                       "type": "string"
                     },
+                    "bonuses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "option": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "field_key",
+                          "option",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "attempts": {
                       "type": "number"
                     },
@@ -34625,6 +34740,29 @@ export const httpSchemas = {
                         },
                         "result_key": {
                           "type": "string"
+                        },
+                        "bonuses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "option": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "field_key",
+                              "option",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
                         "attempts": {
                           "type": "number"
@@ -38224,6 +38362,29 @@ export const httpSchemas = {
                         },
                         "result_key": {
                           "type": "string"
+                        },
+                        "bonuses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field_key": {
+                                "type": "string"
+                              },
+                              "option": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "field_key",
+                              "option",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
                         "attempts": {
                           "type": "number"
@@ -42254,6 +42415,29 @@ export const httpSchemas = {
                     },
                     "result_key": {
                       "type": "string"
+                    },
+                    "bonuses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field_key": {
+                            "type": "string"
+                          },
+                          "option": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "field_key",
+                          "option",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "attempts": {
                       "type": "number"

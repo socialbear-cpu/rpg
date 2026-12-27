@@ -2,24 +2,70 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatSheetExpression, parseSheetExpression, type SheetExpression } from '@rpg/contracts/sheet-expressions';
+import type { CharacterSheetComponent, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
+
+function describe(node: SheetExpression, names: Map<string, string>): string {
+  if (node.kind === 'binary') return '(' + describe(node.left, names) + ' ' + node.operator + ' ' + describe(node.right, names) + ')';
+  if (node.kind === 'call' && node.name === 'if' && node.args.length === 3) {
+    const [condition, yes, no] = node.args.map(arg => describe(arg, names));
+    return '(se ' + condition + ', então ' + yes + ', senão ' + no + ')';
+  }
+  if (node.kind === 'call') return node.name + '(' + node.args.map(arg => describe(arg, names)).join(', ') + ')';
+  if (node.kind === 'modifier' && node.reference === 'effective') return 'Valor ajustado de ' + (names.get(node.key) ?? 'atributo indisponível');
+  const source = formatSheetExpression(node);
+  return names.get(source) ?? (node.kind === 'number' ? source : 'Referência indisponível');
+}
 
 const combiningOperators = [['+', 'Somar'], ['-', 'Subtrair'], ['*', 'Multiplicar por'], ['/', 'Dividir por']] as const;
 
-export function SheetFormulaInput({ value, label, placeholder, onChange, onValidityChange, children, numericFields = [] }: {
+export function SheetFormulaInput({ value, label, placeholder, onChange, onValidityChange, children, fields = [], sources, excludeResource }: {
+  sources?: CharacterSheetDefinition | undefined;
+  excludeResource?: string;
   value: SheetExpression | undefined;
   label: string;
   placeholder?: string;
   onChange: (formula: SheetExpression | undefined) => void;
   onValidityChange: (valid: boolean) => void;
   children?: ReactNode;
-  numericFields?: readonly { key: string; label: string }[];
+  fields?: readonly CharacterSheetComponent[];
 }) {
   const [source, setSource] = useState(value ? formatSheetExpression(value) : '');
   const [error, setError] = useState('');
   const committed = useRef(value);
   const [operand, setOperand] = useState('');
   const [operator, setOperator] = useState<string>('+');
-  const fieldKey = numericFields.some(({ key }) => key === operand) ? operand : '';
+  const [amount, setAmount] = useState('1');
+  const options = fields.flatMap(field => {
+    if (field.type === 'number') {
+      const entries = [{ source: field.key, name: field.label, choice: false }];
+      if (!field.formula && sources?.modifiers?.some(modifier => modifier.target_key === field.key)) {
+        entries.push({ source: 'effective(' + field.key + ')', name: 'Valor ajustado de ' + field.label, choice: false });
+      }
+      return entries;
+    }
+    if (field.type !== 'single_select') return [];
+    return field.options.map(option => ({
+      source: formatSheetExpression({ kind: 'selection', key: field.key, option: option.value ?? option.label }),
+      name: field.label + ' · ' + option.label, choice: true,
+    }));
+  });
+  for (const { key, label } of sources?.resources ?? []) {
+    if (key === excludeResource) continue;
+    options.push({ source: 'resource_current(' + key + ')', name: 'Valor atual de ' + label, choice: false },
+      { source: 'resource_max(' + key + ')', name: 'Máximo de ' + label, choice: false });
+  }
+  for (const { key, label } of sources?.effects ?? []) {
+    options.push({ source: 'condition_active(' + key + ')', name: 'Condição ativa · ' + label, choice: true });
+  }
+  for (const { key, label } of sources?.modifiers ?? []) {
+    options.push({ source: 'modifier(' + key + ')', name: 'Modificador · ' + label, choice: false });
+  }
+  options.push({ source: 'progression_level()', name: 'Nível de progressão', choice: false },
+    { source: 'progression_xp()', name: 'Experiência acumulada', choice: false });
+  const selected = options.find(option => option.source === operand);
+  const names = new Map(options.map(option => [option.source, option.name]));
+  const number = amount.trim() && Number.isFinite(Number(amount)) ? String(Number(amount)) : '';
+  const term = selected?.choice ? (number && 'if(' + selected.source + ', ' + number + ', 0)') : selected?.source ?? number;
   useEffect(() => {
     if (committed.current === value) return;
     committed.current = value;
@@ -43,26 +89,31 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
   }
 
   return <div>
-    <label>{label}
-      <input maxLength={1000} value={source} placeholder={placeholder} onChange={(event) => update(event.target.value)} />
+    <strong>{label}</strong>
+    {value && <p>{describe(value, names)}</p>}
+    <label>Usar na fórmula
+      <select value={selected?.source ?? ''} onChange={event => setOperand(event.target.value)}>
+        <option value="">Valor fixo</option>
+        {options.map(option => <option key={option.source} value={option.source}>{option.name}</option>)}
+      </select>
     </label>
-    {numericFields.length > 0 && <details>
-      <summary>Montar fórmula com campos</summary>
-      <label>Campo numérico
-        <select value={fieldKey} onChange={(event) => setOperand(event.target.value)}>
-          <option value="">Selecione um campo</option>
-          {numericFields.map(({ key, label }) => <option key={key} value={key}>{label} ({key})</option>)}
-        </select>
+    {(!selected || selected.choice) && <label>{selected ? 'Valor se a opção for escolhida' : 'Valor da fórmula'}
+      <input type="number" step="any" value={amount} onChange={event => setAmount(event.target.value)} />
+    </label>}
+    {source.trim() && <div className="sheet-field-tools" role="group" aria-label="Operação">
+      {combiningOperators.map(([op, name]) => <button key={op} type="button" aria-pressed={operator === op}
+        onClick={() => setOperator(op)}>{name}</button>)}
+    </div>}
+    <button type="button" disabled={!term || !!error} onClick={() =>
+      update(source.trim() ? '(' + source + ') ' + operator + ' (' + term + ')' : term)}>Inserir na fórmula</button>
+    {source && <button type="button" onClick={() => update('')}>Limpar fórmula</button>}
+    <details>
+      <summary>Editar expressão avançada</summary>
+      <label>{label}
+        <input maxLength={1000} value={source} placeholder={placeholder} onChange={(event) => update(event.target.value)} />
       </label>
-      {source.trim() && <label>Operação
-        <select value={operator} onChange={(event) => setOperator(event.target.value)}>
-          {combiningOperators.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>}
-      <button type="button" disabled={!fieldKey || !!error} onClick={() =>
-        update(source.trim() ? `(${source}) ${operator} ${fieldKey}` : fieldKey)}>Inserir campo na fórmula</button>
-    </details>}
-    {children}
+      {children}
+    </details>
     {error && <p role="alert">{error}</p>}
   </div>;
 }

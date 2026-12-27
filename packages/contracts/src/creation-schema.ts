@@ -43,6 +43,9 @@ const template = z.strictObject({
 const roll = voiceRollInputSchema.extend({
   field_key: creationKeySchema,
   result_key: creationKeySchema.optional(),
+  bonuses: z.array(z.strictObject({
+    field_key: creationKeySchema, option: optionValue, amount: z.number().int().min(-100).max(100),
+  })).max(20).refine(entries => uniqueBy(entries, entry => JSON.stringify([entry.field_key, entry.option]))).optional(),
   keep: z.strictObject({ mode: z.enum(['highest', 'lowest']), count: z.number().int().min(1).max(20) }).optional(),
   attempts: z.number().int().min(1).max(100),
   minimum: z.number().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER).optional(),

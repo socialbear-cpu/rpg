@@ -23,7 +23,10 @@ const definition = {
   creation: { rolls: [
     { field_key: 'high', result_key: 'final', quantity: 4, faces: 6, modifier: 2, keep: { mode: 'highest', count: 3 }, attempts: 1, minimum: 5, maximum: 25 },
     { field_key: 'low', quantity: 3, faces: 8, modifier: -1, keep: { mode: 'lowest', count: 2 }, attempts: 1 },
-    { field_key: 'simple', quantity: 1, faces: 4, modifier: 0, attempts: 1 },
+    { field_key: 'simple', quantity: 1, faces: 4, modifier: 0, attempts: 1, bonuses: [
+      { field_key: 'ancestry', option: 'elf', amount: 3 },
+      { field_key: 'talents', option: 'lore', amount: -1 },
+    ] },
   ] },
 };
 const scalar = async (client, sql, values) => (await client.query(`SELECT ${sql} AS value`, values)).rows[0].value;
@@ -42,6 +45,14 @@ async function authenticate(client, user) {
 try {
   await Promise.all(clients.map((client) => client.connect()));
   assert.equal(await valid(definition), true);
+  for (const mismatch of [{ amount: 101 }, { field_key: 'high' }, { option: 'missing' }]) {
+    const invalid = clone();
+    Object.assign(invalid.creation.rolls[2].bonuses[0], mismatch);
+    assert.equal(await valid(invalid), false);
+  }
+  const duplicate = clone();
+  duplicate.creation.rolls[2].bonuses.push(duplicate.creation.rolls[2].bonuses[0]);
+  assert.equal(await valid(duplicate), false);
   const badReference = clone();
   badReference.creation.rolls[0].result_key = 'missing';
   assert.equal(await valid(badReference), false);
@@ -58,6 +69,9 @@ try {
     await admin.query('INSERT INTO public.game_system_character_sheets(game_system_id,definition) VALUES($1,$2)', [scope, definition]);
   }
   await Promise.all([authenticate(player, guest), authenticate(parallel, guest), authenticate(other, outsider)]);
+  const created = await scalar(player, "public.create_game_system_with_metadata('Atributos',NULL,$1,ARRAY['text'],ARRAY[]::text[])", [definition]);
+  const initial = await scalar(player, 'public.get_current_character_sheet($1)', [created.system.id]);
+  assert.deepEqual(initial.definition.creation.rolls, definition.creation.rolls);
   const { publication_id: publication } = await scalar(player, 'public.get_current_character_sheet($1)', [system]);
   const { draft_id: draft } = await getDraft(player, publication);
   await assert.rejects(roll(other, draft, 0, 'high'), { code: 'P0002' });
@@ -90,10 +104,12 @@ try {
   const { character } = await submit(player, answers, receipt);
   assert.equal(character.attributes.final, drawn.result.total + 4);
   assert.equal(character.attributes.high, drawn.result.total);
+  assert.equal(character.attributes.simple, simple.result.total + 2);
   assert.deepEqual(await submit(parallel, answers, receipt), { character });
   const human = await submit(player, { ...answers, ancestry: 'human' }, { ...receipt, request_id: randomUUID() });
   assert.equal(human.character.attributes.final, drawn.result.total + 2);
   assert.equal(human.character.attributes.high, character.attributes.high);
+  assert.equal(human.character.attributes.simple, simple.result.total - 1);
   const record = await scalar(player, 'public.get_character_sheet_record($1,$2)', [system, character.id]);
   assert.deepEqual(record.character.attributes, character.attributes);
   assert.equal((await getDraft(player, publication)).revision, 3);

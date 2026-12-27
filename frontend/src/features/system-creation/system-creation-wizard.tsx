@@ -4,7 +4,8 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { deleteGameSystemCover, updateGameSystem, uploadGameSystemCover, type CharacterSheetDefinition, type CreateGameSystemInput, type GameSystem, type GameSystemPlayMode } from '../../api';
-import { CharacterSheetBuilder } from './character-sheet-builder';
+import { ProfessionalSheetBuilder } from './professional-sheet-builder';
+import { creationIssue } from './sheet-rule-validation';
 import { SystemDetailsFields } from './system-details-fields';
 import { SystemPresentationFields } from './system-presentation-fields';
 import { AppHeader } from '../shell/app-header';
@@ -31,6 +32,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
   const [coverFocusY, setCoverFocusY] = useState(50);
   const [createdSystem, setCreatedSystem] = useState<GameSystem | null>(null);
   const [pendingCoverPath, setPendingCoverPath] = useState<string | null>(null);
+  const [valid, setValid] = useState(true);
   const [definition, setDefinition] = useState<CharacterSheetDefinition>(createDefaultCharacterSheetDefinition);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -82,6 +84,11 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
     if (coverFileError) {
       setError(coverFileError);
       setStep('details');
+      return;
+    }
+    const problem = creationIssue(definition);
+    if (!valid || problem) {
+      setError(problem ?? 'Corrija as fórmulas antes de criar o sistema.');
       return;
     }
     if (!isCharacterSheetDefinitionValid(definition)) {
@@ -169,10 +176,12 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       ) : (
         <div className="system-creation-panel system-creation-sheet-panel">
           <div className="system-creation-title"><span className="sheet-builder-eyebrow">{name.trim()}</span><h1>Como são os personagens?</h1><p>Adicione os campos usados pela ficha deste sistema.</p></div>
-          <CharacterSheetBuilder definition={definition} onChange={setDefinition} />
+          <fieldset disabled={saving || !!createdSystem} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <ProfessionalSheetBuilder definition={definition} onValidityChange={setValid} onChange={setDefinition} />
+          </fieldset>
           {error && <p className="systems-error" role="alert">{error}</p>}
           <div className="system-creation-actions">
-            <button type="button" className="secondary-button" disabled={saving || Boolean(createdSystem)} onClick={() => setStep('details')}>Voltar</button>
+            <button type="button" className="secondary-button" disabled={saving || Boolean(createdSystem)} onClick={() => { setValid(true); setStep('details'); }}>Voltar</button>
             <button type="button" className="primary-button" disabled={saving} onClick={() => void submitSystem()}>{saving ? (createdSystem ? <BifrostLoading variant="inline" label="Salvando imagem..." /> : <BifrostLoading variant="inline" label="Criando sistema..." />) : createdSystem ? 'Tentar salvar imagem novamente' : 'Criar sistema'}</button>
           </div>
           {createdSystem && <button type="button" className="secondary-button" disabled={saving} onClick={() => void continueWithoutCover()}>Continuar sem imagem</button>}

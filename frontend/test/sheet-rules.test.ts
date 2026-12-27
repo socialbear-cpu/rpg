@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { characterSheetDefinitionSchema } from '@rpg/contracts/game-systems';
+import { creationRollBonus } from '@rpg/contracts/sheet-creation';
 import type { CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 import { creationIssue, milestoneIssue } from '../src/features/system-creation/sheet-rule-validation';
 import { sheetFieldDependents } from '../src/features/system-creation/sheet-field-tools';
+
+it('applies creation choices to the roll without changing the original dice', () => {
+  const definition = example();
+  const rule = { field_key: 'agility', quantity: 1, faces: 6, attempts: 1, modifier: 0,
+    bonuses: [{ field_key: 'skills', option: 'climb', amount: -2 }] };
+  definition.creation = { rolls: [rule] };
+  expect(characterSheetDefinitionSchema.safeParse(definition).success).toBe(true);
+  expect(creationRollBonus(rule, { skills: ['climb'] })).toBe(-2);
+  expect(creationRollBonus(rule, { skills: [] })).toBe(0);
+  expect(sheetFieldDependents(definition, 'skills')).toContain('Rolagem na criação');
+  rule.bonuses.push({ ...rule.bonuses[0]! });
+  expect(characterSheetDefinitionSchema.safeParse(definition).success).toBe(false);
+  rule.bonuses = [{ field_key: 'skills', option: 'deleted', amount: 2 }];
+  expect(creationIssue(definition)).toBeDefined();
+});
 
 function example(): CharacterSheetDefinition {
   return {

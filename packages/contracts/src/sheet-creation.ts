@@ -1,4 +1,4 @@
-import type { CreationBudget, SheetCreation } from './http/creation.js';
+import type { CreationBudget, CreationRoll, SheetCreation } from './http/creation.js';
 import type { CharacterSheetView, SheetFieldAccess } from './http/sheets.js';
 import { sheetPrerequisitesAreMet, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
 import type { SheetExpression } from './sheet-expressions.js';
@@ -40,6 +40,14 @@ function referencesField(expression: SheetExpression, key: string): boolean {
   }
 }
 
+export function creationRollBonus(rule: CreationRoll, answers: Record<string, unknown>): number {
+  return (rule.bonuses ?? []).reduce((sum, bonus) => {
+    const value = answers[bonus.field_key];
+    const match = Array.isArray(value) ? value.includes(bonus.option) : value === bonus.option;
+    return match ? sum + bonus.amount : sum;
+  }, 0);
+}
+
 export function creationReferencesAreValid(definition: {
   creation?: SheetCreation | undefined;
   steps: readonly { components: readonly CreationField[] }[];
@@ -53,7 +61,13 @@ export function creationReferencesAreValid(definition: {
   const byKey = new Map(fields.map((field) => [field.key, field]));
   const budgetFields = (creation.budgets ?? []).flatMap(({ fields }) => fields.map(({ field_key }) => field_key));
   const rolled = new Set(creation.rolls?.map(({ field_key }) => field_key));
-  for (const { field_key, result_key } of creation.rolls ?? []) {
+  for (const { field_key, result_key, bonuses = [] } of creation.rolls ?? []) {
+    if (bonuses.length > 20 || new Set(bonuses.map(b => JSON.stringify([b.field_key,b.option]))).size !== bonuses.length) return false;
+    for (const bonus of bonuses) {
+      const source = byKey.get(bonus.field_key);
+      if (source?.type !== 'single_select' || !source.options?.some(o => (o.value ?? o.label) === bonus.option)
+        || !Number.isInteger(bonus.amount) || Math.abs(bonus.amount) > 100) return false;
+    }
     const base = byKey.get(field_key);
     if (base?.type !== 'number' || base.default_value !== undefined || budgetFields.includes(field_key)) return false;
     if (result_key) {

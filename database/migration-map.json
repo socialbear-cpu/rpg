@@ -767,6 +767,11 @@
       "canonical": "139_character_creation_rolls.sql",
       "supabase": "20261220120000_character_creation_rolls.sql",
       "sha256": "edd9e9a7b275b2ec48cdef9011b01fe42fe8607491f67d14b1009618f095dad0"
+    },
+    {
+      "canonical": "140_creation_choice_bonuses.sql",
+      "supabase": "20261227030028_creation_choice_bonuses.sql",
+      "sha256": "589991fa77555ae44c88c525b366456c296280a166ff7f970ee0dee0d2a17717"
     }
   ]
 }

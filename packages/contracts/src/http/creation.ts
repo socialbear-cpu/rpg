@@ -3,6 +3,7 @@ import type { SheetActionRoll, SheetPrerequisite } from './sheets.js';
 export interface CreationRoll extends Pick<SheetActionRoll, 'faces' | 'quantity' | 'modifier' | 'keep'> {
   field_key: string;
   result_key?: string | undefined;
+  bonuses?: { field_key: string; option: string; amount: number }[] | undefined;
   attempts: number;
   minimum?: number | undefined;
   maximum?: number | undefined;
