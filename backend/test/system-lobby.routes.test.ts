@@ -56,7 +56,7 @@ describe('unified system lobby', () => {
     result = { status }; expect((await request('GET')).statusCode).toBe(code);
   });
   it('rejects fabricated kinds and empty names before calling the database', async () => {
-    for (const payload of [{ name: 'Sala', kind: 'mission' }, { name: ' ', kind: 'locality' }, { name: 'Mesa', kind: 'table', max_players: 0 }]) {
+    for (const payload of [{ name: 'Sala', kind: 'mission' }, { name: ' ', kind: 'locality' }, { name: 'Mesa', kind: 'table' }]) {
       expect((await request('POST', '/rooms', payload)).statusCode).toBe(400);
     }
     expect(calls).toEqual([]);
@@ -64,11 +64,11 @@ describe('unified system lobby', () => {
   it('uses database authorization for owner-only creation and classification', async () => {
     result = { status: 'forbidden' };
     expect((await request('POST', '/rooms', { name: 'Arena', kind: 'arena' })).statusCode).toBe(403);
-    expect((await request('PUT', `/rooms/${roomId}`, { kind: 'table', featured: false })).statusCode).toBe(403);
+    expect((await request('PUT', `/rooms/${roomId}`, { kind: 'locality', featured: false })).statusCode).toBe(403);
   });
   it('keeps new room access private unless explicitly opened by the owner', async () => {
     result = { status: 'forbidden' };
-    await request('POST', '/rooms', { name: 'Mesa privada', kind: 'table' });
+    await request('POST', '/rooms', { name: 'Chat privado', kind: 'locality' });
     expect(calls[0]?.p_payload).toMatchObject({ open_to_members: false });
   });
   it('sends a trimmed general message using the selected character', async () => {

@@ -168,6 +168,7 @@ describe('system dashboard and creation', () => {
     const createSystem = vi.fn().mockResolvedValue({ id: 'sys-created', slug: 'meu-sistema', name: 'Meu Sistema', description: null });
     const push = vi.fn();
     const html = renderToStaticMarkup(createElement(SystemCreationWizard, { createSystem, push }));
+    expect(html).toMatch(/<form[^>]*>[^]*<button class="secondary-button" type="button">Biblioteca de templates<\/button>[^]*<\/form>/);
     expect(html).toContain('Nome do sistema');
     expect(html).toContain('Descrição');
     expect(html).toContain('Modalidades');

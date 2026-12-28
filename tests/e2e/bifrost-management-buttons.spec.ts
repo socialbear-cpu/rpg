@@ -53,7 +53,7 @@ for (const width of [360, 768, 1440]) test(`Codex topic layout at ${width}px`, a
   await page.screenshot({ path: testInfo.outputPath('visao-geral.png'), fullPage: true });
 
   for (const [topic, control] of [
-    ['Localidades', 'Criar localidade'],
+    ['Chat', 'Criar chat'],
     ['Progressão', 'Simular progressão'],
     ['Recompensas diárias', 'Editar recompensa'],
     ['Moedas', 'Salvar moeda'],
@@ -68,9 +68,9 @@ for (const width of [360, 768, 1440]) test(`Codex topic layout at ${width}px`, a
     await expect(action).toBeVisible();
     expect((await style(action)).height, control).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), topic).toBe(true);
-    if (topic === 'Localidades') {
-      await main.getByRole('searchbox', { name: 'Buscar localidade' }).fill('localidade inexistente');
-      await expect(main.getByRole('status')).toHaveText('Nenhuma localidade encontrada.');
+    if (topic === 'Chat') {
+      await main.getByRole('searchbox', { name: 'Buscar chat' }).fill('chat inexistente');
+      await expect(main.getByRole('status')).toHaveText('Nenhum chat encontrado.');
       await expect(main.getByRole('button', { name: 'Próxima', exact: true })).toHaveCount(0);
     }
     if (topic === 'Recompensas diárias') {

@@ -772,6 +772,11 @@
       "canonical": "140_creation_choice_bonuses.sql",
       "supabase": "20261227030028_creation_choice_bonuses.sql",
       "sha256": "589991fa77555ae44c88c525b366456c296280a166ff7f970ee0dee0d2a17717"
+    },
+    {
+      "canonical": "141_chat_commands.sql",
+      "supabase": "20261228120000_chat_commands.sql",
+      "sha256": "70034f8074a0800bf82adbd5526a3db608b581975152dc5cae60b74a17dbc2db"
     }
   ]
 }

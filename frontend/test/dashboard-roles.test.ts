@@ -140,11 +140,12 @@ describe('confirmed dashboard roles', () => {
     expect(host.querySelector('button[aria-label="Jogar no sistema Sistema primeiro"]')).toBeNull();
   });
 
-  it('preserves entry, management and creation destinations', async () => {
-    mocks.memberships.mockResolvedValue(access('owner')); await dashboard();
-    for (const label of ['Jogar no sistema Sistema primeiro', 'Gerenciar Sistema primeiro', 'Criar novo sistema']) {
+  it.each([['owner','/dashboard/systems/first/manage#localities'],['user','/systems/first/characters']] as const)('routes %s to the right entry point', async (role, destination) => {
+    mocks.memberships.mockResolvedValue(access(role)); await dashboard();
+    expect(host.textContent).not.toContain('Biblioteca de templates');
+    for (const label of ['Jogar no sistema Sistema primeiro', ...(role === 'owner' ? ['Gerenciar Sistema primeiro'] : []), 'Criar novo sistema']) {
       await act(async () => { host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click(); });
     }
-    expect(mocks.push.mock.calls.map(args => args[0])).toEqual(['/systems/first/characters', '/dashboard/systems/first/manage', '/dashboard/systems/new']);
+    expect(mocks.push.mock.calls.map(args => args[0])).toEqual([destination, ...(role === 'owner' ? ['/dashboard/systems/first/manage'] : []), '/dashboard/systems/new']);
   });
 });

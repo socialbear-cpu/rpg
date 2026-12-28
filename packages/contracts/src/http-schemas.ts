@@ -26577,8 +26577,7 @@ export const httpSchemas = {
     "enum": [
       "voice",
       "locality",
-      "arena",
-      "table"
+      "arena"
     ]
   },
   "AdministrativeCharacter": {
@@ -26715,8 +26714,7 @@ export const httpSchemas = {
         "enum": [
           "voice",
           "locality",
-          "arena",
-          "table"
+          "arena"
         ]
       },
       "status": {
@@ -26783,8 +26781,7 @@ export const httpSchemas = {
             "enum": [
               "voice",
               "locality",
-              "arena",
-              "table"
+              "arena"
             ]
           },
           "status": {
@@ -27002,8 +26999,7 @@ export const httpSchemas = {
         "enum": [
           "voice",
           "locality",
-          "arena",
-          "table"
+          "arena"
         ]
       },
       "featured": {
@@ -27386,8 +27382,7 @@ export const httpSchemas = {
               "enum": [
                 "voice",
                 "locality",
-                "arena",
-                "table"
+                "arena"
               ]
             },
             "status": {
@@ -27526,8 +27521,7 @@ export const httpSchemas = {
         "enum": [
           "voice",
           "locality",
-          "arena",
-          "table"
+          "arena"
         ]
       },
       "location_status": {
@@ -27913,8 +27907,7 @@ export const httpSchemas = {
     "type": "string",
     "enum": [
       "locality",
-      "arena",
-      "table"
+      "arena"
     ]
   },
   "LobbyRoom": {
@@ -27999,8 +27992,7 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "locality",
-          "arena",
-          "table"
+          "arena"
         ]
       },
       "featured": {
@@ -28118,8 +28110,7 @@ export const httpSchemas = {
               "type": "string",
               "enum": [
                 "locality",
-                "arena",
-                "table"
+                "arena"
               ]
             },
             "featured": {
@@ -28200,8 +28191,7 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "locality",
-          "arena",
-          "table"
+          "arena"
         ]
       },
       "featured": {

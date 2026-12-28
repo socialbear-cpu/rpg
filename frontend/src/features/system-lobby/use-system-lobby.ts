@@ -34,7 +34,7 @@ export function useSystemLobby(systemId: string, characterId: string, voiceEnabl
       }
       if (voice.status === 'fulfilled') { setVoiceData(voice.value); setVoiceError(null); }
       else {
-        setVoiceError(voice.reason instanceof Error ? voice.reason.message : 'Não foi possível carregar as mesas de voz.');
+        setVoiceError(voice.reason instanceof Error ? voice.reason.message : 'Não foi possível carregar as mesas.');
         if (voice.reason instanceof ApiError && [401, 403, 404].includes(voice.reason.status)) setVoiceData(null);
       }
       setLoading(false);

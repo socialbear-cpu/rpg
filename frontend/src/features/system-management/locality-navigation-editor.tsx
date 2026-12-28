@@ -60,8 +60,8 @@ function NavigationForm({ systemId, room, rooms, busy, loading, mutate }: {
         <option value="connected">Entrada por rota conectada</option>
       </select></label>
       <NumberField label="Nível mínimo" name="minimum_level" min={1} max={2147483647} value={room.minimum_level} />
-      <label><input name="secret" type="checkbox" defaultChecked={room.secret === true} /> Localidade secreta</label>
-      <small>Jogadores só veem localidades secretas com permissão individual de visualização.</small>
+      <label><input name="secret" type="checkbox" defaultChecked={room.secret === true} /> Chat secreto</label>
+      <small>Jogadores só veem chats secretos com permissão individual de visualização.</small>
       <fieldset>
         <legend>Posição no mapa</legend>
         <NumberField label="Horizontal (0–100)" name="map_x" min={0} max={100} value={room.map_x} />
@@ -84,12 +84,12 @@ export function LocalityNavigationEditor({ systemId, onClose }: { systemId: stri
     else action();
   }
 
-  return <Modal open title="Editar mapa de localidades" busy={busy} onClose={() => navigate(onClose)}>
+  return <Modal open title="Editar mapa de chats" busy={busy} onClose={() => navigate(onClose)}>
     <div className="admin-form">
       <ManagementState loading={loading} error={error || mutationError} onRetry={refresh} />
       {data && !error && (selected ? <>
         <LocalityMapDiagram rooms={data.rooms} selectedId={selected.id} select={id => navigate(() => setSelectedId(id))} />
-        <label>Localidade para editar<select value={selected.id} disabled={busy} onChange={event => {
+        <label>Chat para editar<select value={selected.id} disabled={busy} onChange={event => {
           const id = event.target.value;
           navigate(() => setSelectedId(id));
         }}>
@@ -97,7 +97,7 @@ export function LocalityNavigationEditor({ systemId, onClose }: { systemId: stri
         </select></label>
         <NavigationForm key={selected.id + ':' + selected.revision} systemId={systemId} room={selected}
           rooms={data.rooms} loading={loading} busy={busy} mutate={mutate} />
-      </> : <p>Crie uma localidade de texto para começar o mapa.</p>)}
+      </> : <p>Crie um chat de texto para começar o mapa.</p>)}
     </div>
   </Modal>;
 }

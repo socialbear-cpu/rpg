@@ -5,13 +5,34 @@ import { createSystemChat, listSystemChats, readOwnedActiveCharacter, roomOperat
 import { chatParamsSchema, chatSystemParamsSchema, characterIdParamsSchema, createChatInputSchema, sendMessageInputSchema, chatSchema, chatMessageSchema, chatMessagesResponseSchema, roomSettingsInputSchema, roomSettingsResponseSchema } from './chats.schema.js';
 
 const roomIdParams = z.strictObject({ chatId: z.uuid() });
+const commandName = z.string().trim().toLowerCase().regex(/^\/[a-z0-9_-]{1,32}$/);
+const commandInput = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('list') }),
+  z.strictObject({ action: z.literal('save'), name: commandName, response: z.string().trim().min(1).max(1000), effect: z.enum(['message','duel']).optional(), spectators: z.boolean().optional() }),
+  z.strictObject({ action: z.literal('remove'), name: commandName }),
+]);
+
 function failure(reply: FastifyReply, status: string) {
+  if (status === 'invalid_opponent') return reply.code(422).send({ error: 'Informe o nome completo de um único personagem de outro jogador que possa escrever neste chat.' });
   const code = status === 'room_full' ? 409 : status === 'forbidden' ? 403 : status === 'invalid_input' ? 400 : 404;
   const error = status === 'room_full' ? 'Esta sala está cheia.' : status === 'forbidden' ? 'Você não tem permissão para esta ação.' : status === 'invalid_input' ? 'Configuração inválida.' : 'Sala ou personagem não encontrado.';
   return reply.code(code).send({ error });
 }
 
 export async function chatsRoutes(app: FastifyInstance) {
+  app.post('/api/v1/owner/chats/:chatId/commands', auth, async (request, reply) => {
+    const params = roomIdParams.safeParse(request.params);
+    const input = commandInput.safeParse(request.body);
+    if (!params.success || !input.success) return failure(reply, 'invalid_input');
+    try {
+      const { data, error } = await request.supabase!.rpc('manage_chat_commands', {
+        p_chat: params.data.chatId, p_input: input.data,
+      });
+      if (error) throw error;
+      if (data.status !== 'ok') return failure(reply, data.status);
+      return reply.send({ commands: data.commands });
+    } catch { return reply.code(500).send({ error: 'Não foi possível acessar os comandos.' }); }
+  });
   app.post('/api/v1/owner/game-systems/:systemId/chats', auth, async (request, reply) => {
     const params = chatSystemParamsSchema.safeParse(request.params), input = createChatInputSchema.safeParse(request.body);
     if (!params.success || !input.success) return reply.code(400).send({ error: 'Sala inválida.' });

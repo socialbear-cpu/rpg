@@ -3,7 +3,7 @@ import { chatSchema } from './chats.js';
 import { lobbyMessageSchema } from './voice-lobby.js';
 
 export const systemLobbyParamsSchema = z.strictObject({ systemId: z.uuid(), characterId: z.uuid(), roomId: z.uuid().optional() });
-export const lobbyRoomKindSchema = z.enum(['locality', 'arena', 'table']);
+export const lobbyRoomKindSchema = z.enum(['locality', 'arena']);
 export const lobbyRoomSettingsSchema = z.strictObject({ kind: lobbyRoomKindSchema, featured: z.boolean() });
 export const createLobbyRoomSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),

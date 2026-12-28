@@ -110,7 +110,7 @@ function ActiveCharacterHome({ system, character, sheetDefinition, inventory, re
     <main className="character-entry-page character-home-page bifrost-workspace">
       <AppHeader activeItem="Meus Sistemas" />
       <PageNavigation characterSheet={{ systemName: system.name, character, fields: visibleFields, experience }} onOpenCharacterSheet={() => openCharacterRecord('sheet')} onSwitchCharacter={onSwitch}>
-        <Link className="app-header-back" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Configurações de localidades</Link>
+        <Link className="app-header-back" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Configurações de chats</Link>
         {onOpenVoiceLobby && <button className="app-header-back" type="button" onClick={onOpenVoiceLobby}>Saguão de voz</button>}
         {isCreator && <Link className="app-header-back lobby-settings-link" href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}><UiIcon name="settings" /> Ajustes</Link>}
       </PageNavigation>

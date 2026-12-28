@@ -53,7 +53,7 @@ test('edits a system entity and presents its public description in the lobby', a
   await form.getByLabel('Nome', { exact: true }).fill('Guardiã das estantes');
   await form.getByLabel('Descrição pública').fill('Conhece todos os livros da biblioteca.');
   await form.getByLabel('Notas do mestre').fill('Guarda a chave do arquivo.');
-  await form.getByRole('combobox', { name: 'Localidade', exact: true }).selectOption(locality);
+  await form.getByRole('combobox', { name: 'Chat', exact: true }).selectOption(locality);
   await expect(form.getByRole('radio', {name:'Somente mestre'})).toBeChecked();
   await form.getByRole('radio', {name:'Membros do sistema'}).check();
   await expect(form.getByLabel(/JSON/)).toHaveCount(0);

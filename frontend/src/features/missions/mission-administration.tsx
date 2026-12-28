@@ -119,8 +119,8 @@ function MissionForm({ mission, data, systemId, disabled, busy, mutate, select }
       </select></label>
       <label>Prazo<input name="deadline" type="datetime-local" step={1} defaultValue={localDate(mission?.deadline)} /></label>
       <label>Imagem (URL HTTPS)<input name="image_url" type="url" maxLength={2048} defaultValue={mission?.image_url ?? ''} /></label>
-      <Reference name="location_id" label="Localidade" choices={data.options.locations} selected={mission?.location_id} currentName={mission?.location_name} />
-      <label><input name="require_locality" type="checkbox" defaultChecked={mission?.require_locality} /> Exigir a localidade para o progresso</label>
+      <Reference name="location_id" label="Chat" choices={data.options.locations} selected={mission?.location_id} currentName={mission?.location_name} />
+      <label><input name="require_locality" type="checkbox" defaultChecked={mission?.require_locality} /> Exigir o chat para o progresso</label>
       <Reference name="session_id" label="Sessão da missão" choices={data.options.sessions} selected={mission?.session_id} currentName={mission?.session_name} />
       <Reference name="npc_id" label="NPC associado" choices={data.options.npcs} selected={mission?.npc_id} currentName={mission?.npc_name} />
       <label>Nível mínimo<input name="minimum_level" type="number" min={1} max={2147483647} defaultValue={mission?.minimum_level ?? ''} /></label>

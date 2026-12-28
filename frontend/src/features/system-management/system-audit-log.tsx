@@ -7,7 +7,7 @@ import { ManagementState } from './management-state';
 import { useAdministrativeResource } from './use-administrative-resource';
 
 const resourceLabels: Record<SystemAuditResourceType, string> = {
-  system: 'Sistema', invitation: 'Convite', member: 'Membro', locality: 'Localidade', locality_permission: 'Permissão de localidade',
+  system: 'Sistema', invitation: 'Convite', member: 'Membro', locality: 'Chat', locality_permission: 'Permissão de chat',
   store_item: 'Item de catálogo', store_offer: 'Oferta', store_taxonomy: 'Categoria ou raridade', stock: 'Estoque',
   experience: 'Experiência', progression: 'Progressão', sheet: 'Ficha', event: 'Evento', publication: 'Publicação', poll: 'Votação',
   suggestion: 'Sugestão', admission: 'Admissão', daily_rewards: 'Recompensa diária', administration: 'Administração',

@@ -17,7 +17,7 @@ beforeEach(()=>{
   calls.push({name,body});
   if(name==='create_system_chat')return Response.json({status:'created',character_id:null,chat});
   if(name==='list_system_chats')return Response.json({status:'ok',chats:[chat]});
-  if(name==='room_operation')return Response.json(result);
+  if(name==='room_operation'||name==='manage_chat_commands')return Response.json(result);
   throw new Error(`Unexpected ${url}`);
  }));
 });
@@ -40,4 +40,24 @@ describe('RPG rooms',()=>{
  it('rejects invalid capacity and duplicate role rules',async()=>{for(const payload of [{max_players:0,roles:[],users:[]},{max_players:1.5,roles:[],users:[]},{max_players:null,roles:[{role:'user',view:true,enter:true,write:true},{role:'user',view:false,enter:false,write:false}],users:[]}])expect((await request('PUT',`/api/v1/chats/${chatId}/settings`,payload)).statusCode).toBe(400);expect(calls).toEqual([]);});
  it('loads management without selecting character',async()=>{expect((await request('GET',`/api/v1/chats/${chatId}/settings`)).statusCode).toBe(200);expect(calls.at(-1)?.body.p_character).toBeNull();});
  it('rejects malformed RPC response',async()=>{result={status:'ok',messages:'bad'};expect((await request('GET',`${path}/${chatId}/messages`)).statusCode).toBe(500);});
+});
+
+it('validates slash commands and respects the database owner check', async () => {
+ const url = '/api/v1/owner/chats/' + chatId + '/commands';
+ const command = {action:'save',name:'/x1',effect:'duel',spectators:false,response:'Desafio {alvo}!'};
+ expect((await request('POST',url,{...command,name:'x1'})).statusCode).toBe(400);
+ expect((await request('POST',url,{...command,effect:'unknown'})).statusCode).toBe(400);
+ expect(calls).toEqual([]);
+ result={status:'forbidden'};
+ expect((await request('POST',url,command)).statusCode).toBe(403);
+ expect(calls[0]).toEqual({name:'manage_chat_commands',body:{p_chat:chatId,p_input:command}});
+ result={status:'ok',commands:[]};
+ expect((await request('POST',url,{action:'list'})).json()).toEqual({commands:[]});
+});
+
+it('reports an invalid duel target without posting', async () => {
+ result={status:'invalid_opponent'};
+ const response=await request('POST',path+'/'+chatId+'/messages',{content:'/x1'});
+ expect(response.statusCode).toBe(422);
+ expect(response.json().error).toContain('outro jogador');
 });

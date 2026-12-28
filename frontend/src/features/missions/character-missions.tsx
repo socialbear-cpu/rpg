@@ -28,7 +28,7 @@ export function CharacterMissions({ systemId, characterId, missionId }: { system
           {mission.description && <p>{mission.description}</p>}
           {Boolean(mission.minimum_level) && <p>Nível mínimo {mission.minimum_level}</p>}
           {mission.location_name && <p>{mission.location_name}</p>}
-          {mission.require_locality && <p>O progresso exige chegar à localidade da missão.</p>}
+          {mission.require_locality && <p>O progresso exige chegar ao chat da missão.</p>}
           {mission.session_name && <p>Sessão · {mission.session_name}</p>}
           {mission.npc_name && <p>{mission.npc_name}</p>}
           {latest ? <MissionRunProgress run={latest} /> : <ol>{mission.objectives.map((objective, index) => <li key={index}>{objective.title}</li>)}</ol>}

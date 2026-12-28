@@ -59,6 +59,8 @@ test('exports definitions, publishes a public template, and starts a private clo
   await expect(editor.getByText('Versão publicada 1 · Pública')).toBeVisible();
 
   await page.goto('/dashboard');
+  await expect(page.getByRole('button', { name: 'Biblioteca de templates' })).toHaveCount(0);
+  await page.goto('/dashboard/systems/new');
   await page.getByRole('button', { name: 'Biblioteca de templates', exact: true }).click();
   const library = page.getByRole('dialog', { name: 'Biblioteca de templates' });
   await expect(library.getByRole('combobox', { name: 'Template', exact: true })).toHaveValue(templateId);

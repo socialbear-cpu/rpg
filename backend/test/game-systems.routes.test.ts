@@ -405,7 +405,7 @@ describe('character sheet action route', () => {
     });
     const denied = await request('POST', path + '/targeted', { request_id: id, target: { ...target, character_id: characterId } });
     expect(denied.statusCode).toBe(422);
-    expect(denied.json().error).toContain('mesma mesa de voz');
+    expect(denied.json().error).toContain('mesma mesa');
   });
 
   it('returns only consistent server rolls and rejects client-supplied results', async () => {

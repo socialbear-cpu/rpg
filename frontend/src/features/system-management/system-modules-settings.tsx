@@ -68,7 +68,7 @@ function ModulesEditor({ systemId, initial, onSaved }: { systemId: string; initi
   const counts = preview?.value.counts;
   return <form className="admin-form" onSubmit={event => void save(event)}>
     <fieldset disabled={busy}>
-      <label><input type="checkbox" aria-label="Localidades" checked disabled />Localidades — essencial para jogar em texto e voz</label>
+      <label><input type="checkbox" aria-label="Chat" checked disabled />Chat — essencial para jogar em texto e voz</label>
       {(Object.entries(labels) as Array<[SystemModuleKey, string]>).map(([key, label]) =>
         <label key={key}><input type="checkbox" aria-label={label} checked={flags[key] !== false} onChange={event => {
           setFlags({ ...flags, [key]: event.target.checked });

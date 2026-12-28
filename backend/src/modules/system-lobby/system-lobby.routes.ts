@@ -10,13 +10,13 @@ export async function systemLobbyRoutes(app: FastifyInstance) {
     app.route({ method, url: '/api/v1/owner/game-systems/:systemId/localities' + suffix, ...authOptions, handler: async (request, reply) => {
       const params = z.strictObject({ systemId: z.uuid(), roomId: z.uuid().optional() }).safeParse(request.params);
       const input = action === 'list' ? null : (action === 'create' ? createLobbyRoomSchema : lobbyRoomSettingsSchema).safeParse(request.body);
-      if (!params.success || (input && !input.success)) return reply.code(400).send({ error: 'Localidade inválida.' });
+      if (!params.success || (input && !input.success)) return reply.code(400).send({ error: 'Chat inválido.' });
       try {
         const result = await manageSystemLocalities(request.supabase!, action, params.data.systemId, params.data.roomId ?? null, input?.data ?? {});
-        if (result.status !== 'ok') return reply.code(result.status === 'forbidden' ? 403 : result.status === 'invalid_input' ? 400 : 404).send({ error: 'Não foi possível acessar esta localidade.' });
+        if (result.status !== 'ok') return reply.code(result.status === 'forbidden' ? 403 : result.status === 'invalid_input' ? 400 : 404).send({ error: 'Não foi possível acessar este chat.' });
         if (action === 'list') return reply.send(systemLobbySchema.parse(result));
         return reply.code(action === 'create' ? 201 : 200).send({ room: lobbyRoomSchema.parse(result.room) });
-      } catch { return reply.code(500).send({ error: 'Não foi possível gerenciar as localidades.' }); }
+      } catch { return reply.code(500).send({ error: 'Não foi possível gerenciar os chats.' }); }
     } });
   }
   const prefix = '/api/v1/game-systems/:systemId/characters/:characterId/lobby';

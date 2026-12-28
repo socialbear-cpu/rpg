@@ -75,7 +75,7 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
         {onRetry && <button type="button" disabled={sending} onClick={onRetry}>Atualizar sala</button>}
         {selectedChat.permissions.view && <InviteFriendControl chatId={selectedChat.id} />}
         {selectedChat.can_manage && <button type="button" onClick={onConfigure}>Configurar sala</button>}
-        <div className="room-participation">{selectedChat.is_member ? <button type="button" disabled={sending || blocked} onClick={onLeave}>Sair da sala com este personagem</button> : <button type="button" disabled={sending || blocked || full || !selectedChat.permissions.enter} onClick={onJoin}>{full ? 'Sala cheia' : 'Entrar na sala'}</button>}</div>
+        {selectedChat.is_member && <div className="room-participation"><button type="button" disabled={sending || blocked} onClick={onLeave}>Sair da sala com este personagem</button></div>}
       </details>
       {!selectedChat.permissions.view ? <p>Você não tem permissão para visualizar as mensagens.</p> : <>
         {loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">{messages.map(message => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}><span>{message.character_id === characterId ? 'Você' : 'Personagem'} · {formatMessageTime(message.created_at)}</span><p>{message.content}</p></li>)}</ol>}
@@ -83,7 +83,9 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
           <textarea id={compactMessageId} rows={1} disabled={!canWrite || sending || blocked} value={canWrite ? content : ''} onChange={event => onContentChange(event.target.value)} placeholder={`Mensagem para ${selectedChat.name}…`} maxLength={2000} />
           <button type="submit" aria-label="Enviar mensagem" disabled={!canWrite || sending || blocked || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : <UiIcon name="send" />}</button>
         </form>
-        {!canWrite && <p>{selectedChat.is_member ? 'Você não tem permissão para digitar nesta sala.' : 'Entre com seu personagem para enviar mensagens.'}</p>}
+        {!canWrite && (!selectedChat.is_member && selectedChat.permissions.enter
+          ? <button type="button" className="button primary" disabled={sending || blocked || full} onClick={onJoin}>{full ? 'Sala cheia' : 'Entrar na sala'}</button>
+          : <p>Somente leitura para este personagem.</p>)}
       </>}
     </>}
     {error && <p className="chat-error" role="alert">{error}{onRetry && <button type="button" onClick={onRetry}>Tentar novamente</button>}</p>}
@@ -138,6 +140,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   const [loadingChats, setLoadingChats] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+  const [inputError, setInputError] = useState<{ key: string; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const mutationPending = useRef(false);
@@ -215,6 +218,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     mutationPending.current = true;
     const sentCharacterId = characterId;
     const key = `${sentCharacterId}:${chatId}`;
+    setInputError(null);
     const version = drafts.versions[key] ?? 0;
     setSending(true); setError(null);
     try {
@@ -226,6 +230,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
       onMessageSent?.(message);
     } catch (reason) {
       if (currentContext.current.characterId === sentCharacterId && currentContext.current.chatId === chatId) {
+        if (reason instanceof ApiError && reason.status === 422) { setInputError({ key, message: reason.message }); return; }
         setError(reason instanceof Error ? reason.message : 'Não foi possível enviar a mensagem.');
         if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) { setMessages([]); setMessagesKey(null); setDrafts(current => reason.status === 401 ? emptyChatDrafts : removeChatDraft(current, key)); setReload(value => value + 1); }
       }
@@ -233,6 +238,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   }
 
   function changeDraft(value: string) {
+    setInputError(null);
     if (!draftKey) return;
     setDrafts((current) => updateChatDraft(current, draftKey, value));
   }
@@ -257,7 +263,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     } finally { mutationPending.current = false; setSending(false); }
   }
 
-  return <><ChatPanel chats={visibleChats} selectedChatId={visibleChatId} messages={visibleMessages} characterId={characterId} content={content} loadingChats={loadingChats} loadingMessages={loadingMessages} sending={sending} blocked={loadingChats || loadingMessages || Boolean(error)} error={error} onSelectChat={setSelectedChatId} onContentChange={changeDraft} onSubmit={(event) => void submit(event)} view={view} onOpenConversation={onOpenConversation} onRetry={retryChats} onJoin={() => void participate(true)} onLeave={() => void participate(false)} onConfigure={() => setConfiguring(visibleChatId)} />
+  return <><ChatPanel chats={visibleChats} selectedChatId={visibleChatId} messages={visibleMessages} characterId={characterId} content={content} loadingChats={loadingChats} loadingMessages={loadingMessages} sending={sending} blocked={loadingChats || loadingMessages || Boolean(error)} error={error ?? (inputError?.key === draftKey ? inputError.message : null)} onSelectChat={setSelectedChatId} onContentChange={changeDraft} onSubmit={(event) => void submit(event)} view={view} onOpenConversation={onOpenConversation} onRetry={retryChats} onJoin={() => void participate(true)} onLeave={() => void participate(false)} onConfigure={() => setConfiguring(visibleChatId)} />
     {configuring && selectedChat?.can_manage && <RoomSettingsEditor key={configuring} chatId={configuring} onClose={() => setConfiguring(null)} onSaved={() => { setConfiguring(null); setReload(value => value + 1); }} />}
   </>;
 }

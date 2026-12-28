@@ -215,6 +215,6 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       void loadSystemContent(() => request !== generation.current).catch(() => undefined);
     }} />
     {Object.keys(sheetLoadErrors).map(characterId => <div key={characterId}><p role="alert">Não foi possível carregar a ficha do novo personagem. {characters.find(character => character.id === characterId)?.character_name}</p><button type="button" onClick={()=>void loadNewCharacterDefinition(characterId)}>Tentar carregar ficha novamente</button></div>)}
-    <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de localidades</Link><InviteFriendControl systemId={systemId} />
+    <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de chats</Link><InviteFriendControl systemId={systemId} />
   </>} />;
 }

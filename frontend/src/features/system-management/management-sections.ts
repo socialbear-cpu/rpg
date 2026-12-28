@@ -2,7 +2,7 @@ export type ManagementCategory = 'overview' | 'people' | 'game' | 'store' | 'she
 
 export const managementSections: { id: ManagementCategory; label: string }[] = [
   { id: 'overview', label: 'Visão geral' },
-  { id: 'localities', label: 'Localidades' },
+  { id: 'localities', label: 'Chat' },
   { id: 'people', label: 'Pessoas' },
   { id: 'game', label: 'Jogo' },
   { id: 'store', label: 'Loja' },

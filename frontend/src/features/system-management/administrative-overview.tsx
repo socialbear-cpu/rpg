@@ -12,7 +12,7 @@ import { useAdministrativeResource } from './use-administrative-resource';
 const pendingLabels = new Map([
   ['description', 'Adicione uma descrição ao sistema.'],
   ['cover_image', 'Escolha uma imagem de capa.'],
-  ['locations', 'Cadastre uma localidade.'],
+  ['locations', 'Cadastre um chat.'],
   ['events', 'Agende um evento.'],
 ]);
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -35,7 +35,7 @@ export function AdministrativeOverviewSection({ system, onSaved, onNavigate }: P
     <section className="system-management-activity" id={managementAnchor('overview', 'activity')} tabIndex={-1} aria-labelledby="management-activity-title">
       <h3 id="management-activity-title">Atividade do sistema</h3>
       <nav className="admin-shortcuts" aria-label="Atalhos do sistema">
-      <button type="button" className="button secondary" onClick={() => onNavigate('localities')}>Abrir Localidades</button>
+      <button type="button" className="button secondary" onClick={() => onNavigate('localities')}>Abrir Chat</button>
       <button type="button" className="button secondary" onClick={() => onNavigate('people')}>Abrir Pessoas</button>
       <button type="button" className="button secondary" onClick={() => onNavigate('events')}>Abrir Eventos</button>
     </nav>
@@ -45,7 +45,7 @@ export function AdministrativeOverviewSection({ system, onSaved, onNavigate }: P
       <dl className="admin-counts">
         <div><dt>Membros</dt><dd>{data.counts.members}</dd></div>
         <div><dt>Personagens</dt><dd>{data.counts.characters}</dd></div>
-        <div><dt>Localidades</dt><dd>{data.counts.localities}</dd></div>
+        <div><dt>Chats</dt><dd>{data.counts.localities}</dd></div>
       </dl>
       <div className="admin-grid">
         <section className="admin-panel">

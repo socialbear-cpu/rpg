@@ -51,7 +51,7 @@ it('shows system data and routes shortcuts through the guarded navigation callba
   await render();
   expect(load).toHaveBeenCalledWith('s1');
   expect([...host.querySelectorAll('dd')].map(el => el.textContent)).toEqual(['12', '31', '4']);
-  for (const label of ['Festa no vale', 'Lia', 'Salvou uma localidade', 'Adicione uma descrição ao sistema', 'Apresentação do sistema']) {
+  for (const label of ['Festa no vale', 'Lia', 'Salvou um chat', 'Adicione uma descrição ao sistema', 'Apresentação do sistema']) {
     expect(host.textContent).toContain(label);
   }
   expect(host.querySelectorAll('time[datetime]')).toHaveLength(2);

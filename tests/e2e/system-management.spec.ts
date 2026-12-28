@@ -68,7 +68,7 @@ test('phase 2 overview shows real counts, pending setup and shortcuts',async({pa
  await login(page);await page.goto(path+'#overview');
  await expect(page.locator('.admin-counts > div').filter({hasText:'Membros'}).locator('dd')).toHaveText('2');
  await expect(page.locator('.admin-counts > div').filter({hasText:'Personagens'}).locator('dd')).toHaveText('1');
- await expect(page.locator('.admin-counts > div').filter({hasText:'Localidades'}).locator('dd')).toHaveText('3');
+ await expect(page.locator('.admin-counts > div').filter({hasText:'Chats'}).locator('dd')).toHaveText('3');
  await expect(page.getByText('Agende um evento.',{exact:true})).toBeVisible();
  await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Abrir Pessoas',exact:true}).click();await expect(page).toHaveURL(/#people$/);await expect(page.getByRole('heading',{name:'Ayla',exact:true})).toBeVisible();
@@ -79,23 +79,23 @@ test('phase 2 localities filter and create through the real API',async({page})=>
  await page.getByLabel('Tipo',{exact:true}).selectOption('arena');await page.getByLabel('Vagas',{exact:true}).selectOption('full');
  await expect(page.locator('.admin-list > li')).toHaveCount(1);await expect(page.getByRole('button',{name:'Editar Arena sintética',exact:true})).toBeVisible();
  await page.getByLabel('Tipo',{exact:true}).selectOption('');await page.getByLabel('Vagas',{exact:true}).selectOption('');
- await page.getByRole('button',{name:'Criar localidade',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Criar localidade',exact:true});await expect(dialog).toBeVisible();
+ await page.getByRole('button',{name:'Criar chat',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Criar chat',exact:true});await expect(dialog).toBeVisible();
  await dialog.getByLabel('Nome',{exact:true}).fill('Jardim criado no navegador');await dialog.getByLabel('Tipo',{exact:true}).selectOption('table');
  const saved=page.waitForResponse(response=>response.url().endsWith('/administration/locations')&&response.request().method()==='POST');
- await dialog.getByRole('button',{name:'Salvar localidade',exact:true}).click();expect((await saved).status()).toBe(200);await expect(dialog).not.toBeVisible();
- await page.getByLabel('Buscar localidade',{exact:true}).fill('Jardim criado');await expect(page.locator('.admin-list > li')).toHaveCount(1);await expect(page.getByRole('button',{name:'Editar Jardim criado no navegador',exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'Salvar chat',exact:true}).click();expect((await saved).status()).toBe(200);await expect(dialog).not.toBeVisible();
+ await page.getByLabel('Buscar chat',{exact:true}).fill('Jardim criado');await expect(page.locator('.admin-list > li')).toHaveCount(1);await expect(page.getByRole('button',{name:'Editar Jardim criado no navegador',exact:true})).toBeVisible();
 });
 
 test('phase 2 locality editor retains failed changes, saves and archives with confirmation',async({page})=>{
  await login(page);await page.goto(path+'#localities');await page.getByRole('button',{name:'Editar Bosque sintético',exact:true}).click();
- const dialog=page.getByRole('dialog',{name:'Editar localidade',exact:true});await dialog.getByLabel('Nome',{exact:true}).fill('Bosque revisado');
+ const dialog=page.getByRole('dialog',{name:'Editar chat',exact:true});await dialog.getByLabel('Nome',{exact:true}).fill('Bosque revisado');
  const endpoint=`**/api/v1/owner/game-systems/${ownerId}/administration/locations/d3000000-0000-4000-8000-000000000001`;
  await page.route(endpoint,route=>route.request().method()==='PUT'?route.fulfill({status:500,json:{error:'Falha sintética ao salvar'}}):route.continue());
- await dialog.getByRole('button',{name:'Salvar localidade',exact:true}).click();await expect(dialog.getByText('Falha sintética ao salvar',{exact:true})).toBeVisible();await expect(dialog.getByLabel('Nome',{exact:true})).toHaveValue('Bosque revisado');
- await page.unroute(endpoint);await dialog.getByRole('button',{name:'Salvar localidade',exact:true}).click();await expect(dialog.getByText('Localidade salva.',{exact:true})).toBeVisible();
- await dialog.getByRole('button',{name:'Arquivar localidade',exact:true}).click();const confirmation=dialog.getByRole('alertdialog',{name:'Confirmar administração'});await expect(confirmation).toBeVisible();await expect(confirmation.getByText('O histórico será preservado.',{exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'Salvar chat',exact:true}).click();await expect(dialog.getByText('Falha sintética ao salvar',{exact:true})).toBeVisible();await expect(dialog.getByLabel('Nome',{exact:true})).toHaveValue('Bosque revisado');
+ await page.unroute(endpoint);await dialog.getByRole('button',{name:'Salvar chat',exact:true}).click();await expect(dialog.getByText('Chat salvo.',{exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'Arquivar chat',exact:true}).click();const confirmation=dialog.getByRole('alertdialog',{name:'Confirmar administração'});await expect(confirmation).toBeVisible();await expect(confirmation.getByText('O histórico será preservado.',{exact:true})).toBeVisible();
  const archived=page.waitForResponse(response=>response.url().endsWith('/archive')&&response.request().method()==='POST');await confirmation.getByRole('button',{name:'Confirmar ação',exact:true}).click();expect((await archived).status()).toBe(200);
- await expect(dialog.getByRole('button',{name:'Restaurar localidade',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
+ await expect(dialog.getByRole('button',{name:'Restaurar chat',exact:true})).toBeVisible();await dialog.getByRole('button',{name:'Fechar',exact:true}).click();
  await page.getByLabel('Situação',{exact:true}).selectOption('archived');await expect(page.locator('.admin-list > li')).toHaveCount(1);await expect(page.getByRole('button',{name:'Editar Bosque revisado',exact:true})).toBeVisible();
 });
 

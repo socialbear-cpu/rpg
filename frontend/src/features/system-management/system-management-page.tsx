@@ -37,7 +37,7 @@ function ManagementWorkspace({systemId}:{systemId:string}){
  const roomsOnly=Boolean(capabilities?.enter&&!capabilities.manageSettings);
  const {section,topic,selectSection:selectCategory}=useManagementNavigation(roomsOnly);
  const activeCategory = roomsOnly ? 'localities' : section;
- const isOwner = Boolean(access?.memberships.some(member => member.role === 'owner'));
+ const isOwner = Boolean(access?.memberships.some(member => member.game_system_id === systemId && member.role === 'owner'));
  const experienceEnabled = gameSystem?.modules?.experience !== false;
  const economyEnabled = gameSystem?.modules?.economy !== false;
  const topics = {
@@ -60,6 +60,7 @@ function ManagementWorkspace({systemId}:{systemId:string}){
       {state === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><ManagementState error={error} onRetry={reload}/></section>}
       {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Somente o responsável pelo sistema ou um administrador da plataforma pode acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.push('/dashboard')}>Voltar aos sistemas</button></section>}
       {state === 'ready' && gameSystem && <>
+        {isOwner && <button type="button" className="button secondary" onClick={() => drafts?.requestNavigation(() => router.push(`/systems/${encodeURIComponent(systemId)}/characters`))}>Jogar com personagem</button>}
         <div className="system-management-layout">
           <ManagementSidebar name={gameSystem.name} section={activeCategory} topic={activeTopic} roomsOnly={roomsOnly} topics={topics} onNavigate={(section, nextTopic) => {
             if (section === activeCategory && nextTopic && nextTopic === selectedTopic) scrollToManagementTopic(section, nextTopic);
@@ -68,10 +69,10 @@ function ManagementWorkspace({systemId}:{systemId:string}){
           <div className="system-management-workspace">
             <Suspense fallback={<BifrostLoading variant="panel" label="Carregando seção…" />}>
             <ManagementTopicPosition section={activeCategory} topic={selectedTopic} />
-            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><ManagementPageHeading section="localities" title="Localidades" description="Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão." />
+            {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><ManagementPageHeading section="localities" title="Chat" description="Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão." />
               {capabilities?.configureRooms
-                ? <SystemLocalities key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
-                : <p>Somente o dono do sistema pode gerenciar as localidades.</p>}
+                ? <SystemLocalities isOwner={isOwner} key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
+                : <p>Somente o dono do sistema pode gerenciar os chats.</p>}
             </section>}
             {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><ManagementPageHeading section="overview" title="Visão geral" description="Edite a apresentação e acompanhe a atividade da campanha." /><AdministrativeOverviewSection system={gameSystem} onSaved={updateSystemDetails} onNavigate={selectCategory}/></section>}
             {isVisibleCategory('people') && <section className="system-management-section" id="people" aria-labelledby="management-heading-people"><ManagementPageHeading section="people" title="Pessoas e permissões" description="Consulte membros e personagens e gerencie o acesso ao sistema." />{canEditOwnerSettings&&<AdministrativePeople systemId={systemId}/>}</section>}

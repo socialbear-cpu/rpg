@@ -15,7 +15,7 @@ const errors = {
   insufficient: { code: 422, message: 'Saldo insuficiente para executar esta ação.' },
   uses_exhausted: { code: 422, message: 'Os usos desta ação se esgotaram. Descanse para recuperá-los.' },
   recharging: { code: 422, message: 'A ação está recarregando. Consulte a ficha para ver quando os usos voltam.' },
-  target_unavailable: { code: 422, message: 'O alvo precisa estar disponível na mesma mesa de voz.' },
+  target_unavailable: { code: 422, message: 'O alvo precisa estar disponível na mesma mesa.' },
   turn_unavailable: { code: 422, message: 'A ação com alvo exige o turno atual e participantes elegíveis no encontro.' },
   prerequisite_unmet: { code: 422, message: 'O personagem não atende aos pré-requisitos desta ação.' },
   attribute_unavailable: { code: 422, message: 'Preencha o atributo vinculado para executar esta ação.' },

@@ -25,7 +25,7 @@ export function localityImageFileError(file:File):string|null{
 }
 export async function uploadLocalityImage(systemId:string,roomId:string,file:File){
   const error=localityImageFileError(file);if(error)throw new Error(error);
-  if(!/^[0-9a-f-]{36}$/i.test(systemId)||!/^[0-9a-f-]{36}$/i.test(roomId))throw new Error('Localidade inválida.');
+  if(!/^[0-9a-f-]{36}$/i.test(systemId)||!/^[0-9a-f-]{36}$/i.test(roomId))throw new Error('Chat inválido.');
   const token=await getValidAccessToken();if(!token)throw new Error('Entre na sua conta antes de enviar a imagem.');
   const extension:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
   const path=`${systemId}/${roomId}/${crypto.randomUUID()}.${extension[file.type]}`;

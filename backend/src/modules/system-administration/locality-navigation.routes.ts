@@ -18,8 +18,8 @@ const move = z.strictObject({ room_id: z.uuid() });
 const failures = {
   invalid_input: [400, 'Confira as opções de navegação.'],
   forbidden: [403, 'Você não tem acesso a esta ação.'],
-  not_found: [404, 'Localidade ou personagem indisponível neste sistema.'],
-  cycle: [409, 'A localidade não pode ser sua própria região ou ficar abaixo de uma sublocalidade.'],
+  not_found: [404, 'Chat ou personagem indisponível neste sistema.'],
+  cycle: [409, 'O chat não pode ficar dentro de si mesmo nem de um de seus subchats.'],
   conflict: [409, 'A navegação mudou. Atualize o mapa antes de salvar.'],
   level_required: [409, 'O personagem ainda não atingiu o nível exigido.'],
   route_required: [409, 'Chegue por uma rota conectada à posição atual.'],
@@ -35,7 +35,7 @@ function sendResult(reply: FastifyReply, data: unknown, error: unknown) {
       return reply.code(code).send({ error: message });
     }
   }
-  return reply.code(500).send({ error: 'Não foi possível acessar a navegação de localidades.' });
+  return reply.code(500).send({ error: 'Não foi possível acessar a navegação de chats.' });
 }
 
 function options(response: object) {

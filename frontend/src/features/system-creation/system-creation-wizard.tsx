@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { deleteGameSystemCover, updateGameSystem, uploadGameSystemCover, type CharacterSheetDefinition, type CreateGameSystemInput, type GameSystem, type GameSystemPlayMode } from '../../api';
 import { ProfessionalSheetBuilder } from './professional-sheet-builder';
 import { creationIssue } from './sheet-rule-validation';
@@ -13,12 +13,15 @@ import { PageNavigation } from '../shell/page-navigation';
 import { createDefaultCharacterSheetDefinition, isCharacterSheetDefinitionValid } from './sheet-model';
 import './system-creation.css';
 
+const SystemTemplateLibrary = lazy(() => import('../dashboard/system-template-library').then(module => ({ default: module.SystemTemplateLibrary })));
+
 interface SystemCreationWizardProps {
   createSystem: (input: CreateGameSystemInput) => Promise<{ system: GameSystem; definition: CharacterSheetDefinition }>;
   push: (path: string) => void;
 }
 
 export function SystemCreationWizard({ createSystem, push }: SystemCreationWizardProps) {
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [step, setStep] = useState<'details' | 'sheet'>('details');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -76,7 +79,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         cover_focus_y: coverFocusY,
       });
     }
-    push(`/systems/${encodeURIComponent(system.id)}/characters`);
+    push(`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`);
   }
 
   async function submitSystem() {
@@ -131,11 +134,12 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         return;
       }
     }
-    push(`/systems/${encodeURIComponent(createdSystem.id)}/characters`);
+    push(`/dashboard/systems/${encodeURIComponent(createdSystem.id)}/manage#localities`);
   }
 
   return (
     <main className="system-creation-page">
+      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/dashboard/systems/${encodeURIComponent(id)}/manage`)} /></Suspense>}
       <AppHeader activeItem="Criar sistema" />
       <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
@@ -144,6 +148,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
           <span className="sheet-builder-eyebrow">NOVO SISTEMA</span>
           <h1>Crie um mundo para jogar</h1>
           <p>Defina a apresentação do sistema e, em seguida, os campos da ficha de personagem.</p>
+          <button className="secondary-button" type="button" onClick={() => setTemplatesOpen(true)}>Biblioteca de templates</button>
           <SystemDetailsFields name={name} description={description} autoFocus onNameChange={setName} onDescriptionChange={setDescription} />
           <SystemPresentationFields
             playMode={playMode}

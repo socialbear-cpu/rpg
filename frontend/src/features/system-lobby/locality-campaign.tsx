@@ -20,9 +20,9 @@ function CampaignEntries({ systemId, characterId, roomId }: { systemId: string; 
   return <>
     <ManagementState loading={loading} error={error} onRetry={refresh} />
     {data && !error && <>
-      {data.sessions.length > 0 && <label>Sessão na localidade<select value={session} disabled={loading}
+      {data.sessions.length > 0 && <label>Sessão no chat<select value={session} disabled={loading}
         onChange={event => { setMission(''); setSession(event.target.value); }}>
-        <option value="">Conteúdo da localidade</option>
+        <option value="">Conteúdo do chat</option>
         {data.sessions.map(event => <option key={event.id} value={event.id}>{event.name}</option>)}
       </select></label>}
       {!loading && <>
@@ -38,7 +38,7 @@ function CampaignEntries({ systemId, characterId, roomId }: { systemId: string; 
           {mission && <CharacterMissions key={mission} systemId={systemId} characterId={characterId} missionId={mission} />}
         </section>}
         {!(data.sessions.length || data.npcs.length || data.shops.length || data.encounters.length || data.missions.length)
-          && <p>Nenhum conteúdo disponível nesta localidade.</p>}
+          && <p>Nenhum conteúdo disponível neste chat.</p>}
       </>}
     </>}
   </>;
@@ -47,7 +47,7 @@ function CampaignEntries({ systemId, characterId, roomId }: { systemId: string; 
 export function LocalityCampaign({ systemId, characterId, roomId }: { systemId: string; characterId: string; roomId: string }) {
   const [open, setOpen] = useState(false);
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Conteúdo da localidade</summary>
+    <summary>Conteúdo do chat</summary>
     {open && <CampaignEntries systemId={systemId} characterId={characterId} roomId={roomId} />}
   </details>;
 }

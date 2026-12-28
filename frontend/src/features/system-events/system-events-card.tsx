@@ -33,7 +33,7 @@ export function SystemEventsList({ events, canManage, onEdit, onDelete, onStart,
         {isEventOverdue(event) && <p>Início atrasado</p>}
         {event.started_at && <p className="system-event-started" role="status">Evento iniciado</p>}
         {presentation === 'lobby' ? <details className="system-event-details"><summary>Ver detalhes</summary>{event.description && <p>{event.description}</p>}<dl><div><dt>Início</dt><dd>{formatDate(event.starts_at)}</dd></div><div><dt>Término</dt><dd>{formatDate(event.ends_at)}</dd></div></dl></details> : <dl><div><dt>Início</dt><dd>{formatDate(event.starts_at)}</dd></div><div><dt>Término</dt><dd>{formatDate(event.ends_at)}</dd></div></dl>}
-      {event.location_name&&<p>Localidade: {event.location_name}</p>}{event.registration_enabled&&<EventParticipationButton systemId={event.game_system_id} eventId={event.id} title={event.title} canManage={canManage}/>}</div>
+      {event.location_name&&<p>Chat: {event.location_name}</p>}{event.registration_enabled&&<EventParticipationButton systemId={event.game_system_id} eventId={event.id} title={event.title} canManage={canManage}/>}</div>
       {canManage && <div className="system-event-actions">{!event.started_at && onStart && <button type="button" aria-label={`Iniciar evento ${event.title}`} onClick={() => onStart(event)}>Iniciar evento</button>}<button type="button" aria-label={`Editar evento ${event.title}`} onClick={() => onEdit(event)}>Editar</button><button type="button" aria-label={`Excluir evento ${event.title}`} onClick={() => onDelete(event)}>Excluir</button></div>}
     </article>
   </li>)}</ol>;

@@ -39,7 +39,7 @@ test('requires a new module preview after a paused encounter ends', async ({ pag
   const settings = page.getByRole('region', { name: 'Módulos do sistema' });
   const combat = settings.getByRole('checkbox', { name: 'Combate', exact: true });
   await expect(combat).toBeChecked();
-  await expect(settings.getByRole('checkbox', { name: 'Localidades', exact: true })).toBeDisabled();
+  await expect(settings.getByRole('checkbox', { name: 'Chat', exact: true })).toBeDisabled();
   await combat.uncheck();
   const preview = settings.getByRole('button', { name: 'Gerar prévia dos módulos', exact: true });
   await preview.click();

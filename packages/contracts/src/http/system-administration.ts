@@ -3,7 +3,7 @@ import type { RoomSettingsInput } from './chats.js';
 import type { SystemEvent } from './events.js';
 
 export type MemberStatus = 'active' | 'suspended' | 'removed';
-export type AdministrativeLocationKind = 'locality' | 'arena' | 'table' | 'voice';
+export type AdministrativeLocationKind = 'locality' | 'arena' | 'voice';
 export interface AdministrativeCharacter { id: string; name: string; status: string; }
 export interface AdministrativeMember {
   user_id: string; username: string | null; display_name: string; role: SystemRole;

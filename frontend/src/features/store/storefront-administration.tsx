@@ -62,10 +62,10 @@ function StorefrontForm({ systemId, store, data, disabled, busy, mutate, onSaved
       <legend>{store ? 'Editar loja' : 'Criar loja'}</legend>
       <label>Nome da loja<input name="name" maxLength={80} required defaultValue={store?.name} /></label>
       <label>Descrição da loja<textarea name="description" maxLength={1000} defaultValue={store?.description} /></label>
-      <label>Localidade<select name="location_id" defaultValue={store?.location_id ?? ''}>
+      <label>Chat<select name="location_id" defaultValue={store?.location_id ?? ''}>
         <option value="">Sem vínculo</option>
         {store?.location_id && !data.locations.some(location => location.id === store.location_id)
-          && <option value={store.location_id}>{store.location_name ?? 'Localidade indisponível'}</option>}
+          && <option value={store.location_id}>{store.location_name ?? 'Chat indisponível'}</option>}
         {data.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
       </select></label>
       <label>Acesso<select name="access" defaultValue={store?.access ?? 'members'}>

@@ -40,6 +40,8 @@ test('compares published versions and imports a validated JSON file into a priva
   });
 
   await logIn(page);
+  await expect(page.getByRole('button', { name: 'Biblioteca de templates' })).toHaveCount(0);
+  await page.goto('/dashboard/systems/new');
   await page.getByRole('button', { name: 'Biblioteca de templates', exact: true }).click();
   const library = page.getByRole('dialog', { name: 'Biblioteca de templates' });
   await library.getByRole('button', { name: 'Comparar versões', exact: true }).click();

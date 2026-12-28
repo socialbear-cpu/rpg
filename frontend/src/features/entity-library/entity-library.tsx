@@ -71,8 +71,8 @@ export function EntityLibrary({ systemId }: { systemId: string }) {
         <label>Descrição pública<textarea name="description" maxLength={2000} defaultValue={editing?.description} /></label>
         <label>Notas do mestre<textarea name="private_notes" maxLength={4000} defaultValue={editing?.private_notes} /></label>
         <label>Imagem HTTPS<input name="image_url" type="url" maxLength={2048} defaultValue={editing?.image_url ?? ''} /></label>
-        <label>Localidade<select name="locality_id" defaultValue={editing?.locality_id ?? ''}>
-          <option value="">Sem localidade</option>
+        <label>Chat<select name="locality_id" defaultValue={editing?.locality_id ?? ''}>
+          <option value="">Sem chat</option>
           {ownerData.localities.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
         </select></label>
         <div className="entity-options" role="radiogroup" aria-label="Visibilidade">

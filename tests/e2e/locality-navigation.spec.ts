@@ -62,8 +62,8 @@ test('edits a sublocality and travels through a visible route', async ({ page, r
   await expect(page).toHaveURL(/dashboard/);
   await page.goto('/dashboard/systems/' + system + '/manage#localities');
   await page.getByRole('button', { name: 'Editar mapa', exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Editar mapa de localidades' });
-  await editor.getByRole('combobox', { name: 'Localidade para editar' }).selectOption(pass);
+  const editor = page.getByRole('dialog', { name: 'Editar mapa de chats' });
+  await editor.getByRole('combobox', { name: 'Chat para editar' }).selectOption(pass);
   await editor.getByRole('combobox', { name: 'Região superior' }).selectOption(square);
   await editor.getByRole('listbox', { name: 'Rotas de saída' }).selectOption(refuge);
   await editor.getByRole('combobox', { name: 'Deslocamento' }).selectOption('connected');
@@ -82,10 +82,10 @@ test('edits a sublocality and travels through a visible route', async ({ page, r
   await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
   await page.getByRole('button', { name: 'Entrar com Explorador' }).click();
   await expect(page).toHaveURL(/\/home\//);
-  const openMap = page.getByRole('button', { name: 'Mapa de localidades', exact: true });
-  const map = page.getByRole('dialog', { name: 'Mapa de localidades' });
+  const openMap = page.getByRole('button', { name: 'Mapa de chats', exact: true });
+  const map = page.getByRole('dialog', { name: 'Mapa de chats' });
   await openMap.click();
-  const select = map.getByRole('combobox', { name: 'Localidade no mapa' });
+  const select = map.getByRole('combobox', { name: 'Chat no mapa' });
   await select.selectOption(pass);
   await expect(map.getByRole('button', { name: 'Deslocar para Passagem da serra' })).toBeDisabled();
   await expect(map.getByText('Acesse por uma rota a partir da posição atual.')).toBeVisible();
