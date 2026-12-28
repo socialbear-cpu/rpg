@@ -147,7 +147,7 @@ describe('character sheet builder', () => {
 describe('system dashboard and creation', () => {
   it('lists owned systems with entry and management actions plus a create action', () => {
     const html = renderToStaticMarkup(createElement(SystemsSection, {
-      systems: [{ id: 'sys-1', slug: 'fantasia', name: 'Fantasia', description: null, play_mode: ['voice'], tags: [{ slug: 'terror', label: 'Terror' }] }],
+      systems: [{ id: 'sys-1', slug: 'fantasia', name: 'Fantasia', description: null, tags: [{ slug: 'terror', label: 'Terror' }] }],
       loading: false,
       error: null,
       onCreate: vi.fn(),
@@ -156,7 +156,7 @@ describe('system dashboard and creation', () => {
       onManage: vi.fn(),
     }));
     expect(html).toContain('Fantasia');
-    expect(html).toContain(' Voz');
+    expect(html).not.toContain(' Voz');
     expect(html).toContain('Terror');
     expect(html).toContain('Jogar no sistema Fantasia');
     expect(html).toContain('aria-label="Criar novo sistema"');
@@ -171,14 +171,14 @@ describe('system dashboard and creation', () => {
     expect(html).toMatch(/<form[^>]*>[^]*<button class="secondary-button" type="button">Biblioteca de templates<\/button>[^]*<\/form>/);
     expect(html).toContain('Nome do sistema');
     expect(html).toContain('Descrição');
-    expect(html).toContain('Modalidades');
+    expect(html).not.toContain('Modalidades');
     expect(html).toContain('Etiquetas');
     expect(html).toContain('Continuar para ficha');
   });
 
   it('edits the same basic system fields used during creation', () => {
     const html = renderToStaticMarkup(createElement(SystemDetailsEditor, {
-      system: { id: 'sys-1', name: 'Meu Sistema', description: 'Uma descrição', play_mode: ['voice'], tags: [{ slug: 'fantasia', label: 'Fantasia' }] },
+      system: { id: 'sys-1', name: 'Meu Sistema', description: 'Uma descrição', tags: [{ slug: 'fantasia', label: 'Fantasia' }] },
       section: 'overview',
       onSaved: vi.fn(),
     }));
@@ -186,10 +186,10 @@ describe('system dashboard and creation', () => {
     expect(html).toContain('Descrição');
     expect(html).toContain('value="Meu Sistema"');
     expect(html).toContain('Uma descrição');
-    expect(html).toContain('Voz');
-    expect(html.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(html).not.toContain('Voz');
+    expect(html).not.toContain('game-system-play-mode');
     expect(html).toContain('maxLength="10000"');
-    expect(html).toContain('Modalidades');
+    expect(html).not.toContain('Modalidades');
     expect(html).toContain('Salvar visão geral');
   });
 });

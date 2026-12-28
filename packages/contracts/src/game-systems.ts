@@ -607,7 +607,7 @@ export const createSystemInputSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(10000).nullable().optional(),
   definition: characterSheetDefinitionWriteSchema,
-  play_mode: playModesSchema,
+  play_mode: playModesSchema.optional(),
   tags: systemTagSlugsSchema,
 }).refine(value => (value.access_mode === 'password') === (value.password !== undefined));
 
@@ -616,7 +616,7 @@ export const updateGameSystemInputSchema = z.strictObject({
   description: z.string().trim().max(10000).nullable(),
   is_public: z.boolean(),
   password: z.string().min(8).max(72).optional(),
-  play_mode: playModesSchema,
+  play_mode: playModesSchema.optional(),
   tags: systemTagSlugsSchema,
   cover_image_path: z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|avif)$/i).nullable(),
   cover_focus_x: z.number().int().min(0).max(100),
@@ -636,7 +636,7 @@ export const systemTagOptionSchema = z.strictObject({
   label: z.string().trim().min(1).max(50),
 });
 
-export const storedGameSystemSchema = z.strictObject({
+const systemRecordSchema = z.strictObject({
   id: z.uuid(),
   slug: z.string(),
   name: z.string(),
@@ -651,11 +651,15 @@ export const storedGameSystemSchema = z.strictObject({
   cover_focus_x: z.number().int().min(0).max(100).default(50),
   cover_focus_y: z.number().int().min(0).max(100).default(50),
   tags: z.array(z.string()).default([]),
-  play_mode: playModesSchema.default(['text']),
 });
 
+// Legacy RPCs still return play_mode. Discard it at the storage boundary.
+export const storedGameSystemSchema = systemRecordSchema
+  .extend({ play_mode: playModesSchema.optional() })
+  .transform(({ play_mode: _legacy, ...system }) => system);
+
 export const gameSystemSchema = z.strictObject({
-  ...storedGameSystemSchema.shape,
+  ...systemRecordSchema.shape,
   tags: z.array(systemTagOptionSchema),
 });
 

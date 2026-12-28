@@ -1,6 +1,6 @@
 # Lobby e mesas de voz
 
-Sistemas somente de voz abrem o novo lobby ao selecionar um personagem. Sistemas híbridos mantêm o saguão de texto e oferecem o botão **Saguão de voz**. As mesas usam a mesma página do personagem com `?mode=voice&tableId=...`, permitindo voltar ao lobby pelo histórico e pelos controles da tela.
+Todo sistema abre o saguão com Chat e Mesa ao selecionar um personagem. O botão **Abrir saguão de voz** leva à lista de mesas, e **Voltar ao sistema** retorna ao saguão principal. As mesas usam a mesma página do personagem com `?mode=voice&tableId=...`, permitindo voltar ao lobby pelo histórico e pelos controles da tela.
 
 O lobby usa a capa e o ponto focal reais do sistema, com fade para o fundo, e o cabeçalho padrão. Ficha, loja e inventário abrem as ferramentas existentes. Não há mesas, participantes ou mensagens de demonstração na aplicação.
 

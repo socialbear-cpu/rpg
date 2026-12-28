@@ -18,9 +18,9 @@ import { SystemDescription } from '../characters/system-description';
 import { EntityDirectory } from '../entity-library/entity-directory';
 import './voice-lobby.css';
 
-export interface VoiceSystemHomeProps extends CharacterHomeProps { tableId?: string | null; onOpenTable: (tableId: string) => void; onBackToLobby: () => void; onOpenTextLobby?: () => void; }
+export interface VoiceSystemHomeProps extends CharacterHomeProps { tableId?: string | null; onOpenTable: (tableId: string) => void; onBackToLobby: () => void; onOpenSystemLobby?: () => void; }
 function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
-  const { system, character, tableId, onOpenTable, onBackToLobby, onOpenTextLobby } = props;
+  const { system, character, tableId, onOpenTable, onBackToLobby, onOpenSystemLobby } = props;
   const [tool, setTool] = useState<'sheet' | 'inventory' | 'store' | null>(null);
   const [tab, setTab] = useState<'sheet' | 'inventory'>('sheet');
   const [writableTable, setWritableTable] = useState<string | null>(null);
@@ -35,7 +35,7 @@ function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
       <LoginBridge />
       {!tableId && <div className="voice-system-banner">{cover ? <img src={cover} alt={`Banner de ${system.name}`} style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} /> : <img src="/images/codex-landscape.png" alt="" />}</div>}
       <header className="voice-system-overview"><div><h1>{system.name}</h1>{!tableId && system.description && <SystemDescription key={system.id} description={system.description} />}</div>{shortcuts}</header>
-      <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao lobby</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenTextLobby && <button type="button" onClick={onOpenTextLobby}>Saguão de texto</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
+      <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao lobby</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenSystemLobby && <button type="button" onClick={onOpenSystemLobby}>Voltar ao sistema</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
       {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} onWritableTableChange={setWritableTable} onTargetTableChange={setTargetTable} /> : <VoiceLobby key={character.id} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
       {!tableId && <EntityDirectory systemId={system.id} />}
     </div>

@@ -3,7 +3,7 @@
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
-import { deleteGameSystemCover, updateGameSystem, uploadGameSystemCover, type CharacterSheetDefinition, type CreateGameSystemInput, type GameSystem, type GameSystemPlayMode } from '../../api';
+import { deleteGameSystemCover, updateGameSystem, uploadGameSystemCover, type CharacterSheetDefinition, type CreateGameSystemInput, type GameSystem } from '../../api';
 import { ProfessionalSheetBuilder } from './professional-sheet-builder';
 import { creationIssue } from './sheet-rule-validation';
 import { SystemDetailsFields } from './system-details-fields';
@@ -27,12 +27,10 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
   const [step, setStep] = useState<'details' | 'sheet'>('details');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [playMode, setPlayMode] = useState<GameSystemPlayMode>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [coverFileError, setCoverFileError] = useState('');
-  const [modeError, setModeError] = useState('');
   const [coverFocusX, setCoverFocusX] = useState(50);
   const [coverFocusY, setCoverFocusY] = useState(50);
   const [createdSystem, setCreatedSystem] = useState<GameSystem | null>(null);
@@ -62,15 +60,11 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
     if (coverFileError) {
       return;
     }
-    if (!playMode.length) {
-      setModeError('Escolha ao menos uma modalidade.');
-      return;
-    }
     setError(null);
     setStep('sheet');
   }
 
-  async function finishCreation(system: GameSystem, selectedPlayMode: GameSystemPlayMode) {
+  async function finishCreation(system: GameSystem) {
     if (coverFile) {
       const coverPath = pendingCoverPath ?? await uploadGameSystemCover(system.id, coverFile);
       setPendingCoverPath(coverPath);
@@ -78,14 +72,13 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         name: name.trim(),
         description: description.trim() || null,
         is_public: system.is_public,
-        play_mode: selectedPlayMode,
         tags,
         cover_image_path: coverPath,
         cover_focus_x: coverFocusX,
         cover_focus_y: coverFocusY,
       });
     }
-    push(`/systems/${encodeURIComponent(system.id)}/master`);
+    push(`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`);
   }
 
   async function submitSystem() {
@@ -104,11 +97,6 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       setError('Revise as etapas, campos, opções e elementos visuais (incluindo URLs HTTPS) antes de continuar.');
       return;
     }
-    if (!playMode.length) {
-      setError('Escolha ao menos uma modalidade.');
-      setStep('details');
-      return;
-    }
     setSaving(true);
     try {
       const system = createdSystem ?? (await createSystem({
@@ -117,11 +105,10 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         access_mode: access,
         ...(access === 'password' ? { password } : {}),
         definition,
-        play_mode: playMode,
         tags,
       })).system;
       if (!createdSystem) setCreatedSystem(system);
-      await finishCreation(system, playMode);
+      await finishCreation(system);
     } catch (error) {
       setError(error instanceof Error ? error.message : createdSystem
         ? 'O sistema foi criado, mas não foi possível salvar a imagem.'
@@ -142,12 +129,12 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         return;
       }
     }
-    push(`/systems/${encodeURIComponent(createdSystem.id)}/master`);
+    push(`/dashboard/systems/${encodeURIComponent(createdSystem.id)}/manage#localities`);
   }
 
   return (
     <main className="system-creation-page">
-      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/systems/${encodeURIComponent(id)}/master`)} /></Suspense>}
+      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/dashboard/systems/${encodeURIComponent(id)}/manage#localities`)} /></Suspense>}
       <AppHeader activeItem="Criar sistema" />
       <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
@@ -171,14 +158,11 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
             <small>Use pelo menos 8 caracteres e até 72 bytes.</small>
           </label>}
           <SystemPresentationFields
-            playMode={playMode}
             tags={tags}
             imagePreviewUrl={coverPreview}
             focusX={coverFocusX}
             focusY={coverFocusY}
-            modeError={modeError}
             imageError={coverFileError}
-            onPlayModeChange={(value) => { setPlayMode(value); setModeError(''); }}
             onTagsChange={setTags}
             onImageChange={(file) => {
               if (file && (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type) || file.size > 5 * 1024 * 1024)) {

@@ -210,9 +210,6 @@
 .system-presentation-fields legend { color: #e4ddeb; font-size: 14px; font-weight: 600; }
 .system-presentation-fields legend span { color: #988da4; font-weight: 400; }
 .system-presentation-fields fieldset > p { margin: 6px 0 12px; color: #a9a0b4; font-size: 12px; }
-.system-presentation-mode > div { display: flex; flex-wrap: wrap; gap: 10px; }
-.system-presentation-mode label { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #40364f; border-radius: 9px; color: #e6deef; background: #17131f; cursor: pointer; }
-.system-presentation-mode input { accent-color: #a27adb; }
 .system-tag-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .system-tag-option { min-height: 44px; padding: 9px 12px; border: 1px solid #78688f; border-radius: var(--control-radius); color: #b8b1c9; background: #14111f; font: inherit; font-size: 14px; cursor: pointer; }
 .system-tag-option.is-selected { border-color: #9c79c7; color: #f3eaff; background: #352647; }
@@ -483,7 +480,6 @@
   .visual-sheet-options fieldset { grid-template-columns: minmax(0, 1fr); }
   .sheet-option-transform-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.system-presentation-mode label:has(input:checked) { border-color: #9c79c7; color: #f3eaff; background: #352647; box-shadow: 0 0 0 1px #9c79c744; }
 
 /* Match existing access and workspace controls without resizing artwork. */
 main.system-creation-page { color: #f3efff; background: #0c0a14; font: 400 15px / 1.6 'DM Sans', sans-serif; }

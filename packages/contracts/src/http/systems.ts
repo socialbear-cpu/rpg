@@ -15,7 +15,6 @@ export interface GameSystem {
   cover_focus_x?: number;
   cover_focus_y?: number;
   tags?: SystemTagOption[];
-  play_mode?: GameSystemPlayMode;
 }
 
 export interface SystemTagOption {
@@ -23,11 +22,9 @@ export interface SystemTagOption {
   label: string;
 }
 
-export type GameSystemPlayMode = Array<'text' | 'voice'>;
 
 export type UpdateGameSystemInput = Pick<GameSystem, 'name' | 'description' | 'is_public'> & {
   password?: string;
-  play_mode: GameSystemPlayMode;
   tags: string[];
   cover_image_path: string | null;
   cover_focus_x: number;
@@ -40,7 +37,6 @@ export interface CreateGameSystemInput {
   name: string;
   description?: string | null;
   definition: CharacterSheetDefinition;
-  play_mode: GameSystemPlayMode;
   tags: string[];
 }
 

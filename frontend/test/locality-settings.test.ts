@@ -46,6 +46,18 @@ describe('localities in system settings',()=>{
   await submit();
   expect(mocks.commands).toHaveBeenLastCalledWith('/api/v1/owner/chats/room/commands','POST',expect.objectContaining({name:'/treinar',rules:{level:2}}));
  });
+ it('keeps presentation and duel controls in owner chat settings',async()=>{
+  const tools={presentation:{theme:'forest',rules:'Respeito',notice:'Bem-vindos'},matches:[{arena:'arena',first:'Lua',second:'Sol',decision:'active'}]};
+  mocks.commands.mockResolvedValueOnce({commands:[]}).mockResolvedValue(tools);
+  await act(async()=>root.render(createElement(SystemLocalities,{systemId:'system',isOwner:true})));
+  await click('Comandos de Taverna');
+  const details=host.querySelector<HTMLDetailsElement>('[data-editor] details:last-child')!;
+  await act(async()=>{details.open=true;details.dispatchEvent(new Event('toggle'));});
+  expect(host.textContent).toContain('Vitória de Lua');
+  await click('Salvar ambiente');
+  expect(mocks.commands).toHaveBeenLastCalledWith('/api/v1/owner/chats/room/tools','POST',{action:'presentation',...tools.presentation});
+  expect(mocks.characters).not.toHaveBeenCalled();
+ });
  it('edits capacity and role permissions without leaving localities',async()=>{await render();await click('Editar Taverna');await change('input[type="number"]','8');const user=[...host.querySelectorAll('fieldset')].find(field=>field.querySelector('legend')?.textContent==='User')!;await act(async()=>user.querySelectorAll<HTMLInputElement>('input')[2]!.click());await click('Salvar chat');expect(mocks.save).toHaveBeenCalledWith('system','room',expect.objectContaining({max_players:8,roles:[{role:'user',view:true,enter:true,write:true}],users:[]}));expect(host.querySelector('main')).toBeNull();expect(host.querySelector('a[href$="/rooms"]')).toBeNull();});
  it('keeps creation and configuration available without a character',async()=>{await render();expect(host.textContent).toContain('Criar chat');await click('Editar Taverna');expect(host.querySelector('input[type="number"]')).not.toBeNull();expect(mocks.detail).toHaveBeenCalledWith('system','room');expect(mocks.characters).not.toHaveBeenCalled();});
  it('creates a room with permissions in the unified locality editor',async()=>{await render();await click('Criar chat');await name('Bosque');await submit();expect(mocks.save).toHaveBeenCalledWith('system',null,expect.objectContaining({name:'Bosque',kind:'locality',max_players:null,roles:[{role:'owner',view:true,enter:true,write:true},{role:'mod',view:true,enter:true,write:true},{role:'user',view:true,enter:true,write:true}],users:[]}));expect(host.querySelector('[data-editor]')).toBeNull();});

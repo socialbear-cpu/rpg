@@ -118,26 +118,13 @@ test('phase 2 keyboard ordering persists the full order through the API',async({
  await page.reload();await expect(page.locator('.admin-list > li').first()).toContainText('Arena sintética');
 });
 
-test('master lobby narrates without a character and controls the chat',async({page})=>{
- await page.setViewportSize({width:375,height:810});
+test('legacy owner link opens chat management without choosing a character',async({page})=>{
  await login(page);
  await page.goto('/systems/'+ownerId+'/master');
- await expect(page.getByText('Luna Azul',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Iniciar sessão'}).click();
- await page.getByRole('button',{name:'Pausar'}).click();
- await expect(page.getByRole('button',{name:'Retomar'})).toBeVisible();
- await page.getByLabel('Narração do mestre').fill('O portal se abriu.');
- await page.getByRole('button',{name:'Narrar'}).click();
- await expect(page.getByText('O portal se abriu.')).toBeVisible();
- await page.getByText('Personalizar o chat').click();
- await page.getByLabel('Aviso fixado').fill('Encontro ao anoitecer');
- await page.getByRole('button',{name:'Salvar ambiente'}).click();
- await expect(page.locator('main p',{hasText:'Encontro ao anoitecer'})).toBeVisible();
- await page.reload();
- await expect(page.getByRole('button',{name:'Retomar'})).toBeVisible();
- await expect(page.getByText('O portal se abriu.')).toBeVisible();
- await expect(page.locator('main p',{hasText:'Encontro ao anoitecer'})).toBeVisible();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await expect(page).toHaveURL(path+'#localities');
+ await expect(page.getByRole('heading',{name:'Chat',exact:true,level:1})).toBeVisible();
+ await expect(page.getByText('Modo Mestre',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Jogar com personagem'})).toBeVisible();
 });
 
 test('installable manifest and offline fallback leave private pages uncached',async({page,context})=>{

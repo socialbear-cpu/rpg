@@ -3,45 +3,39 @@
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { getGameSystemTagOptions, type GameSystemPlayMode, type SystemTagOption } from '../../api';
+import { getGameSystemTagOptions, type SystemTagOption } from '../../api';
 
 const maximumTags = 5;
 
 export function SystemPresentationFields({
-  playMode,
   tags,
   imagePreviewUrl,
   focusX,
   focusY,
-  onPlayModeChange,
   onTagsChange,
   onImageChange,
   onRemoveImage,
   onFocusXChange,
   onFocusYChange,
-  showModeAndTags = true,
+  showTags = true,
   showCover = true,
   showCoverPreview = true,
   onTagOptions,
-  modeError = '',
   imageError = '',
 }: {
-  playMode: GameSystemPlayMode;
   tags: string[];
   imagePreviewUrl: string | null;
   focusX: number;
   focusY: number;
-  onPlayModeChange: (mode: GameSystemPlayMode) => void;
   onTagsChange: (tags: string[]) => void;
   onImageChange: (file: File | null) => void;
   onRemoveImage: () => void;
   onFocusXChange: (value: number) => void;
   onFocusYChange: (value: number) => void;
-  showModeAndTags?: boolean;
+  showTags?: boolean;
   showCover?: boolean;
   showCoverPreview?: boolean;
   onTagOptions?: (options: SystemTagOption[]) => void;
-  modeError?: string;
   imageError?: string;
 }) {
   const errorId = useId();
@@ -50,7 +44,7 @@ export function SystemPresentationFields({
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!showModeAndTags) return;
+    if (!showTags) return;
     let active = true;
     getGameSystemTagOptions()
       .then(({ tags: options }) => {
@@ -60,7 +54,7 @@ export function SystemPresentationFields({
       })
       .catch(() => { if (active) setTagError('Não foi possível carregar as etiquetas disponíveis.'); });
     return () => { active = false; };
-  }, [showModeAndTags, onTagOptions]);
+  }, [showTags, onTagOptions]);
 
   function toggleTag(slug: string) {
     if (tags.includes(slug)) {
@@ -76,18 +70,7 @@ export function SystemPresentationFields({
   }
 
   return <section className="system-presentation-fields" aria-label="Apresentação do sistema">
-    {showModeAndTags && <fieldset className="system-presentation-mode">
-      <legend>Modalidades</legend>
-      <div>
-        {(['text', 'voice'] as const).map((mode) => {
-          const selected = playMode.includes(mode);
-          return <label key={mode}><input type="checkbox" name="game-system-play-mode" value={mode} checked={selected} aria-invalid={Boolean(modeError) || undefined} aria-describedby={modeError ? `${errorId}-mode` : undefined} onChange={() => onPlayModeChange(selected ? playMode.filter((item) => item !== mode) : [...playMode, mode])} /> {mode === 'text' ? 'Texto' : 'Voz'}</label>;
-        })}
-      </div>
-      {modeError && <p className="systems-error" id={`${errorId}-mode`} role="alert">{modeError}</p>}
-    </fieldset>}
-
-    {showModeAndTags && <fieldset className="system-presentation-tags">
+    {showTags && <fieldset className="system-presentation-tags">
       <legend>Etiquetas <span>(até {maximumTags})</span></legend>
       {tagError ? <p className="systems-error" role="alert">{tagError}</p> : tagOptions.length === 0
         ? <BifrostLoading variant="panel" label="Carregando etiquetas…" />

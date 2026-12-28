@@ -18,7 +18,7 @@ import {
 import { readMySystemMemberships } from '../system-membership/system-membership.repository.js';
 import { resolveManagementCapabilities } from '@rpg/contracts/system-membership';
 
-const systemColumns = 'id,slug,name,description,is_active,is_public,access_mode,access_revision,modules,modules_revision,cover_image_path,cover_focus_x,cover_focus_y,tags,play_mode';
+const systemColumns = 'id,slug,name,description,is_active,is_public,access_mode,access_revision,modules,modules_revision,cover_image_path,cover_focus_x,cover_focus_y,tags';
 
 export async function readSystemManagementContext(client: SupabaseClient, systemId: string) {
   const access = await readMySystemMemberships(client);
@@ -125,7 +125,7 @@ export async function createGameSystem(client: SupabaseClient, input: CreateSyst
     p_name: input.name,
     p_description: input.description ?? null,
     p_fields: databaseDefinition,
-    p_play_mode: input.play_mode,
+    p_play_mode: ['text', 'voice'],
     p_tags: input.tags,
   });
   if (error) throw error;
@@ -141,7 +141,7 @@ export async function updateGameSystem(client: SupabaseClient, systemId: string,
     p_description: input.description,
     p_is_public: input.is_public,
     p_password: input.password ?? null,
-    p_play_mode: input.play_mode,
+    p_play_mode: ['text', 'voice'],
     p_tags: input.tags,
     p_cover_image_path: input.cover_image_path,
     p_cover_focus_x: input.cover_focus_x,

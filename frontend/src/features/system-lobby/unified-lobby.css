@@ -15,8 +15,6 @@
 .unified-eyebrow { color:color-mix(in srgb,var(--unified-accent) 55%,#fff); font-size:10px; letter-spacing:2px; }
 .unified-system-overview h1 { margin:8px 0; font:500 30px/1.2 'Outfit',sans-serif; letter-spacing:-.7px; }
 .unified-system-overview p { max-width:65ch; margin:0; color:#d0c5dc; font-size:13px; line-height:1.6; white-space:pre-line; }
-.unified-modes { display:flex; flex-wrap:wrap; gap:16px; margin-top:14px; color:#d0c5dc; font-size:11px; }
-.unified-modes span { display:flex; align-items:center; gap:6px; }
 .unified-system-home .ui-icon { flex-shrink:0; width:17px; height:17px; }
 .unified-character-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; padding:15px 22px; border-top:1px solid var(--ul-line); }
 .unified-character { display:flex; align-items:center; gap:11px; }

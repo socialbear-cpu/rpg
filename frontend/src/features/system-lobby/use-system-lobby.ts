@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, getSystemLobby, getVoiceLobby, type SystemLobbyData, type VoiceLobbyData } from '../../api';
 
-export function useSystemLobby(systemId: string, characterId: string, voiceEnabled: boolean) {
+export function useSystemLobby(systemId: string, characterId: string) {
   const [data, setData] = useState<SystemLobbyData | null>(null);
   const [voiceData, setVoiceData] = useState<VoiceLobbyData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,7 +24,7 @@ export function useSystemLobby(systemId: string, characterId: string, voiceEnabl
       if (running || pending.current || document.visibilityState === 'hidden') return;
       running = true;
       const request = ++generation.current;
-      const [lobby, voice] = await Promise.allSettled([getSystemLobby(systemId, characterId), voiceEnabled ? getVoiceLobby(systemId, characterId) : Promise.resolve(null)]);
+      const [lobby, voice] = await Promise.allSettled([getSystemLobby(systemId, characterId), getVoiceLobby(systemId, characterId)]);
       running = false;
       if (!active || request !== generation.current) return;
       if (lobby.status === 'fulfilled') { setData(lobby.value); setRevision(value => value + 1); setError(null); }
@@ -44,7 +44,7 @@ export function useSystemLobby(systemId: string, characterId: string, voiceEnabl
     const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [systemId, characterId, voiceEnabled, attempt]);
+  }, [systemId, characterId, attempt]);
 
   const reload = useCallback(() => setAttempt(value => value + 1), []);
   async function mutate(operation: () => Promise<unknown>) {

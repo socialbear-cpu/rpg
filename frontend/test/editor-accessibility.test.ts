@@ -17,14 +17,14 @@ const definition: CharacterSheetDefinition = { version: 1, steps: [{
 }] };
 
 describe('sheet editor accessibility', () => {
-  it('connects mode and image errors to their controls without changing the validation rules', () => {
+  it('connects image errors to their controls without changing the validation rules', () => {
     const html = renderToStaticMarkup(createElement(SystemPresentationFields, {
-      playMode: [], tags: [], imagePreviewUrl: null, focusX: 50, focusY: 50,
-      onPlayModeChange: vi.fn(), onTagsChange: vi.fn(), onImageChange: vi.fn(), onRemoveImage: vi.fn(), onFocusXChange: vi.fn(), onFocusYChange: vi.fn(),
-      modeError: 'Escolha ao menos uma modalidade.', imageError: 'Imagem inválida.',
+      tags: [], imagePreviewUrl: null, focusX: 50, focusY: 50,
+      onTagsChange: vi.fn(), onImageChange: vi.fn(), onRemoveImage: vi.fn(), onFocusXChange: vi.fn(), onFocusYChange: vi.fn(),
+      imageError: 'Imagem inválida.',
     }));
     const controls = [...html.matchAll(/<input[^>]*aria-invalid="true"[^>]*>/g)].map(([tag]) => tag);
-    expect(controls).toHaveLength(3);
+    expect(controls).toHaveLength(1);
     for (const control of controls) {
       const errorId = control.match(/aria-describedby="([^"]+)"/)?.[1];
       expect(errorId).toBeTruthy();

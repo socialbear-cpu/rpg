@@ -10,7 +10,7 @@ test('configures dice and a choice bonus before creating the system', async ({ p
   await login(page);
   await page.goto('/dashboard/systems/new');
   await page.getByLabel('Nome do sistema').fill('Reino de teste');
-  await page.getByLabel('Texto', { exact: true }).check();
+  await expect(page.getByText('Modalidades',{exact:true})).toHaveCount(0);
   await page.getByRole('button', { name: /Continuar para ficha/ }).click();
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
   await editor.getByRole('button', { name: 'Lista de opções', exact: true }).click();

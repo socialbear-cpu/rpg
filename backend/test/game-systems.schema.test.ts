@@ -324,7 +324,7 @@ describe('system and character input schemas', () => {
   it('trims and bounds system and character names while accepting an optional description', () => {
     const presentation = { play_mode: ['text'], tags: [] };
     expect(createSystemInputSchema.safeParse({ name: '  Meu Sistema  ', definition, ...presentation }).success).toBe(true);
-    expect(createSystemInputSchema.safeParse({ name: '  Meu Sistema  ', definition, tags: [] }).success).toBe(false);
+    expect(createSystemInputSchema.safeParse({ name: '  Meu Sistema  ', definition, tags: [] }).success).toBe(true);
     expect(createSystemInputSchema.safeParse({ name: '  ', definition, ...presentation }).success).toBe(false);
     expect(createSystemInputSchema.safeParse({ name: 'A'.repeat(81), definition, ...presentation }).success).toBe(false);
     expect(createCharacterInputSchema.safeParse({ character_name: '  Liora  ', attributes: {} }).success).toBe(true);

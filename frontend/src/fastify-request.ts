@@ -77,12 +77,9 @@ export async function handleFastifyRequest(request: Request): Promise<Response> 
 
   if (result.statusCode >= 200 && result.statusCode < 300) {
     const room = /^\/api\/v1\/me\/characters\/[^/]+\/chats\/([a-f0-9-]+)\/(messages|membership)$/i.exec(url.pathname);
-    const master = /^\/api\/v1\/owner\/game-systems\/[^/]+\/master$/.test(url.pathname) && body;
-    const chat = room?.[1] ?? (master ? JSON.parse(result.payload).chat : null);
-    if (chat) {
-      const read = room ? request.method === 'GET' : master && JSON.parse(master.toString()).action === 'read';
-      if (!read) signalChat(chat);
-      else if (request.headers.get('accept') === 'text/event-stream') return watchChat(chat,request.signal);
+    if (room) {
+      if (request.method !== 'GET') signalChat(room[1]);
+      else if (request.headers.get('accept') === 'text/event-stream') return watchChat(room[1],request.signal);
     }
   }
 

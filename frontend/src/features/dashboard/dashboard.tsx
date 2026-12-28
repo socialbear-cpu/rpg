@@ -64,7 +64,7 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
   function enterSystem(systemId: string) {
     const ids = recordRecentSystem(userId, systemId, recentIds);
     if (userId) setRecent({ userId, ids });
-    router.push(ownerSystemIds.has(systemId) ? `/systems/${encodeURIComponent(systemId)}/master` : `/systems/${encodeURIComponent(systemId)}/characters`);
+    router.push(ownerSystemIds.has(systemId) ? `/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities` : `/systems/${encodeURIComponent(systemId)}/characters`);
   }
 
   const safePlayerName = (playerName ?? '').trim();

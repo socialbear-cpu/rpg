@@ -6,7 +6,7 @@ vi.mock('../src/features/system-lobby/use-system-lobby', () => ({ useSystemLobby
 import { UnifiedSystemHome, LobbyChatFrame } from '../src/features/system-lobby/unified-system-home';
 
 const props = {
-  system: { id: 'system', slug: 'mundo', name: 'Mundo real', description: 'Descrição cadastrada.', play_mode: ['text', 'voice'] as ['text', 'voice'] },
+  system: { id: 'system', slug: 'mundo', name: 'Mundo real', description: 'Descrição cadastrada.' },
   character: { id: 'character', game_system_id: 'system', character_name: 'Ayla', status: 'active' as const, attributes: {} },
   sheetDefinition: null, inventory: null, recordLoading: false, sheetError: null, inventoryError: null,
   onRefreshRecord: vi.fn(), onSwitch: vi.fn(), onOpenVoiceTable: vi.fn(),
@@ -26,6 +26,7 @@ describe('unified system home', () => {
     expect(html).toContain('--system-description-lines:4');
     expect(html).not.toContain('Saguão de voz');
     expect(html).not.toContain('Saguão de texto');
+    expect(html).not.toMatch(/RPG de (texto|voz)/);
     expect(html).not.toContain('app-footer');
     expect(html).not.toContain('messages-launcher');
   });

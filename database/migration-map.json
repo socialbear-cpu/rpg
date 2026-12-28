@@ -862,6 +862,16 @@
       "canonical": "158_store_merchants.sql",
       "supabase": "20261228170141_store_merchants.sql",
       "sha256": "c86a79104cdc2d5c5adf32e0d7a61f6970c4371f22a8149fa6db4f701ba4e551"
+    },
+    {
+      "canonical": "159_retire_master_lobby.sql",
+      "supabase": "20261228180522_retire_master_lobby.sql",
+      "sha256": "7e484f32fdb04886c88c2fb3dee5a0c615b622e05ff258692fea294c5faaee0d"
+    },
+    {
+      "canonical": "160_unified_rpg_access.sql",
+      "supabase": "20261228180528_unified_rpg_access.sql",
+      "sha256": "f65f32f8140e7f49ed8a56e880d4cc2127fa4b6b0f4c8aba255088e3008b8127"
     }
   ]
 }

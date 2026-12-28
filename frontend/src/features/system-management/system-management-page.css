@@ -63,8 +63,6 @@
 .system-management-preview-status, .system-management-preview-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .system-management-preview-status span, .system-management-preview-tags li { padding: 2px 6px; border: 1px solid var(--management-line); border-radius: var(--bifrost-control-radius); color: var(--management-muted); font-size: 12px; }
 .system-management-preview-status .is-active { color: #9de2bf; }
-.system-management-preview-mode { display: flex; align-items: center; gap: 5px; color: var(--management-muted); font-size: 12px; }
-.system-management-preview-mode svg { width: 15px; height: 15px; color: var(--management-accent); }
 .system-management-preview-tags { margin: 0; padding: 0; list-style: none; }
 .system-management-preview-tags li { color: var(--management-accent); background: var(--management-tint); }
 .system-management-workspace .system-management-presentation .system-creation-label:first-child { margin-top: 0; }

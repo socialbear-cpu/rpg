@@ -24,8 +24,8 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   })).toBe(true);
   await page.getByRole('checkbox', { name: 'Futurista', exact: true }).check();
   await page.getByRole('radio', { name: 'Públicos', exact: true }).check();
-  await page.getByRole('radio', { name: 'Voz', exact: true }).check();
-  await page.getByRole('radio', { name: 'Voz', exact: true }).press('Escape');
+  await expect(page.getByRole('radio', { name: /^(Voz|Texto)$/ })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Públicos', exact: true }).press('Escape');
   await expect(page.getByLabel('Filtrar sistemas', { exact: true })).toBeFocused();
   await expect(page.locator('.worlds-filter-panel')).toBeHidden();
   await expect(page.locator('.worlds-stop h2')).toHaveText('Órbita de Aço');
@@ -38,8 +38,7 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   await page.getByLabel('Filtrar sistemas', { exact: true }).click();
   await page.getByRole('checkbox', { name: 'Fantasia', exact: true }).check();
   await page.getByRole('radio', { name: 'Privados', exact: true }).check();
-  await page.getByRole('radio', { name: 'Texto', exact: true }).check();
-  await expect(page.locator('.worlds-stop h2')).toHaveText('Lunar — A jornada dos navegantes através das constelações esquecidas');
+  await expect(page.locator('.worlds-stop h2')).toHaveText(['Lunar — A jornada dos navegantes através das constelações esquecidas', 'Vozes do Norte']);
   await page.getByRole('button', { name: 'Ver resultados', exact: true }).click();
   await page.getByRole('button', { name: 'Limpar filtros', exact: true }).click();
   await page.getByLabel('Buscar sistemas', { exact: true }).focus();

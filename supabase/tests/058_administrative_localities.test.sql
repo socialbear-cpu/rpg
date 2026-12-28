@@ -28,7 +28,7 @@ SELECT set_config('request.jwt.claim.sub','de100000-0000-4000-8000-000000000001'
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.require(public.manage_system_localities('list','de200000-0000-4000-8000-000000000001')->>'status'='ok','owner lists without character');
 SELECT pg_temp.require(private.manage_system_localities('list','de200000-0000-4000-8000-000000000001',NULL,'{}')->>'status'='ok','private entry retains same owner checks');
-SELECT pg_temp.require(public.manage_system_localities('list','de200000-0000-4000-8000-000000000003')->>'status'='forbidden','text administration cannot operate voice-only systems');
+SELECT pg_temp.require(public.manage_system_localities('list','de200000-0000-4000-8000-000000000003')->>'status'='ok','legacy voice systems also allow chat administration');
 INSERT INTO locality_test_room SELECT (public.manage_system_localities('create','de200000-0000-4000-8000-000000000001',NULL,
  '{"name":"Bosque","description":"","kind":"locality","featured":true,"max_players":null,"open_to_members":false}')->'room'->'chat'->>'id')::uuid;
 SELECT pg_temp.require((SELECT id IS NOT NULL FROM locality_test_room),'owner creates without character');

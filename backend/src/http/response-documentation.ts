@@ -45,7 +45,7 @@ add('get',`${system}/events`,object({events:array(wire('SystemEvent'))}));
 add('post',`${owner}/events`,object({event:wire('SystemEvent')}),201);add('put',`${owner}/events/{id}`,object({event:wire('SystemEvent')}));add('post',`${owner}/events/{id}/start`,object({event:wire('SystemEvent')}));add('delete',`${owner}/events/{id}`,undefined,204);
 add('post',`${root}/me/characters/{id}/auctions`,wire('CampaignAuctions'));
 add('post',`${root}/me/characters/{id}/directory`,wire('CampaignDirectory'));
-add('post',`${owner}/master`,wire('MasterLobby'));
+add('post',`${root}/owner/chats/{id}/tools`,wire('OwnerChatTools'));
 add('post',`${owner}/chats`,object({chat:wire('Chat')}),201);add('get',`${system}/chats`,object({chats:array(wire('Chat'))}));add('get',`${root}/me/characters/{id}/chats`,object({chats:array(wire('Chat'))}));
 for(const method of['get','put'])add(method,`${root}/chats/{id}/settings`,wire('RoomSettings'));
 add('post',`${root}/owner/chats/{id}/commands`,object({commands:array(object({name:text,response:text,effect:{type:'string',enum:['message','duel']},spectators:boolean,rules:{type:"object",additionalProperties:{oneOf:[text,{type:"integer"}]}}}))}));

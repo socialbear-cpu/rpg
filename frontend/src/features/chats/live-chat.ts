@@ -1,7 +1,7 @@
 import { getValidAccessToken } from '../../supabase-auth';
 
 // A single shared instance can wake readers immediately. Polling covers separate workers.
-export function listenForChat(path:string, refresh:()=>void, masterChat?:string) {
+export function listenForChat(path:string, refresh:()=>void) {
   const controller = new AbortController();
   let retry: ReturnType<typeof setTimeout> | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -12,8 +12,7 @@ export function listenForChat(path:string, refresh:()=>void, masterChat?:string)
       if (!token || controller.signal.aborted) return;
       const response = await fetch(path,{
         signal:controller.signal,cache:'no-store',
-        ...(masterChat ? {method:'POST',body:JSON.stringify({action:'read',chat:masterChat})} : {}),
-        headers:{Authorization:'Bearer '+token,Accept:'text/event-stream',...(masterChat ? {'Content-Type':'application/json'} : {})},
+        headers:{Authorization:'Bearer '+token,Accept:'text/event-stream'},
       });
       if (!response.ok || !response.headers.get('Content-Type')?.includes('text/event-stream')) return;
       const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();

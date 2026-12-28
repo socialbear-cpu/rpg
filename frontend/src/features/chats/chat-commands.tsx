@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { jsonRequest } from '../../api/client';
 import { Modal } from '../shell/modal';
 
+import { ChatTools } from './owner-chat-tools';
 import { CommandRules, type Rules } from './command-rules';
 
 type Command = { rules?: Rules; name: string; response: string; effect: 'message' | 'duel'; spectators: boolean };
@@ -85,5 +86,6 @@ export function ChatCommands({ chatId, title, onClose }: { chatId: string; title
         <button type="button" disabled={busy} onClick={() => void change('remove', item.name)}>Remover {item.name}</button>
       </div>)}
     </form>
+    <ChatTools key={chatId} chatId={chatId}/>
   </Modal>;
 }

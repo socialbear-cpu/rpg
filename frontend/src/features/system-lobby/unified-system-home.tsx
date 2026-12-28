@@ -52,9 +52,7 @@ export function UnifiedSystemHome(props: UnifiedSystemHomeProps) {
 function ActiveSystemHome(props: UnifiedSystemHomeProps) {
   const character = props.character!;
   const { system } = props;
-  const voiceEnabled = system.play_mode?.includes('voice') ?? false;
-  const textEnabled = system.play_mode?.includes('text') ?? !voiceEnabled;
-  const lobby = useSystemLobby(system.id, character.id, voiceEnabled);
+  const lobby = useSystemLobby(system.id, character.id);
   const [selectedId, setSelectedId] = useState<string | null>(props.preferredChatId ?? null);
   const [expanded, setExpanded] = useState(false);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -96,7 +94,7 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
     if (success) setEditor(false);
     return success;
   }
-  const canManageText = textEnabled && Boolean(lobby.data?.can_manage);
+  const canManageText = Boolean(lobby.data?.can_manage);
   const canCreateTable = Boolean(lobby.voiceData?.can_manage);
 
   return <main ref={main} className={`unified-system-home bifrost-workspace${expanded ? ' unified-expanded' : ''}`}>
@@ -104,21 +102,19 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
     <div className="unified-shell">
       <nav className="unified-breadcrumb" aria-label="Caminho de navegação"><Link href="/dashboard">Meus sistemas</Link><span>/</span><span>{system.name}</span><span>/ Saguão</span></nav>
       <section className="unified-system-banner" aria-label="Sistema e personagem">
-        <div className="unified-system-overview">{cover && <img src={cover} alt="" style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />}<div><span className="unified-eyebrow">SAGUÃO DO SISTEMA</span><h1>{system.name}</h1><SystemDescription key={system.id} description={system.description?.trim() || 'Encontre os personagens e as aventuras deste sistema.'} maxLines={4} /><div className="unified-modes">{textEnabled && <span><UiIcon name="text" />RPG de texto</span>}{voiceEnabled && <span><UiIcon name="microphone" />RPG de voz</span>}</div></div></div>
+        <div className="unified-system-overview">{cover && <img src={cover} alt="" style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />}<div><span className="unified-eyebrow">SAGUÃO DO SISTEMA</span><h1>{system.name}</h1><SystemDescription key={system.id} description={system.description?.trim() || 'Encontre os personagens e as aventuras deste sistema.'} maxLines={4} /></div></div>
         <div className="unified-character-bar"><div className="unified-character"><span className="unified-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><div><small>JOGANDO COMO</small><strong>{character.character_name}</strong></div></div>
-          <div className="unified-character-actions">{voiceEnabled && props.onOpenVoiceLobby && <button className="shell-icon-button" type="button" aria-label="Abrir saguão de voz" title="Saguão de voz" onClick={props.onOpenVoiceLobby}><UiIcon name="microphone" /></button>}<CommunityLauncher systemId={system.id} onOpenLocality={selectRoom}/><button className="shell-icon-button" type="button" aria-label="Trocar personagem" title="Trocar personagem" onClick={props.onSwitch}><UiIcon name="users" /></button><button className="shell-icon-button" type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><ModuleGate module="inventory"><button className="shell-icon-button" type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate><ModuleGate module="store"><button className="shell-icon-button" type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button></ModuleGate>{props.onDailyClaimed && <DailyLoginPopup systemId={system.id} onClaimed={props.onDailyClaimed} />}{props.isCreator && <Link className="shell-icon-button" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`} aria-label="Ajustes do sistema" title="Ajustes do sistema"><UiIcon name="settings" /></Link>}</div>
+          <div className="unified-character-actions">{props.onOpenVoiceLobby && <button className="shell-icon-button" type="button" aria-label="Abrir saguão de voz" title="Saguão de voz" onClick={props.onOpenVoiceLobby}><UiIcon name="microphone" /></button>}<CommunityLauncher systemId={system.id} onOpenLocality={selectRoom}/><button className="shell-icon-button" type="button" aria-label="Trocar personagem" title="Trocar personagem" onClick={props.onSwitch}><UiIcon name="users" /></button><button className="shell-icon-button" type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><ModuleGate module="inventory"><button className="shell-icon-button" type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate><ModuleGate module="store"><button className="shell-icon-button" type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button></ModuleGate>{props.onDailyClaimed && <DailyLoginPopup systemId={system.id} onClaimed={props.onDailyClaimed} />}{props.isCreator && <Link className="shell-icon-button" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`} aria-label="Ajustes do sistema" title="Ajustes do sistema"><UiIcon name="settings" /></Link>}</div>
         </div>
       </section>
       {lobby.error && <p className="unified-error" role="alert">{lobby.error}<button type="button" onClick={lobby.reload}>Tentar novamente</button></p>}
       <div className="unified-grid">
         <div className="unified-world">
           {lobby.loading && <BifrostLoading variant="panel" label="Carregando o saguão…" />}
-          {textEnabled && <>
-            <LobbyDirectory rooms={rooms} selectedId={selected?.chat.id ?? null} onSelect={selectRoom} />
-            <LocalityMapLauncher systemId={system.id} characterId={character.id} onArrival={id => { lobby.reload(); selectRoom(id); }} />
-            <section className="unified-mission" aria-label="Missões diárias"><span><UiIcon name="lock" />Missões diárias</span><h2>Em preparação</h2><p>As regras das missões e suas recompensas serão disponibilizadas neste espaço.</p></section>
-          </>}
-          {voiceEnabled && <LobbyTables tables={lobby.voiceData?.tables ?? []} busy={lobby.busy} onSelectVoice={table => { void enterVoice(table); }} onCreate={canCreateTable ? () => { lobby.clearMutationError(); setEditor(true); } : undefined} />}
+          <LobbyDirectory rooms={rooms} selectedId={selected?.chat.id ?? null} onSelect={selectRoom} />
+          <LocalityMapLauncher systemId={system.id} characterId={character.id} onArrival={id => { lobby.reload(); selectRoom(id); }} />
+          <section className="unified-mission" aria-label="Missões diárias"><span><UiIcon name="lock" />Missões diárias</span><h2>Em preparação</h2><p>As regras das missões e suas recompensas serão disponibilizadas neste espaço.</p></section>
+          <LobbyTables tables={lobby.voiceData?.tables ?? []} busy={lobby.busy} onSelectVoice={table => { void enterVoice(table); }} onCreate={canCreateTable ? () => { lobby.clearMutationError(); setEditor(true); } : undefined} />
           {lobby.voiceError && <p className="unified-error" role="alert">{lobby.voiceError}<button type="button" onClick={lobby.reload}>Atualizar mesas</button></p>}
           {canManageText && <Link className="unified-manage-rooms" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar permissões e vagas das salas</Link>}
         </div>

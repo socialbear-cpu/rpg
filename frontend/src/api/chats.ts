@@ -1,4 +1,4 @@
-import type { Chat, RoomRoleRule, RoomUserRule, RoomSettingsInput, RoomSettings, ChatMessage } from '@rpg/contracts/http/chats';
+import type { ChatFeed, Chat, RoomRoleRule, RoomUserRule, RoomSettingsInput, RoomSettings, ChatMessage } from '@rpg/contracts/http/chats';
 export type { Chat, RoomRoleRule, RoomUserRule, RoomSettingsInput, RoomSettings, ChatMessage };
 import { jsonRequest, authenticatedRequest } from './client';
 
@@ -36,10 +36,4 @@ export function sendCharacterChatMessage(characterId: string, chatId: string, co
     `/api/v1/me/characters/${encodeURIComponent(characterId)}/chats/${encodeURIComponent(chatId)}/messages`,
     'POST', { content },
   );
-}
-
-import type { MasterLobby, ChatFeed, ChatPresentation } from '@rpg/contracts/http/chats';
-export type { MasterLobby };
-export function masterLobby(systemId: string, chat: string | null, action: 'read' | 'send' | 'playing' | 'paused' | 'ended' | 'presentation' | 'arbitrate', content?: string, presentation?: ChatPresentation | {arena:string;decision:'cancel'|'first'|'second'}) {
-  return jsonRequest<MasterLobby>(`/api/v1/owner/game-systems/${encodeURIComponent(systemId)}/master`, 'POST', { chat, action, content, ...presentation });
 }

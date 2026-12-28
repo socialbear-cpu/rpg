@@ -9,12 +9,12 @@ import type { GameSystem, SystemRole } from '../src/api';
 const fantasy = { slug: 'fantasia', label: 'Fantasia' };
 const futuristic = { slug: 'futurista', label: 'Futurista' };
 const systems: GameSystem[] = [
-  { id: 'b', slug: 'b', name: 'Órbita de Aço', description: null, play_mode: ['text', 'voice'], is_public: true, tags: [futuristic] },
-  { id: 'a', slug: 'a', name: 'Aventura Lunar', description: null, play_mode: ['text'], is_public: false, tags: [fantasy, futuristic] },
-  { id: 'c', slug: 'c', name: 'Lunar em pausa', description: null, play_mode: ['voice'], is_active: false, tags: [fantasy] },
+  { id: 'b', slug: 'b', name: 'Órbita de Aço', description: null, is_public: true, tags: [futuristic] },
+  { id: 'a', slug: 'a', name: 'Aventura Lunar', description: null, is_public: false, tags: [fantasy, futuristic] },
+  { id: 'c', slug: 'c', name: 'Lunar em pausa', description: null, is_active: false, tags: [fantasy] },
 ];
 const roles = new Map<string, SystemRole>([['b', 'owner'], ['a', 'user']]);
-const all = { query: '', themes: [], visibility: 'all', mode: 'all' } as const;
+const all = { query: '', themes: [], visibility: 'all' } as const;
 let host: HTMLDivElement, root: Root;
 const onCreate = vi.fn();
 async function render(status: 'ready' | 'loading' | 'error' = 'ready', items = systems) {
@@ -45,17 +45,16 @@ describe('dashboard discovery filters', () => {
     expect(filterDashboardSystems(systems, all)).toEqual(systems);
     expect(systems.map(s => s.id)).toEqual(['b', 'a', 'c']);
   });
-  it('uses OR between selected themes and AND between query, access and modality', () => {
-    expect(filterDashboardSystems(systems, { query: 'lunar', themes: ['fantasia'], visibility: 'private', mode: 'text' }).map(s => s.id)).toEqual(['a']);
+  it('uses OR between selected themes and AND between query and access', () => {
+    expect(filterDashboardSystems(systems, { query: 'lunar', themes: ['fantasia'], visibility: 'private' }).map(s => s.id)).toEqual(['a']);
     expect(filterDashboardSystems(systems, { ...all, themes: ['fantasia', 'futurista'] }).map(s => s.id)).toEqual(['b', 'a', 'c']);
-    expect(filterDashboardSystems(systems, { ...all, mode: 'voice' }).map(s => s.id)).toEqual(['b', 'c']);
     expect(filterDashboardSystems(systems, { ...all, visibility: 'public' }).map(s => s.id)).toEqual(['b']);
     expect(filterDashboardSystems(systems, { ...all, visibility: 'private' }).map(s => s.id)).toEqual(['a']);
   });
-  it('never invents privacy, modality or thematic metadata', () => {
-    const unknown = [{ ...systems[2], play_mode: undefined, tags: undefined, is_public: undefined }];
+  it('never invents privacy or thematic metadata', () => {
+    const unknown = [{ ...systems[2], tags: undefined, is_public: undefined }];
     expect(filterDashboardSystems(unknown, all)).toHaveLength(1);
-    for (const filters of [{ ...all, visibility: 'private' as const }, { ...all, visibility: 'public' as const }, { ...all, mode: 'voice' as const }, { ...all, themes: ['fantasia'] }]) {
+    for (const filters of [{ ...all, visibility: 'private' as const }, { ...all, visibility: 'public' as const }, { ...all, themes: ['fantasia'] }]) {
       expect(filterDashboardSystems(unknown, filters)).toEqual([]);
     }
   });
@@ -74,23 +73,22 @@ describe('dashboard discovery filters', () => {
     expect(panel.getAttribute('aria-modal')).toBe('true');
     expect(panel.querySelector('.worlds-filter-runes')!.getAttribute('aria-hidden')).toBe('true');
     expect(host.querySelector('[aria-label="Papel no sistema"]')).toBeNull();
-    expect([...panel.querySelectorAll('legend')].map(e => e.textContent?.trim())).toEqual(['Temáticas', 'Acesso', 'Modalidade']);
+    expect([...panel.querySelectorAll('legend')].map(e => e.textContent?.trim())).toEqual(['Temáticas', 'Acesso']);
     expect(panel.textContent).toContain('Sistemas privados podem exigir senha, convite ou aprovação.');
     expect(panel.querySelectorAll('input[type="checkbox"]')).toHaveLength(2);
     expect(panel.textContent!.match(/Fantasia/g)!.length).toBe(1);
   });
   it('preserves filters on close, displays removable selections and restores focus on Escape', async () => {
     await render(); await click(button('Filtrar sistemas'));
-    await click(inputFor('Fantasia')); await click(inputFor('Privados')); await click(inputFor('Texto'));
+    await click(inputFor('Fantasia')); await click(inputFor('Privados'));
     expect(cardNames()).toEqual(['Aventura Lunar']);
-    await act(async () => inputFor('Texto').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await act(async () => inputFor('Privados').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(host.querySelector<HTMLDialogElement>('.worlds-filter-panel')!.open).toBe(false);
     expect(document.activeElement).toBe(button('Filtrar sistemas'));
     expect(cardNames()).toEqual(['Aventura Lunar']);
     await click(button('Remover temática Fantasia'));
     expect(document.activeElement).toBe(button('Filtrar sistemas'));
     await click(button('Remover filtro de acesso Privados'));
-    await click(button('Remover filtro de modalidade Texto'));
     expect(cardNames()).toHaveLength(3);
     expect(button('Filtrar sistemas').getAttribute('aria-describedby')).toBeNull();
   });
@@ -121,11 +119,11 @@ describe('dashboard discovery filters', () => {
     expect(host.textContent).not.toContain('Seu papel:');
     expect(inputFor('Públicos').disabled).toBe(false);
   });
-  it('supports systems with no tags or no modes and preserves the original empty state', async () => {
-    await render('ready', systems.map(s => ({ ...s, tags: [], play_mode: undefined })));
+  it('supports systems with no tags and preserves the original empty state', async () => {
+    await render('ready', systems.map(s => ({ ...s, tags: [] })));
     await click(button('Filtrar sistemas'));
     expect(host.textContent).toContain('Nenhuma temática informada nos sistemas disponíveis.');
-    expect(host.querySelectorAll('input[name$="-mode"]')).toHaveLength(3);
+    expect(host.querySelectorAll('input[name$="-mode"]')).toHaveLength(0);
     await render('ready', []);
     expect(host.textContent).toContain('Toda ponte leva a uma história.');
     expect(host.querySelector('input[type="search"]')).toBeNull();

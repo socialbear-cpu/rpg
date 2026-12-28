@@ -18,8 +18,8 @@ VALUES ('b2000000-0000-4000-8000-000000000001', 'legacy-metadata-system', 'Legac
 
 SELECT is(
     (SELECT play_mode FROM public.game_systems WHERE id = 'b2000000-0000-4000-8000-000000000001'),
-    ARRAY['text']::TEXT[],
-    'legacy systems receive the compatible text modality'
+    ARRAY['text','voice']::TEXT[],
+    'legacy input cannot restrict chat or voice'
 );
 SELECT is(
     (SELECT cardinality(tags) FROM public.game_systems WHERE id = 'b2000000-0000-4000-8000-000000000001'),
@@ -52,8 +52,8 @@ SELECT is(
 );
 SELECT is(
     (SELECT play_mode FROM public.game_systems WHERE name = 'Metadata Created System'),
-    ARRAY['voice']::TEXT[],
-    'new system stores the selected modality'
+    ARRAY['text','voice']::TEXT[],
+    'legacy input cannot restrict chat or voice'
 );
 SELECT is(
     (SELECT tags FROM public.game_systems WHERE name = 'Metadata Created System'),
@@ -96,8 +96,8 @@ SELECT is(
 );
 SELECT is(
     (SELECT play_mode FROM public.game_systems WHERE id = 'b2000000-0000-4000-8000-000000000001'),
-    ARRAY['voice']::TEXT[],
-    'persists the selected voice modality'
+    ARRAY['text','voice']::TEXT[],
+    'legacy input cannot restrict chat or voice'
 );
 SELECT is(
     (SELECT tags FROM public.game_systems WHERE id = 'b2000000-0000-4000-8000-000000000001'),

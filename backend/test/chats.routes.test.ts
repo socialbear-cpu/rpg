@@ -17,7 +17,7 @@ beforeEach(()=>{
   calls.push({name,body});
   if(name==='create_system_chat')return Response.json({status:'created',character_id:null,chat});
   if(name==='list_system_chats')return Response.json({status:'ok',chats:[chat]});
-  if(name==='campaign_directory'||name==='campaign_auctions'||name==='master_lobby'||name==='room_operation'||name==='manage_chat_commands')return Response.json(result);
+  if(name==='campaign_directory'||name==='campaign_auctions'||name==='owner_chat_tools'||name==='room_operation'||name==='manage_chat_commands')return Response.json(result);
   throw new Error(`Unexpected ${url}`);
  }));
 });
@@ -62,13 +62,16 @@ it('reports an invalid duel target without posting', async () => {
  expect(response.json().error).toContain('outro jogador');
 });
 
-it('keeps the narrator independent of player characters and rejects forged identities',async()=>{
- const url=`/api/v1/owner/game-systems/${systemId}/master`;
- const payload={chat:chatId,action:'send',content:'Hello'};
- result={status:'ok',chat:chatId,title:'Campaign',rooms:[{id:chatId,name:'Room'}],members:['Hero'],messages:[{...message,character_id:null,author_name:'Mestre'}],phase:'playing'};
- expect((await request('POST',url,payload)).json().messages[0].character_id).toBeNull();
- expect(calls.at(-1)).toEqual({name:'master_lobby',body:{p_system:systemId,p_input:payload}});
- expect((await request('POST',url,{...payload,character_id:characterId})).statusCode).toBe(400);
+it('limits owner tools to chat settings and arbitration',async()=>{
+ const url=`/api/v1/owner/chats/${chatId}/tools`;
+ const payload={action:'read'};
+ result={status:'ok',matches:[],presentation:{theme:'night',rules:'',notice:''},messages:[message]};
+ const response=await request('POST',url,payload);
+ expect(response.statusCode).toBe(200);
+ expect(response.json()).not.toHaveProperty('messages');
+ expect(calls.at(-1)).toEqual({name:'owner_chat_tools',body:{p_chat:chatId,p_input:payload}});
+ for(const action of ['send','paused','ended']) expect((await request('POST',url,{action})).statusCode).toBe(400);
+ expect((await request('POST',`/api/v1/owner/game-systems/${systemId}/master`,payload)).statusCode).toBe(404);
  result={status:'forbidden'};
  expect((await request('POST',url,payload)).statusCode).toBe(403);
 });

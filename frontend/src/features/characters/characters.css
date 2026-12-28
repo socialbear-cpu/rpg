@@ -178,7 +178,6 @@ body:has(.character-gallery-empty) { min-width: 0; }
 .character-system-presentation { display: grid; grid-template-columns: minmax(140px, 250px) minmax(0, 1fr); gap: 20px; align-items: center; max-width: 1000px; margin: 0 auto 28px; padding: 16px; border: 1px solid #342c42; border-radius: 14px; background: #191521; }
 .character-system-cover { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; object-fit: cover; background: linear-gradient(135deg, #332440, #15141e); }
 .character-system-cover-default { display: grid; place-items: center; color: #c9b5e3; font-size: 46px; }
-.character-system-mode { color: #d7c3f1; font-size: 12px; font-weight: 700; }
 .character-system-details > p { margin: 8px 0 0; color: #afa6ba; font-size: 13px; line-height: 1.6; }
 .character-system-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .character-system-tags > span { padding: 4px 8px; border: 1px solid #494052; border-radius: 999px; color: #c8bdD5; background: #211b2b; font-size: 10px; }
@@ -219,9 +218,6 @@ body:has(.character-gallery-empty) { min-width: 0; }
 .character-home-page .character-system-details { width: 100%; min-width: 0; box-sizing: border-box; padding: clamp(22px, 3vw, 36px); }
 .character-system-heading { max-width: 68ch; margin-inline: auto; }
 .character-system-heading > h2 { margin: 8px 0 14px; color: var(--lobby-text-primary, #f4f1fa); font: 650 clamp(26px, 3vw, 36px)/1.15 'Outfit', sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.character-system-modes { display: flex; flex-wrap: wrap; gap: 8px; }
-.character-system-modes > .character-system-mode { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--lobby-accent-line, #4b3b5e); border-radius: 999px; color: var(--lobby-accent-ink, #d8c1ed); background: var(--lobby-accent-soft, #30243f); font-size: 12px; font-weight: 500; line-height: 1.4; }
-.character-system-mode > svg { flex-shrink: 0; }
 .character-home-page .character-system-details > p { max-width: 68ch; margin: 22px auto 0; padding-top: 22px; border-top: 1px solid var(--lobby-accent-line, #4b3b5e); color: #c2b9cc; font-size: 15px; line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
 .lobby-matchmaking { position: relative; display: flex; min-height: 116px; align-items: center; justify-content: space-between; gap: 20px; overflow: hidden; padding: 16px clamp(18px, 4vw, 34px); border: 1px solid #40364e; border-radius: 16px; background: radial-gradient(ellipse at 25% 80%, #47365b55, transparent 50%), linear-gradient(125deg, #1d1a29, #171922 72%); }
 .lobby-matchmaking::after { right: -120px; bottom: -235px; width: 350px; height: 350px; }

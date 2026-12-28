@@ -174,7 +174,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       swaggerTransform: ({ schema, url }) => ({ url, schema: {
         ...schema,
         body: {
-          type: 'object', required: ['name', 'definition', 'play_mode', 'tags'], additionalProperties: false,
+          type: 'object', required: ['name', 'definition', 'tags'], additionalProperties: false,
           properties: {
             name: { type: 'string', minLength: 1, maxLength: 80 },
             description: { type: ['string', 'null'], maxLength: 10000 },
@@ -211,7 +211,7 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
       400: errorSchema, 401: errorSchema, 403: errorSchema, 404: errorSchema, 409: errorSchema, 500: errorSchema,
     } },
     config: { swaggerTransform: ({ schema, url }) => ({ url, schema: { ...schema, body: {
-      type: 'object', required: ['name', 'description', 'is_public', 'play_mode', 'tags', 'cover_image_path', 'cover_focus_x', 'cover_focus_y'], additionalProperties: false,
+      type: 'object', required: ['name', 'description', 'is_public', 'tags', 'cover_image_path', 'cover_focus_x', 'cover_focus_y'], additionalProperties: false,
       properties: {
         name: { type: 'string', minLength: 1, maxLength: 80 },
         description: { type: ['string', 'null'], maxLength: 10000 },

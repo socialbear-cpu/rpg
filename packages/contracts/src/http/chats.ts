@@ -37,15 +37,9 @@ export interface ChatPresentation {
   notice:string;
 }
 
-export interface MasterLobby {
-  matches?: {arena:string;first:string;second:string;decision:'active'|'cancel'|'first'|'second'}[];
-  presentation?:ChatPresentation;
-  title: string;
-  rooms: { id: string; name: string }[];
-  members: string[];
-  chat: string | null;
-  messages: ChatMessage[];
-  phase: 'idle' | 'playing' | 'paused' | 'ended';
+export interface OwnerChatTools {
+  matches: {arena:string;first:string;second:string;decision:'active'|'cancel'|'first'|'second'}[];
+  presentation:ChatPresentation;
 }
 
 export interface ChatFeed {

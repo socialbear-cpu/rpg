@@ -1,9 +1,0 @@
-.master-room { max-width: 72rem; margin: auto; padding: clamp(1rem,4vw,3rem); overflow-wrap: anywhere; }
-.master-room nav, .master-room form { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
-.master-room nav a { color:#ddc4fe; }
-.master-room h1 { margin:1.75rem 0; }
-.master-room h2 { font-size:1.1rem; margin:.8rem 0; }
-.master-room section { min-width:0; }
-.master-room .chat-messages { height:42vh; overflow:auto; margin:1rem 0; }
-.master-room textarea { flex:1; min-width: min(100%,14rem); border:1px solid #55406f; background:#231a30; color:inherit; border-radius:.75rem; padding:.8rem; }
-@media(max-width:700px){ .master-room .chat-layout { grid-template-columns:1fr; } }

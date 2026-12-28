@@ -57,8 +57,8 @@ test('compares published versions and imports a validated JSON file into a priva
   await expect(name).toHaveValue('Batedores');
   await name.fill('Minha campanha importada');
   await library.getByRole('button', { name: 'Importar como sistema privado', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp('/systems/' + imported + '/master$'));
-  await expect(page.getByRole('heading',{name:/Modo Mestre · Aventura/})).toBeVisible();
+  await expect(page).toHaveURL('/dashboard/systems/' + imported + '/manage#localities');
+  await expect(page.getByText('Modo Mestre',{exact:true})).toHaveCount(0);
 });
 
 test('previews the impact before applying a compatible version to the derivative', async ({ page, request }) => {

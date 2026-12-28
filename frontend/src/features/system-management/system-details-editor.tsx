@@ -2,22 +2,20 @@
 
 import { useManagementDraft } from './management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
-import { UiIcon } from '../shell/ui-icon';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { deleteGameSystemCover, getGameSystemCoverUrl, updateGameSystem, uploadGameSystemCover, type GameSystem, type GameSystemPlayMode, type SystemTagOption } from '../../api';
+import { deleteGameSystemCover, getGameSystemCoverUrl, updateGameSystem, uploadGameSystemCover, type GameSystem, type SystemTagOption } from '../../api';
 import { SystemDetailsFields } from '../system-creation/system-details-fields';
 import { SystemPresentationFields } from '../system-creation/system-presentation-fields';
 
 export function SystemDetailsEditor({ system, section, onSaved }: {
-  system: Pick<GameSystem, 'id' | 'name' | 'description' | 'is_public' | 'play_mode' | 'tags' | 'cover_image_path' | 'cover_focus_x' | 'cover_focus_y'> & Partial<Pick<GameSystem, 'is_active'>>;
+  system: Pick<GameSystem, 'id' | 'name' | 'description' | 'is_public' | 'tags' | 'cover_image_path' | 'cover_focus_x' | 'cover_focus_y'> & Partial<Pick<GameSystem, 'is_active'>>;
   section: 'overview' | 'settings';
   onSaved: (system: GameSystem) => void;
 }) {
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
   const [isPublic, setIsPublic] = useState(system.is_public ?? true);
-  const [playMode, setPlayMode] = useState<GameSystemPlayMode>(system.play_mode ?? ['text']);
   const [tags, setTags] = useState((system.tags ?? []).map(({ slug }) => slug));
   const [tagOptions, setTagOptions] = useState<SystemTagOption[]>([]);
   const [coverImagePath, setCoverImagePath] = useState(system.cover_image_path ?? null);
@@ -29,8 +27,8 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
-  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([system.name.trim(), (system.description ?? '').trim(), system.is_public ?? true, system.play_mode ?? ['text'], (system.tags ?? []).map(({ slug }) => slug), system.cover_image_path ?? null, system.cover_focus_x ?? 50, system.cover_focus_y ?? 50]));
-  const dirty = Boolean(coverFile || password) || JSON.stringify([name.trim(), description.trim(), isPublic, playMode, tags, coverImagePath, coverFocusX, coverFocusY]) !== savedDraft;
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([system.name.trim(), (system.description ?? '').trim(), system.is_public ?? true, (system.tags ?? []).map(({ slug }) => slug), system.cover_image_path ?? null, system.cover_focus_x ?? 50, system.cover_focus_y ?? 50]));
+  const dirty = Boolean(coverFile || password) || JSON.stringify([name.trim(), description.trim(), isPublic, tags, coverImagePath, coverFocusX, coverFocusY]) !== savedDraft;
 
   useEffect(() => {
     if (!coverFile) {
@@ -44,7 +42,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
 
   useManagementDraft('details-'+section, { dirty, saving, save: submit, discard: () => {
     setName(system.name); setDescription(system.description ?? ''); setIsPublic(system.is_public ?? true);
-    setPlayMode(system.play_mode ?? ['text']); setTags((system.tags ?? []).map(tag => tag.slug));
+    setTags((system.tags ?? []).map(tag => tag.slug));
     setCoverImagePath(system.cover_image_path ?? null); setCoverFile(null); setPassword('');
     setCoverFocusX(system.cover_focus_x ?? 50); setCoverFocusY(system.cover_focus_y ?? 50);
   } });
@@ -53,11 +51,6 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     if (saving) return false;
     if (!name.trim()) {
       setMessage('Informe o nome do sistema.');
-      setError(true);
-      return false;
-    }
-    if (!playMode.length) {
-      setMessage('Escolha ao menos uma modalidade.');
       setError(true);
       return false;
     }
@@ -83,7 +76,6 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
         description: description.trim() || null,
         is_public: isPublic,
         ...(password ? { password } : {}),
-        play_mode: playMode,
         tags,
         cover_image_path: nextCoverPath,
         cover_focus_x: coverFocusX,
@@ -96,11 +88,10 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       setCoverImagePath(result.system.cover_image_path ?? null);
       setCoverFile(null);
       setPassword('');
-      setPlayMode(result.system.play_mode ?? ['text']);
       setTags((result.system.tags ?? []).map(({ slug }) => slug));
       setCoverFocusX(result.system.cover_focus_x ?? 50);
       setCoverFocusY(result.system.cover_focus_y ?? 50);
-      setSavedDraft(JSON.stringify([result.system.name.trim(), (result.system.description ?? '').trim(), result.system.is_public ?? true, result.system.play_mode ?? ['text'], (result.system.tags ?? []).map(({ slug }) => slug), result.system.cover_image_path ?? null, result.system.cover_focus_x ?? 50, result.system.cover_focus_y ?? 50]));
+      setSavedDraft(JSON.stringify([result.system.name.trim(), (result.system.description ?? '').trim(), result.system.is_public ?? true, (result.system.tags ?? []).map(({ slug }) => slug), result.system.cover_image_path ?? null, result.system.cover_focus_x ?? 50, result.system.cover_focus_y ?? 50]));
       onSaved(result.system);
       if (previousCoverPath && previousCoverPath !== nextCoverPath) {
         try {
@@ -136,12 +127,10 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     <fieldset disabled={saving} style={{ display: 'contents' }}>
     {section === 'overview' && <SystemDetailsFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />}
     <SystemPresentationFields
-      playMode={playMode}
       tags={tags}
       imagePreviewUrl={coverPreview}
       focusX={coverFocusX}
       focusY={coverFocusY}
-      onPlayModeChange={setPlayMode}
       onTagsChange={setTags}
       onImageChange={(file) => {
         if (file && (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
@@ -157,7 +146,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       onRemoveImage={() => { setCoverFile(null); setCoverImagePath(null); }}
       onFocusXChange={setCoverFocusX}
       onFocusYChange={setCoverFocusY}
-      showModeAndTags={section === 'overview'}
+      showTags={section === 'overview'}
       showCover={section === 'overview'}
       showCoverPreview={false}
       onTagOptions={setTagOptions}
@@ -190,7 +179,6 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
           </div>
           <h5>{name.trim() || 'Nome do sistema'}</h5>
           {description.trim() && <p>{description.trim()}</p>}
-          {playMode.length > 0 && <span className="system-management-preview-mode"><UiIcon name={playMode.length > 1 ? 'message' : playMode[0] === 'voice' ? 'microphone' : 'text'} />{playMode.map(mode => mode === 'voice' ? 'Voz' : 'Texto').join(' e ')}</span>}
           {tags.length > 0 && <ul className="system-management-preview-tags">{tags.map(slug => (
             <li key={slug}>{tagOptions.find(tag => tag.slug === slug)?.label ?? system.tags?.find(tag => tag.slug === slug)?.label ?? slug}</li>
           ))}</ul>}

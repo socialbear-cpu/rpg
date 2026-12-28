@@ -92,7 +92,6 @@ export {
 export type {
   GameSystem,
   SystemTagOption,
-  GameSystemPlayMode,
   UpdateGameSystemInput,
   CreateGameSystemInput,
   SystemRole,

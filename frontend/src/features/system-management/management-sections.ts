@@ -61,7 +61,7 @@ export const settingsTopics = [
 
 export const anchoredTopics = {
   overview: [
-    ['presentation', 'Apresentação', 'nome descrição capa etiquetas modo de jogo'],
+    ['presentation', 'Apresentação', 'nome descrição capa etiquetas'],
     ['activity', 'Atividade do sistema', 'membros personagens próximos eventos pendências'],
   ],
   settings: settingsTopics,

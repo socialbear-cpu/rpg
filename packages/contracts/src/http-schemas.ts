@@ -3547,7 +3547,7 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
-  "MasterLobby": {
+  "OwnerChatTools": {
     "type": "object",
     "properties": {
       "matches": {
@@ -3607,91 +3607,11 @@ export const httpSchemas = {
           "notice"
         ],
         "additionalProperties": false
-      },
-      "title": {
-        "type": "string"
-      },
-      "rooms": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "name"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "members": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      },
-      "chat": {
-        "type": "string",
-        "nullable": true
-      },
-      "messages": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "chat_id": {
-              "type": "string"
-            },
-            "character_id": {
-              "type": "string",
-              "nullable": true
-            },
-            "author_name": {
-              "type": "string"
-            },
-            "content": {
-              "type": "string"
-            },
-            "created_at": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "id",
-            "chat_id",
-            "character_id",
-            "content",
-            "created_at"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "phase": {
-        "type": "string",
-        "enum": [
-          "idle",
-          "playing",
-          "paused",
-          "ended"
-        ]
       }
     },
     "required": [
-      "title",
-      "rooms",
-      "members",
-      "chat",
-      "messages",
-      "phase"
+      "matches",
+      "presentation"
     ],
     "additionalProperties": false
   },
@@ -27051,9 +26971,9 @@ export const httpSchemas = {
   "AdministrativeLocationKind": {
     "type": "string",
     "enum": [
-      "voice",
       "locality",
-      "arena"
+      "arena",
+      "voice"
     ]
   },
   "AdministrativeCharacter": {
@@ -27188,9 +27108,9 @@ export const httpSchemas = {
       "kind": {
         "type": "string",
         "enum": [
-          "voice",
           "locality",
-          "arena"
+          "arena",
+          "voice"
         ]
       },
       "status": {
@@ -27255,9 +27175,9 @@ export const httpSchemas = {
           "kind": {
             "type": "string",
             "enum": [
-              "voice",
               "locality",
-              "arena"
+              "arena",
+              "voice"
             ]
           },
           "status": {
@@ -27473,9 +27393,9 @@ export const httpSchemas = {
       "kind": {
         "type": "string",
         "enum": [
-          "voice",
           "locality",
-          "arena"
+          "arena",
+          "voice"
         ]
       },
       "featured": {
@@ -27856,9 +27776,9 @@ export const httpSchemas = {
             "kind": {
               "type": "string",
               "enum": [
-                "voice",
                 "locality",
-                "arena"
+                "arena",
+                "voice"
               ]
             },
             "status": {
@@ -27995,9 +27915,9 @@ export const httpSchemas = {
       "kind": {
         "type": "string",
         "enum": [
-          "voice",
           "locality",
-          "arena"
+          "arena",
+          "voice"
         ]
       },
       "location_status": {
@@ -28160,16 +28080,6 @@ export const httpSchemas = {
                 "label"
               ],
               "additionalProperties": false
-            }
-          },
-          "play_mode": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "text",
-                "voice"
-              ]
             }
           }
         },
@@ -40415,16 +40325,6 @@ export const httpSchemas = {
           ],
           "additionalProperties": false
         }
-      },
-      "play_mode": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "enum": [
-            "text",
-            "voice"
-          ]
-        }
       }
     },
     "required": [
@@ -40451,16 +40351,6 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
-  "GameSystemPlayMode": {
-    "type": "array",
-    "items": {
-      "type": "string",
-      "enum": [
-        "text",
-        "voice"
-      ]
-    }
-  },
   "UpdateGameSystemInput": {
     "type": "object",
     "properties": {
@@ -40476,16 +40366,6 @@ export const httpSchemas = {
       },
       "password": {
         "type": "string"
-      },
-      "play_mode": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "enum": [
-            "text",
-            "voice"
-          ]
-        }
       },
       "tags": {
         "type": "array",
@@ -40507,7 +40387,6 @@ export const httpSchemas = {
     "required": [
       "description",
       "name",
-      "play_mode",
       "tags",
       "cover_image_path",
       "cover_focus_x",
@@ -43318,16 +43197,6 @@ export const httpSchemas = {
         ],
         "additionalProperties": false
       },
-      "play_mode": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "enum": [
-            "text",
-            "voice"
-          ]
-        }
-      },
       "tags": {
         "type": "array",
         "items": {
@@ -43338,7 +43207,6 @@ export const httpSchemas = {
     "required": [
       "name",
       "definition",
-      "play_mode",
       "tags"
     ],
     "additionalProperties": false
@@ -43562,16 +43430,6 @@ export const httpSchemas = {
                 "label"
               ],
               "additionalProperties": false
-            }
-          },
-          "play_mode": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "text",
-                "voice"
-              ]
             }
           }
         },
@@ -44477,9 +44335,9 @@ export const httpSchemas = {
       "phase": {
         "type": "string",
         "enum": [
-          "playing",
           "closed",
-          "waiting"
+          "waiting",
+          "playing"
         ]
       },
       "scene": {
@@ -44651,9 +44509,9 @@ export const httpSchemas = {
             "phase": {
               "type": "string",
               "enum": [
-                "playing",
                 "closed",
-                "waiting"
+                "waiting",
+                "playing"
               ]
             },
             "scene": {
@@ -44751,9 +44609,9 @@ export const httpSchemas = {
       "phase": {
         "type": "string",
         "enum": [
-          "playing",
           "closed",
-          "waiting"
+          "waiting",
+          "playing"
         ]
       },
       "scene": {

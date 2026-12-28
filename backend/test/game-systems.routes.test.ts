@@ -18,7 +18,6 @@ const system = {
   cover_focus_x: 50,
   cover_focus_y: 50,
   tags: [],
-  play_mode: ['text'] as ('text' | 'voice')[],
 };
 const archivedSystem = { ...system, name: 'Archived Forest System', is_active: false };
 const definition = {
@@ -556,7 +555,6 @@ describe('game system and character API', () => {
     name: 'Updated System',
     description: 'Updated description',
     is_public: true,
-    play_mode: ['voice'] as ('text' | 'voice')[],
     tags: ['fantasia'],
     cover_image_path: null,
     cover_focus_x: 50,
@@ -631,14 +629,14 @@ describe('game system and character API', () => {
   });
 
   it('creates restricted systems atomically and validates access settings', async () => {
-    const input = {name:'Farol',definition,play_mode:['text'],tags:[]};
+    const input = {name:'Farol',definition,tags:[]};
     expect((await request('POST','/api/v1/game-systems',{...input,access_mode:'password'})).statusCode).toBe(400);
     expect((await request('POST','/api/v1/game-systems',{...input,access_mode:'invite_only'})).statusCode).toBe(201);
     expect(requests.find(({url})=>url.pathname.endsWith('/create_system_with_access'))?.body).toMatchObject({p_access:{access_mode:'invite_only'}});
   });
 
   it('creates a system and its sheet through one metadata RPC', async () => {
-    const response = await request('POST', '/api/v1/game-systems', { name: 'Forest System', description: null, definition, play_mode: ['text', 'voice'], tags: [] });
+    const response = await request('POST', '/api/v1/game-systems', { name: 'Forest System', description: null, definition, tags: [] });
     expect(response.statusCode).toBe(201);
     expect(response.json()).toEqual({ system, definition });
     const rpc = requests.find(({ url }) => url.pathname.endsWith('/create_game_system_with_metadata'))!;
@@ -646,7 +644,7 @@ describe('game system and character API', () => {
   });
 
   it('updates system metadata for its owner', async () => {
-    const response = await request('PUT', `/api/v1/game-systems/${systemId}`, systemSettings);
+    const response = await request('PUT', `/api/v1/game-systems/${systemId}`, { ...systemSettings, play_mode: ['voice'] });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ system: { ...system, ...systemSettings, tags: [{ slug: 'fantasia', label: 'Fantasia' }] } });
     const update = requests.find(({ url }) => url.pathname.endsWith('/update_game_system_profile'))!;
@@ -656,7 +654,7 @@ describe('game system and character API', () => {
       p_description: 'Updated description',
       p_is_public: true,
       p_password: null,
-      p_play_mode: ['voice'],
+      p_play_mode: ['text', 'voice'],
       p_tags: ['fantasia'],
       p_cover_image_path: null,
       p_cover_focus_x: 50,
@@ -676,8 +674,8 @@ describe('game system and character API', () => {
     expect((await request('PUT', url, systemSettings, false)).statusCode).toBe(401);
   });
 
-  it('requires a valid play mode and caps the selected tags', async () => {
-    expect((await request('POST', '/api/v1/game-systems', { name: 'Forest System', definition, tags: [] })).statusCode).toBe(400);
+  it('rejects invalid legacy values and caps the selected tags', async () => {
+    expect((await request('POST', '/api/v1/game-systems', { name: 'Forest System', definition, play_mode: ['invalid'], tags: [] })).statusCode).toBe(400);
     expect((await request('POST', '/api/v1/game-systems', { name: 'Forest System', definition, play_mode: ['text'], tags: ['a', 'b', 'c', 'd', 'e', 'f'] })).statusCode).toBe(400);
     expect((await request('POST', '/api/v1/game-systems', { name: 'Forest System', definition, play_mode: ['text'], tags: ['fantasia', 'fantasia'] })).statusCode).toBe(400);
   });

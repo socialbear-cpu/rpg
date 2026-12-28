@@ -9,7 +9,7 @@ import { z } from 'zod';
 export const playModeJsonSchema = { type: 'array', minItems: 1, maxItems: 2, uniqueItems: true, items: { type: 'string', enum: ['text', 'voice'] } } as const;
 
 export const systemJsonSchema = {
-  type: 'object', required: ['id', 'slug', 'name', 'description', 'is_public', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'tags', 'play_mode'], additionalProperties: false,
+  type: 'object', required: ['id', 'slug', 'name', 'description', 'is_public', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'tags'], additionalProperties: false,
   properties: {
     id: { type: 'string', format: 'uuid' }, slug: { type: 'string' }, name: { type: 'string' },
     description: { type: ['string', 'null'] },
@@ -19,7 +19,6 @@ export const systemJsonSchema = {
     cover_focus_x: { type: 'integer', minimum: 0, maximum: 100 },
     cover_focus_y: { type: 'integer', minimum: 0, maximum: 100 },
     tags: { type: 'array', items: { type: 'object', required: ['slug', 'label'], additionalProperties: false, properties: { slug: { type: 'string' }, label: { type: 'string' } } } },
-    play_mode: playModeJsonSchema,
   },
 } as const;
 

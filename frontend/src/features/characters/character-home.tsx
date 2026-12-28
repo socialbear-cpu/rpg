@@ -76,16 +76,6 @@ function ActiveCharacterHome({ system, character, sheetDefinition, inventory, re
         <header className="character-system-heading">
           <span className="character-entry-eyebrow">O UNIVERSO</span>
           <h2>{system.name}</h2>
-          {Boolean(system.play_mode?.length) && <div className="character-system-modes" aria-label="Modalidades de jogo">
-            {system.play_mode?.map((mode) => <span className="character-system-mode" key={mode}>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                {mode === 'voice'
-                  ? <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8" /></>
-                  : <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5a9.5 9.5 0 0 1 19 0Z" /><path d="M7 9h9M7 13h6" /></>}
-              </svg>
-              {mode === 'voice' ? 'Voz' : 'Texto'}
-            </span>)}
-          </div>}
         </header>
         <SystemDescription key={system.id} description={system.description?.trim() || 'Este sistema ainda não tem uma descrição.'} />
       </div>

@@ -1,5 +1,5 @@
-import type { GameSystem, SystemTagOption, GameSystemPlayMode, UpdateGameSystemInput, CreateGameSystemInput, SystemRole, SystemMembership, SystemMemberships, SystemMemberCharacterSearchResult } from '@rpg/contracts/http/systems';
-export type { GameSystem, SystemTagOption, GameSystemPlayMode, UpdateGameSystemInput, CreateGameSystemInput, SystemRole, SystemMembership, SystemMemberships, SystemMemberCharacterSearchResult };
+import type { GameSystem, SystemTagOption, UpdateGameSystemInput, CreateGameSystemInput, SystemRole, SystemMembership, SystemMemberships, SystemMemberCharacterSearchResult } from '@rpg/contracts/http/systems';
+export type { GameSystem, SystemTagOption, UpdateGameSystemInput, CreateGameSystemInput, SystemRole, SystemMembership, SystemMemberships, SystemMemberCharacterSearchResult };
 import type { CharacterSheetDefinition } from './sheets';
 import { authenticatedRequest, jsonRequest } from './client';
 import { config } from '../config';

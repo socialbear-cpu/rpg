@@ -54,7 +54,6 @@ export function RunicCarousel({ recentSystem, recentRole, onContinue }: RunicCar
           <p className="runic-description">{slide.description}</p>
           {isRecent && <p className="runic-recent-details">
             {recentRole && <span>Seu papel: {({ owner: 'Mestre', mod: 'Moderador', user: 'Jogador' })[recentRole]}</span>}
-            {recentSystem.play_mode?.length ? <span>{recentSystem.play_mode.map(mode => mode === 'voice' ? 'Voz' : 'Texto').join(' · ')}</span> : null}
           </p>}
         </div>
         {isRecent ? <button type="button" className="runic-hero-action" aria-label={`Continuar aventura em ${recentSystem.name}`} onClick={() => onContinue(recentSystem.id)}>{slide.action}<span aria-hidden="true">↗</span></button>

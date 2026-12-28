@@ -28,7 +28,6 @@ function failure(reply: FastifyReply, status: string) {
   if (status === 'wait_turn') return reply.code(422).send({error:'Aguarde a sua vez de agir.'});
   if (status === 'command_cooldown') return reply.code(422).send({error:'Aguarde o intervalo do comando antes de repetir.'});
   if (status === 'command_unavailable') return reply.code(422).send({error:'Confira os requisitos, o saldo e os recursos do personagem.'});
-  if (status === 'session_closed') return reply.code(422).send({ error: 'Aguarde o mestre retomar a sessão.' });
   if (status === 'invalid_opponent') return reply.code(422).send({ error: 'Informe o nome completo de um único personagem de outro jogador que possa escrever neste chat.' });
   const code = status === 'room_full' ? 409 : status === 'forbidden' ? 403 : status === 'invalid_input' ? 400 : 404;
   const error = status === 'room_full' ? 'Esta sala está cheia.' : status === 'forbidden' ? 'Você não tem permissão para esta ação.' : status === 'invalid_input' ? 'Configuração inválida.' : 'Sala ou personagem não encontrado.';
@@ -72,27 +71,23 @@ export async function chatsRoutes(app: FastifyInstance) {
       }).parse(data));
     } catch { return reply.code(500).send({error:'Não foi possível acessar os perfis.'}); }
   });
-  app.post('/api/v1/owner/game-systems/:systemId/master', auth, async (request, reply) => {
-    const params = chatSystemParamsSchema.safeParse(request.params);
+  app.post('/api/v1/owner/chats/:chatId/tools', auth, async (request, reply) => {
+    const params = roomIdParams.safeParse(request.params);
     const input = z.discriminatedUnion('action', [
-      z.strictObject({action:z.literal('arbitrate'),chat:z.uuid(),arena:z.uuid(),decision:z.enum(['cancel','first','second'])}),
-      presentation.extend({action:z.literal('presentation'),chat:z.uuid()}),
-      z.strictObject({action:z.literal('read'),chat:z.uuid().nullable()}),
-      z.strictObject({action:z.enum(['playing','paused','ended']),chat:z.uuid()}),
-      sendMessageInputSchema.extend({action:z.literal('send'),chat:z.uuid()}),
+      z.strictObject({action:z.literal('arbitrate'),arena:z.uuid(),decision:z.enum(['cancel','first','second'])}),
+      presentation.extend({action:z.literal('presentation')}),
+      z.strictObject({action:z.literal('read')}),
     ]).safeParse(request.body);
     if (!params.success || !input.success) return failure(reply, 'invalid_input');
     try {
-      const {data,error} = await request.supabase!.rpc('master_lobby',{p_system:params.data.systemId,p_input:input.data});
+      const {data,error} = await request.supabase!.rpc('owner_chat_tools',{p_chat:params.data.chatId,p_input:input.data});
       if (error) throw error;
       if (data.status !== 'ok') return failure(reply,data.status);
       return reply.send(z.object({
-        matches:z.array(z.strictObject({arena:z.uuid(),first:z.string(),second:z.string(),decision:z.enum(['active','cancel','first','second'])})).optional(),
-        presentation:presentation.optional(),title:z.string(),rooms:z.array(z.strictObject({id:z.uuid(),name:z.string()})),
-        chat:z.uuid().nullable(),members:z.array(z.string()),messages:z.array(chatMessageSchema),
-        phase:z.enum(['idle','playing','paused','ended']),
+        matches:z.array(z.strictObject({arena:z.uuid(),first:z.string(),second:z.string(),decision:z.enum(['active','cancel','first','second'])})),
+        presentation,
       }).parse(data));
-    } catch { return reply.code(500).send({error:'Não foi possível abrir o saguão.'}); }
+    } catch { return reply.code(500).send({error:'Não foi possível acessar os ajustes do chat.'}); }
   });
   app.post('/api/v1/owner/chats/:chatId/commands', auth, async (request, reply) => {
     const params = roomIdParams.safeParse(request.params);

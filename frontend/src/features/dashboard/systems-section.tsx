@@ -32,13 +32,12 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
   const [query, setQuery] = useState('');
   const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<SystemFilters['visibility']>('all');
-  const [selectedMode, setSelectedMode] = useState<SystemFilters['mode']>('all');
   const themes = [...new Map(systems.flatMap(system => system.tags ?? []).map(tag => [tag.slug, tag])).values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
-  const activeFilterCount = selectedThemes.length + Number(visibility !== 'all') + Number(selectedMode !== 'all');
-  const filteredSystems = filterDashboardSystems(systems, { query, themes: selectedThemes, visibility, mode: selectedMode });
+  const activeFilterCount = selectedThemes.length + Number(visibility !== 'all');
+  const filteredSystems = filterDashboardSystems(systems, { query, themes: selectedThemes, visibility });
 
   function toggleTheme(slug: string) { setSelectedThemes(current => current.includes(slug) ? current.filter(theme => theme !== slug) : [...current, slug]); }
-  function clearFilters() { setQuery(''); setSelectedThemes([]); setVisibility('all'); setSelectedMode('all'); searchInput.current?.focus(); }
+  function clearFilters() { setQuery(''); setSelectedThemes([]); setVisibility('all'); searchInput.current?.focus(); }
   function openFilters() { filterDialog.current?.showModal(); setFiltersOpen(true); }
   function closeFilters() { filterDialog.current?.close(); setFiltersOpen(false); filterTrigger.current?.focus(); }
 
@@ -84,19 +83,12 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
             </label>)}</div>
             <p className="worlds-filter-help">Sistemas privados podem exigir senha, convite ou aprovação.</p>
           </fieldset>
-          <fieldset><legend><UiIcon name="message" /> Modalidade</legend>
-            <div className="worlds-filter-options">{([['all', 'Todas'], ['text', 'Texto'], ['voice', 'Voz']] as const).map(([value, label]) => <label className="worlds-filter-choice" key={value}>
-              <input type="radio" name={`${id}-mode`} value={value} checked={selectedMode === value} onChange={() => setSelectedMode(value)} /><UiIcon name={value === 'all' ? 'message' : value === 'text' ? 'text' : 'microphone'} /><span>{label}</span>
-            </label>)}</div>
-            <p className="worlds-filter-help">Sistemas de texto e voz aparecem nas duas opções.</p>
-          </fieldset>
           <div className="worlds-filter-panel-footer"><button type="button" className="worlds-filter-done" onClick={closeFilters}><UiIcon name="search" /> Ver resultados</button></div>
         </dialog>
         {(query || activeFilterCount > 0) && <div className="worlds-active-filters" aria-label="Filtros ativos">
           {activeFilterCount > 0 && <span className="worlds-search-label" id={`${id}-filter-count`}>{activeFilterCount} {activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos'}</span>}
           {selectedThemes.map(slug => <button type="button" className="worlds-active-filter" key={slug} aria-label={`Remover temática ${themes.find(theme => theme.slug === slug)?.label ?? slug}`} onClick={() => { toggleTheme(slug); filterTrigger.current?.focus(); }}>{themes.find(theme => theme.slug === slug)?.label ?? slug}<UiIcon name="close" /></button>)}
           {visibility !== 'all' && <button type="button" className="worlds-active-filter" aria-label={`Remover filtro de acesso ${visibility === 'public' ? 'Públicos' : 'Privados'}`} onClick={() => { setVisibility('all'); filterTrigger.current?.focus(); }}>{visibility === 'public' ? 'Públicos' : 'Privados'}<UiIcon name="close" /></button>}
-          {selectedMode !== 'all' && <button type="button" className="worlds-active-filter" aria-label={`Remover filtro de modalidade ${selectedMode === 'text' ? 'Texto' : 'Voz'}`} onClick={() => { setSelectedMode('all'); filterTrigger.current?.focus(); }}>{selectedMode === 'text' ? 'Texto' : 'Voz'}<UiIcon name="close" /></button>}
           <button type="button" className="worlds-clear-filters" onClick={clearFilters}>Limpar filtros</button>
         </div>}
       </div>}
@@ -138,7 +130,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                     : <><svg className="worlds-cover-bridge" viewBox="0 0 160 90" fill="none"><use href="/images/ui-icons.svg#systems-cover" stroke="currentColor" /></svg><span className="worlds-cover-name">ᛒᛁᚠᚱᛟᛊᛏ</span></>}
                 </div>
                 <div className="worlds-destination-heading">
-                  <span className="worlds-mode">{system.is_active === false ? 'Em pausa' : system.play_mode?.map((mode, index) => <span key={mode}>{index > 0 && ' · '}<UiIcon name={mode === 'voice' ? 'microphone' : 'text'} /> {mode === 'voice' ? 'Voz' : 'Texto'}</span>)}</span>
+                  {system.is_active === false && <span className="worlds-mode">Em pausa</span>}
                   {(ownerSystemIds.has(system.id) || isPlatformAdmin) && <button type="button" className="worlds-manage" aria-label={`Gerenciar ${system.name}`} title="Gerenciar sistema" onClick={() => onManage?.(system.id)}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/images/ui-icons.svg#systems-manage" /></svg>
                   </button>}
