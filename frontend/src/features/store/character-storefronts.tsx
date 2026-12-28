@@ -1,5 +1,6 @@
 'use client';
 
+import { CampaignAuctions } from './campaign-auctions';
 import { useCallback, useRef, useState } from 'react';
 import type { StorefrontOffer, StorefrontPurchaseInput } from '@rpg/contracts/http/storefronts';
 import { ApiError } from '../../api/client';
@@ -64,6 +65,7 @@ export function CharacterStorefronts({ systemId, characterId }: { systemId: stri
           {data.stores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </select></label>
         {shop.location_name && <p>{shop.location_name}</p>}
+        {shop.merchant && <p>Atendimento de <strong>{shop.merchant}</strong></p>}
         {shop.description && <p>{shop.description}</p>}
         {!offers.length && <p>Nenhuma oferta nesta loja.</p>}
         <ul className="storefront-offers">{offers.map(offer => {
@@ -93,6 +95,7 @@ export function CharacterStorefronts({ systemId, characterId }: { systemId: stri
           {!purchaseAttempt.current && <button className="button secondary" type="button" onClick={() => setIntent(null)}>Cancelar compra</button>}
         </fieldset>
       </form>}
+      <CampaignAuctions character={characterId} onSettlement={refresh}/>
       <StorefrontHistory orders={data.orders} page={page} more={data.has_more} loading={loading} onPage={setPage} />
     </>}
   </article>;

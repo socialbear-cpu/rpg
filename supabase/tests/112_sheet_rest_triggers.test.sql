@@ -55,7 +55,7 @@ BEGIN
         'The rest condition started active');
     result := public.rest_character(system_id,hero,first_request);
     PERFORM pg_temp.verify(result#>'{data,applied}' = 'true'::jsonb
-        AND (SELECT attributes->'impact' = '5'::jsonb AND sheet_revision = 2 FROM public.characters WHERE id = hero),
+        AND (SELECT (public.get_character_sheet_record(game_system_id,id)#>'{character,attributes}')->'impact' = '5'::jsonb AND sheet_revision = 2 FROM public.characters WHERE id = hero),
         'Rest did not activate the condition and recalculate the sheet');
     result := public.character_effect_state(system_id,hero);
     deadline := (result#>>'{data,effects,0,expires_at}')::timestamptz;

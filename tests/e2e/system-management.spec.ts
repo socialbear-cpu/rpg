@@ -80,7 +80,7 @@ test('phase 2 localities filter and create through the real API',async({page})=>
  await expect(page.locator('.admin-list > li')).toHaveCount(1);await expect(page.getByRole('button',{name:'Editar Arena sintética',exact:true})).toBeVisible();
  await page.getByLabel('Tipo',{exact:true}).selectOption('');await page.getByLabel('Vagas',{exact:true}).selectOption('');
  await page.getByRole('button',{name:'Criar chat',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Criar chat',exact:true});await expect(dialog).toBeVisible();
- await dialog.getByLabel('Nome',{exact:true}).fill('Jardim criado no navegador');await dialog.getByLabel('Tipo',{exact:true}).selectOption('table');
+ await dialog.getByLabel('Nome',{exact:true}).fill('Jardim criado no navegador');await dialog.getByLabel('Tipo',{exact:true}).selectOption('locality');
  const saved=page.waitForResponse(response=>response.url().endsWith('/administration/locations')&&response.request().method()==='POST');
  await dialog.getByRole('button',{name:'Salvar chat',exact:true}).click();expect((await saved).status()).toBe(200);await expect(dialog).not.toBeVisible();
  await page.getByLabel('Buscar chat',{exact:true}).fill('Jardim criado');await expect(page.locator('.admin-list > li')).toHaveCount(1);await expect(page.getByRole('button',{name:'Editar Jardim criado no navegador',exact:true})).toBeVisible();
@@ -116,4 +116,39 @@ test('phase 2 keyboard ordering persists the full order through the API',async({
  const saved=page.waitForResponse(response=>response.url().endsWith('/locations/order')&&response.request().method()==='PUT');const save=page.getByRole('button',{name:'Salvar ordem',exact:true});await save.focus();await page.keyboard.press('Enter');
  const response=await saved;expect(response.status()).toBe(200);expect(response.request().postDataJSON().ids).toEqual(['d3000000-0000-4000-8000-000000000002','d3000000-0000-4000-8000-000000000001','d3000000-0000-4000-8000-000000000003']);
  await page.reload();await expect(page.locator('.admin-list > li').first()).toContainText('Arena sintética');
+});
+
+test('master lobby narrates without a character and controls the chat',async({page})=>{
+ await page.setViewportSize({width:375,height:810});
+ await login(page);
+ await page.goto('/systems/'+ownerId+'/master');
+ await expect(page.getByText('Luna Azul',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Iniciar sessão'}).click();
+ await page.getByRole('button',{name:'Pausar'}).click();
+ await expect(page.getByRole('button',{name:'Retomar'})).toBeVisible();
+ await page.getByLabel('Narração do mestre').fill('O portal se abriu.');
+ await page.getByRole('button',{name:'Narrar'}).click();
+ await expect(page.getByText('O portal se abriu.')).toBeVisible();
+ await page.getByText('Personalizar o chat').click();
+ await page.getByLabel('Aviso fixado').fill('Encontro ao anoitecer');
+ await page.getByRole('button',{name:'Salvar ambiente'}).click();
+ await expect(page.locator('main p',{hasText:'Encontro ao anoitecer'})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Retomar'})).toBeVisible();
+ await expect(page.getByText('O portal se abriu.')).toBeVisible();
+ await expect(page.locator('main p',{hasText:'Encontro ao anoitecer'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('installable manifest and offline fallback leave private pages uncached',async({page,context})=>{
+ await page.goto('/');
+ await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href','/manifest.webmanifest');
+ expect(await page.evaluate(async()=> (await (await fetch('/manifest.webmanifest')).json()).display)).toBe('standalone');
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready});
+ await page.reload();
+ await context.setOffline(true);
+ try {
+   await page.goto('/dashboard');
+   await expect(page.getByText(/Você está sem conexão/)).toBeVisible();
+ } finally { await context.setOffline(false); }
 });

@@ -6,7 +6,7 @@ import {useManagementDraft,useManagementDrafts} from './management-drafts-provid
 import {Modal} from '../shell/modal';
 import {ManagementState} from './management-state';
 import {LocalityImage} from '../system-lobby/locality-image';
-const kinds={locality:'Chat',arena:'Arena',voice:'Mesa'} as const;
+import {locationKinds as kinds} from './administrative-labels';
 const actions=[['view','Visualizar'],['enter','Entrar'],['write','Escrever / falar']] as const;
 const roles=[['owner','Owner'],['mod','Mod'],['user','User']] as const;
 const empty:AdministrativeLocationInput={name:'',description:null,kind:'locality',featured:false,sort_order:0,is_visible:true,image_path:null,max_players:null,roles:roles.map(([role])=>({role,view:true,enter:true,write:true})),users:[]};

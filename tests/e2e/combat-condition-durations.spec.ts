@@ -19,7 +19,7 @@ test('publishes combat durations and shows expiration after advances and a repla
   await expect.poll(() => dashboardGear.evaluate(element => (element as SVGUseElement).getBBox().width)).toBeGreaterThan(0);
   await page.goto(`/dashboard/systems/${system}/manage#sheet`);
   const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
-  await editor.getByText('Efeitos e condições da ficha', { exact: true }).click();
+  await editor.getByRole('button', {name:'Efeitos e condições da ficha', exact: true }).click();
   for (const [name, unit, count] of [['Guarda', 'turn', 2], ['Fôlego', 'round', 1]] as const) {
     await editor.getByRole('button', { name: 'Adicionar condição' }).click();
     const effect = editor.getByRole('group', { name: 'Nova condição', exact: true });

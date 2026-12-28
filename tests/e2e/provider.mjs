@@ -9,7 +9,7 @@ import { creationAnswerError } from '@rpg/contracts/sheet-creation';
 import { creationRollsPostgres } from './creation-rolls-postgres.mjs';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
-const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api\/store-administration$/},()=>({path:'store-administration',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='store-administration'?"export const getStoreCatalog=async()=>({items:[],taxonomy:[]});export const getCatalogItem=async()=>{throw Error()};":args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
+const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env':'{}','process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api\/store-administration$/},()=>({path:'store-administration',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='store-administration'?"export const getStoreCatalog=async()=>({items:[],taxonomy:[]});export const getCatalogItem=async()=>{throw Error()};":args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
 const assets=new Map(bundle.outputFiles.map(f=>[f.path.endsWith('.css')?'/quality-editor.css':'/quality-editor.js',f.contents]));
 // Disposable local provider. Real application Auth/session/API code calls this server.
 const id='d1000000-0000-4000-8000-000000000001';
@@ -216,6 +216,7 @@ function creditFixtureXp(entry, amount) {
  return expireFixtureEffects(entry,next,nextXp);
 }
 
+const masterRooms=new Map();
 const server=createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','http://localhost:41900');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,PATCH,DELETE,OPTIONS');res.setHeader('Content-Type','application/json');
  if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
@@ -224,7 +225,7 @@ const server=createServer(async(req,res)=>{
  if(assets.has(url.pathname)){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');res.end(assets.get(url.pathname));return}
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
- if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();creationRequests.clear();voiceMessages.clear();res.end('{}');return}
+ if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){masterRooms.clear();resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();creationRequests.clear();voiceMessages.clear();res.end('{}');return}
  if(['/__qa/equipment-stack','/__qa/inventory-stack'].includes(url.pathname)&&req.method==='POST'){
   const {character_id,item_name}=JSON.parse(input);
   const entry=createdCharacters.get(character_id),item=catalog.find(({name})=>name===item_name);
@@ -430,6 +431,16 @@ const server=createServer(async(req,res)=>{
    host_name:'QA Player',phase:'playing',scene:'ruins',scene_image_url:null,
    participants:[{character_id:p_character,character_name:entry.character.character_name,x:50,y:50},{...voiceTarget,x:60,y:50}],
   }}));return;
+ }
+ if(rpc==='master_lobby'){
+  const {p_system,p_input:action}=JSON.parse(input);
+  const chat='ca000000-0000-4000-8000-000000000001';
+  const state=masterRooms.get(p_system)??{messages:[],phase:'idle',presentation:{theme:'night',rules:'',notice:''}};
+  if(action.action==='send') state.messages.push({id:crypto.randomUUID(),chat_id:chat,character_id:null,author_name:'Mestre',content:action.content,created_at:new Date().toISOString()});
+  if(['playing','paused','ended'].includes(action.action))state.phase=action.action;
+  if(action.action==='presentation')state.presentation={theme:action.theme,rules:action.rules,notice:action.notice};
+  masterRooms.set(p_system,state);
+  res.end(JSON.stringify({status:'ok',title:'Aventura',rooms:[{id:chat,name:'Praça'}],chat,members:['Luna Azul'],...state}));return;
  }
  if(rpc==='room_operation'){
   const {p_action,p_chat,p_character}=JSON.parse(input);

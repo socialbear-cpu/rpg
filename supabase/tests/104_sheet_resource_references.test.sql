@@ -58,7 +58,7 @@ BEGIN
     PERFORM pg_temp.verify(result#>>'{data,resources,0,current}' = '2'
         AND result#>>'{data,resources,1,current}' = '2' AND result#>>'{data,resources,1,maximum}' = '2',
         'Spending did not reduce the dependent capacity and current value');
-    PERFORM pg_temp.verify((SELECT attributes->>'total' FROM public.characters WHERE id = hero) = '6',
+    PERFORM pg_temp.verify((SELECT (public.get_character_sheet_record(game_system_id,id)#>'{character,attributes}')->>'total' FROM public.characters WHERE id = hero) = '6',
         'Spending did not recalculate the saved attribute');
     result := public.character_resource_action(system_id, hero, 'energy', 'spend', 2);
     PERFORM pg_temp.verify(result->>'status' = 'formula_error', 'Division by zero was accepted');

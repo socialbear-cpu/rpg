@@ -55,7 +55,7 @@ BEGIN
     PERFORM pg_temp.verify(result->'data' = '{"applied":true,"resources_recovered":0,"actions_restored":0}', 'Old receipt acquired new recovery');
     result := public.rest_character(system,hero,first_request);
     PERFORM pg_temp.verify(result->'data' = '{"applied":true,"resources_recovered":2,"actions_restored":0}'
-        AND (SELECT attributes->'impact' = '4'::jsonb FROM public.characters WHERE id = hero),
+        AND (SELECT (public.get_character_sheet_record(game_system_id,id)#>'{character,attributes}')->'impact' = '4'::jsonb FROM public.characters WHERE id = hero),
         'Rest could not recover both resources and recalculate from the resulting threshold effect');
     PERFORM pg_temp.verify(public.rest_character(system,hero,first_request) = result,
         'Rest retry changed the response');

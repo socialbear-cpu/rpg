@@ -179,6 +179,8 @@ export async function gameSystemsRoutes(app: FastifyInstance) {
             name: { type: 'string', minLength: 1, maxLength: 80 },
             description: { type: ['string', 'null'], maxLength: 10000 },
             definition: definitionJsonSchema,
+            access_mode: { type: 'string', enum: ['public', 'approval', 'invite_only', 'password'] },
+            password: { type: 'string', minLength: 8, maxLength: 72, writeOnly: true },
             play_mode: playModeJsonSchema,
             tags: { type: 'array', maxItems: 5, items: { type: 'string' } },
           },

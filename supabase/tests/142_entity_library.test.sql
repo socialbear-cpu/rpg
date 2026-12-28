@@ -83,6 +83,12 @@ BEGIN
     data := public.manage_entity_library(system_id,'create',NULL,input || '{"kind":"creature","name":"Wolf","visibility":"master"}');
     master_only := (data #>> '{data,id}')::uuid;
     PERFORM pg_temp.verify(data->>'status' = 'ok' AND data #>> '{data,kind}' = 'creature', 'master creates creature');
+    data := public.configure_system_storefront(system_id,'store',jsonb_build_object('id',null,'name','Feira','description','',
+      'location_id',locality,'access','members','active',true,'expected_revision',0,'merchant','Guide'));
+    PERFORM pg_temp.verify(data->>'status'='ok' AND public.read_system_storefronts(system_id)#>>'{stores,0,merchant}'='Guide','public merchant at this chat '||data::text);
+    data := public.configure_system_storefront(system_id,'store',jsonb_build_object('id',null,'name','Outra','description','',
+      'location_id',locality,'access','members','active',true,'expected_revision',0,'merchant','Wolf'));
+    PERFORM pg_temp.verify(data->>'status'='invalid_input','a private creature cannot appear as a merchant');
     data := public.manage_entity_library(system_id,'list',NULL,'{}');
     PERFORM pg_temp.verify(jsonb_array_length(data #> '{data,entries}') = 2
       AND data #>> '{data,entries,0,private_notes}' = 'Private agenda'

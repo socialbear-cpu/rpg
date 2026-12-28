@@ -37,6 +37,14 @@ describe('localities in system settings',()=>{
   await submit();
   expect(mocks.commands).toHaveBeenLastCalledWith('/api/v1/owner/chats/room/commands','POST',{action:'save',name:'/x1',effect:'duel',spectators:false,response:'Desafio {alvo}!'});
   expect(host.textContent).toContain('Comando salvo.');
+  await change('[data-editor] input','/treinar');
+  await change('[data-editor] input[type="number"]','2');
+  await act(async()=>{
+   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(response,'Treino');
+   response.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  await submit();
+  expect(mocks.commands).toHaveBeenLastCalledWith('/api/v1/owner/chats/room/commands','POST',expect.objectContaining({name:'/treinar',rules:{level:2}}));
  });
  it('edits capacity and role permissions without leaving localities',async()=>{await render();await click('Editar Taverna');await change('input[type="number"]','8');const user=[...host.querySelectorAll('fieldset')].find(field=>field.querySelector('legend')?.textContent==='User')!;await act(async()=>user.querySelectorAll<HTMLInputElement>('input')[2]!.click());await click('Salvar chat');expect(mocks.save).toHaveBeenCalledWith('system','room',expect.objectContaining({max_players:8,roles:[{role:'user',view:true,enter:true,write:true}],users:[]}));expect(host.querySelector('main')).toBeNull();expect(host.querySelector('a[href$="/rooms"]')).toBeNull();});
  it('keeps creation and configuration available without a character',async()=>{await render();expect(host.textContent).toContain('Criar chat');await click('Editar Taverna');expect(host.querySelector('input[type="number"]')).not.toBeNull();expect(mocks.detail).toHaveBeenCalledWith('system','room');expect(mocks.characters).not.toHaveBeenCalled();});

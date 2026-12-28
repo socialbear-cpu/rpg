@@ -28,7 +28,7 @@ SELECT set_config('request.jwt.claim.sub','f4100000-0000-4000-8000-000000000006'
 SELECT pg_temp.require(public.manage_system_event('details','f4200000-0000-4000-8000-000000000001','f4800000-0000-4000-8000-000000000001','{}')->>'status'='forbidden','inactive account cannot read events');
 SELECT pg_temp.require(public.manage_system_admission('list','f4200000-0000-4000-8000-000000000001',NULL,'{}')->>'status'='forbidden','inactive account cannot request entry');
 SELECT set_config('request.jwt.claim.sub','f4100000-0000-4000-8000-000000000004',true);
-SELECT pg_temp.require(public.manage_system_event('start','f4200000-0000-4000-8000-000000000001','f4800000-0000-4000-8000-000000000001','{"expected_revision":1}')->>'status'='ok','global Admin manages without membership');
+SELECT pg_temp.require(public.manage_system_event('start','f4200000-0000-4000-8000-000000000001','f4800000-0000-4000-8000-000000000001','{"expected_revision":1}')->>'status'='forbidden','global admin cannot manage without campaign role');
 RESET ROLE;UPDATE public.game_system_memberships SET status='suspended' WHERE game_system_id='f4200000-0000-4000-8000-000000000001' AND user_id='f4100000-0000-4000-8000-000000000002';SET LOCAL ROLE authenticated;SELECT set_config('request.jwt.claim.sub','f4100000-0000-4000-8000-000000000002',true);
 SELECT pg_temp.require(public.manage_system_publications('list','f4200000-0000-4000-8000-000000000001',NULL,'{}')->>'status'='forbidden','suspended member cannot read posts');
 SELECT pg_temp.require(public.manage_community_participation('polls','f4200000-0000-4000-8000-000000000001',NULL,'{}')->>'status'='forbidden','suspended member cannot read polls');

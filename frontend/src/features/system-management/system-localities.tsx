@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useRef,useState} from 'react';
-import {getAdministrativeLocations,reorderAdministrativeLocations,type AdministrativeListQuery,type AdministrativeLocation,type AdministrativeLocationKind} from '../../api/system-administration';
+import {getAdministrativeLocations,reorderAdministrativeLocations,type AdministrativeListQuery,type AdministrativeLocation} from '../../api/system-administration';
 import {useAdministrativeResource,useAdministrativeSearch} from './use-administrative-resource';
 import {useManagementDraft,useManagementDrafts} from './management-drafts-provider';
 import {ManagementState} from './management-state';
@@ -8,7 +8,7 @@ import {AdministrativeLocalityEditor} from './administrative-locality-editor';
 import {LocalityNavigationEditor} from './locality-navigation-editor';
 import {ChatCommands} from '../chats/chat-commands';
 import {LocalityImage} from '../system-lobby/locality-image';
-export const locationKinds:Record<AdministrativeLocationKind,string>={locality:'Chat',arena:'Arena',voice:'Mesa'};
+import {locationKinds} from './administrative-labels';
 
 export function SystemLocalities({systemId,isOwner=false,allowOrganization=true}:{systemId:string;isOwner?:boolean;allowOrganization?:boolean}){
  const [query,setQuery]=useState(''),[kind,setKind]=useState<AdministrativeListQuery['kind']>(),[status,setStatus]=useState<AdministrativeListQuery['location_status']>(),[availability,setAvailability]=useState<AdministrativeListQuery['availability']>(),[page,setPage]=useState(1);

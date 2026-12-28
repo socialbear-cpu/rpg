@@ -50,6 +50,12 @@ function formatDate(value: string) {
 }
 
 function NotificationContent({ notification }: { notification: NotificationItem }) {
+  if(notification.type==='arena_invite'){
+    const parsed=notificationPayloadSchemas.arena_invite.safeParse(notification.payload);
+    if(!parsed.success)return <p>Notificação indisponível.</p>;
+    const {challenger,room,expires}=parsed.data;
+    return <><h3>Desafio de {challenger}</h3><p>{room} · {Date.parse(expires)>Date.now()? 'Responda com /aceitar @'+challenger+' ou /recusar @'+challenger:'Prazo encerrado'}</p></>;
+  }
   if(notification.type==='system_admission'){const parsed=notificationPayloadSchemas.system_admission.safeParse(notification.payload);if(!parsed.success)return <p>Notificação indisponível.</p>;return <><h3>{parsed.data.status==='approved'?'Pedido de entrada aprovado':parsed.data.status==='cancelled'?'Pedido de entrada cancelado':'Pedido de entrada recusado'}</h3>{parsed.data.response&&<p>{parsed.data.response}</p>}</>;}
   if(notification.type==='community_suggestion'){const parsed=notificationPayloadSchemas.community_suggestion.safeParse(notification.payload);if(!parsed.success)return <p>Notificação indisponível.</p>;const labels={open:'Enviada',under_review:'Em análise',accepted:'Aceita',rejected:'Recusada',closed:'Encerrada'};return <><h3>Sugestão atualizada: {parsed.data.title}</h3><p>{labels[parsed.data.status]}</p>{parsed.data.response&&<p>{parsed.data.response}</p>}</>;}
   if(notification.type==='system_event'){const result=notificationPayloadSchemas.system_event.safeParse(notification.payload);if(!result.success)return <p>Notificação indisponível.</p>;const labels={create:'Evento publicado',update:'Evento reagendado',start:'Evento iniciado',finish:'Evento finalizado',cancel:'Evento cancelado',register:'Participação confirmada',cancel_registration:'Participação cancelada',attendance:'Presença atualizada'};return <><h3>{labels[result.data.action]}</h3><p>{result.data.title}</p><time dateTime={result.data.starts_at}>{formatDate(result.data.starts_at)}</time></>;}

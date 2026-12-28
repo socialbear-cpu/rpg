@@ -28,7 +28,7 @@ export async function listSystemChats(client: SupabaseClient, systemId: string, 
   return chatsResponseSchema.parse({ chats: data.chats });
 }
 
-const roomResult = z.object({ status: z.enum(['ok', 'forbidden', 'not_found', 'invalid_character', 'invalid_input', 'invalid_opponent', 'room_full']) }).passthrough();
+const roomResult = z.object({ status: z.enum(['ok', 'forbidden', 'not_found', 'invalid_character', 'invalid_input', 'invalid_opponent', 'session_closed', 'command_unavailable', 'command_cooldown', 'match_closed', 'wait_turn', 'room_full']) }).passthrough();
 export async function roomOperation(client: SupabaseClient, action: string, chatId: string, characterId: string | null = null, payload: unknown = {}) {
   const { data, error } = await client.rpc('room_operation', { p_action: action, p_chat: chatId, p_character: characterId, p_payload: payload });
   if (error) throw error;

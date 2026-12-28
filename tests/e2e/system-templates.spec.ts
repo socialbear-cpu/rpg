@@ -66,5 +66,6 @@ test('exports definitions, publishes a public template, and starts a private clo
   await expect(library.getByRole('combobox', { name: 'Template', exact: true })).toHaveValue(templateId);
   await library.getByLabel('Nome do novo sistema').fill('Minha campanha de batedores');
   await library.getByRole('button', { name: 'Criar cópia privada', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp('/dashboard/systems/' + cloneId + '/manage'));
+  await expect(page).toHaveURL(new RegExp('/systems/' + cloneId + '/master$'));
+  await expect(page.getByRole('heading',{name:/Modo Mestre · Aventura/})).toBeVisible();
 });

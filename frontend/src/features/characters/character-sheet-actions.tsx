@@ -260,6 +260,7 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
   const [usageByAction, setUsageByAction] = useState<Map<string, ActionUsage>>(new Map());
   const [usesError, setUsesError] = useState(false);
   const [abilityError, setAbilityError] = useState(false);
+  const [unlocked,setUnlocked] = useState<Set<string>>(new Set());
   const [availableActions, setAvailableActions] = useState<Set<string> | null>(null);
   const restricted = new Set([
     ...(abilities?.flatMap(({ action_keys }) => action_keys) ?? []),
@@ -272,8 +273,9 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
   useEffect(() => {
     if (!hasRestricted || refreshing) return;
     const controller = new AbortController();
-    void getCharacterAbilities(systemId, characterId, controller.signal).then(({ available_action_keys }) => {
+    void getCharacterAbilities(systemId, characterId, controller.signal).then(({ available_action_keys, abilities:grants }) => {
       if (controller.signal.aborted) return;
+      setUnlocked(new Set(grants?.filter(g=>g.active).map(g=>g.key)));
       setAvailableActions(new Set(available_action_keys));
       setAbilityError(false);
     }).catch(() => {
@@ -307,6 +309,19 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
 
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
     <h2>Ações da ficha</h2>
+    {availableActions && !!abilities?.length && <details>
+      <summary>Árvore de habilidades</summary>
+      <ul>{abilities.map(ability=><li key={ability.key}>
+        <strong>{ability.label} · {unlocked.has(ability.key)?'Ativa':'Bloqueada'}</strong>
+        {ability.description && <p>{ability.description}</p>}
+        <ul>
+          {ability.prerequisites?.map((rule,i)=><li key={i}>
+            {rule.kind==='level'?'Nível '+rule.minimum:rule.field_key+' · '+(rule.kind==='choice'?rule.value:'mínimo '+rule.minimum)}
+          </li>)}
+          {actions.filter(a=>ability.action_keys.includes(a.key) && availableActions.has(a.key)).map(a=><li key={a.key}>{a.label}</li>)}
+        </ul>
+      </li>)}</ul>
+    </details>}
     {hasRestricted && abilityError && <p role="alert" className="character-record-notice">Não foi possível consultar as habilidades da ficha.</p>}
     {usesError && <p role="alert" className="character-record-notice">Não foi possível consultar os usos das ações.</p>}
     <div className="character-record-fields">

@@ -1,3 +1,4 @@
+import { OfflineSupport } from './offline-support';
 import type { Metadata } from 'next';
 import './globals.css';
 import '../src/features/shell/workspace.css';
@@ -16,6 +17,7 @@ export const viewport = {
 };
 
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
   title: 'Bifrost RPG · Sua próxima aventura',
   description: 'Crie sistemas de RPG, personalize fichas e reúna seu grupo.',
   icons: { icon: '/favicon.svg' },
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body><BifrostLoadingProvider><AuthSessionBoundary><div className="app-frame"><div className="app-page-content">{children}</div><AppFooter /></div><MessagesLauncher /></AuthSessionBoundary></BifrostLoadingProvider></body>
+      <body><OfflineSupport/><BifrostLoadingProvider><AuthSessionBoundary><div className="app-frame"><div className="app-page-content">{children}</div><AppFooter /></div><MessagesLauncher /></AuthSessionBoundary></BifrostLoadingProvider></body>
     </html>
   );
 }

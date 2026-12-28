@@ -29,7 +29,7 @@ export interface MissionRewardGrant {
   granted_at: string;
 }
 
-export type MissionKind = 'main' | 'side' | 'daily' | 'recurring' | 'narrative';
+export type MissionKind = 'main' | 'side' | 'daily' | 'weekly' | 'recurring' | 'narrative';
 export type MissionState = 'accepted' | 'in_progress' | 'awaiting_review' | 'completed' | 'failed' | 'cancelled' | 'expired';
 
 export interface MissionObjective {

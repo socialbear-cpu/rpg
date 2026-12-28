@@ -109,7 +109,7 @@ beforeEach(() => {
     }
     if (databaseFails) return Response.json({ message: 'private database detail', code: 'XX000' }, { status: 500 });
 
-    if (url.pathname === '/rest/v1/rpc/create_game_system_with_metadata') {
+    if (url.pathname === '/rest/v1/rpc/create_game_system_with_metadata' || url.pathname === '/rest/v1/rpc/create_system_with_access') {
       return Response.json({ status: 'created', system, definition: (body as { p_fields?: unknown } | null)?.p_fields ?? definition });
     }
     if (url.pathname === '/rest/v1/rpc/join_game_system_with_password') {
@@ -628,6 +628,13 @@ describe('game system and character API', () => {
     const response = await request('GET', '/api/v1/game-system-tags');
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ tags: [] });
+  });
+
+  it('creates restricted systems atomically and validates access settings', async () => {
+    const input = {name:'Farol',definition,play_mode:['text'],tags:[]};
+    expect((await request('POST','/api/v1/game-systems',{...input,access_mode:'password'})).statusCode).toBe(400);
+    expect((await request('POST','/api/v1/game-systems',{...input,access_mode:'invite_only'})).statusCode).toBe(201);
+    expect(requests.find(({url})=>url.pathname.endsWith('/create_system_with_access'))?.body).toMatchObject({p_access:{access_mode:'invite_only'}});
   });
 
   it('creates a system and its sheet through one metadata RPC', async () => {

@@ -48,12 +48,14 @@ RESET ROLE;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000003', true);
-SELECT is(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"title":"Sessão inicial","description":"Admin edit","starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z","expected_revision":2}')->>'status','ok','global Admin updates via RPC without joining');
-SELECT is((SELECT description FROM public.game_system_events WHERE id=(SELECT id FROM event_test_ids)),'Admin edit','Admin update persists');
+SELECT is(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"title":"Sessão inicial","description":"Owner edit","starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z","expected_revision":2}')->>'status','forbidden','global admin needs campaign membership');
+SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+SELECT is(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"title":"Sessão inicial","description":"Owner edit","starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z","expected_revision":2}')->>'status','ok','owner updates via RPC');
+SELECT is((SELECT description FROM public.game_system_events WHERE id=(SELECT id FROM event_test_ids)),'Owner edit','Owner update persists');
 SELECT is(public.manage_system_event('delete','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"expected_revision":3}')->>'status','conflict','edited event history prevents physical deletion');
-SELECT is(public.manage_system_event('cancel','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"expected_revision":3}')->>'status','ok','Admin cancels preserving edited event');
+SELECT is(public.manage_system_event('cancel','a2000000-0000-4000-8000-000000000001',(SELECT id FROM event_test_ids),'{"expected_revision":3}')->>'status','ok','Owner cancels preserving edited event');
 SELECT is((SELECT status FROM public.game_system_events WHERE id=(SELECT id FROM event_test_ids)),'cancelled','cancel preserves event identity');
-SELECT is(public.manage_system_event('delete','a2000000-0000-4000-8000-000000000001',(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',NULL,'{"title":"Sem vínculos","description":null,"starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z"}')#>>'{data,event,id}')::uuid,'{"expected_revision":1}')->>'status','ok','Admin can delete unused unedited occurrence');
+SELECT is(public.manage_system_event('delete','a2000000-0000-4000-8000-000000000001',(public.manage_system_event('save_legacy','a2000000-0000-4000-8000-000000000001',NULL,'{"title":"Sem vínculos","description":null,"starts_at":"2026-12-12T18:00Z","ends_at":"2026-12-12T20:00Z"}')#>>'{data,event,id}')::uuid,'{"expected_revision":1}')->>'status','ok','Owner can delete unused unedited occurrence');
 RESET ROLE;
 SELECT * FROM finish();
 ROLLBACK;

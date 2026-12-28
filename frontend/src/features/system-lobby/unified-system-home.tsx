@@ -22,6 +22,7 @@ import { canReviewVoiceTable } from '../voice-lobby/voice-lobby-panel';
 import { LobbyDirectory, LobbyTables, resolveLobbyRoom } from './lobby-directory';
 import { LobbyRoomEditor } from './lobby-room-editor';
 import { RoomEncounter } from './room-encounter';
+import { CampaignProfiles } from './campaign-profiles';
 import { EntityDirectory } from '../entity-library/entity-directory';
 import { useSystemLobby } from './use-system-lobby';
 import './unified-lobby.css';
@@ -132,7 +133,8 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
           </LobbyChatFrame>
         </div>
       </div>
-      <EntityDirectory systemId={system.id} />
+      <EntityDirectory key={system.id} systemId={system.id} />
+      <CampaignProfiles key={character.id} character={character.id}/>
       <ModuleGate module="events"><div className="unified-events"><SystemEventsCard systemId={system.id} presentation="lobby" />{props.isCreator&&<Link className="button secondary" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#events`}>Gerenciar agenda</Link>}</div></ModuleGate>
     </div>
     {tool && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="unified-tool-modal">{tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={recordTab} onTabChange={setRecordTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} />}</Modal>}

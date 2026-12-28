@@ -149,7 +149,7 @@ function itemAttributes(item: CharacterInventory['stacks'][number]) {
   const { weight, capacity, durability, uses, custom } = item.item_rules?.properties ?? {};
   return [
     ...Object.entries(item.rules_data).filter(([key]) => key !== 'image_url'),
-    ...Object.entries({ Peso: weight, Capacidade: capacity, Durabilidade: durability, Usos: uses, ...custom })
+    ...Object.entries({ Peso: weight, Capacidade: capacity, Durabilidade: item.metadata.remaining_durability ?? durability, Usos: uses, ...custom })
       .filter(([, value]) => value !== undefined),
   ];
 }

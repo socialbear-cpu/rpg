@@ -18,6 +18,8 @@ export function EntityEntry({ entry, children }: { entry: EntityDirectoryEntry; 
 
 export function EntityDirectory({ systemId }: { systemId: string }) {
   const [entries, setEntries] = useState<EntityDirectoryEntry[]>();
+  const [query,setQuery]=useState('');
+  const [kind,setKind]=useState('all');
   const [error, setError] = useState('');
   async function read() {
     setError('');
@@ -33,6 +35,13 @@ export function EntityDirectory({ systemId }: { systemId: string }) {
     <summary>NPCs e criaturas</summary>
     <ManagementState loading={!entries && !error} error={error} onRetry={read}
       empty={entries?.length === 0 ? 'Nenhum modelo disponível.' : undefined} />
-    {entries && <ul className="admin-list">{entries.map(entry => <EntityEntry key={entry.id} entry={entry} />)}</ul>}
+    {!!entries?.length && <label>Bestiário e personagens
+      <select value={kind} onChange={e=>setKind(e.target.value)}>
+        <option value="all">Todos</option><option value="creature">Bestiário</option><option value="npc">NPCs</option>
+      </select>
+      <input type="search" aria-label="Pesquisar no bestiário" placeholder="Nome ou descrição" value={query} onChange={e=>setQuery(e.target.value)}/>
+    </label>}
+    {entries && <ul className="admin-list">{entries.filter(entry=>(kind==='all'||entry.kind===kind)&&
+      (entry.name+' '+entry.description).toLowerCase().includes(query.toLowerCase())).map(entry => <EntityEntry key={entry.id} entry={entry} />)}</ul>}
   </details>;
 }

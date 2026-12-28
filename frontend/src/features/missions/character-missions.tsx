@@ -9,6 +9,8 @@ import { missionKinds, MissionRunProgress } from './mission-progress';
 export function CharacterMissions({ systemId, characterId, missionId }: { systemId: string; characterId: string; missionId?: string }) {
   const load = useCallback(() => readCharacterMissions(systemId, characterId), [systemId, characterId]);
   const { data, busy, loading, error, mutationError, refresh, mutate } = useAdministrativeResource(load, characterId);
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
   const missions = data?.missions.filter(mission => !missionId || mission.id === missionId) ?? [];
   return <section aria-label="Missões do personagem">
     <ManagementState loading={loading} error={error || mutationError} onRetry={refresh} />
@@ -20,6 +22,7 @@ export function CharacterMissions({ systemId, characterId, missionId }: { system
         const latest = runs[0];
         const canAccept = mission.active && mission.visibility === 'members' && (!mission.deadline || Date.parse(mission.deadline) > Date.now())
           && (!latest || (mission.kind === 'daily' && latest.period !== new Date().toISOString().slice(0, 10))
+            || (mission.kind === 'weekly' && latest.period !== monday.toISOString().slice(0,10))
             || (mission.kind === 'recurring' && ['completed','failed','cancelled','expired'].includes(latest.state)));
         return <article className="character-record-field" key={mission.id}>
           <h3>{mission.title}</h3>

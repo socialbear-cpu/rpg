@@ -11,7 +11,7 @@ const update = { id: z.uuid().nullable(), active: z.boolean(), expected_revision
 
 const store = z.strictObject({
   ...update, name: z.string().trim().min(1).max(80), description: z.string().trim().max(1000),
-  location_id: z.uuid().nullable(), access: z.enum(['members', 'staff']),
+  merchant:z.string().trim().max(80).nullable().optional(), location_id: z.uuid().nullable(), access: z.enum(['members', 'staff']),
 });
 const offer = z.strictObject({
   ...update, store_id: z.uuid(), currency_id: z.uuid(), item_id: z.uuid().nullable(),

@@ -21,6 +21,8 @@ interface SystemCreationWizardProps {
 }
 
 export function SystemCreationWizard({ createSystem, push }: SystemCreationWizardProps) {
+  const [access, setAccess] = useState<NonNullable<CreateGameSystemInput['access_mode']>>('public');
+  const [password, setPassword] = useState('');
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [step, setStep] = useState<'details' | 'sheet'>('details');
   const [name, setName] = useState('');
@@ -53,6 +55,10 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
   function continueToSheet(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim()) return;
+    if (access === 'password' && new TextEncoder().encode(password).length > 72) {
+      setError('A senha ultrapassa 72 bytes. Reduza o tamanho ou use menos caracteres especiais.');
+      return;
+    }
     if (coverFileError) {
       return;
     }
@@ -71,7 +77,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       await updateGameSystem(system.id, {
         name: name.trim(),
         description: description.trim() || null,
-        is_public: true,
+        is_public: system.is_public,
         play_mode: selectedPlayMode,
         tags,
         cover_image_path: coverPath,
@@ -79,7 +85,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         cover_focus_y: coverFocusY,
       });
     }
-    push(`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`);
+    push(`/systems/${encodeURIComponent(system.id)}/master`);
   }
 
   async function submitSystem() {
@@ -108,6 +114,8 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       const system = createdSystem ?? (await createSystem({
         name: name.trim(),
         description: description.trim() || null,
+        access_mode: access,
+        ...(access === 'password' ? { password } : {}),
         definition,
         play_mode: playMode,
         tags,
@@ -134,12 +142,12 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         return;
       }
     }
-    push(`/dashboard/systems/${encodeURIComponent(createdSystem.id)}/manage#localities`);
+    push(`/systems/${encodeURIComponent(createdSystem.id)}/master`);
   }
 
   return (
     <main className="system-creation-page">
-      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/dashboard/systems/${encodeURIComponent(id)}/manage`)} /></Suspense>}
+      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/systems/${encodeURIComponent(id)}/master`)} /></Suspense>}
       <AppHeader activeItem="Criar sistema" />
       <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
@@ -150,6 +158,18 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
           <p>Defina a apresentação do sistema e, em seguida, os campos da ficha de personagem.</p>
           <button className="secondary-button" type="button" onClick={() => setTemplatesOpen(true)}>Biblioteca de templates</button>
           <SystemDetailsFields name={name} description={description} autoFocus onNameChange={setName} onDescriptionChange={setDescription} />
+          <label>Quem pode entrar?
+            <select value={access} onChange={event => { setAccess(event.target.value as typeof access); setPassword(''); }}>
+              <option value="public">Qualquer jogador</option>
+              <option value="invite_only">Somente por convite</option>
+              <option value="approval">Mediante aprovação</option>
+              <option value="password">Com senha</option>
+            </select>
+          </label>
+          {access === 'password' && <label>Senha do sistema
+            <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} />
+            <small>Use pelo menos 8 caracteres e até 72 bytes.</small>
+          </label>}
           <SystemPresentationFields
             playMode={playMode}
             tags={tags}

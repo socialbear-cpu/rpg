@@ -15,7 +15,7 @@ const objective = z.strictObject({
 const save = z.strictObject({
   id: z.uuid().nullable(), expected_revision: z.number().int().min(0).max(999999999),
   title: z.string().trim().min(1).max(80), description: z.string().trim().max(2000),
-  kind: z.enum(['main', 'side', 'daily', 'recurring', 'narrative']),
+  kind: z.enum(['main', 'side', 'daily', 'weekly', 'recurring', 'narrative']),
   participation: z.enum(['individual', 'collective']), visibility: z.enum(['members', 'assigned']),
   active: z.boolean(), deadline: z.iso.datetime({ offset: true }).nullable(),
   image_url: z.string().regex(/^https:\/\/\S+$/).max(2048).nullable(),

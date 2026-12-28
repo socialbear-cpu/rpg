@@ -1,3 +1,4 @@
+import { signalChat, watchChat } from './server/chat-updates';
 import { buildApp } from '../../backend/dist/create-app.js';
 import { isIP } from 'node:net';
 
@@ -73,6 +74,17 @@ export async function handleFastifyRequest(request: Request): Promise<Response> 
     remoteAddress: forwarded && isIP(forwarded) ? forwarded : '0.0.0.0',
     ...(body === undefined ? {} : { payload: body }),
   });
+
+  if (result.statusCode >= 200 && result.statusCode < 300) {
+    const room = /^\/api\/v1\/me\/characters\/[^/]+\/chats\/([a-f0-9-]+)\/(messages|membership)$/i.exec(url.pathname);
+    const master = /^\/api\/v1\/owner\/game-systems\/[^/]+\/master$/.test(url.pathname) && body;
+    const chat = room?.[1] ?? (master ? JSON.parse(result.payload).chat : null);
+    if (chat) {
+      const read = room ? request.method === 'GET' : master && JSON.parse(master.toString()).action === 'read';
+      if (!read) signalChat(chat);
+      else if (request.headers.get('accept') === 'text/event-stream') return watchChat(chat,request.signal);
+    }
+  }
 
   const responseHeaders = new Headers();
   for (const [name, value] of Object.entries(result.headers)) {

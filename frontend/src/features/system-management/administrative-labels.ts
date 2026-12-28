@@ -1,3 +1,4 @@
+export const locationKinds = { locality: 'Chat', arena: 'Arena', voice: 'Mesa' } as const;
 const actions = new Map<string, string>([
   ['save_location', 'Salvou um chat'],
   ['reorder_locations', 'Alterou a ordem dos chats'],

@@ -3500,6 +3500,10 @@ export const httpSchemas = {
         "type": "string"
       },
       "character_id": {
+        "type": "string",
+        "nullable": true
+      },
+      "author_name": {
         "type": "string"
       },
       "content": {
@@ -3515,6 +3519,461 @@ export const httpSchemas = {
       "character_id",
       "content",
       "created_at"
+    ],
+    "additionalProperties": false
+  },
+  "ChatPresentation": {
+    "type": "object",
+    "properties": {
+      "theme": {
+        "type": "string",
+        "enum": [
+          "night",
+          "forest",
+          "ember"
+        ]
+      },
+      "rules": {
+        "type": "string"
+      },
+      "notice": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "theme",
+      "rules",
+      "notice"
+    ],
+    "additionalProperties": false
+  },
+  "MasterLobby": {
+    "type": "object",
+    "properties": {
+      "matches": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "arena": {
+              "type": "string"
+            },
+            "first": {
+              "type": "string"
+            },
+            "second": {
+              "type": "string"
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "active",
+                "cancel",
+                "first",
+                "second"
+              ]
+            }
+          },
+          "required": [
+            "arena",
+            "first",
+            "second",
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "presentation": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "night",
+              "forest",
+              "ember"
+            ]
+          },
+          "rules": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "theme",
+          "rules",
+          "notice"
+        ],
+        "additionalProperties": false
+      },
+      "title": {
+        "type": "string"
+      },
+      "rooms": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "members": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "chat": {
+        "type": "string",
+        "nullable": true
+      },
+      "messages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "chat_id": {
+              "type": "string"
+            },
+            "character_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "author_name": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "chat_id",
+            "character_id",
+            "content",
+            "created_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "phase": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "playing",
+          "paused",
+          "ended"
+        ]
+      }
+    },
+    "required": [
+      "title",
+      "rooms",
+      "members",
+      "chat",
+      "messages",
+      "phase"
+    ],
+    "additionalProperties": false
+  },
+  "ChatFeed": {
+    "type": "object",
+    "properties": {
+      "presentation": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "night",
+              "forest",
+              "ember"
+            ]
+          },
+          "rules": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "theme",
+          "rules",
+          "notice"
+        ],
+        "additionalProperties": false
+      },
+      "messages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "chat_id": {
+              "type": "string"
+            },
+            "character_id": {
+              "type": "string",
+              "nullable": true
+            },
+            "author_name": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "created_at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "chat_id",
+            "character_id",
+            "content",
+            "created_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "participants": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            },
+            "online": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "role"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "commands": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "effect": {
+              "type": "string",
+              "enum": [
+                "message",
+                "duel"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "effect"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "messages"
+    ],
+    "additionalProperties": false
+  },
+  "CampaignDirectory": {
+    "type": "object",
+    "properties": {
+      "profiles": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "own": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "published": {
+              "type": "boolean"
+            },
+            "bio": {
+              "type": "string"
+            },
+            "guild": {
+              "type": "string"
+            },
+            "gallery": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "quests": {
+              "type": "number"
+            },
+            "victories": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "own",
+            "name",
+            "published",
+            "bio",
+            "guild",
+            "gallery",
+            "quests",
+            "victories"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "saved": {
+              "type": "string"
+            },
+            "bio": {
+              "type": "string"
+            },
+            "guild": {
+              "type": "string"
+            },
+            "published": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "saved",
+            "bio",
+            "guild",
+            "published"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "profiles",
+      "history"
+    ],
+    "additionalProperties": false
+  },
+  "CampaignAuctions": {
+    "type": "object",
+    "properties": {
+      "currency": {
+        "type": "string"
+      },
+      "result": {
+        "type": "string",
+        "enum": [
+          "void",
+          "ok",
+          "sold"
+        ]
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "offers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "own": {
+              "type": "boolean"
+            },
+            "leading": {
+              "type": "boolean"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "has_bid": {
+              "type": "boolean"
+            },
+            "deadline": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "own",
+            "leading",
+            "amount",
+            "has_bid",
+            "deadline"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "currency",
+      "result",
+      "items",
+      "offers"
     ],
     "additionalProperties": false
   },
@@ -12000,6 +12459,7 @@ export const httpSchemas = {
     "type": "string",
     "enum": [
       "daily",
+      "weekly",
       "main",
       "side",
       "recurring",
@@ -12064,6 +12524,7 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "daily",
+          "weekly",
           "main",
           "side",
           "recurring",
@@ -12244,6 +12705,7 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "daily",
+          "weekly",
           "main",
           "side",
           "recurring",
@@ -12380,6 +12842,7 @@ export const httpSchemas = {
         "type": "string",
         "enum": [
           "daily",
+          "weekly",
           "main",
           "side",
           "recurring",
@@ -12870,6 +13333,7 @@ export const httpSchemas = {
               "type": "string",
               "enum": [
                 "daily",
+                "weekly",
                 "main",
                 "side",
                 "recurring",
@@ -25935,6 +26399,10 @@ export const httpSchemas = {
       "description": {
         "type": "string"
       },
+      "merchant": {
+        "type": "string",
+        "nullable": true
+      },
       "location_id": {
         "type": "string",
         "nullable": true
@@ -26075,6 +26543,10 @@ export const httpSchemas = {
       },
       "description": {
         "type": "string"
+      },
+      "merchant": {
+        "type": "string",
+        "nullable": true
       },
       "location_id": {
         "type": "string",
@@ -26255,6 +26727,10 @@ export const httpSchemas = {
             },
             "description": {
               "type": "string"
+            },
+            "merchant": {
+              "type": "string",
+              "nullable": true
             },
             "location_id": {
               "type": "string",
@@ -40042,6 +40518,18 @@ export const httpSchemas = {
   "CreateGameSystemInput": {
     "type": "object",
     "properties": {
+      "access_mode": {
+        "type": "string",
+        "enum": [
+          "approval",
+          "public",
+          "password",
+          "invite_only"
+        ]
+      },
+      "password": {
+        "type": "string"
+      },
       "name": {
         "type": "string"
       },
@@ -43989,16 +44477,16 @@ export const httpSchemas = {
       "phase": {
         "type": "string",
         "enum": [
+          "playing",
           "closed",
-          "waiting",
-          "playing"
+          "waiting"
         ]
       },
       "scene": {
         "type": "string",
         "enum": [
-          "ruins",
-          "forest"
+          "forest",
+          "ruins"
         ]
       },
       "scene_image_url": {
@@ -44163,16 +44651,16 @@ export const httpSchemas = {
             "phase": {
               "type": "string",
               "enum": [
+                "playing",
                 "closed",
-                "waiting",
-                "playing"
+                "waiting"
               ]
             },
             "scene": {
               "type": "string",
               "enum": [
-                "ruins",
-                "forest"
+                "forest",
+                "ruins"
               ]
             },
             "scene_image_url": {
@@ -44263,16 +44751,16 @@ export const httpSchemas = {
       "phase": {
         "type": "string",
         "enum": [
+          "playing",
           "closed",
-          "waiting",
-          "playing"
+          "waiting"
         ]
       },
       "scene": {
         "type": "string",
         "enum": [
-          "ruins",
-          "forest"
+          "forest",
+          "ruins"
         ]
       },
       "scene_image_url": {

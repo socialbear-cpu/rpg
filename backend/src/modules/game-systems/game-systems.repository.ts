@@ -119,7 +119,9 @@ export async function listSystemTagOptions(client: SupabaseClient) {
 
 export async function createGameSystem(client: SupabaseClient, input: CreateSystemInput) {
   const { layout_mode: _layoutMode, ...databaseDefinition } = input.definition;
-  const { data, error } = await client.rpc('create_game_system_with_metadata', {
+  const restricted = input.access_mode !== 'public';
+  const { data, error } = await client.rpc(restricted ? 'create_system_with_access' : 'create_game_system_with_metadata', {
+    ...(restricted ? { p_access: {access_mode: input.access_mode, ...(input.password ? {password: input.password} : {})} } : {}),
     p_name: input.name,
     p_description: input.description ?? null,
     p_fields: databaseDefinition,

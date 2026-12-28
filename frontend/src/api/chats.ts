@@ -26,7 +26,7 @@ export function getCharacterChats(characterId: string) {
 }
 
 export function getCharacterChatMessages(characterId: string, chatId: string) {
-  return authenticatedRequest<{ messages: ChatMessage[] }>(
+  return authenticatedRequest<ChatFeed>(
     `/api/v1/me/characters/${encodeURIComponent(characterId)}/chats/${encodeURIComponent(chatId)}/messages`,
   );
 }
@@ -36,4 +36,10 @@ export function sendCharacterChatMessage(characterId: string, chatId: string, co
     `/api/v1/me/characters/${encodeURIComponent(characterId)}/chats/${encodeURIComponent(chatId)}/messages`,
     'POST', { content },
   );
+}
+
+import type { MasterLobby, ChatFeed, ChatPresentation } from '@rpg/contracts/http/chats';
+export type { MasterLobby };
+export function masterLobby(systemId: string, chat: string | null, action: 'read' | 'send' | 'playing' | 'paused' | 'ended' | 'presentation' | 'arbitrate', content?: string, presentation?: ChatPresentation | {arena:string;decision:'cancel'|'first'|'second'}) {
+  return jsonRequest<MasterLobby>(`/api/v1/owner/game-systems/${encodeURIComponent(systemId)}/master`, 'POST', { chat, action, content, ...presentation });
 }

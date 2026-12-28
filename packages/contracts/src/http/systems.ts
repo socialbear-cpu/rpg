@@ -35,6 +35,8 @@ export type UpdateGameSystemInput = Pick<GameSystem, 'name' | 'description' | 'i
 };
 
 export interface CreateGameSystemInput {
+  access_mode?: 'public' | 'approval' | 'invite_only' | 'password';
+  password?: string;
   name: string;
   description?: string | null;
   definition: CharacterSheetDefinition;

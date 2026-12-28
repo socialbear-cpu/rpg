@@ -29,7 +29,7 @@ export function LobbyDirectory({ rooms, selectedId, onSelect, onCreate, onConfig
   function renderRoom(room: LobbyRoom) {
     return <div className="unified-locality" key={room.chat.id}>
       <button type="button" aria-pressed={selectedId === room.chat.id} onClick={() => choose(room.chat.id)}>
-        {room.image_path ? <LocalityImage systemId={room.chat.game_system_id} roomId={room.chat.id} alt="" className="admin-locality-image"/> : <UiIcon name={room.kind === 'arena' ? 'swords' : 'location'} />}<span><strong>{room.chat.name}</strong><small>{room.kind === 'arena' ? 'Chat de combate · Jogador × jogador' : `${room.chat.player_count} personagens`}</small></span>
+        {room.image_path ? <LocalityImage systemId={room.chat.game_system_id} roomId={room.chat.id} alt="" className="admin-locality-image"/> : <UiIcon name={room.kind === 'arena' ? 'swords' : 'location'} />}<span><strong>{room.chat.name}</strong><small>{room.kind === 'arena' ? 'Chat de combate · Jogador × jogador' : `${room.chat.player_count} ${room.chat.player_count === 1 ? 'personagem' : 'personagens'}`}</small></span>
       </button>
       {onConfigure && <button className="unified-room-settings" type="button" aria-label={`Organizar ${room.chat.name}`} onClick={() => onConfigure(room)}><UiIcon name="settings" /></button>}
     </div>;

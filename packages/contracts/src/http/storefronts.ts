@@ -2,6 +2,7 @@ export interface StorefrontInput {
   id: string | null;
   name: string;
   description: string;
+  merchant?: string | null;
   location_id: string | null;
   access: 'members' | 'staff';
   active: boolean;
@@ -37,6 +38,7 @@ export interface Storefront {
   id: string;
   name: string;
   description: string;
+  merchant?: string | null;
   location_id: string | null;
   location_name: string | null;
   access: 'members' | 'staff';

@@ -1,5 +1,6 @@
 'use client';
 
+import { listenForChat } from './live-chat';
 import { UiIcon } from '../shell/ui-icon';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -12,7 +13,11 @@ import { InviteFriendControl } from '../social/invite-friend-control';
 import { RoomSettingsEditor } from './room-settings';
 import { subscribeRoomReconnect } from './room-reconnect';
 
+import type { ChatFeed } from '@rpg/contracts/http/chats';
+import { ChatSuggestions, ParticipantList } from './chat-suggestions';
+
 interface ChatPanelProps {
+  directory?: Omit<ChatFeed,'messages'>;
   chats: Chat[];
   selectedChatId: string | null;
   messages: ChatMessage[];
@@ -38,13 +43,26 @@ function formatMessageTime(value: string) {
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 }
 
-export function ChatPanel({ chats, selectedChatId, messages, characterId, content, loadingChats, loadingMessages, sending, blocked = false, error, onSelectChat, onContentChange, onSubmit, view = 'full', onOpenConversation, onRetry, onJoin, onLeave, onConfigure }: ChatPanelProps) {
+export function ChatPanel({ directory, chats, selectedChatId, messages, characterId, content, loadingChats, loadingMessages, sending, blocked = false, error, onSelectChat, onContentChange, onSubmit, view = 'full', onOpenConversation, onRetry, onJoin, onLeave, onConfigure }: ChatPanelProps) {
   const messageList = useRef<HTMLOListElement>(null);
   const compactMessageId = useId();
   const selectedChat = chats.find((chat) => chat.id === selectedChatId) ?? null;
+  const [filter,setFilter] = useState({room:'',value:''});
+  const search = filter.room === selectedChatId ? filter.value : '';
+  const matches = search ? messages.filter(m=>[m.content,m.author_name].some(t=>t?.toLowerCase().includes(search.toLowerCase()))) : messages;
+  const info = selectedChat?.permissions.view && <>
+    {directory?.presentation?.notice && <p className="chat-notice">{directory.presentation.notice}</p>}
+    <details><summary>Sobre o chat e histórico</summary>
+      <p>{selectedChat.description}</p>
+      <p>{directory?.presentation?.rules}</p>
+      <input type="search" aria-label="Buscar no histórico" placeholder="Mensagem ou autor" value={search} onChange={e=>setFilter({room:selectedChat.id,value:e.target.value})}/>
+    </details>
+    {search && <button type="button" className="button secondary" onClick={()=>setFilter({room:'',value:''})}>{matches.length} resultados · Limpar busca</button>}
+  </>;
   const canWrite = Boolean(selectedChat?.permissions.view && selectedChat.permissions.write && selectedChat.is_member);
+  const suggestions = canWrite && !blocked && !sending && <ChatSuggestions directory={directory} value={content} onChange={onContentChange} characterId={characterId}/>;
   const full = Boolean(selectedChat && selectedChat.max_players !== null && selectedChat.player_count >= selectedChat.max_players && !selectedChat.has_player_seat);
-  useEffect(() => { messageList.current?.scrollTo({ top: messageList.current.scrollHeight, behavior: 'smooth' }); }, [messages]);
+  useEffect(() => { if (!search) messageList.current?.scrollTo({ top: messageList.current.scrollHeight, behavior: 'smooth' }); }, [messages.at(-1)?.id, search]);
   if (view === 'dashboard') {
     const latestMessage = selectedChat?.permissions.view ? messages.at(-1) ?? null : null;
     return <>
@@ -63,7 +81,7 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
           ? <p className="chat-empty">Nenhuma conversa recente.</p>
           : loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" />
             : latestMessage ? <button className="chat-recent-preview" type="button" onClick={() => onOpenConversation?.(selectedChat.id)}>
-              <span className="chat-recent-icon" aria-hidden="true"><UiIcon name="message" /></span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>{latestMessage.character_id === characterId ? 'Você' : 'Outro personagem'}: “{latestMessage.content}”</small></span>
+              <span className="chat-recent-icon" aria-hidden="true"><UiIcon name="message" /></span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>{latestMessage.character_id === characterId ? 'Você' : latestMessage.author_name ?? 'Outro personagem'}: “{latestMessage.content}”</small></span>
             </button> : <div className="chat-recent-preview chat-recent-preview-empty"><span className="chat-recent-icon" aria-hidden="true"><UiIcon name="message" /></span><span className="chat-recent-copy"><strong>{selectedChat.name}</strong><small>Nenhuma mensagem ainda.</small></span></div>}
       </section>
     </>;
@@ -72,14 +90,15 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
   if (view === 'compact') return <section className="chat chat--compact" aria-label={`Sala ${selectedChat?.name ?? 'indisponível'}`}>
     {loadingChats ? <BifrostLoading variant="panel" label="Carregando sala…" /> : !selectedChat ? <p className="chat-empty">Esta sala não está disponível para este personagem.</p> : <>
       <details className="messages-room-settings"><summary>Detalhes da sala · {selectedChat.player_count} jogadores</summary>
+        <ParticipantList directory={directory}/>
         {onRetry && <button type="button" disabled={sending} onClick={onRetry}>Atualizar sala</button>}
         {selectedChat.permissions.view && <InviteFriendControl chatId={selectedChat.id} />}
         {selectedChat.can_manage && <button type="button" onClick={onConfigure}>Configurar sala</button>}
         {selectedChat.is_member && <div className="room-participation"><button type="button" disabled={sending || blocked} onClick={onLeave}>Sair da sala com este personagem</button></div>}
       </details>
       {!selectedChat.permissions.view ? <p>Você não tem permissão para visualizar as mensagens.</p> : <>
-        {loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">{messages.map(message => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}><span>{message.character_id === characterId ? 'Você' : 'Personagem'} · {formatMessageTime(message.created_at)}</span><p>{message.content}</p></li>)}</ol>}
-        <form className="chat-composer" onSubmit={onSubmit}><label className="messages-sr-only" htmlFor={compactMessageId}>Mensagem para {selectedChat.name}</label>
+        {info}{loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol data-theme={directory?.presentation?.theme} ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">{matches.map(message => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}><span>{message.character_id === characterId ? 'Você' : message.author_name ?? 'Personagem'} · {formatMessageTime(message.created_at)}</span><p>{message.content}</p></li>)}</ol>}
+        {suggestions}<form className="chat-composer" onSubmit={onSubmit}><label className="messages-sr-only" htmlFor={compactMessageId}>Mensagem para {selectedChat.name}</label>
           <textarea id={compactMessageId} rows={1} disabled={!canWrite || sending || blocked} value={canWrite ? content : ''} onChange={event => onContentChange(event.target.value)} placeholder={`Mensagem para ${selectedChat.name}…`} maxLength={2000} />
           <button type="submit" aria-label="Enviar mensagem" disabled={!canWrite || sending || blocked || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : <UiIcon name="send" />}</button>
         </form>
@@ -106,15 +125,16 @@ export function ChatPanel({ chats, selectedChatId, messages, characterId, conten
           {selectedChat ? <>
             <div className="chat-title-row"><h3>{selectedChat.name}</h3>{selectedChat.permissions.view && <InviteFriendControl chatId={selectedChat.id} />}{selectedChat.can_manage && <button type="button" onClick={onConfigure}>Configurar sala</button>}</div>
             <p>{selectedChat.player_count} / {selectedChat.max_players ?? 'sem limite'} jogadores</p>
+            <ParticipantList directory={directory}/>
             <div className="room-participation">{selectedChat.is_member ? <button type="button" disabled={sending || blocked} onClick={onLeave}>Sair da sala com este personagem</button>
               : selectedChat.permissions.view && <button type="button" disabled={sending || blocked || full || !selectedChat.permissions.enter} onClick={onJoin}>{full ? 'Sala cheia' : selectedChat.permissions.enter ? 'Entrar na sala' : 'Entrada não permitida'}</button>}</div>
             {!selectedChat.permissions.view ? <p>Você pode configurar esta sala, mas não tem permissão para visualizar as mensagens.</p> : <>
-            {loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">
-              {messages.map((message) => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}>
-                <span>{message.character_id === characterId ? 'Você' : 'Personagem'} · {formatMessageTime(message.created_at)}</span><p>{message.content}</p>
+            {info}{loadingMessages ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol data-theme={directory?.presentation?.theme} ref={messageList} className="chat-messages" aria-label={`Mensagens do chat ${selectedChat.name}`} aria-live="polite">
+              {matches.map((message) => <li className={message.character_id === characterId ? 'chat-message-own' : undefined} key={message.id}>
+                <span>{message.character_id === characterId ? 'Você' : message.author_name ?? 'Personagem'} · {formatMessageTime(message.created_at)}</span><p>{message.content}</p>
               </li>)}
             </ol>}
-            <form className="chat-composer" onSubmit={onSubmit}>
+            {suggestions}<form className="chat-composer" onSubmit={onSubmit}>
               <label className="sr-only" htmlFor="chat-message">Mensagem para {selectedChat.name}</label>
               <textarea id="chat-message" disabled={!canWrite || sending || blocked} value={canWrite ? content : ''} onChange={(event) => onContentChange(event.target.value)} placeholder="Escreva uma mensagem…" maxLength={2000} />
               <button type="submit" disabled={!canWrite || sending || blocked || !content.trim()}>{sending ? <BifrostLoading variant="inline" label="Enviando…" /> : 'Enviar mensagem'}</button>
@@ -133,6 +153,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   const [chatsCharacterId, setChatsCharacterId] = useState<string | null>(null);
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [directory,setDirectory] = useState<Omit<ChatFeed,'messages'>>();
   const [messagesKey, setMessagesKey] = useState<string | null>(null);
   const [configuring, setConfiguring] = useState<string | null>(null);
   const [drafts, setDrafts] = useState(emptyChatDrafts);
@@ -196,8 +217,13 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     let active = true;
     setLoadingMessages(true);
     if (messagesKey !== `${characterId}:${visibleChatId}`) setMessages([]);
-    getCharacterChatMessages(characterId, visibleChatId).then(({ messages: loadedMessages }) => {
-      if (active) { setMessages(loadedMessages); setMessagesKey(`${characterId}:${visibleChatId}`); }
+    let reading = false;
+    function refresh(room: string) {
+      if (reading) return;
+      reading = true;
+      void getCharacterChatMessages(characterId, room).then(({ messages: loadedMessages, ...people }) => {
+      if (active && !mutationPending.current) setDirectory(people);
+      if (active && !mutationPending.current) { setMessages(loadedMessages); setMessagesKey(`${characterId}:${visibleChatId}`); }
     }).catch((reason) => {
       if (active) {
         setError(reason instanceof Error ? reason.message : 'Não foi possível carregar as mensagens.');
@@ -206,8 +232,12 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
           setChats(current => current.filter(chat => chat.id !== visibleChatId));
         }
       }
-    }).finally(() => { if (active) setLoadingMessages(false); });
-    return () => { active = false; };
+    }).finally(() => { reading = false; if (active) setLoadingMessages(false); });
+    }
+    refresh(visibleChatId);
+    const stop = listenForChat('/api/v1/me/characters/'+encodeURIComponent(characterId)+'/chats/'+encodeURIComponent(visibleChatId)+'/messages',()=>refresh(visibleChatId));
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(visibleChatId); }, 6000);
+    return () => { active = false; stop(); clearInterval(timer); };
   }, [characterId, visibleChatId, selectedChat?.permissions.view, reload, reloadToken, view, readingActive]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -263,7 +293,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     } finally { mutationPending.current = false; setSending(false); }
   }
 
-  return <><ChatPanel chats={visibleChats} selectedChatId={visibleChatId} messages={visibleMessages} characterId={characterId} content={content} loadingChats={loadingChats} loadingMessages={loadingMessages} sending={sending} blocked={loadingChats || loadingMessages || Boolean(error)} error={error ?? (inputError?.key === draftKey ? inputError.message : null)} onSelectChat={setSelectedChatId} onContentChange={changeDraft} onSubmit={(event) => void submit(event)} view={view} onOpenConversation={onOpenConversation} onRetry={retryChats} onJoin={() => void participate(true)} onLeave={() => void participate(false)} onConfigure={() => setConfiguring(visibleChatId)} />
+  return <><ChatPanel directory={messagesKey === draftKey && selectedChat?.permissions.view ? directory : undefined} chats={visibleChats} selectedChatId={visibleChatId} messages={visibleMessages} characterId={characterId} content={content} loadingChats={loadingChats} loadingMessages={loadingMessages} sending={sending} blocked={loadingChats || loadingMessages || Boolean(error)} error={error ?? (inputError?.key === draftKey ? inputError.message : null)} onSelectChat={setSelectedChatId} onContentChange={changeDraft} onSubmit={(event) => void submit(event)} view={view} onOpenConversation={onOpenConversation} onRetry={retryChats} onJoin={() => void participate(true)} onLeave={() => void participate(false)} onConfigure={() => setConfiguring(visibleChatId)} />
     {configuring && selectedChat?.can_manage && <RoomSettingsEditor key={configuring} chatId={configuring} onClose={() => setConfiguring(null)} onSaved={() => { setConfiguring(null); setReload(value => value + 1); }} />}
   </>;
 }

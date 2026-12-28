@@ -77,13 +77,13 @@ BEGIN
         'Calculated attribute was editable');
     result := public.set_character_base_attribute(system_id,hero,'strength',5.5,3);
     PERFORM pg_temp.verify(result#>>'{data,sheet_revision}' = '4'
-        AND (SELECT attributes @> '{"strength":5.5,"impact":3.5}' FROM public.characters WHERE id = hero),
+        AND (SELECT (public.get_character_sheet_record(game_system_id,id)#>'{character,attributes}') @> '{"strength":5.5,"impact":3.5}' FROM public.characters WHERE id = hero),
         'Decimal boundary did not activate the condition and persist the base value');
     PERFORM pg_temp.verify(public.set_character_base_attribute(system_id,hero,'strength',9,3)->>'status' = 'conflict',
         'A stale edit was applied');
     result := public.set_character_base_attribute(system_id,hero,'strength',8,4);
     PERFORM pg_temp.verify(result#>>'{data,sheet_revision}' = '5'
-        AND (SELECT attributes @> '{"guard":1,"impact":6}' FROM public.characters WHERE id = hero),
+        AND (SELECT (public.get_character_sheet_record(game_system_id,id)#>'{character,attributes}') @> '{"guard":1,"impact":6}' FROM public.characters WHERE id = hero),
         'Upward boundary did not activate the second condition');
     PERFORM pg_temp.verify(public.set_character_base_attribute(system_id,hero,'strength',1,5)->>'status' = 'formula_error',
         'Invalid formula did not reject the attribute change');

@@ -31,7 +31,7 @@ SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"a1000000
 
 SELECT is(private.can_access_game_system('a2000000-0000-4000-8000-000000000001'), false, 'private system is unavailable before password verification');
 SELECT is(private.can_access_game_system('a2000000-0000-4000-8000-000000000002'), true, 'public system remains available');
-SELECT is((SELECT count(*) FROM public.game_system_character_sheets WHERE game_system_id = 'a2000000-0000-4000-8000-000000000001'), 0::bigint, 'private sheet is hidden before access');
+SELECT throws_ok($$SELECT public.get_current_character_sheet('a2000000-0000-4000-8000-000000000001')$$, '42501', NULL, 'private sheet is hidden before access');
 SELECT throws_ok(
   $$INSERT INTO public.characters (user_id, game_system_id, character_name)
     VALUES ('a1000000-0000-4000-8000-000000000002', 'a2000000-0000-4000-8000-000000000001', 'Blocked Character')$$,
@@ -46,7 +46,7 @@ SELECT is(public.join_game_system_with_password('a2000000-0000-4000-8000-0000000
 SELECT is((SELECT count(*) FROM public.game_system_memberships WHERE game_system_id = 'a2000000-0000-4000-8000-000000000003' AND user_id = 'a1000000-0000-4000-8000-000000000002'), 0::bigint, 'incorrect password does not create membership');
 SELECT is(public.join_game_system_with_password('a2000000-0000-4000-8000-000000000003', 'correct horse battery')->>'status', 'ok', 'correct password authorizes entry');
 SELECT is((SELECT role FROM public.game_system_memberships WHERE game_system_id = 'a2000000-0000-4000-8000-000000000003' AND user_id = 'a1000000-0000-4000-8000-000000000002'), 'user', 'successful access persists as system membership');
-SELECT is((SELECT count(*) FROM public.game_system_character_sheets WHERE game_system_id = 'a2000000-0000-4000-8000-000000000003'), 1::bigint, 'authorized member can read the system sheet');
+SELECT ok(public.get_current_character_sheet('a2000000-0000-4000-8000-000000000003')->'definition' IS NOT NULL, 'authorized member can read the system sheet');
 SELECT lives_ok(
   $$INSERT INTO public.characters (user_id, game_system_id, character_name)
     VALUES ('a1000000-0000-4000-8000-000000000002', 'a2000000-0000-4000-8000-000000000003', 'Access Character')$$,

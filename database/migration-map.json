@@ -775,8 +775,93 @@
     },
     {
       "canonical": "141_chat_commands.sql",
-      "supabase": "20261228120000_chat_commands.sql",
+      "supabase": "20261228002611_chat_commands.sql",
       "sha256": "70034f8074a0800bf82adbd5526a3db608b581975152dc5cae60b74a17dbc2db"
+    },
+    {
+      "canonical": "142_system_creation_access.sql",
+      "supabase": "20261228165524_system_creation_access.sql",
+      "sha256": "97e0b5b79379a524f9cbfa8756bf14561928906b830def64e963b094500e3932"
+    },
+    {
+      "canonical": "143_master_lobby.sql",
+      "supabase": "20261228165530_master_lobby.sql",
+      "sha256": "45e76e48698eab25db5817961e6cd05f6cc0eda10c1bd7fa19a4471576632cf3"
+    },
+    {
+      "canonical": "144_chat_directory.sql",
+      "supabase": "20261228165542_chat_directory.sql",
+      "sha256": "d043ca434b9e9e8d6c7ad3cd355e1e697fc1fefd1556fb1011e8c65dde303cde"
+    },
+    {
+      "canonical": "145_chat_command_rules.sql",
+      "supabase": "20261228165545_chat_command_rules.sql",
+      "sha256": "5a3444a9f34a74434f20f8662130010723faeb1bfe49ae196d969bdc8a8aaf8b"
+    },
+    {
+      "canonical": "146_arena_matches.sql",
+      "supabase": "20261228170041_arena_matches.sql",
+      "sha256": "ccb49b90dab01566f9da2ac990cfa50c70523d7390d36cf07da08cd3f13591c1"
+    },
+    {
+      "canonical": "147_chat_campaign_rewards.sql",
+      "supabase": "20261228170047_chat_campaign_rewards.sql",
+      "sha256": "ec6408d7d94038c4cbe1a31a7a96a163ea6bf5355e0565110c891e3e127708b5"
+    },
+    {
+      "canonical": "148_chat_presentation.sql",
+      "supabase": "20261228170049_chat_presentation.sql",
+      "sha256": "17150c6e1af13c2463ba0b2b69d70e642d0e45e7ea149cae1f2795c7030f9ca3"
+    },
+    {
+      "canonical": "149_arena_arbitration.sql",
+      "supabase": "20261228170052_arena_arbitration.sql",
+      "sha256": "2dbd197aaf2ac29631d7bb9ff08b7a367d8627e806323671e28687c89adc7f2c"
+    },
+    {
+      "canonical": "150_command_sequences.sql",
+      "supabase": "20261228170055_command_sequences.sql",
+      "sha256": "a8e4d76f08f1e7ce7e0a325fecd6402424f23a7bc181318cc8390205b0a37e4c"
+    },
+    {
+      "canonical": "151_arena_points.sql",
+      "supabase": "20261228170059_arena_points.sql",
+      "sha256": "78165664fc3b6daef423392beee882d601950e72ceface33387dcb8fa3d88b13"
+    },
+    {
+      "canonical": "152_team_arenas.sql",
+      "supabase": "20261228170101_team_arenas.sql",
+      "sha256": "33cfa64175d5f6208157ba0eedc1c554a26e8b04cd3aa237e0ab8f8bfa41dbb0"
+    },
+    {
+      "canonical": "153_weekly_missions.sql",
+      "supabase": "20261228170105_weekly_missions.sql",
+      "sha256": "4a5677475d719c9df85ae1a524efcc4a5bdfca735bd1269dfa732b6b8e2b7b45"
+    },
+    {
+      "canonical": "154_campaign_profiles.sql",
+      "supabase": "20261228170112_campaign_profiles.sql",
+      "sha256": "25227c5d959272a22e6093feda9f2f281121844fd1400556d1d7aa186afa1a8c"
+    },
+    {
+      "canonical": "155_command_crafting.sql",
+      "supabase": "20261228170124_command_crafting.sql",
+      "sha256": "5151ddb8e0a1245791a6bb8e48189444ffa1c4323ae6fdaebdd5454cf1f4aa11"
+    },
+    {
+      "canonical": "156_chat_presence.sql",
+      "supabase": "20261228170127_chat_presence.sql",
+      "sha256": "d043d9ba43d7adb73bd037ca5690f71b64a2f224f24bebed0301f9a3aa2b6030"
+    },
+    {
+      "canonical": "157_campaign_auctions.sql",
+      "supabase": "20261228170137_campaign_auctions.sql",
+      "sha256": "e1fa6cad710863854594d8762ccfcfd26ae64b5a5b25a9f870eb2bf63cf5b724"
+    },
+    {
+      "canonical": "158_store_merchants.sql",
+      "supabase": "20261228170141_store_merchants.sql",
+      "sha256": "c86a79104cdc2d5c5adf32e0d7a61f6970c4371f22a8149fa6db4f701ba4e551"
     }
   ]
 }

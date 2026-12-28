@@ -63,7 +63,7 @@ BEGIN
         'Character on an earlier publication acquired the action');
     result := public.execute_character_sheet_action(system_id,hero,'dash',command);
     PERFORM pg_temp.verify(result->'data' = '{"action_key":"dash","cost":3}'
-        AND (SELECT attributes->'impact' = '1'::jsonb FROM public.characters WHERE id = hero),
+        AND (SELECT (public.get_character_sheet_record(game_system_id,id)#>'{character,attributes}')->'impact' = '1'::jsonb FROM public.characters WHERE id = hero),
         'Action failed to consume the resource and activate its threshold condition');
     PERFORM pg_temp.verify(public.execute_character_sheet_action(system_id,hero,'dash',command) = result,
         'A retry did not return the stored result');

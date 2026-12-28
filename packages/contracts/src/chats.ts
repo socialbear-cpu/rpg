@@ -31,11 +31,17 @@ export const chatsResponseSchema = z.strictObject({ chats: z.array(chatSchema) }
 export const chatMessageSchema = z.strictObject({
   id: uuid,
   chat_id: uuid,
-  character_id: uuid,
+  character_id: uuid.nullable(),
+  author_name: z.string().optional(),
   content: z.string(),
   created_at: timestamp,
 });
-export const chatMessagesResponseSchema = z.strictObject({ messages: z.array(chatMessageSchema) });
+export const chatMessagesResponseSchema = z.strictObject({
+  messages: z.array(chatMessageSchema),
+  presentation: z.strictObject({theme:z.enum(["night","forest","ember"]),rules:z.string(),notice:z.string()}).optional(),
+  participants: z.array(z.strictObject({id:uuid,name:z.string(),role:z.string(),online:z.boolean().optional()})).optional(),
+  commands: z.array(z.strictObject({name:z.string(),effect:z.enum(['message','duel'])})).optional(),
+});
 
 export const createChatRpcResponseSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('forbidden') }),

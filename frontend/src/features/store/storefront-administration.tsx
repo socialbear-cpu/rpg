@@ -51,6 +51,7 @@ function StorefrontForm({ systemId, store, data, disabled, busy, mutate, onSaved
   const draft = useStorefrontDraft('storefront-details', busy, form => mutate(async () => {
     const result = await saveStorefront(systemId, {
       id: store?.id ?? null, expected_revision: store?.revision ?? 0, name: value(form, 'name'),
+      ...(store?.merchant || value(form,'merchant') ? {merchant:value(form,'merchant') || null} : {}),
       description: value(form, 'description'), location_id: value(form, 'location_id') || null,
       access: value(form, 'access') === 'staff' ? 'staff' : 'members', active: form.has('active'),
     });
@@ -62,6 +63,7 @@ function StorefrontForm({ systemId, store, data, disabled, busy, mutate, onSaved
       <legend>{store ? 'Editar loja' : 'Criar loja'}</legend>
       <label>Nome da loja<input name="name" maxLength={80} required defaultValue={store?.name} /></label>
       <label>Descrição da loja<textarea name="description" maxLength={1000} defaultValue={store?.description} /></label>
+      <label>NPC comerciante<input name="merchant" placeholder="Nome de um NPC visível neste chat" maxLength={80} defaultValue={store?.merchant ?? ''}/></label>
       <label>Chat<select name="location_id" defaultValue={store?.location_id ?? ''}>
         <option value="">Sem vínculo</option>
         {store?.location_id && !data.locations.some(location => location.id === store.location_id)

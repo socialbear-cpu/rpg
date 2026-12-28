@@ -23,6 +23,8 @@ DECLARE
     action_request UUID := gen_random_uuid();
     mission UUID;
     dependency UUID;
+    weekly_id UUID;
+    weekly_run UUID;
     daily_mission UUID;
     daily_run UUID;
     attempt UUID;
@@ -142,6 +144,18 @@ BEGIN
     result := public.transition_system_mission(home,'accept',daily_mission,hero);
     daily_run := (result->>'run_id')::UUID;
     PERFORM pg_temp.expect(public.transition_system_mission(home,'accept',daily_mission,hero)->>'run_id'=daily_run::TEXT,'daily assignment reuses the UTC run');
+    RESET ROLE;
+    SET LOCAL ROLE authenticated;
+    result := public.save_system_mission(home,draft || jsonb_build_object('title','Weekly','visibility','members',
+        'participation','individual','kind','weekly','minimum_level',1,'objectives',jsonb_build_array(stage)));
+    weekly_id := (result->>'id')::uuid;
+    weekly_run := (public.transition_system_mission(home,'accept',weekly_id,hero)->>'run_id')::uuid;
+    PERFORM pg_temp.expect(public.transition_system_mission(home,'accept',weekly_id,hero)->>'run_id'=weekly_run::text,'weekly mission reuses this week');
+    RESET ROLE;
+    PERFORM pg_temp.expect((SELECT extract(isodow FROM period)=1 FROM private.mission_runs WHERE id=weekly_run),'starts Monday UTC');
+    UPDATE private.mission_runs SET period=period-7 WHERE id=weekly_run;
+    SET LOCAL ROLE authenticated;
+    PERFORM pg_temp.expect(public.transition_system_mission(home,'accept',weekly_id,hero)->>'run_id'<>weekly_run::text,'new week starts fresh');
     RESET ROLE;
     UPDATE private.mission_runs SET deadline=clock_timestamp()-interval '1 minute' WHERE id=daily_run;
     SET LOCAL ROLE authenticated;

@@ -1,7 +1,7 @@
 import type { MissionKind, MissionRewardSnapshot, MissionRun, MissionState } from '@rpg/contracts/http/missions';
 
 export const missionKinds: Record<MissionKind, string> = {
-  main: 'Principal', side: 'Secundária', daily: 'Diária', recurring: 'Recorrente', narrative: 'Narrativa',
+  main: 'Principal', side: 'Secundária', daily: 'Diária', weekly: 'Semanal (segunda-feira, UTC)', recurring: 'Recorrente', narrative: 'Narrativa',
 };
 
 const states: Record<MissionState, string> = {

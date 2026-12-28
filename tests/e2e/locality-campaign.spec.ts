@@ -85,7 +85,7 @@ test('configures a session mission and accepts it from the locality map', async 
   await map.getByRole('button', { name: missionName, exact: true }).click();
   const ledger = map.getByRole('region', { name: 'Missões do personagem' });
   await expect(ledger.getByText('Sessão · ' + sessionName)).toBeVisible();
-  await expect(ledger.getByText('O progresso exige chegar à chat da missão.')).toBeVisible();
+  await expect(ledger.getByText('O progresso exige chegar ao chat da missão.')).toBeVisible();
   await ledger.getByRole('button', { name: 'Aceitar missão', exact: true }).click();
   await expect(ledger.getByText('Aceita', { exact: true })).toBeVisible();
 });

@@ -602,12 +602,14 @@ export function legacyFieldsToDefinition(fields: LegacyCharacterSheetField[]): C
 }
 
 export const createSystemInputSchema = z.strictObject({
+  access_mode: z.enum(['public','approval','invite_only','password']).default('public'),
+  password: z.string().min(8).max(72).refine(value => new TextEncoder().encode(value).length <= 72).optional(),
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(10000).nullable().optional(),
   definition: characterSheetDefinitionWriteSchema,
   play_mode: playModesSchema,
   tags: systemTagSlugsSchema,
-});
+}).refine(value => (value.access_mode === 'password') === (value.password !== undefined));
 
 export const updateGameSystemInputSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),

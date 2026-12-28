@@ -38,9 +38,8 @@ SELECT is(
 );
 
 SELECT is(
-  (SELECT sheet.definition #>> '{steps,0,components,0,key}'
-   FROM public.game_system_character_sheets AS sheet
-   JOIN public.game_systems AS system ON system.id = sheet.game_system_id
+  (SELECT public.get_current_character_sheet(system.id)->'definition' #>> '{steps,0,components,0,key}'
+   FROM public.game_systems AS system
    WHERE system.name = 'Sheet Test System'),
   'origin',
   'persists the submitted field definition'
