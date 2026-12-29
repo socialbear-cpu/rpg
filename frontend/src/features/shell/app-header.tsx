@@ -81,7 +81,7 @@ export function AppHeader({ activeItem = 'Meus Sistemas', onLogout }: AppHeaderP
         <Link className="app-header-brand" href="/dashboard" aria-label="Bifrost RPG início"><BifrostBrand /></Link>
       </div>
       <nav className="app-header-nav" aria-label="Navegação principal">
-        <Link className="app-header-nav-link bifrost-tab" href="/dashboard" aria-current={playActive ? 'page' : undefined}>Jogar</Link>
+        <Link className="app-header-nav-link bifrost-tab" href="/dashboard" aria-current={playActive ? 'page' : undefined}>Início</Link>
         <details className="app-header-social" ref={socialMenu}>
           <summary className="app-header-nav-link bifrost-tab" data-active={socialActive || undefined}>Social <span aria-hidden="true">⌄</span></summary>
           <nav className="app-header-social-popover" aria-label="Social" onClick={() => { if (socialMenu.current) socialMenu.current.open = false; }}>
@@ -92,7 +92,7 @@ export function AppHeader({ activeItem = 'Meus Sistemas', onLogout }: AppHeaderP
       <details className="app-header-mobile-menu" ref={navigationMenu}>
         <summary aria-label="Abrir navegação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14" /></svg></summary>
         <nav aria-label="Navegação principal" onClick={() => { if (navigationMenu.current) navigationMenu.current.open = false; }}>
-          <Link className="bifrost-tab" href="/dashboard" aria-current={playActive ? 'page' : undefined}>Jogar</Link>
+          <Link className="bifrost-tab" href="/dashboard" aria-current={playActive ? 'page' : undefined}>Início</Link>
           <span className="app-header-mobile-label">Social</span>
           {socialItems.map(item => <Link key={item.href} className="bifrost-tab" href={item.href} aria-current={normalizedActiveItem === item.label.toUpperCase() ? 'page' : undefined}>{item.label}</Link>)}
         </nav>

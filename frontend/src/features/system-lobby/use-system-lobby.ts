@@ -43,7 +43,8 @@ export function useSystemLobby(systemId: string, characterId: string) {
     const timer = window.setInterval(() => { void load(); }, 8000);
     const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+    window.addEventListener('online', onVisible);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('online', onVisible); document.removeEventListener('visibilitychange', onVisible); };
   }, [systemId, characterId, attempt]);
 
   const reload = useCallback(() => setAttempt(value => value + 1), []);

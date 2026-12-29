@@ -11,7 +11,7 @@ for(const width of[360,768,1440])test('Bifrost administrative buttons at '+width
  const create=page.getByRole('button',{name:'Novo evento',exact:true});await expect(create).toBeVisible();
  const primary=await style(create);expect(primary.background).toBe('rgb(188, 164, 245)');expect(primary.color).toBe('rgb(32, 21, 46)');expect(primary.radius).toBe('5px');expect(primary.height).toBeGreaterThanOrEqual(44);expect(primary.font).toContain('DM Sans');
  const next=page.getByRole('button',{name:'Próximo período',exact:true});expect((await style(next)).color).toBe('rgb(241, 237, 247)');expect((await style(next)).height).toBeGreaterThanOrEqual(44);
- await create.click();const editor=page.getByRole('dialog',{name:'Novo evento',exact:true});await expect(editor).toBeVisible();expect((await style(editor.getByRole('button',{name:'Salvar evento',exact:true}))).background).toBe('rgb(188, 164, 245)');await editor.getByRole('button',{name:'Fechar',exact:true}).click();
+ await create.click();const editor=page.getByRole('region',{name:'Novo evento',exact:true});await expect(editor).toBeVisible();expect((await style(editor.getByRole('button',{name:'Salvar evento',exact:true}))).background).toBe('rgb(188, 164, 245)');await editor.getByRole('button',{name:'Fechar',exact:true}).click();
  await page.goto(path+'#settings');await expect(page.getByRole('heading',{name:'Configurações',exact:true})).toBeVisible();
  const invite=page.getByRole('button',{name:'Convidar amigo',exact:true});expect((await style(invite)).color).toBe('rgb(241, 237, 247)');
  const transfer=page.getByRole('button',{name:'Revisar transferência',exact:true});await expect(transfer).toBeDisabled();expect(Number((await style(transfer)).opacity)).toBeLessThanOrEqual(.55);

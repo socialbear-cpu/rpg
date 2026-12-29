@@ -8,13 +8,14 @@ import './page-navigation.css';
 interface PageNavigationProps {
   backHref?: string;
   backLabel?: string;
+  onBack?: () => void;
   characterSheet?: CharacterSheetPreview | null;
   onOpenCharacterSheet?: () => void;
   onSwitchCharacter?: () => void;
   children?: ReactNode;
 }
 
-export function PageNavigation({ backHref, backLabel = 'Voltar', characterSheet, onOpenCharacterSheet, onSwitchCharacter, children }: PageNavigationProps) {
+export function PageNavigation({ backHref, onBack, backLabel = 'Voltar', characterSheet, onOpenCharacterSheet, onSwitchCharacter, children }: PageNavigationProps) {
   const characterMenu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export function PageNavigation({ backHref, backLabel = 'Voltar', characterSheet,
   }, []);
 
   return <nav className="page-navigation" aria-label="Navegação da página">
-    {backHref && <Link className="app-header-back" href={backHref}>← {backLabel}</Link>}
+    {backHref && <Link className="app-header-back" href={backHref} onNavigate={onBack ? event => { event.preventDefault(); onBack(); } : undefined}>← {backLabel}</Link>}
     {characterSheet && <CharacterMenu preview={characterSheet} menuRef={characterMenu} onOpenSheet={onOpenCharacterSheet} onSwitch={onSwitchCharacter} />}
     {children && <div className="page-navigation-actions">{children}</div>}
   </nav>;

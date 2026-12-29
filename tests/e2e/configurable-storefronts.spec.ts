@@ -11,6 +11,8 @@ test('configures a storefront and purchases a service in its own currency', asyn
   const stores: Storefront[] = [];
   const offers: StorefrontOffer[] = [];
   const orders: StorefrontOrder[] = [];
+  let offerWrites = 0;
+  let failRefresh = false;
   let requestId: string | undefined;
   await page.route(new RegExp('/api/v1/(?:owner/)?game-systems/' + system + '/(?:characters/[^/]+/)?storefronts(?:[/?]|$)'), async route => {
     const { pathname } = new URL(route.request().url());
@@ -18,6 +20,8 @@ test('configures a storefront and purchases a service in its own currency', asyn
     if (method === 'PUT' && pathname.endsWith('/offers')) {
       const body = route.request().postDataJSON() as StorefrontOfferInput;
       expect(body).toMatchObject({ store_id: shopId, currency_id: currency, service_name: 'Reparo', price: '2.125', stock: 2, expected_revision: 0 });
+      if (++offerWrites === 1) return route.fulfill({ status: 409, json: { error: 'Conflito na oferta' } });
+      failRefresh = true;
       offers.push({
         id: offerId, store_id: shopId, item_id: null, name: body.service_name!, description: body.service_description!,
         currency_id: currency, currency_name: 'Rubis', price: body.price, unit_price: body.price, stock: 2, active: true,
@@ -47,7 +51,11 @@ test('configures a storefront and purchases a service in its own currency', asyn
       return route.fulfill({ json: { status: 'purchased', purchase_id: offerId, item_id: null, name: 'Reparo',
         currency_name: 'Rubis', quantity: 1, amount: '2.125', balance: '2.875' } });
     }
-    return route.fulfill({ json: { status: 'ok', stores, offers, orders, has_more: false,
+    if (failRefresh && pathname.includes('/owner/')) {
+      failRefresh = false;
+      return route.fulfill({ status: 503, json: { error: 'Falha ao atualizar a vitrine' } });
+    }
+    return route.fulfill({ json: { status: 'ok', stores, offers, orders, has_more: pathname.includes('/owner/'),
       items: [], locations: [], currencies: [{ id: currency, name: 'Rubis', active: true }] } });
   });
 
@@ -58,15 +66,40 @@ test('configures a storefront and purchases a service in its own currency', asyn
   await expect(page).toHaveURL(/dashboard/);
   await page.goto('/dashboard/systems/' + system + '/manage#store');
   await page.getByRole('button', { name: 'Lojas da campanha', exact: true }).click();
+  await page.setViewportSize({ width: 360, height: 820 });
+  const panel = page.getByRole('region', { name: 'Lojas da campanha' });
   await page.getByLabel('Nome da loja').fill('Armazém');
+  await panel.getByRole('button', { name: 'Próxima' }).click();
+  await page.getByRole('button', { name: 'Permanecer na página' }).click();
+  await expect(page.getByLabel('Nome da loja')).toHaveValue('Armazém');
   await page.getByRole('button', { name: 'Salvar loja', exact: true }).click();
   const creation = page.getByRole('group', { name: 'Criar oferta da loja' });
   await creation.getByRole('combobox', { name: 'Tipo da oferta' }).selectOption('service');
   await creation.getByLabel('Nome do serviço').fill('Reparo');
   await creation.getByLabel('Entrega do serviço').fill('Peça ao ferreiro.');
+  const kind = creation.getByRole('combobox', { name: 'Tipo da oferta' });
+  await kind.selectOption('item');
+  await expect(creation.getByLabel('Nome do serviço')).toBeHidden();
+  await kind.selectOption('service');
+  await expect(creation.getByLabel('Nome do serviço')).toHaveValue('Reparo');
+  await expect(creation.getByLabel('Entrega do serviço')).toHaveValue('Peça ao ferreiro.');
+  expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await creation.getByLabel('Preço', { exact: true }).fill('2,125');
   await creation.getByLabel('Estoque da oferta').fill('2');
-  await creation.getByRole('button', { name: 'Salvar oferta da loja' }).click();
+  const save = creation.getByRole('button', { name: 'Salvar oferta da loja' });
+  await save.click();
+  await expect(panel.getByRole('alert')).toBeFocused();
+  await expect(creation.getByLabel('Preço', { exact: true })).toHaveValue('2,125');
+  const storeName = panel.getByLabel('Nome da loja');
+  await storeName.fill('Rascunho do armazém');
+  await save.click();
+  await expect(panel.getByRole('alert')).toHaveText('Falha ao atualizar a vitrine');
+  await expect(storeName).toHaveValue('Rascunho do armazém');
+  await panel.getByRole('button', { name: 'Tentar novamente' }).click();
+  await expect(storeName).toBeEnabled();
+  await expect(storeName).toHaveValue('Rascunho do armazém');
+  expect(offerWrites).toBe(2);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.getByRole('group', { name: 'Editar oferta da loja' })).toBeVisible();
 
   await page.goto('/systems/' + system + '/characters');

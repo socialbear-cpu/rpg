@@ -42,10 +42,13 @@ function ManagementWorkspace({systemId}:{systemId:string}){
  const economyEnabled = gameSystem?.modules?.economy !== false;
  const topics = {
    ...managementTopics,
+   localities: managementTopics.localities?.filter(([id]) => id !== 'map' || capabilities?.organizeLocalities),
    game: gameTopics.filter(([id]) => {
      if (id === 'experience') return experienceEnabled;
      if (id === 'currencies') return isOwner && economyEnabled;
-     return id !== 'entities' && id !== 'missions' || isOwner;
+     if (id === 'missions') return isOwner && gameSystem?.modules?.missions !== false;
+     if (id === 'entities') return isOwner && gameSystem?.modules?.npcs !== false;
+     return id !== 'rewards' || gameSystem?.modules?.daily_rewards !== false;
    }),
    community: communityTopics.filter(([id]) => id !== 'requests' || canEditOwnerSettings),
  };
@@ -71,7 +74,7 @@ function ManagementWorkspace({systemId}:{systemId:string}){
             <ManagementTopicPosition section={activeCategory} topic={selectedTopic} />
             {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><ManagementPageHeading section="localities" title="Chat" description="Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão." />
               {capabilities?.configureRooms
-                ? <SystemLocalities isOwner={isOwner} key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
+                ? <SystemLocalities mapSelected={selectedTopic === 'map'} onExitMap={() => selectCategory('localities')} isOwner={isOwner} key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
                 : <p>Somente o dono do sistema pode gerenciar os chats.</p>}
             </section>}
             {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><ManagementPageHeading section="overview" title="Visão geral" description="Edite a apresentação e acompanhe a atividade da campanha." /><AdministrativeOverviewSection system={gameSystem} onSaved={updateSystemDetails} onNavigate={selectCategory}/></section>}

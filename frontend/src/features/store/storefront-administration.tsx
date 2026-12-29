@@ -32,7 +32,7 @@ function useStorefrontDraft(id: string, busy: boolean, submit: (form: FormData) 
     setDirty(false);
   };
   async function save() {
-    if (!form.current?.reportValidity()) return false;
+    if (form.current?.querySelector('fieldset')?.disabled || !form.current?.reportValidity()) return false;
     const saved = await submit(new FormData(form.current));
     if (saved) setDirty(false);
     return saved;
@@ -107,17 +107,20 @@ function OfferForm({ systemId, store, offer, data, disabled, busy, mutate, onSav
       <label>Tipo da oferta<select value={kind} onChange={event => setKind(event.target.value === 'service' ? 'service' : 'item')}>
         <option value="item">Item do catálogo</option><option value="service">Serviço</option>
       </select></label>
-      {kind === 'item' ? <label>Item do catálogo<select name="item_id" required defaultValue={offer?.item_id ?? ''}>
-        <option value="">Selecione</option>
-        {offer?.item_id && !data.items.some(item => item.id === offer.item_id)
-          && <option value={offer.item_id}>{offer.name} (arquivado)</option>}
-        {data.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label> : <>
-        <label>Nome do serviço<input name="service_name" maxLength={80} required defaultValue={offer?.item_id === null ? offer.name : ''} /></label>
-        <label>Entrega do serviço<textarea name="service_description" maxLength={1000} required defaultValue={offer?.item_id === null ? offer.description : ''} /></label>
-      </>}
+      <div hidden={kind !== 'item'}>
+        <label>Item do catálogo<select name="item_id" disabled={kind !== 'item'} required defaultValue={offer?.item_id ?? ''}>
+          <option value="">Selecione</option>
+          {offer?.item_id && !data.items.some(item => item.id === offer.item_id)
+            && <option value={offer.item_id}>{offer.name} (arquivado)</option>}
+          {data.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+      </div>
+      <div hidden={kind !== 'service'}>
+        <label>Nome do serviço<input name="service_name" disabled={kind !== 'service'} maxLength={80} required defaultValue={offer?.item_id === null ? offer.name : ''} /></label>
+        <label>Entrega do serviço<textarea name="service_description" disabled={kind !== 'service'} maxLength={1000} required defaultValue={offer?.item_id === null ? offer.description : ''} /></label>
+      </div>
       <label>Moeda da oferta<select name="currency_id" required defaultValue={offer?.currency_id ?? data.currencies.find(currency => currency.active)?.id ?? ''}>
-        <option value="">Selecione</option>
+          <option value="">Selecione</option>
         {data.currencies.map(currency => <option key={currency.id} value={currency.id}>{currency.name}{currency.active ? '' : ' (inativa)'}</option>)}
       </select></label>
       <label>Preço<input name="price" inputMode="decimal" maxLength={21} required defaultValue={offer?.price} /></label>
@@ -140,32 +143,33 @@ export function StorefrontAdministration({ systemId }: { systemId: string }) {
   const [page, setPage] = useState(1);
   const drafts = useManagementDrafts();
   const load = useCallback(() => readManagedStorefronts(systemId, page), [systemId, page]);
-  const { data, loading, busy, error, mutationError, refresh, mutate } = useAdministrativeResource(load, systemId);
+  const { data, loading, busy, error, mutationError, clearMutationError, refresh, mutate } = useAdministrativeResource(load, systemId);
   const store = data?.stores.find(entry => entry.id === shopId);
   const offers = data?.offers.filter(entry => entry.store_id === store?.id) ?? [];
   const offer = offers.find(entry => entry.id === offerId);
   const selectShop = (id: string) => { setShopId(id); setOfferId(''); };
 
   function navigate(action: () => void, scope: string[]) {
-    if (drafts) drafts.requestNavigation(action, scope);
-    else action();
+    const proceed = () => { clearMutationError(); action(); };
+    if (drafts) drafts.requestNavigation(proceed, scope);
+    else proceed();
   }
 
-  return <section className="admin-form">
-    <h3>Lojas da campanha</h3>
-    <ManagementState loading={loading} error={error || mutationError} onRetry={refresh} />
-    {data && !error && <>
-      <label>Loja para editar<select value={shopId} disabled={busy} onChange={event => {
+  return <div className="admin-form admin-editor">
+    <ManagementState focusError loading={loading} error={error} onRetry={refresh} />
+    <ManagementState focusError error={mutationError} />
+    {data && <>
+      <label>Loja para editar<select value={shopId} disabled={busy || loading || !!error} onChange={event => {
         const id = event.target.value;
         navigate(() => selectShop(id), ['storefront-details', 'storefront-offer']);
       }}>
         <option value="">Nova loja</option>
         {data.stores.map(entry => <option key={entry.id} value={entry.id}>{entry.name}{entry.active ? '' : ' (inativa)'}</option>)}
       </select></label>
-      <StorefrontForm key={shopId + store?.revision} systemId={systemId} data={data} store={store} disabled={loading || busy}
+      <StorefrontForm key={shopId + store?.revision} systemId={systemId} data={data} store={store} disabled={loading || busy || !!error}
         busy={busy} mutate={mutate} onSaved={id => { if (!store) selectShop(id); }} />
       {store && <>
-        <label>Oferta para editar<select value={offerId} disabled={busy} onChange={event => {
+        <label>Oferta para editar<select value={offerId} disabled={busy || loading || !!error} onChange={event => {
           const id = event.target.value;
           navigate(() => setOfferId(id), ['storefront-offer']);
         }}>
@@ -173,9 +177,10 @@ export function StorefrontAdministration({ systemId }: { systemId: string }) {
           {offers.map(entry => <option key={entry.id} value={entry.id}>{entry.name}{entry.active ? '' : ' (inativa)'}</option>)}
         </select></label>
         <OfferForm key={store.id + offerId + offer?.revision} systemId={systemId} data={data} store={store} offer={offer}
-          disabled={loading || busy} busy={busy} mutate={mutate} onSaved={setOfferId} />
+          disabled={loading || busy || !!error} busy={busy} mutate={mutate} onSaved={setOfferId} />
       </>}
-      <StorefrontHistory orders={data.orders} page={page} more={data.has_more} loading={loading} onPage={setPage} />
+      {!error && !loading && <StorefrontHistory orders={data.orders} page={page} more={data.has_more} loading={busy}
+        onPage={next => navigate(() => setPage(next), ['storefront-details', 'storefront-offer'])} />}
     </>}
-  </section>;
+  </div>;
 }

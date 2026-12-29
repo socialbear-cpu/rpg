@@ -59,3 +59,30 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   expect(geometry.buttons.every(height => height >= 48)).toBe(true);
   expect(geometry.covers.every(height => height === 128)).toBe(true);
 });
+
+test('personal destinations preserve history without mixing systems', async ({ page, request }) => {
+  await request.post('http://127.0.0.1:41901/__qa/administration/reset');
+  await page.goto('/');
+  await page.getByLabel('E-mail', { exact: true }).fill('qa@example.invalid');
+  await page.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  const library = page.getByRole('navigation', { name: 'Biblioteca' });
+  await library.getByText('Meus sistemas').click();
+  await expect(page.getByRole('heading', { name: 'Meus sistemas', exact: true })).toBeVisible();
+  await expect(page.getByText('Sem vínculo confirmado')).toHaveCount(0);
+  await library.getByText('Meus personagens').click();
+  await page.reload();
+  await page.route('**/game-systems/*/characters', route => {
+    const game_system_id = new URL(route.request().url()).pathname.split('/').at(-2);
+    return route.fulfill({ json: { characters: [
+      { id: 'hero', game_system_id, character_name: 'Aurora', status: 'active' },
+      { id: 'invalid', game_system_id: 'other', character_name: 'Fora da campanha', status: 'active' },
+    ] } });
+  });
+  const system = page.getByRole('button', { name: /Órbita de Aço/ });
+  await system.click();
+  await expect(page.getByRole('link', { name: 'Entrar com Aurora' })).toHaveAttribute('href', /\/home\/hero$/);
+  await expect(page.getByText('Entrar com Fora da campanha')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Meus sistemas', exact: true })).toBeVisible();
+});

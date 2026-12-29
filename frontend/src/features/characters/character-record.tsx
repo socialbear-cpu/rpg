@@ -37,6 +37,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   targetTable: VoiceTable | null;
 }) {
   const [selectedView, setSelectedView] = useState<Extract<SheetView, 'overview' | 'session' | 'evolution'>>('session');
+  const [compact, setCompact] = useState(false);
   const attributesPanel = useRef<HTMLDivElement>(null);
   const effectsEnabled = useSystemModule('effects');
   const resourcesEnabled = useSystemModule('resources');
@@ -65,6 +66,9 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
   const view = selectedView === 'evolution' && !hasEvolution ? 'session' : selectedView;
   const visibleSteps = sheetViewSteps(definition, view, character.attributes);
 
+  const sessionFields = visibleSteps.flatMap(step => step.components).filter(field => field.access?.read !== 'master');
+  const numbers = sessionFields.filter(field => field.type === 'number' && typeof character.attributes[field.key] === 'number');
+  const summary = compact && view === 'session' && numbers.length > 0;
   const hasSessionTools = view === 'session' && (!!definition.actions?.length || canRest || hasEffectPanel
     || (resourcesEnabled && !!definition.resources?.length));
 
@@ -75,12 +79,23 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
       {hasEvolution && <button className="bifrost-tab" type="button" aria-pressed={view === 'evolution'}
         onClick={() => setSelectedView('evolution')}><UiIcon name="bridge" />Evolução</button>}
     </div>
-    <p className="character-record-view-help">{view === 'session'
+    {view === 'session' && numbers.length > 0 && <button type="button" className="character-record-refresh"
+      aria-pressed={summary} onClick={() => setCompact(value => !value)}>Ficha compacta</button>}
+    {summary && <div className="character-record-accessories" role="group" aria-label="Atributos em jogo">
+      {numbers.map(({ key, label }) => {
+        const value = character.attributes[key] as number;
+        const bonus = pendingModifiers ? undefined : modifierTotals.get(key);
+        return <span className="character-record-field" key={key}>{label} <strong>{value}</strong>
+          {bonus !== undefined && bonus !== 0 && <> · efetivo <strong>{value + bonus}</strong></>}
+        </span>;
+      })}
+    </div>}
+    {!summary && <p className="character-record-view-help">{view === 'session'
       ? 'Use os controles da sessão e atualize os campos liberados para edição.'
       : view === 'evolution'
         ? 'Acompanhe seus marcos e aplique as melhorias disponíveis.'
-        : 'Consulte os dados e as escolhas registradas neste personagem.'}</p>
-    {experience && <section className="character-record-experience" aria-label="Experiência do personagem">
+        : 'Consulte os dados e as escolhas registradas neste personagem.'}</p>}
+    {!summary && experience && <section className="character-record-experience" aria-label="Experiência do personagem">
       <div><span>Nível</span><strong>{experience.level}</strong></div>
       <div><span>Experiência total</span><strong>{experience.total_xp} XP</strong></div>
       {experience.xp_to_next_level === 0 ? <div><strong>Nível máximo</strong></div> : <>
@@ -88,18 +103,18 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
         <progress aria-label="Progresso para o próximo nível" max={100} value={Math.min(100, Math.max(0, experience.xp_in_level / (experience.xp_in_level + experience.xp_to_next_level) * 100))} />
       </>}
     </section>}
-    {hasSessionTools && visibleSteps.length > 0 && <button type="button" className="character-record-refresh character-record-jump"
+    {!summary && hasSessionTools && visibleSteps.length > 0 && <button type="button" className="character-record-refresh character-record-jump"
       onClick={() => {
         attributesPanel.current?.focus({ preventScroll: true });
         attributesPanel.current?.scrollIntoView({ block: 'start' });
       }}><UiIcon name="sheet" />Ir para campos da ficha</button>}
-    <div className="character-record-workspace" data-session-tools={hasSessionTools || undefined}>
+    <div className="character-record-workspace" data-session-tools={hasSessionTools && !summary || undefined}>
       {hasSessionTools && <aside className="character-record-session" aria-label="Controles de sessão">
         {resourcesEnabled && !!definition.resources?.length && <CharacterResourcePanel key={character.id}
           systemId={character.game_system_id} characterId={character.id} refreshing={refreshing} onResourceChange={onResourceChange} />}
         {!!definition.actions?.length && <CharacterSheetActions actions={definition.actions} abilities={abilitiesEnabled ? definition.abilities : undefined} resources={definition.resources ?? []}
           effects={definition.effects ?? []}
-          fields={definition.steps.flatMap(({ components }) => components)}
+          fields={sessionFields}
           shareTableId={shareTableId}
           targetTable={targetTable}
           systemId={character.game_system_id} characterId={character.id} refreshing={refreshing || effects.busy} onRefresh={onResourceChange} />}
@@ -107,7 +122,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
           refreshing={effects.busy} onRefresh={onResourceChange} />}
         {hasEffectPanel && <CharacterEffectPanel {...effects} />}
       </aside>}
-      <div className="character-record-attributes" ref={attributesPanel} tabIndex={-1} role="region" aria-label="Campos do personagem">
+      <div hidden={summary} className="character-record-attributes" ref={attributesPanel} tabIndex={-1} role="region" aria-label="Campos do personagem">
         {view === 'evolution' && experience && experience.level < 2
           && <p className="character-record-notice">Os campos de evolução podem ser alterados a partir do nível 2.</p>}
         {view === 'evolution' && hasMilestones && <CharacterMilestonePanel key={character.id} systemId={character.game_system_id}

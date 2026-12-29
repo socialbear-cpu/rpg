@@ -6,6 +6,8 @@
 }
 .messages-launcher:hover { background: #292035; border-color: #ceb4ff; }
 body:has(.roll-page, .system-creation-sheet-panel) .messages-launcher { position: static; margin: 0 16px 16px auto; }
+body:has(.unified-system-home) .messages-launcher { position:relative; inset:auto; margin:0 16px 16px auto; }
+body:has(.unified-expanded) .messages-launcher { display:none; }
 .messages-launcher[aria-expanded='true'] { border-color: #ceb4ff; }
 .messages-launcher:focus-visible { outline: 2px solid #ceb4ff; outline-offset: 4px; }
 .messages-launcher-mark, .messages-launcher-mark svg { display: block; width: 28px; height: 28px; }

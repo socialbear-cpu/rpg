@@ -8,7 +8,7 @@ for(const width of [360,768,1440])test(`pending improvements at ${width}px`,asyn
  await page.getByRole('tab',{name:'Lista',exact:true}).click();
  const event=page.getByRole('listitem').filter({has:page.getByRole('heading',{name:'Encontro sintético',exact:true})});
  await expect(event).toContainText('Programado');await expect(event).toContainText('Início atrasado');
- await page.goto(path+'#store');await page.getByRole('button',{name:'Economia',exact:true}).click();
+ await page.goto(path+'#store');await page.getByRole('button',{name:'Saldos e transações',exact:true}).click();
  const unlimited=page.getByRole('listitem').filter({hasText:'Estoque agora ilimitado'});
  const zero=page.getByRole('listitem').filter({hasText:'Estoque finito zerado'});
  await expect(unlimited).toContainText('Estoque anterior: 0 · Estoque posterior: Ilimitado');await expect(zero).toContainText('Estoque anterior: Ilimitado · Estoque posterior: 0');

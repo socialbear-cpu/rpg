@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { safeAuthReturnPath } from '../../auth-navigation';
 import { disableTotpFactor, enrollTotp, hasSession, listAuthFactors, removeUnverifiedFactor, sessionRequiresMfa, signOut, verifyTotp, type AuthFactor, type TotpEnrollment } from '../../supabase-auth';
@@ -30,6 +30,10 @@ export function SecurityPage() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const loadAlert = useRef<HTMLParagraphElement>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => { if (loadFailed && !loading) loadAlert.current?.focus(); }, [loadFailed, loading]);
   const [error, setError] = useState<string | null>(null);
   const [next, setNext] = useState('/dashboard');
   const [manage, setManage] = useState(false);
@@ -51,10 +55,15 @@ export function SecurityPage() {
       setVerified(!sessionRequiresMfa() && value.some((factor) => factor.status === 'verified'));
       if (!sessionRequiresMfa() && !managing) { router.replace(returnPath); return; }
       setFactorId(value.find((factor) => factor.factor_type === 'totp' && factor.status === 'verified')?.id ?? '');
-    }).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os autenticadores.'); })
+    }).catch((cause) => {
+      if (active) {
+        setLoadFailed(true);
+        setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os autenticadores.');
+      }
+    })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [router]);
+  }, [router, attempt]);
 
   async function beginEnrollment() {
     setBusy(true); setError(null);
@@ -98,7 +107,15 @@ export function SecurityPage() {
   return <main className="shell security-page"><article className="card security-card">
     <p className="eyebrow">SEGURANÇA DA CONTA</p><h1>Verificação em duas etapas</h1>
     <p>A verificação em duas etapas é opcional. Ative nas configurações para exigir um código do seu aplicativo autenticador ao entrar.</p>
-    {loading ? <BifrostLoading variant="panel" skeleton="form" label="Carregando segurança…" /> : <>
+    {loading ? <BifrostLoading variant="panel" skeleton="form" label="Carregando segurança…" /> : loadFailed ? <>
+      <p className="notice error" role="alert" tabIndex={-1} ref={loadAlert}>{error}</p>
+      <button type="button" className="button secondary" onClick={() => {
+        setLoading(true);
+        setLoadFailed(false);
+        setError(null);
+        setAttempt(value => value + 1);
+      }}>Tentar novamente</button>
+    </> : <>
       {verified && !enrollment && <p role="status">Segundo fator verificado nesta sessão.</p>}
       {manage && !enrollment && <p role="status">Proteção {totpFactors.length ? 'ativada' : 'desativada'}.</p>}
       {totpFactors.length > 1 && !enrollment && !verified && <label>Autenticador<select value={factorId} onChange={(event) => setFactorId(event.target.value)}>

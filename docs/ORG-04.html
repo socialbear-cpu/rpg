@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bifrost • Estudo de navegação</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c0a14;color:#f3efff;font:16px/1.55 system-ui}
+main{max-width:900px;margin:auto;padding:clamp(16px,4vw,52px)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+b{letter-spacing:.2em;color:#ceafff}small,p{color:#c8bfd8}h1{font-size:clamp(21px,4vw,32px);line-height:1.3;margin:12px 0}
+section{margin:28px 0;padding:22px;background:#191526;border:1px solid #3a304e;border-radius:14px}section p{margin:0}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid #493d62;background:#221d32;border-radius:9px;padding:12px 17px;text-align:left}
+button:hover,button:focus-visible{border-color:#d7baff;background:#382657}button:focus-visible{outline:2px solid #c8acff;outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin:18px 0 30px}footer{border-top:1px solid #332b43;padding-top:20px}
+#notice{min-height:28px;color:#e3cbff}progress{accent-color:#b18bf2;max-width:100%}h2{font-size:19px}a{color:#d2baff}
+</style>
+<main>
+<header><b>ᛒ BIFROST</b><small>Estudo de navegação · Vale da Aurora</small></header>
+<section><p id="step"></p><h1 id="goal" tabindex="-1">Como você encontraria cada recurso?</h1>
+<p id="instructions">Escolha onde procuraria a função indicada. Você pode voltar ou pedir uma pista. Nenhuma ação altera sua conta. Os resultados ficam nesta página até você fechar a aba.</p></section>
+<progress id="progress" value="0" max="18" aria-label="Tarefas concluídas"></progress>
+<h2 id="location">Escolha a ordem das versões</h2>
+<nav id="menu" aria-label="Destinos"></nav>
+<p role="status" id="notice"></p>
+<footer id="actions"></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const tasks=[
+ ['Campanha','Descubra onde comprar uma poção.','Lojas'],
+ ['Campanha','Confira quanto ouro seu personagem tem.','Carteira'],
+ ['Campanha','Ofereça uma espada a outro jogador.','Trocas'],
+ ['Campanha','Consulte os objetivos da semana.','Missões'],
+ ['Campanha','Adicione uma criatura ao combate em curso.','Adicionar criatura'],
+ ['Plataforma','Aceite o convite recebido para jogar.','Convites recebidos'],
+ ['Plataforma','Comece a criar um sistema a partir de um modelo.','Usar modelo'],
+ ['Códice','Autorize a entrada de uma pessoa que pediu acesso.','Pedidos de entrada'],
+ ['Códice','Crie uma nova moeda da campanha.','Moedas']
+];
+const rows=[];
+let order,index=0,trail,choices,hints,started,wrong,tree;
+function menus(five){
+ const campaign={
+  'Saguão':{'Chat':null,'Mesas':{'Encontro':['Adicionar criatura','Avançar turno']}},
+  'Personagem':['Ficha','Inventário','Missões','Evolução',...five?[]:['Carteira','Trocas']],
+  'Mundo':['Mapa','Localidades','Bestiário',...five?[]:['Lojas']],
+  ...five?{'Comércio':['Lojas','Carteira','Trocas']}:{},
+  'Comunidade':['Mural','Guildas','Agenda']
+ };
+ return {'Campanha':campaign,'Plataforma':{'Início':['Continuar aventura'],'Meus sistemas':['Gerenciar','Jogar'],'Explorar':['Solicitar entrada'],'Criar sistema':['Usar modelo','Começar do zero'],'Meus personagens':['Abrir personagem'],'Notificações':['Convites recebidos'],'Minha conta':['Perfil','Segurança']},
+ 'Códice':{'Visão geral':['Atividade'],'Mundo':['NPCs','Mapa'],'Fichas':['Publicar ficha'],'Regras':['Experiência'],'Economia':['Moedas','Itens','Ofertas'],'Campanha':['Missões','Eventos'],'Comunicação':['Chats','Mesas'],'Pessoas':['Convites','Pedidos de entrada'],'Comunidade':['Mural','Enquetes'],'Configurações':['Módulos','Acesso']}};
+}
+const entries=o=>Array.isArray(o)?o.map(k=>[k,null]):Object.entries(o);
+function route(node,target){
+ for(const [name,child] of entries(node)){
+  if(name===target)return [name];
+  const path=child&&route(child,target);
+  if(path)return [name,...path];
+ }
+}
+function button(id,label,action){
+ const b=document.createElement('button');b.textContent=label;b.onclick=action;el(id).append(b);
+}
+function start(first){
+ order=[first,9-first];el('instructions').hidden=true;next();
+}
+function next(){
+ el('progress').value=index;
+ if(index===tasks.length*2)return finish();
+ const variant=order[Math.floor(index/tasks.length)];
+ const [area,title]=tasks[index%tasks.length];
+ tree=menus(variant)[area];trail=[];choices=[];hints=0;wrong=0;
+ el('step').textContent='Versão '+(index<tasks.length?'A':'B')+' · Tarefa '+(index%tasks.length+1)+' de '+tasks.length;
+ el('goal').textContent=title;el('goal').focus();started=performance.now();draw();
+}
+function draw(message=''){
+ const [area,,target]=tasks[index%tasks.length];
+ const node=trail.reduce((o,k)=>o[k],tree);
+ el('location').textContent=[area,...trail].join(' › ');
+ el('menu').replaceChildren();el('actions').replaceChildren();el('notice').textContent=message;
+ for(const [name,child] of entries(node))button('menu',name,()=>{
+  choices.push(name);
+  if(name===target)return record(true);
+  if(!child||!route(child,target))wrong++;
+  if(child){trail.push(name);draw()}else draw('Esse destino não resolve a tarefa. Tente outro.');
+ });
+ if(trail.length)button('actions','Voltar',()=>{trail.pop();draw()});
+ button('actions','Pedir pista',()=>{hints++;el('notice').textContent='Caminho sugerido — '+route(tree,target).join(' › ')});
+ button('actions','Pular tarefa',()=>record(false));
+}
+function record(done){
+ const [area,,target]=tasks[index%tasks.length];
+ rows.push({grupos:order[Math.floor(index/tasks.length)],area,tarefa:target,largura:innerWidth,
+ primeiroClique:choices[0]||null,escolhas:choices,desvios:wrong,pistas:hints,concluida:done,
+ semAjuda:done&&!hints,ms:Math.round(performance.now()-started)});
+ index++;next();
+}
+function finish(){
+ el('step').textContent='Estudo concluído';el('goal').textContent='Obrigado pela participação!';
+ el('location').textContent='Resultados desta rodada';el('menu').replaceChildren();el('actions').replaceChildren();
+ el('notice').textContent='Somente as três primeiras tarefas de cada versão mudam de grupo.';
+ for(const n of order){
+  const sample=rows.filter(r=>r.grupos===n).slice(0,3);
+  const p=document.createElement('p');
+  p.textContent=n+' grupos · '+sample.filter(r=>r.semAjuda).length+'/3 sem ajuda · '+sample.reduce((v,r)=>v+r.desvios,0)+' desvios';
+  el('menu').append(p);
+ }
+ button('actions','Salvar resultados em JSON',()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
+  a.download='bifrost-navegacao.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ });
+ button('actions','Nova rodada',()=>location.reload());
+}
+button('menu','Começar com quatro grupos',()=>start(4));
+button('menu','Começar com cinco grupos',()=>start(5));
+</script>
+</html>

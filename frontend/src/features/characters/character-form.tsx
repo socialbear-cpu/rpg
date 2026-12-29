@@ -3,7 +3,8 @@ import {resolveSheetPreview} from '../character-sheet/expressions';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useCreationExit } from '../shell/use-creation-exit';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetDefinition } from '../../api';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
@@ -65,6 +66,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const [templateKey, setTemplateKey] = useState('');
   const [creationError, setCreationError] = useState('');
   const [rawValues, setValues] = useState<Record<string, unknown>>(() => pruneCharacterSheetValues(definition, { ...initialAttributes }));
+  const [initialValues] = useState(rawValues);
   const rules = definition.creation?.rolls ?? [];
   const rolls = useCreationRolls(rollScope);
   const submission = useRef<{ input: string; requestId: string } | null>(null);
@@ -106,9 +108,27 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const next = pages[activePageIndex + 1];
   const rollPages = pages.filter(item => item.kind === 'step' && item.roll);
 
+  const form = useRef<HTMLFormElement>(null);
+  const dirty = !preview && (name !== initialName || !!templateKey || JSON.stringify(rawValues) !== JSON.stringify(initialValues));
+  const exit = useCreationExit(dirty, !preview && !ready, onCancel);
+  const [validation, setValidation] = useState(0);
+  useEffect(() => {
+    if (preview || page.kind === 'name') return;
+    form.current?.querySelector<HTMLElement>('[data-step-title]')?.focus();
+  }, [page.key, page.kind, preview]);
+  useEffect(() => {
+    if (!validation) return;
+    const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    else form.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+  }, [validation]);
+  useEffect(() => {
+    if (error || rolls.error) form.current?.querySelector<HTMLElement>('[data-submit-error]')?.focus();
+  }, [error, rolls.error]);
+
   function back() {
     if (saving || (activeRoll && !ready)) return;
-    if (!activePageIndex) return onCancel();
+    if (!activePageIndex) return exit.requestExit();
     setDirection(-1);
     setFieldErrors({});
     setActivePageKey(pages[activePageIndex - 1]!.key);
@@ -175,6 +195,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         ? `Preencha a informação obrigatória: ${component.label}.`
         : `Informe um valor válido para ${component.label}.`;
     }
+    setValidation(count => count + 1);
     setNameError(invalidName);
     setFieldErrors(errors);
     if (invalidName || Object.keys(errors).length) {
@@ -221,7 +242,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   }
 
   if (layoutMode === 'single_page') {
-    return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>{calculationError&&<p role="alert">{calculationError}</p>}
+    return <form ref={form} className="character-form character-wizard-form" onSubmit={submit} noValidate>{exit.confirmation}{calculationError&&<p role="alert">{calculationError}</p>}
       <section className="character-creation-section" aria-labelledby="character-identity-title">
         <div className="character-creation-section-heading"><span aria-hidden="true">ᛗ</span><h2 id="character-identity-title">Quem é você?</h2></div>
         <label className="character-form-field"><span>Nome do personagem <span className="character-creation-required">*</span></span><input required aria-required="true" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} maxLength={80} placeholder="Como seu personagem se chama?" value={name} onChange={(event) => { setName(event.target.value); setNameError(''); }} /><small>O nome pelo qual sua história será lembrada.</small>{nameError && <span id={nameErrorId} role="alert" className="character-sheet-field-error">{nameError}</span>}</label>
@@ -232,18 +253,18 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
       </section>)}
 
-      {error && <p role="alert" className="character-form-error">{error}</p>}
+      {error && <p data-submit-error tabIndex={-1} role="alert" className="character-form-error">{error}</p>}
       <div className="character-form-actions">
         <button type="submit" className="character-primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : submitLabel}</button>
-        <button type="button" className="character-secondary-button" onClick={onCancel} disabled={saving}>Cancelar</button>
+        <button type="button" className="character-secondary-button" onClick={exit.requestExit} disabled={saving}>Cancelar</button>
       </div>
     </form>;
   }
 
-  return <form className="character-form character-wizard-form" onSubmit={submit} noValidate>
+  return <form ref={form} className="character-form character-wizard-form" onSubmit={submit} noValidate>{exit.confirmation}
     {!activeRoll && <div className="character-step-progress" aria-live="polite">
       <span>Página {activePageIndex + 1} de {pages.length}</span>
-      <strong>{page.kind === 'name' ? 'Nome do personagem' : page.kind === 'summary' ? 'Resumo do personagem' : page.step.label}</strong>
+      <strong data-step-title tabIndex={-1}>{page.kind === 'name' ? 'Nome do personagem' : page.kind === 'summary' ? 'Resumo do personagem' : page.step.label}</strong>
       <progress value={activePageIndex + 1} max={pages.length} />
     </div>}
 
@@ -281,11 +302,11 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       </dl>
     </section>}
 
-    {creationError && <p role="alert" className="character-form-error">{creationError}</p>}
+    {creationError && <p tabIndex={-1} role="alert" className="character-form-error">{creationError}</p>}
     {rules.length > 0 && !preview && !rollScope && <p role="alert">Atualize a página para carregar a versão publicada da ficha.</p>}
-    {rolls.error && <p role="alert" className="character-form-error">{rolls.error}</p>}
+    {rolls.error && <p data-submit-error tabIndex={-1} role="alert" className="character-form-error">{rolls.error}</p>}
     {rolls.error && !rolls.draft && <button type="button" className="character-secondary-button" onClick={rolls.reload}>Consultar rolagens novamente</button>}
-    {error && <p role="alert" className="character-form-error">{error}</p>}
+    {error && <p data-submit-error tabIndex={-1} role="alert" className="character-form-error">{error}</p>}
     {!activeRoll && <div className="character-form-actions">
       <button type="button" className="character-secondary-button" disabled={saving}
         onClick={back}>{activePageIndex === 0 ? 'Cancelar' : 'Voltar'}</button>

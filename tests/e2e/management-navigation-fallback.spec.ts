@@ -137,3 +137,15 @@ test('fallback distinguishes duplicate URLs during history traversal', async ({ 
   await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
   await expect.poll(() => page.evaluate(() => history.state.testDuplicateEntry)).toBe(true);
 });
+
+test('recovers presentation changes in this tab without saving them automatically', async ({ page }) => {
+  await openManagement(page);
+  const name = page.getByLabel('Nome do sistema', { exact: true });
+  await name.fill('Vale da Aurora');
+  await page.reload();
+  await page.getByRole('button', { name: 'Recuperar alterações' }).click();
+  await expect(name).toHaveValue('Vale da Aurora');
+  await page.reload();
+  await page.getByRole('button', { name: 'Descartar cópia local' }).click();
+  await expect(name).toHaveValue('Órbita de Aço');
+});

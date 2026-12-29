@@ -2,10 +2,10 @@
 
 import { Fragment, useState } from 'react';
 import { UiIcon } from '../shell/ui-icon';
-import { managementChapters, managementSections, type ManagementCategory, type ManagementTopic } from './management-sections';
+import { managementChapters, codexArea, codexSections, type ManagementCategory, type ManagementTopic } from './management-sections';
 
 const areaKeywords: Partial<Record<ManagementCategory, string>> = {
-  localities: 'salas mapa rotas permissões jogadores vagas',
+  localities: 'salas comandos permissões jogadores vagas',
   events: 'agenda presença inscrições recompensas',
   people: 'membros personagens cargos permissões histórico',
   sheet: 'personagem fórmulas campos regras publicar versões',
@@ -24,12 +24,15 @@ export function ManagementSidebar({ name, section, topic, roomsOnly, topics, onN
   onNavigate: (section: ManagementCategory, topic?: string) => void;
 }) {
   const [query, setQuery] = useState('');
-  const sections = managementSections.filter(item => !roomsOnly || item.id === 'localities');
+  const sections = codexSections(topics, roomsOnly);
+  const active = codexArea({ section, topic });
   const search = normalize(query);
   const words = search.split(/\s+/);
-  const results = sections.flatMap(({ id, label }) => [
-    { id, label, topic: undefined, words: `${label} ${areaKeywords[id] ?? ''}` },
-    ...(topics[id] ?? []).map(([topic, title, keywords]) => ({ id, label: title, topic, words: `${title} ${keywords}` })),
+  const results = sections.flatMap(({ section: id, topic: target, label, alias, links }) => [
+    { id, topic: target, label, parent: '', words: [label, alias, target ? '' : areaKeywords[id]].join(' ') },
+    ...links.filter(link => link.topic).map(link => ({
+      id: link.section, topic: link.topic, label: link.label, parent: label, words: [label, link.label, link.words].join(' '),
+    })),
   ]).filter(result => words.every(word => normalize(result.words).includes(word)));
 
   function openResult(result: (typeof results)[number]) {
@@ -37,13 +40,14 @@ export function ManagementSidebar({ name, section, topic, roomsOnly, topics, onN
     onNavigate(result.id, result.topic);
   }
 
-  const activeLabel = sections.find(item => item.id === section)?.label;
+  const current = sections.find(item => item.id === active);
   function topicLinks(className: string) {
-    if (!topics[section]?.length) return null;
-    return <div className={`system-management-topics ${className}`} role="group" aria-label={`Tópicos de ${activeLabel}`}>
-      {topics[section]?.map(([topicId, title, , group], index, entries) => <Fragment key={topicId}>
-        {group && entries[index - 1]?.[3] !== group && <span>{group}</span>}
-        <button type="button" aria-current={topic === topicId ? 'location' : undefined} onClick={() => onNavigate(section, topicId)}>{title}</button>
+    if (!current || current.links.length < 2) return null;
+    return <div className={`system-management-topics ${className}`} role="group" aria-label={`Tópicos de ${current.label}`}>
+      {current.links.map((link, index, entries) => <Fragment key={link.topic ?? link.section}>
+        {link.group && entries[index - 1]?.group !== link.group && <span>{link.group}</span>}
+        <button type="button" aria-current={link.section === section && link.topic === topic ? 'location' : undefined}
+          onClick={() => onNavigate(link.section, link.topic)}>{link.label}</button>
       </Fragment>)}
     </div>;
   }
@@ -65,8 +69,8 @@ export function ManagementSidebar({ name, section, topic, roomsOnly, topics, onN
     </form>}
     {search ? <nav className="system-management-search-results" aria-label="Resultados da busca">
       <p role="status">{results.length ? `${results.length} ${results.length === 1 ? 'recurso encontrado' : 'recursos encontrados'}` : 'Nenhum recurso encontrado.'}</p>
-      {results.map(result => <button key={result.topic ? `${result.id}/${result.topic}` : result.id} type="button" onClick={() => openResult(result)}>
-        {result.label}{result.topic && <small>{sections.find(item => item.id === result.id)?.label}</small>}
+      {results.map(result => <button key={!result.parent ? result.label : result.topic ? `${result.id}/${result.topic}` : result.id} type="button" onClick={() => openResult(result)}>
+        {result.label}{result.parent && <small>{result.parent}</small>}
       </button>)}
     </nav> : <><nav className="system-management-nav" aria-label="Seções de gerenciamento">
       {managementChapters.map(chapter => {
@@ -74,14 +78,14 @@ export function ManagementSidebar({ name, section, topic, roomsOnly, topics, onN
         if (!items.length) return null;
         return <div className="system-management-nav-chapter" key={chapter.title}>
           <p className="system-management-nav-label"><span aria-hidden="true">{chapter.rune}</span>{chapter.title}</p>
-          {items.map(({ id, label }) => <Fragment key={id}>
+          {items.map(({ id, label, section: target, topic: defaultTopic }) => <Fragment key={id}>
             <button className="system-management-nav-item" type="button" id={`management-tab-${id}`}
-              aria-current={section === id ? 'page' : undefined} aria-pressed={section === id}
-              aria-controls={section === id ? id : undefined} onClick={() => onNavigate(id)}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={`/images/ui-icons.svg#${id === 'localities' ? 'location' : `management-${id}`}`} /></svg>
+              aria-current={active === id ? 'page' : undefined} aria-pressed={active === id}
+              aria-controls={active === id ? section : undefined} onClick={() => onNavigate(target, defaultTopic)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={`/images/ui-icons.svg#${id === 'world' ? 'location' : id === 'localities' ? 'message' : `management-${id}`}`} /></svg>
               <span>{label}</span>
             </button>
-            {section === id && topicLinks('system-management-topics-desktop')}
+            {active === id && topicLinks('system-management-topics-desktop')}
           </Fragment>)}
         </div>;
       })}

@@ -3,7 +3,7 @@
 import { BifrostLoading } from '../loading/bifrost-loading';
 import { StatusNotice } from '../shell/status-notice';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { FormEventHandler } from 'react';
 import {
   cancelTradeOffer,
@@ -23,7 +23,19 @@ import { reviewTradeOffer } from './trade-composer';
 
 type StackSelection = Record<string, number>;
 
+function useTradeRead() {
+  const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState('');
+  const retry = () => setAttempt(value => value + 1);
+  const failure = error ? <div className="notice error" role="alert">
+    <p>{error}</p>
+    <button className="button secondary" type="button" onClick={retry}>Tentar novamente</button>
+  </div> : null;
+  return { attempt, retry, setError, failure };
+}
+
 export type TradingCardViewProps = {
+  failures?: Partial<Record<'characters' | 'sender' | 'recipient' | 'offers', ReactNode>>;
   systems: DailyLoginSystemView[];
   selectedSystemId: string;
   characters: TradeCharacter[];
@@ -125,6 +137,7 @@ export function TradingCardView({
   messageIsError,
   counterOfferId,
   systemsLoading = false,
+  failures = {},
   onSystemChange,
   onSenderCharacterChange,
   onRecipientCharacterChange,
@@ -149,7 +162,9 @@ export function TradingCardView({
   const recipientCharacter = characters.find((character) => character.id === recipientCharacterId);
   const signature = JSON.stringify({ selectedSystemId, senderCharacterId, recipientCharacterId, senderSelection, recipientSelection, senderStacks, recipientStacks, counterOfferId });
   const reviewOpen = reviewed === signature;
-  const canSubmit = !submitting && !loading && !systemsLoading && Boolean(selectedSystem) && review.valid && Boolean(senderCharacter?.is_mine) && Boolean(recipientCharacter && !recipientCharacter.is_mine);
+  const reviewTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (reviewOpen) reviewTitle.current?.focus(); }, [reviewOpen]);
+  const canSubmit = !failures.characters && !failures.sender && !failures.recipient && !submitting && !loading && !systemsLoading && Boolean(selectedSystem) && review.valid && Boolean(senderCharacter?.is_mine) && Boolean(recipientCharacter && !recipientCharacter.is_mine);
   function submitAfterReview(event: FormEvent<HTMLFormElement>) {
     if (!canSubmit) { event.preventDefault(); return; }
     if (!reviewOpen) { event.preventDefault(); setReviewed(signature); return; }
@@ -193,6 +208,7 @@ export function TradingCardView({
           </select>
         </label>}
         {counterOfferId && <div className="trade-counter-note">Personagens: {senderCharacter?.character_name ?? 'seu personagem'} ↔ {recipientCharacter?.character_name ?? 'personagem parceiro'}.</div>}
+        {failures.characters}
         <div className="trade-composer-columns">
           <fieldset className="trade-side" disabled={submitting}>
             <legend>Você oferece</legend>
@@ -202,7 +218,7 @@ export function TradingCardView({
               </select>
             </label>}
             {counterOfferId && <p className="trade-fixed-character">{senderCharacter?.character_name ?? 'Seu personagem'}</p>}
-            <StackQuantityRows stacks={senderStacks} selection={senderSelection} onChange={onSenderQuantityChange} label="Oferecer" />
+            {!failures.characters && (failures.sender ?? <StackQuantityRows stacks={senderStacks} selection={senderSelection} onChange={onSenderQuantityChange} label="Oferecer" />)}
           </fieldset>
           <fieldset className="trade-side" disabled={submitting}>
             <legend>Você pede em troca</legend>
@@ -212,7 +228,7 @@ export function TradingCardView({
               </select>
             </label>}
             {counterOfferId && <p className="trade-fixed-character">{recipientCharacter?.character_name ?? 'Personagem parceiro'}</p>}
-            <StackQuantityRows stacks={recipientStacks} selection={recipientSelection} onChange={onRecipientQuantityChange} label="Pedir" />
+            {!failures.characters && (failures.recipient ?? <StackQuantityRows stacks={recipientStacks} selection={recipientSelection} onChange={onRecipientQuantityChange} label="Pedir" />)}
           </fieldset>
         </div>
         <div className="trade-review" aria-live="polite">
@@ -222,13 +238,13 @@ export function TradingCardView({
           <small>{review.error ?? summary}</small>
         </div>
         <div className="trade-composer-actions">
-          <button className="button primary" type="submit" disabled={submitting || loading || systemsLoading || !selectedSystem || !review.valid || !senderCharacter?.is_mine || !recipientCharacter || recipientCharacter.is_mine}>
+          <button className="button primary" type="submit" disabled={!canSubmit}>
             {submitting ? <BifrostLoading variant="inline" label="Enviando…" /> : reviewOpen ? 'Confirmar envio' : counterOfferId ? 'Enviar contraproposta' : 'Enviar oferta'}
           </button>
           {counterOfferId && <button className="button secondary" type="button" disabled={submitting} onClick={onCancelCounter}>Cancelar</button>}
         </div>
         {reviewOpen && <section className="trade-proposal-review" aria-label="Revisar proposta">
-          <h3>Revisar proposta</h3><p>{senderCharacter?.character_name} → {recipientCharacter?.character_name}. Confira os itens antes de confirmar o envio.</p>
+          <h3 tabIndex={-1} ref={reviewTitle}>Revisar proposta</h3><p>{senderCharacter?.character_name} → {recipientCharacter?.character_name}. Confira os itens antes de confirmar o envio.</p>
           <OfferLines title="Você oferece" lines={review.senderLines.map(line => ({ ...line, ...senderStacks.find(stack => stack.stack_id === line.stack_id)!, quantity: line.quantity }))} />
           <OfferLines title="Você solicita" lines={review.recipientLines.map(line => ({ ...line, ...recipientStacks.find(stack => stack.stack_id === line.stack_id)!, quantity: line.quantity }))} />
           <button className="button secondary" type="button" onClick={() => setReviewed(null)}>Editar proposta</button>
@@ -245,7 +261,8 @@ export function TradingCardView({
           >{value === 'incoming' ? 'Recebidas' : value === 'sent' ? 'Enviadas' : 'Histórico'}</button>)}
         </div>
         {loading && <BifrostLoading variant="panel" label="Carregando caixa de ofertas…" />}
-        {!loading && offers.length === 0 && <p className="card-copy">Não há ofertas nesta caixa.</p>}
+        {failures.offers}
+        {!loading && !failures.offers && offers.length === 0 && <p className="card-copy">Não há ofertas nesta caixa.</p>}
         <div className="trade-offer-list" id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${box}`} tabIndex={0}>
           {offers.map((offer) => <article className="trade-offer" key={offer.id}>
             <div className="trade-offer-heading">
@@ -299,6 +316,11 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   const [counterOfferId, setCounterOfferId] = useState<string | null>(null);
   const composerInFlight = useRef(false);
 
+  const charactersRead = useTradeRead();
+  const senderRead = useTradeRead();
+  const recipientRead = useTradeRead();
+  const offersRead = useTradeRead();
+
   function selectSystem(systemId: string) {
     setSelectedSystemId(systemId);
     setCounterOfferId(null);
@@ -319,6 +341,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   }, [activeSystems, selectedSystemId]);
 
   useEffect(() => {
+    charactersRead.setError('');
     if (!selectedSystemId) {
       setCharacters([]);
       setLoadingCharacters(false);
@@ -338,14 +361,14 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
     }).catch((error) => {
       if (current) {
         setCharacters([]);
-        setMessage(error instanceof Error ? error.message : 'Não foi possível carregar os personagens.');
-        setMessageIsError(true);
+        charactersRead.setError(error instanceof Error ? error.message : 'Não foi possível carregar os personagens.');
       }
     }).finally(() => { if (current) setLoadingCharacters(false); });
     return () => { current = false; };
-  }, [selectedSystemId]);
+  }, [selectedSystemId, charactersRead.attempt]);
 
   useEffect(() => {
+    senderRead.setError('');
     if (!selectedSystemId || !senderCharacterId) {
       setSenderStacks([]);
       setLoadingSenderInventory(false);
@@ -358,14 +381,14 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
     }).catch((error) => {
       if (current) {
         setSenderStacks([]);
-        setMessage(error instanceof Error ? error.message : 'Não foi possível carregar seu inventário.');
-        setMessageIsError(true);
+        senderRead.setError(error instanceof Error ? error.message : 'Não foi possível carregar seu inventário.');
       }
     }).finally(() => { if (current) setLoadingSenderInventory(false); });
     return () => { current = false; };
-  }, [selectedSystemId, senderCharacterId]);
+  }, [selectedSystemId, senderCharacterId, senderRead.attempt]);
 
   useEffect(() => {
+    recipientRead.setError('');
     if (!selectedSystemId || !recipientCharacterId) {
       setRecipientStacks([]);
       setLoadingRecipientInventory(false);
@@ -378,32 +401,29 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
     }).catch((error) => {
       if (current) {
         setRecipientStacks([]);
-        setMessage(error instanceof Error ? error.message : 'Não foi possível carregar o inventário do outro personagem.');
-        setMessageIsError(true);
+        recipientRead.setError(error instanceof Error ? error.message : 'Não foi possível carregar o inventário do outro personagem.');
       }
     }).finally(() => { if (current) setLoadingRecipientInventory(false); });
     return () => { current = false; };
-  }, [selectedSystemId, recipientCharacterId]);
+  }, [selectedSystemId, recipientCharacterId, recipientRead.attempt]);
 
-  async function loadOffers(nextBox = box) {
+  useEffect(() => {
+    let current = true;
+    setOffers([]);
     setLoadingOffers(true);
-    try {
-      setOffers((await getTradeOffers(nextBox)).offers);
-    } catch (error) {
-      setOffers([]);
-      setMessage(error instanceof Error ? error.message : 'Não foi possível carregar as ofertas.');
-      setMessageIsError(true);
-    } finally {
-      setLoadingOffers(false);
-    }
-  }
-
-  useEffect(() => { void loadOffers(box); }, [box]);
+    offersRead.setError('');
+    void getTradeOffers(box).then(result => {
+      if (current) setOffers(result.offers);
+    }).catch(error => {
+      if (current) offersRead.setError(error instanceof Error ? error.message : 'Não foi possível carregar as ofertas.');
+    }).finally(() => { if (current) setLoadingOffers(false); });
+    return () => { current = false; };
+  }, [box, offersRead.attempt]);
 
   async function submitComposer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const review = reviewTradeOffer(senderStacks, recipientStacks, senderSelection, recipientSelection);
-    if (composerInFlight.current || systemsLoading || loadingCharacters || loadingSenderInventory || loadingRecipientInventory || loadingOffers
+    if (composerInFlight.current || charactersRead.failure || senderRead.failure || recipientRead.failure || systemsLoading || loadingCharacters || loadingSenderInventory || loadingRecipientInventory || loadingOffers
       || !activeSystems.some(entry => entry.system.id === selectedSystemId) || !review.valid
       || !characters.some(character => character.id === senderCharacterId && character.is_mine)
       || !characters.some(character => character.id === recipientCharacterId && !character.is_mine)) return;
@@ -428,7 +448,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       setCounterOfferId(null);
       setSenderSelection({});
       setRecipientSelection({});
-      await loadOffers(box);
+      offersRead.retry();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Não foi possível enviar a oferta.');
       setMessageIsError(true);
@@ -445,11 +465,11 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       await respondToTradeOffer(offerId, action);
       setMessage(action === 'accept' ? 'Troca concluída; os itens foram transferidos.' : 'Oferta recusada.');
       setMessageIsError(false);
-      await loadOffers(box);
+      offersRead.retry();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Não foi possível responder à oferta.');
       setMessageIsError(true);
-      await loadOffers(box);
+      offersRead.retry();
     } finally {
       setBusyOfferId(null);
     }
@@ -462,11 +482,11 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       await cancelTradeOffer(offerId);
       setMessage('Oferta cancelada.');
       setMessageIsError(false);
-      await loadOffers(box);
+      offersRead.retry();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Não foi possível cancelar a oferta.');
       setMessageIsError(true);
-      await loadOffers(box);
+      offersRead.retry();
     } finally {
       setBusyOfferId(null);
     }
@@ -496,6 +516,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
     recipientStacks={recipientStacks}
     senderSelection={senderSelection}
     recipientSelection={recipientSelection}
+    failures={{ characters: charactersRead.failure, sender: senderRead.failure, recipient: recipientRead.failure, offers: offersRead.failure }}
     offers={offers}
     box={box}
     loading={loadingCharacters || loadingSenderInventory || loadingRecipientInventory || loadingOffers}

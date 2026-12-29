@@ -18,7 +18,7 @@ export function useAdministrativeResource<T>(load:()=>Promise<T>,scope?:string){
   catch(reason){if(mounted.current)setMutationError(reason instanceof Error?reason.message:'Não foi possível concluir a ação.');return false;}
   finally{pending.current=false;if(mounted.current)setBusy(false);}
  }
- return {data,loading,error,busy,mutationError,refresh,mutate};
+ return {data,loading,error,busy,mutationError,refresh,mutate,clearMutationError:()=>setMutationError('')};
 }
 
 export function useAdministrativeSearch(value:string){

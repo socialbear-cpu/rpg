@@ -1,5 +1,6 @@
 'use client';
 
+import { readDraft, writeDraft } from './session-draft';
 import { listenForChat } from './live-chat';
 import { UiIcon } from '../shell/ui-icon';
 
@@ -170,6 +171,18 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
   const draftKey = visibleChatId ? `${characterId}:${visibleChatId}` : '';
   const content = draftKey ? drafts.values[draftKey] ?? '' : '';
   const selectedChat = visibleChats.find(chat => chat.id === visibleChatId);
+  const draftAllowed = Boolean(draftKey && selectedChat?.permissions.view && selectedChat.permissions.write);
+  const storedValue = drafts.values[draftKey];
+  useEffect(() => {
+    if (!draftAllowed) return;
+    if (storedValue !== undefined) {
+      writeDraft(draftKey, storedValue);
+      return;
+    }
+    const restored = readDraft(draftKey);
+    if (restored) setDrafts(current => current.values[draftKey] === undefined
+      ? updateChatDraft(current, draftKey, restored) : current);
+  }, [draftAllowed, draftKey, storedValue]);
   const visibleMessages = messagesKey === draftKey ? messages : [];
   const readCallback = useRef(onMessagesRead);
   readCallback.current = onMessagesRead;
@@ -256,6 +269,7 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
       if (currentContext.current.characterId === sentCharacterId && currentContext.current.chatId === chatId) {
         setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
       }
+      if (readDraft(key) === drafts.values[key]) writeDraft(key, '');
       setDrafts((current) => clearChatDraftIfUnchanged(current, key, version));
       onMessageSent?.(message);
     } catch (reason) {

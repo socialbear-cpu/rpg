@@ -2,6 +2,7 @@
 import { act, createElement, type AnchorHTMLAttributes } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveAdventure } from '../src/features/dashboard/adventure';
 import { Dashboard } from '../src/features/dashboard/dashboard';
 
 const mocks = vi.hoisted(() => ({ systems: vi.fn(), memberships: vi.fn(), push: vi.fn() }));
@@ -33,16 +34,15 @@ describe('dashboard per-account recency', () => {
     expect(carousel.textContent).not.toContain('Seu papel:');
     await click('Continuar aventura em second');
     expect(mocks.push).toHaveBeenCalledWith('/systems/second/characters');
-    expect(JSON.parse(localStorage.getItem(key('a'))!).ids[0]).toBe('second');
+    expect(JSON.parse(localStorage.getItem(key('a'))!).ids[0]).toBe('missing');
   });
 
-  it('keeps the original fallback without a usable history and updates the highlight on Play', async () => {
+  it('keeps the original fallback without a usable history until the player actually enters', async () => {
     localStorage.setItem(key('a'), JSON.stringify({ version: 1, ids: ['missing', 'paused'] }));
     await render('a');
     expect(host.querySelector('.runic-carousel')!.textContent).toContain('A mesa está pronta.');
     await click('Jogar no sistema first');
-    expect(host.querySelector('.runic-carousel')!.textContent).toContain('Última aventura acessada');
-    expect(host.querySelector('.runic-carousel')!.textContent).toContain('Seu papel: Mestre');
+    expect(host.querySelector('.runic-carousel')!.textContent).not.toContain('Última aventura acessada');
     await render('b');
     expect(host.querySelector('.runic-carousel')!.textContent).not.toContain('Última aventura acessada');
   });
@@ -52,12 +52,12 @@ describe('dashboard per-account recency', () => {
     await render('a'); expect(order()).toEqual(['second', 'first', 'paused']);
   });
 
-  it('records only Play and keeps all destinations and role actions', async () => {
+  it('defers recording until admission and keeps all destinations and role actions', async () => {
     await render('a'); await click('Gerenciar first'); await click('Criar novo sistema');
     expect(localStorage.getItem(key('a'))).toBeNull();
     await click('Jogar no sistema second');
-    expect(JSON.parse(localStorage.getItem(key('a'))!)).toEqual({ version: 1, ids: ['second'] });
-    expect(order()).toEqual(['second', 'first', 'paused']);
+    expect(localStorage.getItem(key('a'))).toBeNull();
+    expect(order()).toEqual(['first', 'second', 'paused']);
     expect(mocks.push.mock.calls.map(a => a[0])).toEqual(['/dashboard/systems/first/manage', '/dashboard/systems/new', '/systems/second/characters']);
     expect(host.textContent).toContain('Seu papel: Mestre'); expect(host.querySelector('button[aria-label="Jogar no sistema paused"]')).toBeNull();
   });
@@ -71,15 +71,16 @@ describe('dashboard per-account recency', () => {
     await click('Jogar no sistema second'); expect(localStorage.length).toBe(2);
   });
 
-  it('still navigates and reorders in memory when storage is blocked', async () => {
+  it('still navigates without reordering when storage is blocked', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
     await render('a'); await click('Jogar no sistema second');
-    expect(mocks.push).toHaveBeenCalledWith('/systems/second/characters'); expect(order()).toEqual(['second', 'first', 'paused']);
+    expect(mocks.push).toHaveBeenCalledWith('/systems/second/characters'); expect(order()).toEqual(['first', 'second', 'paused']);
   });
 
   it('recovers persisted opening order after remounting', async () => {
     await render('a'); await click('Jogar no sistema second');
+    saveAdventure('a','second',{characterId:'hero',mode:'chat',roomId:null});
     await act(async () => { root.unmount(); }); root = createRoot(host);
     await render('a'); expect(order()).toEqual(['second', 'first', 'paused']);
     expect(mocks.systems).toHaveBeenCalledTimes(2); expect(mocks.memberships).toHaveBeenCalledTimes(2);

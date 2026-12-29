@@ -1,5 +1,7 @@
 'use client';
 
+import { useSessionDraft } from '../chats/session-draft';
+import { useAdventure } from '../dashboard/adventure';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, getCharacterChatMessages, getVoiceTable, leaveVoiceTable, rollVoiceTableDice, sendCharacterChatMessage, updateVoiceTable, type ChatMessage, type VoiceTable } from '../../api';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -20,11 +22,12 @@ export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, 
 }) {
   const [table, setTable] = useState<VoiceTable | null>(null), [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState<string | null>(null), [actionError, setActionError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false), [attempt, setAttempt] = useState(0), [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false), [attempt, setAttempt] = useState(0), [draft, setDraft] = useSessionDraft('table:' + characterId + ':' + tableId, Boolean(table?.chat.permissions.view && table.chat.permissions.write && table.chat.is_member));
   const [faces, setFaces] = useState(20), [quantity, setQuantity] = useState(1), [modifier, setModifier] = useState(0), [roll, setRoll] = useState<{ rolls: number[]; total: number } | null>(null);
   const [imageDraft, setImageDraft] = useState('');
   const [connection, setConnection] = useState<RoomConnection>('connecting');
   const alive = useRef(true), pending = useRef(false), generation = useRef(0);
+  useAdventure(systemId, characterId, 'voice', tableId, Boolean(table?.chat.is_member && table.chat.permissions.view && table.phase !== 'closed'));
   const writable = table !== null && getVoiceTableControls(table, connection === 'connected').canWrite;
   useEffect(() => {
     onWritableTableChange?.(writable ? tableId : null);

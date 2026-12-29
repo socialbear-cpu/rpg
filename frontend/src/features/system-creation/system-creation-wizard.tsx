@@ -2,7 +2,8 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { useCreationExit } from '../shell/use-creation-exit';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { deleteGameSystemCover, updateGameSystem, uploadGameSystemCover, type CharacterSheetDefinition, type CreateGameSystemInput, type GameSystem } from '../../api';
 import { ProfessionalSheetBuilder } from './professional-sheet-builder';
 import { creationIssue } from './sheet-rule-validation';
@@ -37,8 +38,17 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
   const [pendingCoverPath, setPendingCoverPath] = useState<string | null>(null);
   const [valid, setValid] = useState(true);
   const [definition, setDefinition] = useState<CharacterSheetDefinition>(createDefaultCharacterSheetDefinition);
+  const [initialDefinition] = useState(definition);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const sheetTitle = useRef<HTMLHeadingElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  const dirty = !createdSystem && Boolean(name || description || password || coverFile || tags.length
+    || access !== 'public' || definition !== initialDefinition);
+  const exit = useCreationExit(dirty, saving, () => push('/dashboard'));
+  useEffect(() => { if (step === 'sheet') sheetTitle.current?.focus(); }, [step]);
+  useEffect(() => { if (error) alert.current?.focus(); }, [error]);
 
   useEffect(() => {
     if (!coverFile) {
@@ -58,6 +68,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       return;
     }
     if (coverFileError) {
+      setError(coverFileError);
       return;
     }
     setError(null);
@@ -136,7 +147,8 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
     <main className="system-creation-page">
       {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/dashboard/systems/${encodeURIComponent(id)}/manage#localities`)} /></Suspense>}
       <AppHeader activeItem="Criar sistema" />
-      <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
+      {exit.confirmation}
+      <PageNavigation onBack={exit.requestExit} backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
       {step === 'details' ? (
         <form className="system-creation-panel" onSubmit={continueToSheet}>
@@ -179,18 +191,18 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
             onFocusXChange={setCoverFocusX}
             onFocusYChange={setCoverFocusY}
           />
-          {error && <p className="systems-error" role="alert">{error}</p>}
+          {error && <p ref={alert} tabIndex={-1} className="systems-error" role="alert">{error}</p>}
           <button type="submit" className="primary-button" disabled={!name.trim()}>Continuar para ficha →</button>
         </form>
       ) : (
         <div className="system-creation-panel system-creation-sheet-panel">
-          <div className="system-creation-title"><span className="sheet-builder-eyebrow">{name.trim()}</span><h1>Como são os personagens?</h1><p>Adicione os campos usados pela ficha deste sistema.</p></div>
+          <div className="system-creation-title"><span className="sheet-builder-eyebrow">{name.trim()}</span><h1 ref={sheetTitle} tabIndex={-1}>Como são os personagens?</h1><p>Adicione os campos usados pela ficha deste sistema.</p></div>
           <fieldset disabled={saving || !!createdSystem} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
             <ProfessionalSheetBuilder definition={definition} onValidityChange={setValid} onChange={setDefinition} />
           </fieldset>
-          {error && <p className="systems-error" role="alert">{error}</p>}
+          {error && <p ref={alert} tabIndex={-1} className="systems-error" role="alert">{error}</p>}
           <div className="system-creation-actions">
-            <button type="button" className="secondary-button" disabled={saving || Boolean(createdSystem)} onClick={() => { setValid(true); setStep('details'); }}>Voltar</button>
+            <button type="button" className="secondary-button" disabled={saving || Boolean(createdSystem)} onClick={() => { setError(null); setValid(true); setStep('details'); }}>Voltar</button>
             <button type="button" className="primary-button" disabled={saving} onClick={() => void submitSystem()}>{saving ? (createdSystem ? <BifrostLoading variant="inline" label="Salvando imagem..." /> : <BifrostLoading variant="inline" label="Criando sistema..." />) : createdSystem ? 'Tentar salvar imagem novamente' : 'Criar sistema'}</button>
           </div>
           {createdSystem && <button type="button" className="secondary-button" disabled={saving} onClick={() => void continueWithoutCover()}>Continuar sem imagem</button>}

@@ -1,12 +1,16 @@
 # Saguão unificado
 
-O personagem entra no mesmo saguão nos sistemas de texto, voz e híbridos. O cabeçalho apresenta capa, nome e descrição cadastrados, seguido dos atalhos do personagem. O cabeçalho global, o rodapé e o botão flutuante de mensagens pessoais continuam sendo os componentes existentes do layout.
+Todo sistema oferece Chat e Mesa conforme as permissões da conta. No painel, **Jogar** abre a escolha de personagem. **Continuar** verifica a última sessão. **Gerenciar** abre o Códice sem exigir personagem. O cabeçalho **Início** retorna ao painel.
 
 ## Localidades, arena e mesas
 
+Ao abrir uma sala, o endereço recebe `chatId`. O botão **Chat geral** remove esse parâmetro. Voltar e Avançar recuperam a conversa sem repetir o deslocamento do personagem. O link mantém as permissões da sala.
+
+Na ficha, em **Em jogo**, use **Ficha compacta** para consultar os atributos numéricos visíveis. Escolher um atributo nas ações filtra as rolagens disponíveis. Confira o custo e use **Executar** para realizar a ação. Volte à ficha completa para editar os campos permitidos.
+
 As localidades aparecem em grupos de quatro, priorizando os destaques definidos pelo owner. O painel **Ver todas** pesquisa todos os nomes sem diferenciar acentos. Arenas ficam separadas e abrem chats de combate. Mesas são identificadas como **Texto** ou **Voz**; as de texto informam como mestre o dono da sala, e as de voz preservam os participantes, vagas, fases e cenário existentes. O áudio continua fora do Bifrost.
 
-O owner cria e organiza localidades na seção **Localidades** do gerenciamento do sistema, escolhendo tipo e destaque. O atalho de ajustes do saguão abre essa seção; o saguão mantém a lista e o acesso às conversas. Mesas continuam sendo criadas no saguão. A gestão de localidades reutiliza um personagem ativo do próprio owner, exigido pela API; caso não exista, apresenta acesso à página de personagens. Salas novas de texto ficam restritas ao owner por padrão; o formulário permite liberar explicitamente visualização, entrada e escrita aos membros. Permissões e vagas podem ser ajustadas na página de salas. Salas legadas começam como localidades, sem classificar nomes como “Arena” automaticamente. Mesas de voz não são incluídas no diretório de localidades.
+No Códice, abra **Sessão → Comunicação** para gerenciar chats, vagas e permissões. O link anterior `#localities` continua válido. **Preparação → Mundo** reúne o bestiário e o mapa quando disponíveis. O atalho **Editar mapa** também fica na organização dos chats. Operadores restritos a salas continuam vendo apenas Chat. A criação de mesas permanece no saguão.
 
 O chat selecionado permanece montado ao ampliar/recolher e abrir ficha, inventário ou loja. As consultas de mensagens e permissões são renovadas a cada atualização do saguão (oito segundos); sem permissão de visualização, o painel esconde o histórico imediatamente a partir do estado atualizado do diretório. Rascunhos são separados por personagem/sala e não são apagados ao entrar em outra sala.
 
@@ -14,7 +18,14 @@ Ocultar **Loja** nas configurações oculta os atalhos tanto no saguão quanto n
 
 ## Missões
 
-**Em preparação.** O usuário confirmou que os modelos serão cadastrados pelo owner e a validação será automática, mas pediu definir as condições depois. Sorteio, validação e concessão de recompensas não foram implementados nesta entrega.
+Com o módulo habilitado, **Missões** abre a mesma lista no saguão e na ficha. Para configurar, use **Sessão → Campanha → Missões** no Códice. Recompensas diárias continuam separadas.
+
+## Outros destinos no Códice
+
+- **Preparação → Economia** reúne moedas, catálogo, ofertas, saldos e lojas.
+- **Gestão → Pessoas** reúne membros, pedidos de entrada e convites.
+- **Preparação → Regras** reúne progressão e experiência.
+- A busca aceita nomes anteriores, como Jogo e Loja. Links diretos como `#game/currencies`, `#community/requests` e `#settings/invites` continuam válidos.
 
 ## Banco e rollout
 

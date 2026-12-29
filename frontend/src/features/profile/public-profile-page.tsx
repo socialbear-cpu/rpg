@@ -104,19 +104,66 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
     else void showInvite();
   }, [username, profile?.user_id, isFriend, ownsProfile, myId]);
 
-  function startEditing() { if (!profile || !ownsProfile) return; setEditDraft({ username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url ?? '', banner_url: profile.banner_url ?? '', status: profile.status ?? '', bio: profile.bio ?? '', interests: profile.interests.join(', ') }); setModal('edit'); setError(''); }
+  const editTrigger = useRef<HTMLButtonElement>(null);
+  const editTitle = useRef<HTMLHeadingElement>(null);
+  const editAlert = useRef<HTMLParagraphElement>(null);
+  const [initialDraft, setInitialDraft] = useState<ProfileEditDraft | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const editing = modal === 'edit';
+  const dirty = editing && JSON.stringify(editDraft) !== JSON.stringify(initialDraft);
+  useEffect(() => {
+    if (editing) editTitle.current?.focus();
+    else if (initialDraft) {
+      setInitialDraft(null);
+      editTrigger.current?.focus();
+    }
+  }, [editing, initialDraft]);
+  useEffect(() => { if (editing && error) editAlert.current?.focus(); }, [editing, error]);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  function closeEditor() {
+    setConfirmDiscard(false);
+    setModal(null);
+    setEditDraft(null);
+    setError('');
+  }
+  function cancelEdit() {
+    if (busy) return;
+    if (dirty) setConfirmDiscard(true);
+    else closeEditor();
+  }
+  function startEditing() {
+    if (!profile || !ownsProfile) return;
+    const draft = { username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url ?? '', banner_url: profile.banner_url ?? '', status: profile.status ?? '', bio: profile.bio ?? '', interests: profile.interests.join(', ') };
+    setInitialDraft(draft);
+    setEditDraft(draft);
+    setConfirmDiscard(false);
+    setNotice('');
+    setModal('edit');
+    setError('');
+  }
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
-      if (!editDraft || !ownsProfile || busy) return;
-      const generation = profileGeneration.current;
+    if (!editDraft || !initialDraft || !ownsProfile || busy) return;
+    const generation = profileGeneration.current;
+    let savedDetails = false;
     const interests = editDraft.interests.split(',').map((item) => item.trim()).filter(Boolean);
     if (interests.length > 12) { setError('Use até 12 interesses.'); return; }
     if (interests.some((item) => item.length > 40)) { setError('Cada interesse pode ter até 40 caracteres.'); return; }
     setBusy(true); setError('');
     try {
-      const updated = await updateMyProfile({ display_name: editDraft.display_name.trim(), avatar_url: editDraft.avatar_url.trim() || null, banner_url: editDraft.banner_url.trim() || null, status: editDraft.status.trim() || null, bio: editDraft.bio.trim() || null, interests });
-      if (generation !== profileGeneration.current) return;
-      setProfile((current) => current ? { ...current, display_name: updated.display_name, avatar_url: updated.avatar_url, banner_url: updated.banner_url, status: updated.status, bio: updated.bio, interests: updated.interests } : current);
+      const details = { ...editDraft, username: initialDraft.username };
+      if (JSON.stringify(details) !== JSON.stringify(initialDraft)) {
+        const updated = await updateMyProfile({ display_name: editDraft.display_name.trim(), avatar_url: editDraft.avatar_url.trim() || null, banner_url: editDraft.banner_url.trim() || null, status: editDraft.status.trim() || null, bio: editDraft.bio.trim() || null, interests });
+        if (generation !== profileGeneration.current) return;
+        setProfile((current) => current ? { ...current, display_name: updated.display_name, avatar_url: updated.avatar_url, banner_url: updated.banner_url, status: updated.status, bio: updated.bio, interests: updated.interests } : current);
+        setInitialDraft(details);
+        savedDetails = true;
+      }
       const nextUsername = editDraft.username.trim().toLowerCase();
       if (nextUsername !== profile?.username) {
         if (usernameChangeUsed !== false) throw new Error('A troca de @ não está disponível para esta conta.');
@@ -129,17 +176,46 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
         return;
       }
       setNotice('Perfil atualizado.'); setModal(null);
-    } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível salvar o perfil.'); }
+    } catch (e) {
+      if (generation === profileGeneration.current) {
+        const reason = e instanceof Error ? e.message : 'Não foi possível salvar o perfil.';
+        setError(savedDetails ? 'Dados públicos salvos. Falha ao alterar o @. ' + reason : reason);
+      }
+    }
     finally { if (generation === profileGeneration.current) setBusy(false); }
   }
 
   return <main className="public-profile bifrost-workspace"><AppHeader activeItem={ownsProfile ? '' : 'Amigos'} /><div className="public-profile-content">
-    {error && <p role="alert" className="public-alert">{error}</p>}{notice && <p role="status" className="public-notice">{notice}</p>}
-    {!profile ? profileLoading ? <BifrostLoading variant="screen" skeleton="profile" label="Carregando perfil…" /> : <section className="profile-load-error"><p role="status">Não foi possível exibir este perfil.</p><button onClick={() => void loadProfile()}>Tentar novamente</button></section> : <>
+    {!modal && error && <p role="alert" className="public-alert">{error}</p>}{notice && <p role="status" className="public-notice">{notice}</p>}
+    {editing && profile ? <section className="card" aria-label="Editar meu perfil" style={{ maxWidth: 680, margin: '0 auto' }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && !confirmDiscard && !event.defaultPrevented) {
+          event.preventDefault();
+          cancelEdit();
+        }
+      }}>
+      <h1 tabIndex={-1} ref={editTitle}>Editar meu perfil</h1>
+      {error && <p ref={editAlert} tabIndex={-1} role="alert" className="profile-edit-error">{error}</p>}
+      <p className="modal-description">Sua identidade, do seu jeito. Atualize o que os outros jogadores veem.</p><form className="profile-edit-form" aria-busy={busy} onSubmit={(event) => void saveProfile(event)}><fieldset disabled={busy} style={{ display: 'grid', gap: 14, minWidth: 0, border: 0, padding: 0 }}>{usernameChangeUsed === false ? <label>Novo @<input value={editDraft?.username ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, username: event.target.value } : draft); }} minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]+" autoCapitalize="none" required /><small>Você pode trocar seu @ uma única vez. Use 3 a 20 letras, números ou _.</small></label>
+         : <p className="username-change-hint">{usernameChangeUsed === true ? 'Sua única troca de @ já foi usada.' : <BifrostLoading variant="inline" label="Verificando se a troca de @ está disponível…" />}</p>}<label>Nome público<input value={editDraft?.display_name ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, display_name: event.target.value } : draft); }} maxLength={80} required /></label>
+        <label>Avatar (URL)<input type="url" value={editDraft?.avatar_url ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, avatar_url: event.target.value } : draft); }} maxLength={2048} placeholder="https://…" /></label>
+        <label>Banner (URL)<input type="url" value={editDraft?.banner_url ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, banner_url: event.target.value } : draft); }} maxLength={2048} placeholder="https://…" /></label>
+        <label>Status<input value={editDraft?.status ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, status: event.target.value } : draft); }} maxLength={120} /></label>
+        <label>Sobre mim<textarea value={editDraft?.bio ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, bio: event.target.value } : draft); }} maxLength={500} rows={4} /></label>
+        <label>Interesses<input value={editDraft?.interests ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, interests: event.target.value } : draft); }} placeholder="RPG, fantasia, worldbuilding" /><small>Até 12 itens, com no máximo 40 caracteres cada. Separe por vírgula.</small></label>
+        </fieldset><div className="profile-edit-actions"><button type="button" className="button secondary" disabled={busy} onClick={cancelEdit}>Cancelar</button><button className="button primary" type="submit" disabled={busy || !dirty || !editDraft?.display_name.trim()}>{busy ? <BifrostLoading variant="inline" label="Salvando…" /> : 'Salvar perfil'}</button></div></form>
+      {confirmDiscard && <Modal open title="Descartar alterações?" onClose={() => setConfirmDiscard(false)}
+        actions={<>
+          <button type="button" className="button secondary" data-modal-autofocus onClick={() => setConfirmDiscard(false)}>Continuar editando</button>
+          <button type="button" className="button primary" onClick={closeEditor}>Descartar alterações</button>
+        </>}>
+        <p>As alterações ainda não salvas serão perdidas.</p>
+      </Modal>}
+    </section> : !profile ? profileLoading ? <BifrostLoading variant="screen" skeleton="profile" label="Carregando perfil…" /> : <section className="profile-load-error"><p role="status">Não foi possível exibir este perfil.</p><button onClick={() => void loadProfile()}>Tentar novamente</button></section> : <>
       <div className={`player-banner${profile.banner_url ? ' has-image' : ''}`} aria-hidden="true">{profile.banner_url ? <img src={profile.banner_url} alt="" /> : <LoginBridge />}<span>UMA PONTE PARA SUAS HISTÓRIAS</span></div>
       <section className="player-hero" aria-label="Resumo do perfil">
         <div className="player-identity"><span className="player-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : profile.username[0].toUpperCase()}</span><div><span className="player-kicker">JOGADOR(A)</span><h1>{profile.display_name}</h1><p>@{profile.username}</p><p className="player-status-copy">{profile.status || 'Entre aventuras'}</p></div></div>
-        <div className="player-actions">{ownsProfile ? <button title="Editar meu perfil" aria-label="Editar meu perfil" onClick={startEditing}>Editar perfil <span aria-hidden="true">↗</span></button> : <><button title={isFriend ? 'Convidar para uma mesa' : 'Adicione como amigo para convidar'} aria-label="Convidar para uma mesa" disabled={!isFriend} onClick={() => void showInvite()}>Convidar para mesa</button><button title="Enviar mensagem" aria-label="Enviar mensagem" disabled={myId === profile.user_id} onClick={() => void openMessages()}>Mensagem</button></>}</div>
+        <div className="player-actions">{ownsProfile ? <button ref={editTrigger} title="Editar meu perfil" aria-label="Editar meu perfil" onClick={startEditing}>Editar perfil <span aria-hidden="true">↗</span></button> : <><button title={isFriend ? 'Convidar para uma mesa' : 'Adicione como amigo para convidar'} aria-label="Convidar para uma mesa" disabled={!isFriend} onClick={() => void showInvite()}>Convidar para mesa</button><button title="Enviar mensagem" aria-label="Enviar mensagem" disabled={myId === profile.user_id} onClick={() => void openMessages()}>Mensagem</button></>}</div>
       </section>
       <nav className="player-tabs" aria-label="Seções do perfil"><button aria-current={tab === 'overview' ? 'page' : undefined} className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>VISÃO GERAL</button><button aria-current={tab === 'systems' ? 'page' : undefined} className={tab === 'systems' ? 'active' : ''} onClick={() => setTab('systems')}>SISTEMAS PÚBLICOS <span>{systems.length}</span></button></nav>
       {tab === 'overview' ? <section className="player-overview"><div className="player-overview-grid"><section className="player-info"><h2><span>ᚾ</span> Sobre mim</h2><p>{profile.bio || 'Este jogador ainda não escreveu uma apresentação.'}</p></section><aside className="player-info"><h2><span>ᛉ</span> Interesses</h2>{profile.interests?.length ? <ul className="player-interests">{profile.interests.map((interest) => <li key={interest}><span>ᚦ</span>{interest}</li>)}</ul> : <p>Nenhum interesse informado.</p>}</aside></div>
@@ -149,6 +225,6 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
         </section>
       </section> : <section className="player-systems"><div className="systems-heading"><div><h2><span>ᛟ</span> Sistemas públicos</h2><p>Mesas públicas das quais {profile.display_name} participa.</p></div><small>{systems.length} SISTEMAS</small></div>{systems.length ? <ul>{systems.map((system) => <li key={system.id}><span className="system-sigil">ᚱ</span><div><strong>{system.name}</strong><p>{system.description || 'Mesa pública'}</p></div></li>)}</ul> : <p>Este jogador ainda não participa de sistemas públicos.</p>}</section>}
     </>}
-    {modal && <Modal open onClose={() => setModal(null)} busy={busy} className="profile-modal" title={modal === 'edit' ? 'Editar meu perfil' : modal === 'invite' ? 'Convidar para uma mesa' : `Conversa com @${profile?.username}`}>{error && <p className="profile-edit-error" role="alert">{error}</p>}{modal === 'edit' ? <><p className="modal-description">Sua identidade, do seu jeito. Atualize o que os outros jogadores veem.</p><form className="profile-edit-form" onSubmit={(event) => void saveProfile(event)}>{usernameChangeUsed === false ? <label>Novo @<input value={editDraft?.username ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, username: event.target.value } : draft); }} minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]+" autoCapitalize="none" required /><small>Você pode trocar seu @ uma única vez. Use 3 a 20 letras, números ou _.</small></label> : <p className="username-change-hint">{usernameChangeUsed === true ? 'Sua única troca de @ já foi usada.' : <BifrostLoading variant="inline" label="Verificando se a troca de @ está disponível…" />}</p>}<label>Nome público<input value={editDraft?.display_name ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, display_name: event.target.value } : draft); }} maxLength={80} required /></label><label>Avatar (URL)<input type="url" value={editDraft?.avatar_url ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, avatar_url: event.target.value } : draft); }} maxLength={2048} placeholder="https://…" /></label><label>Banner (URL)<input type="url" value={editDraft?.banner_url ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, banner_url: event.target.value } : draft); }} maxLength={2048} placeholder="https://…" /></label><label>Status<input value={editDraft?.status ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, status: event.target.value } : draft); }} maxLength={120} /></label><label>Sobre mim<textarea value={editDraft?.bio ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, bio: event.target.value } : draft); }} maxLength={500} rows={4} /></label><label>Interesses<input value={editDraft?.interests ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, interests: event.target.value } : draft); }} placeholder="RPG, fantasia, worldbuilding" /><small>Até 12 itens, com no máximo 40 caracteres cada; separe por vírgula.</small></label><div className="profile-edit-actions"><button type="button" className="edit-cancel" disabled={busy} onClick={() => setModal(null)}>Cancelar</button><button type="submit" disabled={busy || !editDraft?.display_name.trim() || usernameChangeUsed === null}>{busy ? <BifrostLoading variant="inline" label="Salvando…" /> : 'Salvar perfil'}</button></div></form></> : modal === 'invite' ? <><p>Escolha um sistema seu que ainda não esteja na lista deste jogador.</p><label htmlFor="profile-invite-system">Sistema de RPG</label><select id="profile-invite-system" value={inviteSystem} onChange={(event) => setInviteSystem(event.target.value)}><option value="">Selecione um sistema</option>{mySystems.map((system) => <option key={system.game_system_id} value={system.game_system_id}>{system.game_system_name}</option>)}</select>{mySystems.length === 0 && <p>Não há sistemas disponíveis para convidar este jogador.</p>}<button disabled={!inviteSystem || busy} onClick={() => void invite()}>Enviar convite</button></> : <><div ref={messageHistory} className="dm-history" aria-label="Mensagens privadas" aria-live="polite">{messages.map((item) => <p className={item.sender_user_id === myId ? 'mine' : ''} key={item.id}>{item.content}<small>{new Date(item.created_at).toLocaleString('pt-BR')}</small></p>)}{messages.length === 0 && <small>Esta conversa ainda não começou.</small>}</div><form onSubmit={(event) => void submitMessage(event)}><textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} aria-label="Mensagem privada" placeholder="Escreva uma mensagem…" required /><button disabled={busy || !message.trim()}>Enviar</button></form></>}</Modal>}
+    {modal && modal !== 'edit' && <Modal open onClose={() => setModal(null)} busy={busy} className="profile-modal" title={modal === 'invite' ? 'Convidar para uma mesa' : `Conversa com @${profile?.username}`}>{error && <p className="profile-edit-error" role="alert">{error}</p>}{modal === 'invite' ? <><p>Escolha um sistema seu que ainda não esteja na lista deste jogador.</p><label htmlFor="profile-invite-system">Sistema de RPG</label><select id="profile-invite-system" value={inviteSystem} onChange={(event) => setInviteSystem(event.target.value)}><option value="">Selecione um sistema</option>{mySystems.map((system) => <option key={system.game_system_id} value={system.game_system_id}>{system.game_system_name}</option>)}</select>{mySystems.length === 0 && <p>Não há sistemas disponíveis para convidar este jogador.</p>}<button disabled={!inviteSystem || busy} onClick={() => void invite()}>Enviar convite</button></> : <><div ref={messageHistory} className="dm-history" aria-label="Mensagens privadas" aria-live="polite">{messages.map((item) => <p className={item.sender_user_id === myId ? 'mine' : ''} key={item.id}>{item.content}<small>{new Date(item.created_at).toLocaleString('pt-BR')}</small></p>)}{messages.length === 0 && <small>Esta conversa ainda não começou.</small>}</div><form onSubmit={(event) => void submitMessage(event)}><textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} aria-label="Mensagem privada" placeholder="Escreva uma mensagem…" required /><button disabled={busy || !message.trim()}>Enviar</button></form></>}</Modal>}
   </div></main>;
 }

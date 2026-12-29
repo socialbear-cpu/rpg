@@ -1,5 +1,6 @@
 'use client';
 
+import { useTabRecovery } from './tab-recovery';
 import { useManagementDraft } from './management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
@@ -30,6 +31,22 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([system.name.trim(), (system.description ?? '').trim(), system.is_public ?? true, (system.tags ?? []).map(({ slug }) => slug), system.cover_image_path ?? null, system.cover_focus_x ?? 50, system.cover_focus_y ?? 50]));
   const dirty = Boolean(coverFile || password) || JSON.stringify([name.trim(), description.trim(), isPublic, tags, coverImagePath, coverFocusX, coverFocusY]) !== savedDraft;
 
+  // Only presentation fields are recoverable. Never cache passwords or uploads.
+  const recovery = useTabRecovery('details:' + system.id, section === 'overview' ? savedDraft : '',
+    dirty ? JSON.stringify({ name, description, tags, coverFocusX, coverFocusY }) : null, value => {
+      if (!value || typeof value !== 'object') return false;
+      const copy = value as Record<string, unknown>;
+      if (typeof copy.name !== 'string' || typeof copy.description !== 'string'
+        || !Array.isArray(copy.tags) || !copy.tags.every(tag => typeof tag === 'string')
+        || typeof copy.coverFocusX !== 'number' || typeof copy.coverFocusY !== 'number') return false;
+      setName(copy.name);
+      setDescription(copy.description);
+      setTags(copy.tags);
+      setCoverFocusX(copy.coverFocusX);
+      setCoverFocusY(copy.coverFocusY);
+      return true;
+    });
+
   useEffect(() => {
     if (!coverFile) {
       setCoverPreview(getGameSystemCoverUrl(coverImagePath));
@@ -41,6 +58,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   }, [coverFile, coverImagePath]);
 
   useManagementDraft('details-'+section, { dirty, saving, save: submit, discard: () => {
+    recovery.clear();
     setName(system.name); setDescription(system.description ?? ''); setIsPublic(system.is_public ?? true);
     setTags((system.tags ?? []).map(tag => tag.slug));
     setCoverImagePath(system.cover_image_path ?? null); setCoverFile(null); setPassword('');
@@ -82,6 +100,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
         cover_focus_y: coverFocusY,
       });
       saved = true;
+      recovery.clear();
       setName(result.system.name);
       setDescription(result.system.description ?? '');
       setIsPublic(result.system.is_public ?? true);
@@ -123,8 +142,9 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   }
 
   return <div className={section === 'overview' ? 'system-management-presentation' : undefined}>
+    {recovery.prompt}
     <form className="system-details-editor" onSubmit={(event) => void submit(event)}>
-    <fieldset disabled={saving} style={{ display: 'contents' }}>
+    <fieldset disabled={saving || recovery.pending} style={{ display: 'contents' }}>
     {section === 'overview' && <SystemDetailsFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />}
     <SystemPresentationFields
       tags={tags}

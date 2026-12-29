@@ -1,6 +1,7 @@
 'use client';
 import {ApiError} from '../../api/client';
 
+import { useTabRecovery } from '../system-management/tab-recovery';
 import { useManagementDraft } from '../system-management/management-drafts-provider';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
@@ -55,7 +56,18 @@ export function SystemSheetEditor({systemId,systemName,onCancel,onSaved}:SystemS
  const generation=useRef(0),localRevision=useRef(0),serverRevision=useRef(1),pending=useRef(false);
  const dirty=!!definition&&(JSON.stringify(definition)!==baseline||!valid);
  useEffect(()=>{let cancelled=false;generation.current++;pending.current=false;setSaving(false);setReviewing(false);setPublishing(false);setDefinition(null);setError('');setNotice('');setBaseline('');setVersions([]);setHistoryOpen(false);setImpact(null);setRestore(null);setValid(true);void getSheetDraft(systemId).then(value=>{if(cancelled)return;serverRevision.current=value.revision;setEditorialRevision(value.revision);savedSnapshot.current=value.definition;setDefinition(value.definition);setBaseline(JSON.stringify(value.definition));}).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:'Não foi possível carregar o rascunho.');});return()=>{cancelled=true;generation.current++;};},[systemId]);
- useManagementDraft('sheet',{dirty,saving,save,discard:()=>{if(baseline){setDefinition(JSON.parse(baseline));localRevision.current++;setValid(true);setEditorReset(n=>n+1);setNotice('Rascunho local descartado.');}}});
+ const recovery = useTabRecovery('sheet:' + systemId, definition ? String(editorialRevision) : '',
+   dirty && valid ? JSON.stringify(definition) : null, value => {
+     if (!value || typeof value !== 'object' || !('steps' in value) || !Array.isArray(value.steps)) return false;
+     const restored = value as CharacterSheetDefinition;
+     if (!isCharacterSheetDefinitionValid(restored)) return false;
+     localRevision.current++;
+     setDefinition(restored);
+     setEditorReset(n => n + 1);
+     setNotice('Cópia recuperada. Revise antes de salvar.');
+     return true;
+   });
+ useManagementDraft('sheet',{dirty,saving,save,discard:()=>{recovery.clear();if(baseline){setDefinition(JSON.parse(baseline));localRevision.current++;setValid(true);setEditorReset(n=>n+1);setNotice('Rascunho local descartado.');}}});
  async function save():Promise<boolean>{
   if(pending.current||!definition)return false;
   const normalized={...definition,layout_mode:definition.layout_mode??'single_page',steps:definition.steps.map(normalizeSingleVisualComposition)};
@@ -74,7 +86,7 @@ export function SystemSheetEditor({systemId,systemName,onCancel,onSaved}:SystemS
   }
   if(!valid||!isCharacterSheetDefinitionValid(normalized)){setError(getImageValidationError(normalized)??'Confira campos, valores iniciais, referências e fórmulas antes de salvar.');return false;}
   const current=generation.current,local=localRevision.current;pending.current=true;setSaving(true);setError('');
-  try{const result=await saveSheetDraft(systemId,normalized,serverRevision.current);if(current!==generation.current)return false;serverRevision.current=result.revision;setEditorialRevision(result.revision);savedSnapshot.current=result.definition;setBaseline(JSON.stringify(result.definition));if(local===localRevision.current)setDefinition(result.definition);setNotice('Rascunho salvo. A ficha publicada continua disponível aos jogadores.');return local===localRevision.current;}catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Não foi possível salvar o rascunho.');return false;}finally{if(current===generation.current){pending.current=false;setSaving(false);}}
+  try{const result=await saveSheetDraft(systemId,normalized,serverRevision.current);if(current!==generation.current)return false;serverRevision.current=result.revision;setEditorialRevision(result.revision);savedSnapshot.current=result.definition;setBaseline(JSON.stringify(result.definition));if(local===localRevision.current){recovery.clear();setDefinition(result.definition);}setNotice('Rascunho salvo. A ficha publicada continua disponível aos jogadores.');return local===localRevision.current;}catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Não foi possível salvar o rascunho.');return false;}finally{if(current===generation.current){pending.current=false;setSaving(false);}}
  }
  async function review(){if(!definition||!valid)return;if(dirty&&!await save())return;const current=generation.current,local=localRevision.current;setReviewing(true);setSaving(true);setError('');try{const result=await getSheetImpact(systemId,savedSnapshot.current??definition);if(current===generation.current&&local===localRevision.current){reviewedRevision.current=local;setImpact(result);}}catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Não foi possível verificar o impacto.');}finally{if(current===generation.current){setSaving(false);setReviewing(false);}}}
  async function publish(version?:string){if(pending.current)return;if(!version&&(reviewedRevision.current!==localRevision.current||dirty)){setError('A ficha foi alterada. Revise o impacto novamente.');setImpact(null);return;}const current=generation.current;pending.current=true;setPublishing(true);setSaving(true);setError('');try{const result=version?await restoreSheetVersion(systemId,version,serverRevision.current):await publishSheetDraft(systemId,serverRevision.current);if(current!==generation.current)return;serverRevision.current=result.revision;setEditorialRevision(result.revision);savedSnapshot.current=result.definition;setDefinition(result.definition);setBaseline(JSON.stringify(result.definition));setImpact(null);setRestore(null);setEditorReset(n=>n+1);setNotice('Nova versão publicada. Personagens existentes mantêm sua versão e respostas.');onSaved?.();await history();}catch(e){if(current===generation.current){setError(e instanceof Error?e.message:'Não foi possível publicar.');const details=e instanceof ApiError?e.details:null;if(details&&typeof details==='object'&&'impact' in details){setImpact(details.impact as SheetImpact);setRestore(null);}}}finally{if(current===generation.current){pending.current=false;setPublishing(false);setSaving(false);}}}
@@ -82,6 +94,7 @@ export function SystemSheetEditor({systemId,systemName,onCancel,onSaved}:SystemS
  async function history(){const current=generation.current;try{const result=await getSheetVersions(systemId);if(current===generation.current)setVersions(result.versions);}catch(e){if(current===generation.current)setError(e instanceof Error?e.message:'Não foi possível carregar o histórico.');}}
  const reasons:Record<string,string>={used_field_removed:'Campo respondido removido',used_type_changed:'Tipo de campo respondido alterado',used_option_removed:'Opção utilizada removida',used_control_changed:'Controle de campo respondido alterado',required_without_default:'Novo campo obrigatório sem valor inicial'};
  return <div className="system-sheet-editor">
+  {recovery.prompt}
   <header className="sheet-editor-heading">
     <div>
       <h3>{systemName}</h3>
@@ -90,16 +103,16 @@ export function SystemSheetEditor({systemId,systemName,onCancel,onSaved}:SystemS
     </div>
     {definition && <div className="sheet-publication-actions" aria-label="Publicação da ficha">
       {onCancel && <button type="button" disabled={saving} onClick={onCancel}>Cancelar</button>}
-      <button type="button" disabled={saving} title="Histórico de versões" aria-label="Histórico de versões"
+      <button type="button" disabled={saving || recovery.pending} title="Histórico de versões" aria-label="Histórico de versões"
         onClick={() => { setHistoryOpen(true); void history(); }}><UiIcon name="clock" /></button>
-      <button className="button" type="button" disabled={saving || !valid} onClick={() => void save()}>Salvar rascunho</button>
-      <button className="button primary" type="button" disabled={saving || !valid} onClick={() => void review()}>Revisar e publicar</button>
+      <button className="button" type="button" disabled={saving || !valid || recovery.pending} onClick={() => void save()}>Salvar rascunho</button>
+      <button className="button primary" type="button" disabled={saving || !valid || recovery.pending} onClick={() => void review()}>Revisar e publicar</button>
     </div>}
   </header>
   {error && <p className="systems-error" role="alert">{error}</p>}
   {!valid && <p className="systems-error" role="status">Corrija as fórmulas da ficha antes de salvar ou publicar.</p>}
   {notice && <p role="status">{notice}</p>}
-  {definition ? <fieldset disabled={reviewing||publishing||!!impact||!!restore} className="sheet-editor-fieldset"><ProfessionalSheetBuilder systemId={systemId} key={systemId+':'+editorReset} definition={definition} onValidityChange={setValid} onChange={next=>{if(reviewing||publishing||impact||restore)return;localRevision.current++;setDefinition(next);setNotice('');}}/></fieldset> : !error && <BifrostLoading variant="panel" label="Carregando rascunho da ficha..." />}
+  {definition ? <fieldset disabled={recovery.pending||reviewing||publishing||!!impact||!!restore} className="sheet-editor-fieldset"><ProfessionalSheetBuilder systemId={systemId} key={systemId+':'+editorReset} definition={definition} onValidityChange={setValid} onChange={next=>{if(reviewing||publishing||impact||restore)return;localRevision.current++;setDefinition(next);setNotice('');}}/></fieldset> : !error && <BifrostLoading variant="panel" label="Carregando rascunho da ficha..." />}
   {historyOpen && <Modal open title="Histórico de versões" onClose={() => setHistoryOpen(false)}>
     {error && <p role="alert">{error}</p>}
     <ul className="admin-list">{versions.map(version => <li key={version.id}>

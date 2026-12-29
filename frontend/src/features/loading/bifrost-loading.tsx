@@ -29,7 +29,7 @@ function LoadingVisual({ label, variant, departing = false }: { label: string; v
   return <span className={`bifrost-loading bifrost-loading--${variant}${departing ? ' bifrost-loading--departing' : ''}${entered ? ' bifrost-loading--settled' : ''}`} role="status" aria-label={label} aria-live="polite" aria-atomic="true"
     onAnimationEnd={(event) => { if (event.target === event.currentTarget && event.animationName === 'bifrost-portal-open') setEntered(true); }}>
     <canvas className="bifrost-loading-canvas" ref={canvas} aria-hidden="true" />
-    <span className="bifrost-loading-runes" aria-hidden="true">ᛒᛁᚠᚱᛟᛊᛏ</span>
+    <span className="bifrost-loading-runes" aria-hidden="true">ᛒᛁᚨᚱᛟᛋᛏ</span>
   </span>;
 }
 

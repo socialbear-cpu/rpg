@@ -1,6 +1,8 @@
 'use client';
 
 import type { EntityDirectoryEntry, EntityLibrary } from '@rpg/contracts/http/entity-library';
+import { useSystemModule } from '../system-management/system-modules-context';
+import { Modal } from '../shell/modal';
 import { useState, type ReactNode } from 'react';
 import { authenticatedRequest } from '../../api/client';
 import { ManagementState } from '../system-management/management-state';
@@ -14,6 +16,18 @@ export function EntityEntry({ entry, children }: { entry: EntityDirectoryEntry; 
     {entry.description && <p>{entry.description}</p>}
     {children}
   </li>;
+}
+
+export function WorldDirectory({ systemId }: { systemId: string }) {
+  const [open, setOpen] = useState(false);
+  const enabled = useSystemModule('npcs');
+  if (!enabled) return null;
+  return <>
+    <button type="button" className="button secondary" onClick={() => setOpen(true)}>Mundo</button>
+    {open && <Modal open title="Mundo" onClose={() => setOpen(false)}>
+      <EntityDirectory systemId={systemId} />
+    </Modal>}
+  </>;
 }
 
 export function EntityDirectory({ systemId }: { systemId: string }) {
@@ -31,7 +45,7 @@ export function EntityDirectory({ systemId }: { systemId: string }) {
       setError(reason instanceof Error ? reason.message : 'Biblioteca indisponível.');
     }
   }
-  return <details onToggle={event => { if (event.currentTarget.open) void read(); }}>
+  return <details className="campaign-directory" onToggle={event => { if (event.currentTarget.open) void read(); }}>
     <summary>NPCs e criaturas</summary>
     <ManagementState loading={!entries && !error} error={error} onRetry={read}
       empty={entries?.length === 0 ? 'Nenhum modelo disponível.' : undefined} />
@@ -41,7 +55,7 @@ export function EntityDirectory({ systemId }: { systemId: string }) {
       </select>
       <input type="search" aria-label="Pesquisar no bestiário" placeholder="Nome ou descrição" value={query} onChange={e=>setQuery(e.target.value)}/>
     </label>}
-    {entries && <ul className="admin-list">{entries.filter(entry=>(kind==='all'||entry.kind===kind)&&
+    {entries && <ul className="campaign-list">{entries.filter(entry=>(kind==='all'||entry.kind===kind)&&
       (entry.name+' '+entry.description).toLowerCase().includes(query.toLowerCase())).map(entry => <EntityEntry key={entry.id} entry={entry} />)}</ul>}
   </details>;
 }

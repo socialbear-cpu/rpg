@@ -155,7 +155,7 @@ describe('initial application UI', () => {
       expect(link).toContain('aria-current="page"');
     }
     expect(html).not.toContain('href="/dashboard/systems/new"');
-    expect(html).toContain('>Jogar</a>');
+    expect(html).toContain('>Início</a>');
     expect(html).toContain('class="app-header-social"');
     expect(html).toContain('href="/profile">Meu perfil');
     expect(html).not.toContain('Explorar sistemas');

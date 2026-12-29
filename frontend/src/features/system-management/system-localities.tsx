@@ -1,4 +1,5 @@
 'use client';
+import { EditorList } from './management-editor-panel';
 import {useCallback,useRef,useState} from 'react';
 import {getAdministrativeLocations,reorderAdministrativeLocations,type AdministrativeListQuery,type AdministrativeLocation} from '../../api/system-administration';
 import {useAdministrativeResource,useAdministrativeSearch} from './use-administrative-resource';
@@ -10,7 +11,7 @@ import {ChatCommands} from '../chats/chat-commands';
 import {LocalityImage} from '../system-lobby/locality-image';
 import {locationKinds} from './administrative-labels';
 
-export function SystemLocalities({systemId,isOwner=false,allowOrganization=true}:{systemId:string;isOwner?:boolean;allowOrganization?:boolean}){
+export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,mapSelected=false,onExitMap}:{mapSelected?:boolean;onExitMap?:()=>void;systemId:string;isOwner?:boolean;allowOrganization?:boolean}){
  const [query,setQuery]=useState(''),[kind,setKind]=useState<AdministrativeListQuery['kind']>(),[status,setStatus]=useState<AdministrativeListQuery['location_status']>(),[availability,setAvailability]=useState<AdministrativeListQuery['availability']>(),[page,setPage]=useState(1);
  const search=useAdministrativeSearch(query),drafts=useManagementDrafts();
  const load=useCallback(()=>getAdministrativeLocations(systemId,{query:search,kind,location_status:status,availability,page,page_size:20}),[systemId,search,kind,status,availability,page]);
@@ -27,6 +28,7 @@ export function SystemLocalities({systemId,isOwner=false,allowOrganization=true}
  function move(id:string,target:number){setOrder(current=>{const from=current.findIndex(r=>r.id===id);if(from<0||target<0||target>=current.length)return current;const next=current.slice(),[room]=next.splice(from,1);next.splice(target,0,room!);return next;});}
  const rooms=ordering?order:resource.loading||resource.error?[]:resource.data?.locations??[];
  return <div className="admin-localities">
+  <EditorList editing={!!editor || (allowOrganization && !!(mapOpen || mapSelected))}>
   <div className="admin-toolbar">{allowOrganization&&!resource.loading&&!resource.error&&<><button className="button primary" disabled={orderBusy} onClick={()=>navigate(()=>setEditor({id:null}))}>Criar chat</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>void organize()}>Organizar ordem</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>setMapOpen(true)}>Editar mapa</button></>}</div>
   {!ordering&&<div className="admin-filters"><label>Buscar chat<input type="search" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label><label>Tipo<select aria-label="Tipo" value={kind??''} onChange={e=>{setKind(e.target.value as typeof kind||undefined);setPage(1);}}><option value="">Todos</option>{Object.entries(locationKinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Situação<select aria-label="Situação" value={status??''} onChange={e=>{setStatus(e.target.value as typeof status||undefined);setPage(1);}}><option value="">Todas</option><option value="active">Ativas</option><option value="archived">Arquivadas</option></select></label><label>Vagas<select aria-label="Vagas" value={availability??''} onChange={e=>{setAvailability(e.target.value as typeof availability||undefined);setPage(1);}}><option value="">Todas</option><option value="available">Disponíveis</option><option value="full">Lotadas</option></select></label></div>}
   <ManagementState loading={!ordering&&resource.loading} error={orderError||resource.error} onRetry={resource.refresh}/>
@@ -37,8 +39,9 @@ export function SystemLocalities({systemId,isOwner=false,allowOrganization=true}
    {!ordering&&isOwner&&room.kind==='locality'&&room.status==='active'&&<button className="button secondary" onClick={()=>setCommands(room)}>Comandos de {room.name}</button>}
   </li>)}</ul>
   {!ordering&&!resource.loading&&!resource.error&&<><ManagementState empty={!rooms.length?'Nenhum chat encontrado.':undefined}/>{(page > 1 || (resource.data?.total ?? 0) > 20) && <div className="admin-pagination"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {resource.data?.total??0} chats</span><button disabled={page*20>=(resource.data?.total??0)} onClick={()=>setPage(p=>p+1)}>Próxima</button></div>}</>}
+  </EditorList>
   {commands&&<ChatCommands chatId={commands.id} title={commands.name} onClose={()=>setCommands(null)}/>}
-  {mapOpen&&<LocalityNavigationEditor systemId={systemId} onClose={()=>setMapOpen(false)}/>}
+  {allowOrganization&&(mapOpen||mapSelected)&&<LocalityNavigationEditor systemId={systemId} onClose={()=>{setMapOpen(false);if(mapSelected)onExitMap?.();}}/>}
   {editor&&<AdministrativeLocalityEditor key={editor.id??'new'} systemId={systemId} roomId={editor.id} canOrganize={allowOrganization} onSaved={resource.refresh} onClose={()=>setEditor(null)}/>}
  </div>;
 }

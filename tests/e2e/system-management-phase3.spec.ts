@@ -166,6 +166,16 @@ test('publishes character actions and preserves their configured roll and cost a
   await page.setViewportSize({ width: 360, height: 850 });
   expect((await record.getByRole('heading', { name: 'Heroína de ações' }).boundingBox())?.height).toBeLessThan(90);
   await page.screenshot({ path: '.test-tools/ficha-personagem-360.png' });
+  const compact = record.getByRole('button', { name: 'Ficha compacta' });
+  await compact.click();
+  await expect(record.getByRole('group', { name: 'Atributos em jogo' })).toContainText('Força');
+  await expect(record.getByRole('region', { name: 'Campos do personagem' })).toBeHidden();
+  const rollsByAttribute = actions.getByRole('group', { name: 'Filtrar rolagens por atributo' });
+  await rollsByAttribute.getByRole('button', { name: 'Força' }).click();
+  await expect(actions.getByRole('button', { name: 'Executar Investida' })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Executar Observar' })).toBeHidden();
+  await rollsByAttribute.getByRole('button', { name: 'Todas as ações' }).click();
+  await compact.click();
   await record.getByRole('button', { name: 'Ir para campos da ficha' }).click();
   await expect(record.getByRole('region', { name: 'Campos do personagem' })).toBeFocused();
   expect(await record.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1)).toBe(true);
@@ -1349,7 +1359,7 @@ test('configures a consumable and recovers its effects once after a lost respons
 
   await page.goto(path + '#store');
   await page.getByRole('button', { name: 'Adicionar item', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Adicionar item' });
+  const form = page.getByRole('region', { name: 'Adicionar item' });
   await form.getByLabel('Nome do item').fill('Poção de menta');
   await form.getByLabel('Tipo do item').selectOption('consumable');
   await form.getByText('Propriedades do item', { exact: true }).click();
@@ -1450,7 +1460,7 @@ test('publishes equipment triggers and equips and removes a multi-slot item', as
 
   await page.goto(path + '#store');
   await page.getByRole('button', { name: 'Adicionar item', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Adicionar item' });
+  const form = page.getByRole('region', { name: 'Adicionar item' });
   await form.getByLabel('Nome do item').fill('Espadão de treino');
   await form.getByLabel('Tipo do item').selectOption('equipment');
   await form.getByLabel('Categoria do item').selectOption({ label: 'Armas de teste' });
@@ -1512,7 +1522,7 @@ test('publishes equipment triggers and equips and removes a multi-slot item', as
   await expect(removedCondition.getByText('Ativa', { exact: true })).toBeVisible();
 });
 
-test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Economia',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});
+test('catalog duplicates and archives while list and economy stay navigable',async({page})=>{await login(page);await page.goto(path+'#store');await page.getByRole('button',{name:'Duplicar Poção sintética',exact:true}).click();await expect(page.getByRole('button',{name:'Duplicar Poção sintética (cópia)',exact:true})).toBeVisible();await page.getByRole('button',{name:'Listagem administrativa'}).click();await expect(page.getByRole('table')).toContainText('Poção sintética (cópia)');await page.getByRole('button',{name:'Arquivar Poção sintética',exact:true}).click();await page.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByLabel('Situação dos itens').selectOption('archived');await expect(page.getByRole('table')).toContainText('Arquivado');await page.getByRole('button',{name:'Saldos e transações',exact:true}).click();await expect(page.getByRole('heading',{name:'Histórico de transações'})).toBeVisible();});
 for (const width of [360, 768, 1440]) {
   test(`sheet draft, publish, history and restore at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });

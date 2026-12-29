@@ -48,6 +48,7 @@ test('configures automatic mission rewards and presents the delivered receipt', 
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
   await page.goto('/dashboard/systems/' + system + '/manage#game');
+  await page.getByRole('button', { name: 'Campanha', exact: true }).click();
   await page.getByRole('button', { name: 'Missões', exact: true }).click();
   await page.getByRole('combobox', { name: 'Missão para editar' }).selectOption(missionId);
   await page.getByRole('button', { name: 'Configurar recompensas' }).click();

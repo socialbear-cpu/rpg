@@ -12,11 +12,11 @@ export const managementSections: { id: ManagementCategory; label: string }[] = [
   { id: 'settings', label: 'Configurações' },
 ];
 
-export const managementChapters: { title: string; rune: string; sections: ManagementCategory[] }[] = [
-  { title: 'Campanha', rune: 'ᚱ', sections: ['overview', 'localities', 'events', 'community'] },
-  { title: 'Regras de jogo', rune: 'ᛏ', sections: ['sheet', 'game', 'store'] },
-  { title: 'Gestão', rune: 'ᛟ', sections: ['people', 'settings'] },
-];
+export const managementChapters = [
+  { title: 'Preparação', rune: 'ᛏ', sections: ['overview', 'world', 'sheet', 'game', 'store'] },
+  { title: 'Sessão', rune: 'ᚱ', sections: ['events', 'localities'] },
+  { title: 'Gestão', rune: 'ᛟ', sections: ['people', 'community', 'settings'] },
+] as const;
 
 export const gameTopics = [
   ['progression', 'Progressão', 'nível curva simular marcos'],
@@ -70,6 +70,7 @@ export const anchoredTopics = {
 export type ManagementTopic = readonly [id: string, label: string, keywords: string, group?: string];
 export const managementTopics: Partial<Record<ManagementCategory, readonly ManagementTopic[]>> = {
   ...anchoredTopics,
+  localities: [['chat', 'Chat', 'salas comandos vagas'], ['map', 'Mapa e rotas', 'localidades conexões caminhos']],
   game: gameTopics,
   store: storeTopics,
   community: communityTopics,
@@ -77,4 +78,53 @@ export const managementTopics: Partial<Record<ManagementCategory, readonly Manag
 
 export function managementAnchor(section: ManagementCategory, topic: string) {
   return `management-${section}-${topic}`;
+}
+
+type Destination = { section: ManagementCategory; topic?: string };
+type Area = ManagementCategory | 'world';
+type Entry = Destination & { label: string; words: string; group?: string };
+const areas: Partial<Record<Area, string>> = {
+  world: 'Mundo', game: 'Regras', store: 'Economia', events: 'Campanha', localities: 'Comunicação', sheet: 'Fichas',
+};
+
+// Keep the existing URL and permission-filtered topic as the source of each destination.
+export function codexArea({ section, topic }: Destination): Area {
+  if (section === 'localities' && topic === 'map') return 'world';
+  if (section === 'game') {
+    if (topic === 'entities') return 'world';
+    if (topic === 'currencies') return 'store';
+    if (topic === 'missions' || topic === 'rewards') return 'events';
+  }
+  if ((section === 'settings' && topic === 'invites') || (section === 'community' && topic === 'requests')) return 'people';
+  return section;
+}
+
+export function codexSections(topics: typeof managementTopics, roomsOnly: boolean) {
+  const links = new Map<Area, Entry[]>();
+  const sections = managementSections.filter(({ id }) => !roomsOnly || id === 'localities');
+  for (const { id: section, label } of sections) {
+    if (section === 'people' || section === 'events') {
+      links.set(section, [{ section, label: section === 'people' ? 'Membros e permissões' : label, words: label }]);
+    }
+  }
+  for (const { id: section, label } of sections) {
+    for (const [topic, title, keywords, group] of topics[section] ?? []) {
+      const area = codexArea({ section, topic });
+      const list = links.get(area) ?? [];
+      const name = section === 'store' && topic === 'economy' ? 'Saldos e transações' : title;
+      list.push({ section, topic, label: name, words: [label, title, keywords].join(' '),
+        group: area === section ? group : undefined });
+      links.set(area, list);
+    }
+  }
+  const items = sections.map(({ id: section, label }) => ({
+    id: section as Area, section, topic: undefined as string | undefined, label: roomsOnly ? label : areas[section] ?? label,
+    alias: label, links: links.get(section) ?? [],
+  }));
+  const world = links.get('world');
+  if (world?.length && !roomsOnly) {
+    const first = world.find(item => item.topic === 'entities') ?? world[0]!;
+    items.push({ id: 'world', section: first.section, topic: first.topic, label: 'Mundo', alias: '', links: world });
+  }
+  return items;
 }

@@ -9,6 +9,7 @@ import { UiIcon } from '../shell/ui-icon';
 
 interface SystemsSectionProps {
   systems: GameSystem[];
+  personal?: boolean;
   loading: boolean;
   error: string | null;
   onCreate: () => void;
@@ -23,7 +24,7 @@ interface SystemsSectionProps {
 
 const roleLabels: Record<SystemRole, string> = { owner: 'Mestre', mod: 'Moderador', user: 'Jogador' };
 
-export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
+export function SystemsSection({ personal = false, systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
   const id = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterDialog = useRef<HTMLDialogElement>(null);
@@ -45,8 +46,8 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
     <section className="worlds-section" aria-labelledby="systems-title">
       <div className="worlds-section-heading">
         <div>
-          <h1 id="systems-title">Explorar sistemas</h1>
-          <p>Descubra mundos e escolha sua próxima aventura.</p>
+          <h1 id="systems-title">{personal ? 'Meus sistemas' : 'Explorar sistemas'}</h1>
+          <p>{personal ? 'Jogue ou gerencie os sistemas dos quais você participa.' : 'Descubra mundos e escolha sua próxima aventura.'}</p>
         </div>
       </div>
       {!loading && !error && systems.length > 0 && <div className="worlds-search-area" role="search" aria-label="Localizar sistemas" onKeyDown={event => {
@@ -127,7 +128,7 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
                 <div className={`worlds-cover${system.cover_image_path ? '' : ' worlds-cover-fallback'}`} aria-hidden="true">
                   {system.cover_image_path
                     ? <img src={getGameSystemCoverUrl(system.cover_image_path) ?? undefined} alt="" loading="lazy" style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />
-                    : <><svg className="worlds-cover-bridge" viewBox="0 0 160 90" fill="none"><use href="/images/ui-icons.svg#systems-cover" stroke="currentColor" /></svg><span className="worlds-cover-name">ᛒᛁᚠᚱᛟᛊᛏ</span></>}
+                    : <><svg className="worlds-cover-bridge" viewBox="0 0 160 90" fill="none"><use href="/images/ui-icons.svg#systems-cover" stroke="currentColor" /></svg><span className="worlds-cover-name">ᛒᛁᚨᚱᛟᛋᛏ</span></>}
                 </div>
                 <div className="worlds-destination-heading">
                   {system.is_active === false && <span className="worlds-mode">Em pausa</span>}

@@ -12,6 +12,7 @@ Execute da raiz com Node.js 24+, dependências do workspace disponíveis e ferra
 | SQL focado | `node database/tests/run-portable-postgres.mjs supabase/tests/123_character_action_uses.test.sql` |
 | Concorrência de ações e descanso | `node database/tests/character-resource-concurrency.mjs` em banco local descartável preparado para o teste. |
 | Chromium, cenário de ações | `npm run test:e2e -- tests/e2e/system-management-phase3.spec.ts -g "publishes character actions"` |
+| Chromium, continuidade da P1 | `npm run test:e2e -- tests/e2e/p1-continuity.spec.ts` |
 | Build, orçamento e entrega ampla | `npm run build` e `npm run perf:build`. Para mudanças amplas ou entrega, `npm run quality` agrega contratos, tipos, Vitest, mapa, build e orçamento. E2E e regressões SQL são executados separadamente. |
 | Documentação | `git diff --check` para arquivos rastreados, com revisão de links, caminhos, comandos e espaços também nos novos arquivos. |
 

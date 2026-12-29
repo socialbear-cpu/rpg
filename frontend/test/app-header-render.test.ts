@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 
 it('uses the new login identity as the default global brand', () => {
   const html = renderToStaticMarkup(createElement(AppHeader));
-  expect(html).toContain('ᛒᛁᚠᚱᛟᛊᛏ');
+  expect(html).toContain('ᛒᛁᚨᚱᛟᛋᛏ');
   expect(html).toContain('aria-label="Bifrost RPG início"');
   expect(html).not.toContain('>BIFROST <em>');
   expect(html).toContain('aria-label="Notificações"');
@@ -56,7 +56,7 @@ it('puts character actions and sheet data in a dedicated menu, separate from the
 
 it('groups social routes, keeps play direct, and leaves system creation on the dashboard', () => {
   const html = renderToStaticMarkup(createElement(AppHeader));
-  expect(html).toContain('>Jogar</a>');
+  expect(html).toContain('>Início</a>');
   expect(html).toContain('class="app-header-social"');
   expect(html).toContain('href="/friends"');
   expect(html).toContain('href="/trading"');

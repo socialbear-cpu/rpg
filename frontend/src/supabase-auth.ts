@@ -368,6 +368,12 @@ function sessionClaims(): Record<string, unknown> {
 }
 
 // These client checks only choose the screen; database/API authorization is authoritative.
+// Local preference namespace only. Access is always checked by the API.
+export function sessionUserId() {
+  const id = sessionClaims().sub;
+  return typeof id === 'string' && id ? id : undefined;
+}
+
 export function sessionRequiresMfa() { return hasSession() && sessionClaims().aal !== 'aal2' && sessionRuntime.__rpgMfaEnrolled !== false; }
 function clearConfirmationMarkers() {
   delete sessionRuntime.__rpgAccountConfirmation;
@@ -444,6 +450,11 @@ function setSession(data: { access_token?: string; expires_in?: number; expires_
 }
 
 function clearSession(discardPendingActions = true) {
+  try {
+    for (const id of Object.keys(window.sessionStorage)) {
+      if (id.startsWith('bifrost:chat-draft:v1:') || id.startsWith('bifrost:editor-draft:v1:')) window.sessionStorage.removeItem(id);
+    }
+  } catch { /* Storage may be unavailable during sign-out. */ }
   sessionRuntime.__rpgAccessToken = null;
   delete sessionRuntime.__rpgMfaEnrolled;
   delete sessionRuntime.__rpgExpiresAt;

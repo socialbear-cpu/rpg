@@ -1,5 +1,7 @@
 'use client';
 
+import { useSessionDraft } from '../chats/session-draft';
+import { useAdventure } from '../dashboard/adventure';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, createVoiceTable, getVoiceLobby, joinVoiceTable, sendSystemLobbyMessage, type VoiceLobbyData } from '../../api';
 import { Modal } from '../shell/modal';
@@ -9,8 +11,9 @@ import { RoomConnectionNotice } from '../chats/room-connection-notice';
 
 export function VoiceLobby({ systemId, characterId, onOpenTable }: { systemId: string; characterId: string; onOpenTable: (tableId: string) => void }) {
   const [data, setData] = useState<VoiceLobbyData | null>(null);
+  useAdventure(systemId, characterId, 'voice', null, Boolean(data));
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState<string | null>(null), [actionError, setActionError] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState(''), [creating, setCreating] = useState(false), [attempt, setAttempt] = useState(0);
+  const [draft, setDraft] = useSessionDraft('general:' + characterId, Boolean(data)), [creating, setCreating] = useState(false), [attempt, setAttempt] = useState(0);
   const [name, setName] = useState(''), [description, setDescription] = useState(''), [capacity, setCapacity] = useState(5);
   const [connection, setConnection] = useState<RoomConnection>('connecting');
   const generation = useRef(0), pending = useRef(false), mounted = useRef(true);

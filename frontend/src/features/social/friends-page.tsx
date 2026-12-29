@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getMyFriends, getSocialInvitations, removeMyFriend, respondToFriendRequest, respondToSocialInvitation, searchSocialProfiles, sendFriendRequest, type FriendshipList, type SocialInvitationList, type SocialProfile } from '../../api';
@@ -29,9 +29,14 @@ export function FriendsPage() {
   const [loadErrors, setLoadErrors] = useState<{ friends: string | null; invitations: string | null }>({ friends: null, invitations: null });
   const [notice, setNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
+  const latestLoad = useRef(0);
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) alert.current?.focus(); }, [error]);
   const load = useCallback(async (silent = false) => {
+    const request = ++latestLoad.current;
     if (!silent) setLoading(true);
     const [graph, inbox] = await Promise.allSettled([getMyFriends(), getSocialInvitations()]);
+    if (request !== latestLoad.current) return;
     if (graph.status === 'fulfilled') setFriends(graph.value);
     if (inbox.status === 'fulfilled') setInvitations(inbox.value);
     setLoadErrors({
@@ -48,6 +53,7 @@ export function FriendsPage() {
     window.addEventListener('focus', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
+      latestLoad.current++;
       window.clearInterval(timer);
       window.removeEventListener('focus', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
@@ -65,7 +71,7 @@ export function FriendsPage() {
     finally { setSearching(false); }
   }
   async function act(key: string, operation: () => Promise<unknown>, message: string) {
-    setBusy(key); setError(null);
+    setBusy(key); setError(null); setNotice(null);
     try { await operation(); setNotice(message); await load(); if (key.startsWith('friend:')) setResults((current) => current.filter((profile) => profile.user_id !== key.slice(7))); }
     catch (reason) {
       await load(true);
@@ -108,7 +114,7 @@ export function FriendsPage() {
           </div>
         </header>
 
-        {error && <p role="alert" className="friends-alert">{error}</p>}
+        {error && <p ref={alert} tabIndex={-1} role="alert" className="friends-alert">{error}</p>}
         {notice && <p role="status" className="friends-notice">{notice}</p>}
 
         <div className="friends-workspace">
@@ -179,7 +185,7 @@ export function FriendsPage() {
 
             <section className="friends-panel friends-tab-panel" id="friends-panel-friends" role="tabpanel" tabIndex={0} aria-labelledby="friends-tab-friends" hidden={activeTab !== 'friends'}>
               <div className="friends-panel-heading"><div><span className="friends-eyebrow">SEU GRUPO DE AVENTURAS</span><h2>Meus amigos</h2><p>As pessoas que fazem parte da sua jornada.</p></div></div>
-              {loadErrors.friends && <p role="alert" className="friends-section-error">{loadErrors.friends}</p>}
+              {loadErrors.friends && <p role="alert" className="friends-section-error">{loadErrors.friends} <button type="button" className="button secondary" disabled={loading || !!busy} onClick={() => void load()}>Tentar novamente</button></p>}
               {loading ? <BifrostLoading variant="panel" label="Carregando seus amigos…" />
                 : friends.friends.length > 0 ? (
                   <ul className="friends-list friends-roster">
@@ -195,7 +201,7 @@ export function FriendsPage() {
 
             <section className="friends-panel friends-tab-panel" id="friends-panel-requests" role="tabpanel" tabIndex={0} aria-labelledby="friends-tab-requests" hidden={activeTab !== 'requests'}>
               <div className="friends-panel-heading"><div><span className="friends-eyebrow">NOVAS COMPANHIAS</span><h2>Pedidos de amizade</h2><p>Gerencie quem quer fazer parte da sua rede.</p></div></div>
-              {loadErrors.friends && <p role="alert" className="friends-section-error">{loadErrors.friends}</p>}
+              {loadErrors.friends && <p role="alert" className="friends-section-error">{loadErrors.friends} <button type="button" className="button secondary" disabled={loading || !!busy} onClick={() => void load()}>Tentar novamente</button></p>}
               {loading ? <BifrostLoading variant="panel" label="Carregando pedidos…" />
                 : tabCounts.requests > 0 ? (
                   <ul className="friends-list">
@@ -220,7 +226,7 @@ export function FriendsPage() {
 
             <section className="friends-panel friends-tab-panel" id="friends-panel-invitations" role="tabpanel" tabIndex={0} aria-labelledby="friends-tab-invitations" hidden={activeTab !== 'invitations'}>
               <div className="friends-panel-heading"><div><span className="friends-eyebrow">PRÓXIMO CAPÍTULO</span><h2>Convites e aprovações</h2><p>Novas mesas e histórias esperando por você.</p></div></div>
-              {loadErrors.invitations && <p role="alert" className="friends-section-error">{loadErrors.invitations}</p>}
+              {loadErrors.invitations && <p role="alert" className="friends-section-error">{loadErrors.invitations} <button type="button" className="button secondary" disabled={loading || !!busy} onClick={() => void load()}>Tentar novamente</button></p>}
               {loading ? <BifrostLoading variant="panel" label="Carregando convites…" />
                 : tabCounts.invitations > 0 ? (
                   <div className="friends-invitation-groups">

@@ -44,6 +44,7 @@ test('configures a mission, accepts it and reviews its recorded progress', async
   await expect(page).toHaveURL(/dashboard/);
   const management = '/dashboard/systems/' + system + '/manage#game';
   await page.goto(management);
+  await page.getByRole('button', { name: 'Campanha', exact: true }).click();
   await page.getByRole('button', { name: 'Missões', exact: true }).click();
   await page.getByLabel('Nome da missão').fill('Guarda dos portões');
   await page.getByLabel('Nível mínimo').fill('1');
@@ -63,7 +64,9 @@ test('configures a mission, accepts it and reviews its recorded progress', async
   const voice = new URL(page.url());
   voice.searchParams.set('mode', 'voice');
   await page.goto(voice.toString());
-  await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+  const sheet = page.getByRole('button', { name: 'Abrir ficha', exact: true });
+  await expect(sheet).toHaveCount(1);
+  await sheet.click();
   await page.getByRole('dialog', { name: 'Ficha do personagem' }).getByText('Missões', { exact: true }).click();
   const log = page.getByRole('region', { name: 'Missões do personagem' });
   await log.getByRole('button', { name: 'Aceitar missão', exact: true }).click();
@@ -75,6 +78,7 @@ test('configures a mission, accepts it and reviews its recorded progress', async
   await expect(log.getByText('1/1', { exact: true })).toBeVisible();
 
   await page.goto(management);
+  await page.getByRole('button', { name: 'Campanha', exact: true }).click();
   await page.getByRole('button', { name: 'Missões', exact: true }).click();
   await page.getByRole('combobox', { name: 'Missão para editar' }).selectOption(missionId);
   await page.getByRole('combobox', { name: 'Resultado' }).selectOption('complete');

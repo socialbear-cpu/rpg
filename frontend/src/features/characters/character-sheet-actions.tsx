@@ -57,8 +57,10 @@ function ActionRollSummary({ roll, attributeLabel, effects }: {
 type ActionUsage = CharacterActionUses['actions'][number];
 const rechargeDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-function CharacterSheetAction({ action, resource, attributeLabel, effects, usage, targetTable, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
+function CharacterSheetAction({ action, hidden, changeLabel, resource, attributeLabel, effects, usage, targetTable, systemId, characterId, refreshing, onRefresh, onExecuted }: ActionContext & {
   action: SheetActionDefinition;
+  hidden: boolean;
+  changeLabel: string | undefined;
   resource: SheetResourceDefinition | undefined;
   attributeLabel: string | undefined;
   effects: SheetEffectDefinition[];
@@ -117,9 +119,10 @@ function CharacterSheetAction({ action, resource, attributeLabel, effects, usage
     }
   }
 
-  return <article className="character-record-field width-half">
+  return <article hidden={hidden} className="character-record-field width-half">
     <h3>{action.label}</h3>
     {action.description && <p>{action.description}</p>}
+    {changeLabel && action.field_change && <p>{changeLabel} {action.field_change.delta > 0 ? '+' : ''}{action.field_change.delta}</p>}
     {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
     {action.uses_per_rest !== undefined && <p>
       {usage ? `${usage.remaining} / ${action.uses_per_rest}` : `Limite de ${action.uses_per_rest}`}
@@ -255,6 +258,7 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
   shareTableId: string | null;
   targetTable: VoiceTable | null;
 }) {
+  const [attribute, setAttribute] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [usageByAction, setUsageByAction] = useState<Map<string, ActionUsage>>(new Map());
@@ -307,8 +311,18 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
     return () => { controller.abort(); clearTimeout(wake); };
   }, [systemId, characterId, refreshing, hasLimitedActions, historyRevision]);
 
+  const available = actions.filter(({ key }) => !restricted.has(key) || availableActions?.has(key));
+  const attributes = fields.filter(field => field.type === 'number' && field.access?.read !== 'master'
+    && available.some(action => action.roll?.attribute_key === field.key));
+  const selected = attributes.find(field => field.key === attribute);
+
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
     <h2>Ações da ficha</h2>
+    {!!attributes.length && <div className="character-record-accessories" role="group" aria-label="Filtrar rolagens por atributo">
+      <button type="button" className="bifrost-tab" aria-pressed={!selected} onClick={() => setAttribute('')}>Todas as ações</button>
+      {attributes.map(field => <button key={field.key} type="button" className="bifrost-tab"
+        aria-pressed={selected?.key === field.key} onClick={() => setAttribute(field.key)}>{field.label}</button>)}
+    </div>}
     {availableActions && !!abilities?.length && <details>
       <summary>Árvore de habilidades</summary>
       <ul>{abilities.map(ability=><li key={ability.key}>
@@ -325,7 +339,9 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
     {hasRestricted && abilityError && <p role="alert" className="character-record-notice">Não foi possível consultar as habilidades da ficha.</p>}
     {usesError && <p role="alert" className="character-record-notice">Não foi possível consultar os usos das ações.</p>}
     <div className="character-record-fields">
-      {actions.filter(({ key }) => !restricted.has(key) || availableActions?.has(key)).map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
+      {available.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
+        hidden={!!selected && action.roll?.attribute_key !== selected.key}
+        changeLabel={fields.find(field => field.key === action.field_change?.key && field.access?.read !== 'master')?.label}
         effects={effects}
         targetTable={targetTable}
         usage={usageByAction.get(action.key)}

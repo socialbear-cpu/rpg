@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -56,6 +56,8 @@ export function AccountSettingsPage() {
   const [usernameDraft, setUsernameDraft] = useState('');
   const [usernameChangeUsed, setUsernameChangeUsed] = useState<boolean | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAccountAction | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const alert = useRef<HTMLParagraphElement>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -67,8 +69,8 @@ export function AccountSettingsPage() {
 
   useEffect(() => {
     let active = true;
-    const callback = consumeAuthCallback();
-    if (callback.error) {
+    const callback = attempt ? null : consumeAuthCallback();
+    if (callback?.error) {
       setMessage(callback.error);
       setMessageIsError(true);
     }
@@ -113,7 +115,9 @@ export function AccountSettingsPage() {
     }
     void load();
     return () => { active = false; };
-  }, [router]);
+  }, [router, attempt]);
+
+  useEffect(() => { if (messageIsError && message) alert.current?.focus(); }, [messageIsError, message]);
 
   function showMessage(value: string, error = false) {
     setMessage(value);
@@ -262,7 +266,12 @@ export function AccountSettingsPage() {
     <AppHeader activeItem="" />
     <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <WorkspaceHeading eyebrow="SUA CONTA" title="Configurações da conta" description="Seus dados, sua segurança e o controle das suas histórias." />
-    {message && <p className={`notice${messageIsError ? ' error' : ''}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
+    {message && <p ref={alert} tabIndex={messageIsError ? -1 : undefined} className={`notice${messageIsError ? ' error' : ''}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
+    {!loading && !account && <button className="button secondary" type="button" onClick={() => {
+      showMessage('');
+      setLoading(true);
+      setAttempt(value => value + 1);
+    }}>Tentar novamente</button>}
     {!loading && account && !account.is_active && <div className="account-settings-inactive" role="status">
       <strong>Conta desativada</strong>
       <p>Seus dados estão preservados. Confirme pelo e-mail para reativar o acesso.</p>
@@ -285,8 +294,8 @@ export function AccountSettingsPage() {
         />
         <form className="account-settings-form" onSubmit={(event) => void saveProfile(event)}>
           <label>E-mail<input type="email" value={account.email ?? ''} readOnly /><small className="account-settings-hint">Somente leitura neste formulário. Operações de conta continuam exigindo confirmação por e-mail.</small></label>
-          <label>Nome de exibição<input value={draft.displayName} maxLength={80} onChange={(event) => setDraft({ ...draft, displayName: event.target.value })} disabled={!account.is_active} required /></label>
-          <label>Telefone<input type="tel" value={draft.phone} maxLength={32} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} disabled={!account.is_active} placeholder="Opcional" /></label>
+          <label>Nome de exibição<input value={draft.displayName} maxLength={80} onChange={(event) => setDraft({ ...draft, displayName: event.target.value })} disabled={!account.is_active || busy} required /></label>
+          <label>Telefone<input type="tel" value={draft.phone} maxLength={32} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} disabled={!account.is_active || busy} placeholder="Opcional" /></label>
           <button type="submit" disabled={!account.is_active || busy}>{busy ? <BifrostLoading variant="inline" label="Enviando…" /> : 'Salvar informações'}</button>
           <p className="account-settings-hint">As alterações só serão aplicadas depois que você confirmar o link enviado ao seu e-mail.</p>
         </form>

@@ -110,7 +110,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
         .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Não foi possível buscar jogadores.'); }).finally(() => { if (active) setSearching(false); });
     }, 250);
     return () => { active = false; clearTimeout(timeout); };
-  }, [query, userId, selectedKey, filter, owner]);
+  }, [query, userId, selectedKey, filter, owner, reload]);
 
   useEffect(() => {
     if (!panelActive) return;
@@ -139,6 +139,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!selected || selected.type === 'system' || !ready || panelBusy) return;
+    let sent = false;
     const selection = selected, key = selectedKey, content = (drafts.values[key] ?? '').trim(), version = drafts.versions[key] ?? 0;
     if (!content) return;
     setBusy(true); setError('');
@@ -148,12 +149,25 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
         if (currentKey.current === key) setMessages(current => [...current, value.message]);
       } else {
         await sendDirectMessage(selection.id, content);
-        const value = await getDirectMessages(selection.id);
-        if (currentKey.current === key) setMessages(value.messages);
       }
+      // A failed refresh must not put a confirmed message back in the composer.
+      sent = true;
+      if (loadedUser.current !== userId) return;
       setDrafts(current => clearChatDraftIfUnchanged(current, key, version));
-      const inbox = await loadMessageInbox(); setEntries(inbox.entries); setWarning(inbox.warning);
-    } catch (reason) { handleFailure(reason, key); }
+      if (selection.type === 'direct' && currentKey.current === key) {
+        const value = await getDirectMessages(selection.id);
+        if (currentKey.current === key && loadedUser.current === userId) setMessages(value.messages);
+      }
+      const inbox = await loadMessageInbox();
+      if (inbox.profile.user_id === loadedUser.current) {
+        setEntries(inbox.entries);
+        setWarning(inbox.warning);
+      }
+    } catch (reason) {
+      if (loadedUser.current !== userId) return;
+      handleFailure(reason, key);
+      if (sent && currentKey.current === key) setError('Mensagem enviada. Não foi possível atualizar as conversas.');
+    }
     finally { setBusy(false); }
   }
   function handleFailure(reason: unknown, key: string) {
@@ -197,7 +211,7 @@ export function MessagesPanel({ headingId, onClose, onUnreadChange, active: pane
       {warning && <p className="messages-feedback" role="status">{warning}</p>}
       {loading ? <BifrostLoading variant="panel" label="Carregando conversas…" /> : <>
         <MessageInboxList entries={visibleEntries} markers={markers} onSelect={selectConversation} />
-        {visibleEntries.length === 0 && <p className="messages-empty">{query || onlyUnread || filter !== 'all' ? 'Nenhuma conversa encontrada.' : 'Busque um jogador para começar uma conversa.'}</p>}
+        {!error && !searching && visibleEntries.length === 0 && <p className="messages-empty">{query || onlyUnread || filter !== 'all' ? 'Nenhuma conversa encontrada.' : 'Busque um jogador para começar uma conversa.'}</p>}
       </>}
       {searching && <BifrostLoading variant="inline" label="Buscando jogadores…" />}
       {results.length > 0 && <section className="messages-player-results" aria-label="Jogadores encontrados"><h3>Jogadores</h3><ul>{results.filter(profile => !visibleEntries.some(entry => entry.type === 'direct' && entry.id === profile.user_id)).map(profile => <li key={profile.user_id}><button type="button" onClick={() => setSelected({ type: 'direct', id: profile.user_id, name: profile.display_name })}><strong>{profile.display_name}</strong><small>@{profile.username} · Conversar</small></button></li>)}</ul></section>}

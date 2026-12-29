@@ -140,7 +140,7 @@ describe('confirmed dashboard roles', () => {
     expect(host.querySelector('button[aria-label="Jogar no sistema Sistema primeiro"]')).toBeNull();
   });
 
-  it.each([['owner','/dashboard/systems/first/manage#localities'],['user','/systems/first/characters']] as const)('routes %s to the right entry point', async (role, destination) => {
+  it.each([['owner','/systems/first/characters'],['user','/systems/first/characters']] as const)('routes %s to the right entry point', async (role, destination) => {
     mocks.memberships.mockResolvedValue(access(role)); await dashboard();
     expect(host.textContent).not.toContain('Biblioteca de templates');
     for (const label of ['Jogar no sistema Sistema primeiro', ...(role === 'owner' ? ['Gerenciar Sistema primeiro'] : []), 'Criar novo sistema']) {

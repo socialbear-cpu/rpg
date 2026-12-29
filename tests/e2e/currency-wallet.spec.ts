@@ -50,6 +50,7 @@ test('configures a currency and converts a character balance from the sheet', as
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
   await page.goto('/dashboard/systems/' + system + '/manage#game');
+  await page.getByRole('button', { name: 'Economia', exact: true }).click();
   await page.getByRole('button', { name: 'Moedas', exact: true }).click();
   const creation = page.getByRole('group', { name: 'Criar moeda' });
   await creation.getByLabel('Código', { exact: true }).fill('ruby');

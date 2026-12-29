@@ -15,11 +15,15 @@ const assets=new Map(bundle.outputFiles.map(f=>[f.path.endsWith('.css')?'/qualit
 const id='d1000000-0000-4000-8000-000000000001';
 const user={id,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'QA Player'},created_at:'2026-12-05T00:00:00Z',factors:[]};
 const profile={user_id:id,username:'qa_player',username_change_used:false,display_name:'QA Player',avatar_url:null,banner_url:null,bio:null,status:null,interests:[],phone:null};
-const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:id,exp:Math.floor(Date.now()/1000)+3600,aal:'aal1',role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
-const session={access_token:token,refresh_token:'synthetic-refresh',expires_in:3600,token_type:'bearer',user};
+function testSession(user) {
+const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,aal:'aal1',role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
+return {access_token:token,refresh_token:'synthetic-refresh-'+user.id,expires_in:3600,token_type:'bearer',user};
+}
 const administrationSystem='d2000000-0000-4000-8000-000000000001';
 const creationRollsRpc = await creationRollsPostgres(id, administrationSystem);
 const administrationUser='d4000000-0000-4000-8000-000000000001';
+const session=testSession(user);
+const guest=testSession({...user,id:administrationUser,email:'ayla@example.invalid',user_metadata:{display_name:'Ayla'}});
 const administrationRoom='d3000000-0000-4000-8000-000000000001';
 const voiceTable='d3000000-0000-4000-8000-000000000003';
 const voiceTarget={character_id:'d3000000-0000-4000-8000-000000000004',character_name:'Aliada da mesa'};
@@ -108,7 +112,7 @@ const dailyRewardClaims = new Set();
 const createdCharacters = new Map();
 const creationRequests = new Map();
 
-function createFixtureCharacter(game_system_id, character_name, attributes, published) {
+function createFixtureCharacter(game_system_id, character_name, attributes, published, ownerId=id) {
  const status='active';
  const character={id:crypto.randomUUID(),game_system_id,character_name,attributes,status,sheet_revision:1};
  const fields=published.steps.flatMap(({components})=>components);
@@ -118,9 +122,9 @@ function createFixtureCharacter(game_system_id, character_name, attributes, publ
  const resources=(published.resources??[]).map(({maximum_formula,...resource})=>({
   ...resource,...state.resources.get(resource.key),revision:1,can_edit:true,
  }));
- createdCharacters.set(character.id,{character,definition:published,resources,totalXp:0,manualAbilities:new Set(),inventory:[],equipped:new Map(),equipmentRequests:new Map(),
+ createdCharacters.set(character.id,{ownerId,character,definition:published,resources,totalXp:0,manualAbilities:new Set(),inventory:[],equipped:new Map(),equipmentRequests:new Map(),
   rule:progressionState.active_version.rule,effectStates:new Map(),restRequests:new Map(),actionRequests:new Map(),actionUses:new Map(),actionRecharge:new Map()});
- administration.members.find(({user_id})=>user_id===id).characters.push({id:character.id,name:character_name,status});
+ administration.members.find(({user_id})=>user_id===ownerId).characters.push({id:character.id,name:character_name,status});
  return character;
 }
 
@@ -233,10 +237,11 @@ const server=createServer(async(req,res)=>{
   res.end('{}');return;
  }
  if(url.pathname==='/health'){res.end('{}');return}
- if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(body.email!=='qa@example.invalid'||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(session));return}
- if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(user));return}
+ const actor=req.headers.authorization==='Bearer '+guest.access_token ? guest.user : user;
+ if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(![user.email,guest.user.email].includes(body.email)||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(body.email===guest.user.email || body.refresh_token===guest.refresh_token ? guest : session));return}
+ if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(actor));return}
  if(url.pathname==='/auth/v1/logout'){res.writeHead(204);res.end();return}
- const rpc=url.pathname.split('/rpc/')[1];const replies={join_game_system_with_password:{status:'ok'},get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:profile,get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
+ const rpc=url.pathname.split('/rpc/')[1];const replies={join_game_system_with_password:{status:'ok'},get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:actor===user?profile:{...profile,user_id:actor.id,username:'ayla',display_name:'Ayla'},get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
  if (creationRollsRpc && rpc) {
   try {
    const args = JSON.parse(input || '{}');
@@ -620,7 +625,7 @@ const server=createServer(async(req,res)=>{
    creationRequests.set(request_id,{id:request_id,character_name,attributes,status:'pending',publication});
    res.end(JSON.stringify({status:'pending',request_id}));return;
   }
-  res.end(JSON.stringify({character:createFixtureCharacter(game_system_id,character_name,attributes,published)}));return;
+  res.end(JSON.stringify({character:createFixtureCharacter(game_system_id,character_name,attributes,published,actor.id)}));return;
  }
  if(rpc==='character_creation_requests'){
   const {p_system,p_request,p_decision}=JSON.parse(input);
@@ -640,20 +645,29 @@ const server=createServer(async(req,res)=>{
   proposal.status=p_decision;
   res.end('{"status":"ok"}');return;
  }
+ if(rpc==='respond_rpg_invitation'){
+  const {p_invitation_id,p_decision,p_character_id}=JSON.parse(input);
+  const accepted=p_invitation_id==='d6000000-0000-4000-8000-000000000009' && p_decision==='accept' && createdCharacters.get(p_character_id)?.ownerId===actor.id;
+  res.end(JSON.stringify({status:accepted?'accepted':'not_found'}));return;
+ }
+ const ownCharacters=()=>[
+  ...(actor===user?[phase4Hero]:[]),
+  ...Array.from(createdCharacters.values()).filter(entry=>entry.ownerId===actor.id).map(entry=>entry.character)
+ ];
  if(rpc==='list_my_sheet_characters'){
   const {p_system}=JSON.parse(input);
-  res.end(JSON.stringify({characters:p_system===administrationSystem?[phase4Hero,...Array.from(createdCharacters.values(),({character})=>character)]:[]}));return;
+  res.end(JSON.stringify({characters:p_system===administrationSystem?ownCharacters():[]}));return;
  }
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('game_system_id')==='eq.'+administrationSystem){
-  res.end(JSON.stringify([phase4Hero,...Array.from(createdCharacters.values(),({character})=>character)]));return;
+  res.end(JSON.stringify(ownCharacters()));return;
  }
  if(url.pathname==='/rest/v1/characters'&&url.searchParams.get('id')?.startsWith('eq.')
-     &&url.searchParams.get('user_id')==='eq.'+id&&url.searchParams.get('status')==='eq.active'){
+     &&url.searchParams.get('user_id')==='eq.'+actor.id&&url.searchParams.get('status')==='eq.active'){
   const entry=createdCharacters.get(url.searchParams.get('id').slice(3));
-  const character={...entry?.character,user_id:id};
+  const character={...entry?.character,user_id:actor.id};
   const selected=url.searchParams.get('select')?.split(',')??['*'];
   const projected=selected.includes('*')?character:Object.fromEntries(selected.map(key=>[key,character[key]]));
-  res.end(JSON.stringify(entry?.character.status==='active'?[projected]:[]));return;
+  res.end(JSON.stringify(entry?.ownerId===actor.id&&entry.character.status==='active'?[projected]:[]));return;
  }
  if(rpc==='manage_character_sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(rpc==='system_progression'){res.end(JSON.stringify(progressionRpc(JSON.parse(input||'{}'))));return}
