@@ -389,6 +389,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
           <label>Rotação (graus)<input type="number" min={-360} max={360} value={Number(selectedElementData.rotation.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { rotation: Number(event.target.value) })} /></label>
           <button type="button" className="sheet-remove-button" onClick={() => { onChange(removeSheetVisualElement(definition, step.key, selectedElementData.key)); setSelectedElement(null); }}>Excluir elemento selecionado</button>
         </div>}
+        {!selectedOption && !selectedElementData && <p className="sheet-selection-hint">Selecione um texto, uma imagem ou uma opção no quadro para editar ou excluir somente esse item.</p>}
         {step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition' && component.composition_key === activeCompositionForStep(step)).map((component) => <fieldset className="sheet-canvas-choice-group-editor" key={`condition-${component.key}`}>
           <legend>Exibição da composição</legend>
           <label>Mostrar quando<select value={component.condition?.rules[0]?.value ? JSON.stringify({ component_key: component.condition.rules[0].component_key, value: component.condition.rules[0].value }) : ''} onChange={(event) => {
@@ -408,6 +409,10 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
       </section>
 
     </div>)}
-    {!managed && <div className="visual-sheet-preview"><h3>Prévia completa para jogadores</h3><p>Selecione as opções para testar quais composições e campos aparecem na ficha.</p>{steps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={visiblePreviewValues} onValueChange={updatePreviewValue} mode="entry" />)}</div>}
+    {!managed && <div className="visual-sheet-preview">
+      <div className="visual-sheet-preview-heading"><div><span className="visual-sheet-preview-eyebrow">SIMULAÇÃO LOCAL</span><h3>Prévia completa para jogadores</h3></div><span className="visual-sheet-preview-badge">Interativa</span></div>
+      <p>Selecione as opções para conferir quais composições e campos aparecem. As respostas desta prévia não são salvas.</p>
+      {steps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={visiblePreviewValues} onValueChange={updatePreviewValue} mode="entry" />)}
+    </div>}
   </section>;
 }
