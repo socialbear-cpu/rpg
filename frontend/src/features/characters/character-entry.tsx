@@ -29,6 +29,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   const [selectedCharacterId, setSelectedCharacterId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [returnToGallery, setReturnToGallery] = useState(false);
   const [creating, setCreating] = useState(false);
   const [creationPending, setCreationPending] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -205,10 +206,10 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     <button type="button" className="character-secondary-button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button>
   </main>;
   if (creating) return <CharacterCreationPage systemName={system.name}>
-    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => setCreating(false)}
+    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => { setReturnToGallery(true); setCreating(false); }}
       rollScope={definition.creation?.rolls?.length && publicationId ? { systemId, publicationId } : undefined} />
   </CharacterCreationPage>;
-  return <CharacterGallery systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<>
+  return <CharacterGallery focusCreate={returnToGallery} systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setReturnToGallery(false); setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<>
     {creationPending && <p role="status">Pedido de criação enviado para aprovação.</p>}
     <CharacterCreationRequests key={systemId} systemId={systemId} submitted={creationPending} onApproved={() => {
       const request = generation.current;

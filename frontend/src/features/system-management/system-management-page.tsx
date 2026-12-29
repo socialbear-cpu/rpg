@@ -26,12 +26,19 @@ const ManagementGameSection=lazy(()=>import('./sections/management-game-section'
 const ManagementSettingsSection=lazy(()=>import('./sections/management-settings-section').then(m=>({default:m.ManagementSettingsSection})));
 export function SystemManagementPage(){
  const {systemId}=useParams<{systemId:string}>();
- return <ManagementDraftsProvider key={systemId}><ManagementWorkspace key={systemId} systemId={systemId}/></ManagementDraftsProvider>;
+ return <ManagementSession key={systemId} systemId={systemId} />;
 }
-function ManagementWorkspace({systemId}:{systemId:string}){
+function ManagementSession({systemId}:{systemId:string}) {
+ const management = useSystemManagement(systemId);
+ const context = management.context;
+ const role = context?.access.memberships.find(member => member.game_system_id === systemId)?.role;
+ const scope = JSON.stringify([role, context?.access.is_platform_admin, context?.capabilities]);
+ return <ManagementDraftsProvider key={scope}><ManagementWorkspace systemId={systemId} management={management}/></ManagementDraftsProvider>;
+}
+function ManagementWorkspace({systemId,management}:{systemId:string;management:ReturnType<typeof useSystemManagement>}){
  const router=useRouter();
  const drafts=useManagementDrafts();
- const {state,error,context,reload,updateSystemDetails}=useSystemManagement(systemId);
+ const {state,error,context,reload,updateSystemDetails}=management;
  const gameSystem=context?.system ?? null,access=context?.access ?? null,capabilities=context?.capabilities;
  const canEditOwnerSettings=Boolean(capabilities?.manageSettings);
  const roomsOnly=Boolean(capabilities?.enter&&!capabilities.manageSettings);

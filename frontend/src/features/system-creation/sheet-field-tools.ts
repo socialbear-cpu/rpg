@@ -44,7 +44,7 @@ export function sheetFieldMatches(field: CharacterSheetComponent, query: string)
   return searchText(field.label).includes(term) || field.key.includes(term);
 }
 
-function expressionUsesField(expression: SheetExpression | undefined, key: string): boolean {
+export function expressionUsesField(expression: SheetExpression | undefined, key: string): boolean {
   switch (expression?.kind) {
     case 'field':
     case 'selection':
@@ -77,7 +77,7 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
     if (expressionUsesField(resource.maximum_formula, key)) dependents.push(`Máximo de ${resource.label}`);
   }
   for (const modifier of definition.modifiers ?? []) {
-    if (modifier.target_key === key) dependents.push(`Modificador ${modifier.label}`);
+    if (modifier.target_key === key || expressionUsesField(modifier.formula, key)) dependents.push(`Modificador ${modifier.label}`);
   }
   for (const effect of definition.effects ?? []) {
     const trigger = effect.activate_on;
@@ -92,7 +92,8 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
     if (ability.prerequisites?.some(rule => rule.kind !== 'level' && rule.field_key === key)) dependents.push(`Habilidade ${ability.label}`);
   }
   const creation = definition.creation;
-  if (creation?.rolls?.some(roll => roll.field_key === key || roll.result_key === key ||
+  if (creation?.rolls?.some(roll => roll.field_key === key || roll.result_key === key || roll.dice_by_choice?.field_key === key ||
+    (roll.dice_by_choice?.adjustment?.kind !== 'modifier' && roll.dice_by_choice?.adjustment?.key === key) ||
     roll.bonuses?.some(bonus => bonus.field_key === key))) dependents.push('Rolagem na criação');
   for (const budget of creation?.budgets ?? []) {
     if (budget.fields.some(field => field.field_key === key)) dependents.push(`Orçamento ${budget.label}`);

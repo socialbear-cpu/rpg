@@ -2,6 +2,12 @@ import type { SheetActionRoll, SheetPrerequisite } from './sheets.js';
 
 export interface CreationRoll extends Pick<SheetActionRoll, 'faces' | 'quantity' | 'modifier' | 'keep'> {
   field_key: string;
+  dice_by_choice?: {
+    field_key: string;
+    level_up?: boolean | undefined;
+    adjustment?: { kind: 'ability' | 'value' | 'modifier'; key: string } | undefined;
+    options: { option: string; faces: SheetActionRoll['faces'] }[];
+  } | undefined;
   result_key?: string | undefined;
   bonuses?: { field_key: string; option: string; amount: number }[] | undefined;
   attempts: number;
@@ -10,6 +16,7 @@ export interface CreationRoll extends Pick<SheetActionRoll, 'faces' | 'quantity'
 }
 
 export interface CreationRollResult {
+  choice?: string | undefined;
   attempt: number;
   rolls: number[];
   kept: number[];

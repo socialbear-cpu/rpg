@@ -18,7 +18,7 @@ export function CreationRollEditor({ fieldKey, fields, conflict, rule, onChange 
   const base = fields.find(field => field.key === fieldKey)!;
   const blocked = !isCreationField(base) ? 'Use um número sem fórmula, visível e editável pelo jogador na criação.' : conflict;
   const calculated = rule && !blocked ? fields.filter(field => field.type === 'number' && field.formula &&
-    creationReferencesAreValid({ steps: [{ components: fields }], creation: { rolls: [{ ...rule, result_key: field.key }] } })) : [];
+    creationReferencesAreValid({ steps: [{ components: fields }], creation: { rolls: [{ ...rule, dice_by_choice: undefined, result_key: field.key }] } })) : [];
   const missing = rule?.result_key && !calculated.some(field => field.key === rule.result_key);
   const bonuses = rule?.bonuses ?? [];
   const choices = fields.flatMap(field => field.type === 'single_select' && isCreationField(field)
@@ -32,7 +32,10 @@ export function CreationRollEditor({ fieldKey, fields, conflict, rule, onChange 
     {blocked && <p>{blocked}</p>}
     {!blocked && !rule && base.default_value !== undefined && <small>A rolagem substitui o valor inicial.</small>}
     {rule && <>
-      <SheetDiceEditor roll={rule} onChange={update} />
+      {rule.dice_by_choice ? <>
+        <p>O dado varia conforme {fields.find(f => f.key === rule.dice_by_choice?.field_key)?.label ?? 'a escolha'}. Configure os dados em Recursos da ficha.</p>
+        <button type="button" onClick={() => update({ dice_by_choice: undefined })}>Usar um único dado</button>
+      </> : <SheetDiceEditor roll={rule} onChange={update} />}
       <label>Rerolagens permitidas<input type="number" min={0} max={99} value={Number.isFinite(rule.attempts) ? rule.attempts - 1 : ''}
         onChange={(event) => update({ attempts: event.target.valueAsNumber + 1 })} /></label>
       <small>Use 0 para permitir apenas a rolagem inicial.</small>

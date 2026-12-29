@@ -92,7 +92,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
   change(next.definition, next.key);
 
  }
- function change(next:CharacterSheetDefinition,key:string|null=selection){for(const invalid of invalidFormulas.current)if(!next.steps.some(s=>s.components.some(c=>c.key===invalid)) && !next.resources?.some(r=>'resource:'+r.key===invalid))invalidFormulas.current.delete(invalid);onValidityChange?.(invalidFormulas.current.size===0);if(JSON.stringify(next)===JSON.stringify(definition)&&key===selection)return;if(!group.current)setUndo(old=>[...old.slice(-99),snapshot]);setRedo([]);setSelection(key);onChange(next);}
+ function change(next:CharacterSheetDefinition,key:string|null=selection){for(const invalid of invalidFormulas.current)if(!next.steps.some(s=>s.components.some(c=>c.key===invalid)) && !next.resources?.some(r=>'resource:'+r.key===invalid) && !next.modifiers?.some(m=>'modifier:'+m.key===invalid))invalidFormulas.current.delete(invalid);onValidityChange?.(invalidFormulas.current.size===0);if(JSON.stringify(next)===JSON.stringify(definition)&&key===selection)return;if(!group.current)setUndo(old=>[...old.slice(-99),snapshot]);setRedo([]);setSelection(key);onChange(next);}
  function travel(back: boolean) {
   const history = back ? undo : redo;
   const target = history.at(-1);
@@ -155,13 +155,13 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
    </button>)}
  </nav>
  <SheetTopicPanel id={topicId + '-resource'} topic='resource' active={topic}>
-  <SheetResourceEditor sources={definition} key={formulaReset} resources={definition.resources ?? []} fields={fields}
+  <SheetResourceEditor onDefinitionChange={next => change(next)} sources={definition} key={formulaReset} resources={definition.resources ?? []} fields={fields}
   onChange={(resources) => change({...definition, resources})}
   onFormulaValidity={(key, valid) => formulaValidity('resource:'+key, valid)} />
  </SheetTopicPanel>
  <SheetTopicPanel id={topicId + '-modifier'} topic='modifier' active={topic}>
   {!fields.some(f => f.type === 'number') && <button type="button" onClick={() => setTopic('structure')}>Abrir estrutura para criar atributo</button>}
-  <SheetModifierEditor fields={fields} modifiers={definition.modifiers ?? []}
+  <SheetModifierEditor key={formulaReset} onFormulaValidity={(key, valid) => formulaValidity('modifier:'+key, valid)} fields={fields} modifiers={definition.modifiers ?? []}
   onChange={(modifiers) => change({...definition, modifiers})} />
  </SheetTopicPanel>
  <SheetTopicPanel id={topicId + '-effect'} topic='effect' active={topic}>
@@ -271,7 +271,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
     <small>Use <code>progression_level()</code> para o nível e <code>progression_xp()</code> para o XP total. A prévia começa no nível 1 com 0 XP.</small>
     {!!definition.modifiers?.length && <small>Use <code>modifier(chave)</code> para ler um ajuste ou <code>effective(campo)</code> para somá-los ao valor do atributo.</small>}
     {!!definition.effects?.length && <small><code>condition_active(chave)</code> retorna 1 quando a condição está ativa e 0 quando está inativa.</small>}
-   </SheetFormulaInput></div>)}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key))].map(f=>f.label).join(', ')}.</p>}</aside>
+   </SheetFormulaInput></div>)}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key)), ...(definition.modifiers??[]).filter(m=>invalidFormulas.current.has('modifier:'+m.key))].map(f=>f.label).join(', ')}.</p>}</aside>
  <div className="sheet-visual-workspace" onPointerDownCapture={() => { group.current = snapshot; }} onPointerUpCapture={endGroup} onPointerCancelCapture={endGroup}>
   <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: selection }} onChange={next => change(next)} />
  </div>

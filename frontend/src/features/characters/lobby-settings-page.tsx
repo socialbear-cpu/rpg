@@ -4,6 +4,7 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState } from 'react';
 import { getGameSystems, getMySystemMemberships, getSystemCharacters, type GameSystem, type SystemCharacter } from '../../api';
+import { watchSystemAccess } from '../shell/watch-system-access';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
 import { SettingsNav, WorkspaceHeading } from '../shell/workspace-heading';
@@ -24,21 +25,24 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let active = true;
+    let generation = 0;
     setPageState('loading');
     setPageError('');
 
     async function load() {
+      const request = ++generation;
       try {
         const [systemsResult, memberships] = await Promise.all([
           getGameSystems({ includeArchived: true }),
           getMySystemMemberships(),
         ]);
-        if (!active) return;
+        if (request !== generation) return;
         const loadedSystem = systemsResult.systems.find((entry) => entry.id === systemId);
         setCanCreateRooms(memberships.memberships.some(member => member.game_system_id === systemId && member.role === 'owner'));
         const canManage = Boolean(memberships.is_platform_admin || memberships.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner'));
         if (!loadedSystem || !canManage) {
+          setSystem(null);
+          setCharacters([]);
           setPageState('forbidden');
           return;
         }
@@ -46,7 +50,7 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
         const [charactersResult] = await Promise.allSettled([
           getSystemCharacters(systemId),
         ]);
-        if (!active) return;
+        if (request !== generation) return;
         setSystem(loadedSystem);
         if (charactersResult.status === 'fulfilled') {
           setCharacters(charactersResult.value.characters);
@@ -57,14 +61,15 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
         }
         setPageState('ready');
       } catch (reason) {
-        if (!active) return;
+        if (request !== generation) return;
         setPageError(reason instanceof Error ? reason.message : 'Não foi possível carregar os ajustes do sistema.');
         setPageState('error');
       }
     }
 
     void load();
-    return () => { active = false; };
+    const stop = watchSystemAccess(load);
+    return () => { generation++; stop(); };
   }, [systemId, loadAttempt]);
 
   const charactersHref = `/systems/${encodeURIComponent(systemId)}/characters`;

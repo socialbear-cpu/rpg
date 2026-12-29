@@ -39,6 +39,7 @@ export async function characterCreationRoutes(app: FastifyInstance) {
           const { draft_id, revision, field_key, request_id } = input.data;
           const { data, error } = await request.supabase!.rpc('roll_creation_attribute', {
             p_system, p_draft: draft_id, p_revision: revision, p_field: field_key, p_request: request_id,
+            ...(input.data.choice !== undefined && { p_choice: input.data.choice }),
           });
           if (error) throw error;
           return reply.send(creationRollResultSchema.parse(data));

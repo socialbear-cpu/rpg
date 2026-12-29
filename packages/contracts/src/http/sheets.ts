@@ -107,6 +107,7 @@ export interface SheetResourceDefinition {
 }
 
 export interface CharacterResource extends Omit<SheetResourceDefinition, 'maximum_formula'> {
+  level_gain?: { adjustment?: number | undefined; level: number; count: number; faces: number; amount: number; total: number } | undefined;
   current: number;
   revision: number;
   can_edit: boolean;
@@ -125,6 +126,7 @@ export interface SheetModifierDefinition {
   label: string;
   target_key: string;
   amount: number;
+  formula?: SheetExpression | undefined;
 }
 
 export interface SheetResourceThresholdTrigger {

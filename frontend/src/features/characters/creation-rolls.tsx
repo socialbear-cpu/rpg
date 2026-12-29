@@ -12,6 +12,10 @@ export interface CreationRollScope {
   publicationId: string;
 }
 
+export function creationRollKey(field: string, choice?: string) {
+  return choice === undefined ? field : field + ':' + choice;
+}
+
 function previewRoll(rule: CreationRoll, attempt: number): CreationRollResult {
   const rolls = Array.from({ length: rule.quantity }, () => 1 + Math.floor(Math.random() * rule.faces));
   const kept = rule.keep ? selectKeptDice(rolls, rule.keep) : rolls;
@@ -27,7 +31,7 @@ export function useCreationRolls(scope?: CreationRollScope) {
   const { spinning, start, stop } = useDiceAnimation();
   const [error, setError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const pending = useRef<(CreationRollSubmission & { field_key: string }) | null>(null);
+  const pending = useRef<(CreationRollSubmission & { field_key: string; choice?: string }) | null>(null);
   const rolling = useRef(false);
 
   useEffect(() => {
@@ -51,22 +55,23 @@ export function useCreationRolls(scope?: CreationRollScope) {
     setDraft({ ...draft, results: { ...draft.results, [key]: saved } });
   }
 
-  async function roll(rule: CreationRoll) {
-    if (hasSavedRoll(rule.field_key)) return;
+  async function roll(rule: CreationRoll, choice?: string) {
+    const key = creationRollKey(rule.field_key, choice);
+    if (hasSavedRoll(key)) return;
     if (spinning || rolling.current || (scope && !draft)) return;
-    const attempt = (draft?.results[rule.field_key]?.attempt ?? 0) + 1;
+    const attempt = (draft?.results[key]?.attempt ?? 0) + 1;
     if (attempt > rule.attempts) return;
     if (pending.current && pending.current.field_key !== rule.field_key) return;
     start(rule.field_key);
     setError('');
     if (!scope) {
-      const result = previewRoll(rule, attempt);
-      setDraft({ draft_id: '', revision: 0, results: { ...draft?.results, [rule.field_key]: result } });
+      const result = { ...previewRoll(rule, attempt), choice };
+      setDraft({ draft_id: '', revision: 0, results: { ...draft?.results, [key]: result } });
       return;
     }
     if (!draft) return;
     const input = pending.current ?? {
-      draft_id: draft.draft_id, revision: draft.revision, request_id: crypto.randomUUID(), field_key: rule.field_key,
+      draft_id: draft.draft_id, revision: draft.revision, request_id: crypto.randomUUID(), field_key: rule.field_key, ...(choice && { choice }),
     };
     pending.current = input;
     rolling.current = true;
@@ -74,7 +79,7 @@ export function useCreationRolls(scope?: CreationRollScope) {
     try {
       const rolled = await rollCreationAttribute(scope.systemId, input);
       pending.current = null;
-      setDraft({ ...draft, revision: rolled.revision, results: { ...draft.results, [rule.field_key]: rolled.result } });
+      setDraft({ ...draft, revision: rolled.revision, results: { ...draft.results, [key]: rolled.result } });
     } catch (reason) {
       stop();
       if (reason instanceof ApiError && reason.status < 500) {

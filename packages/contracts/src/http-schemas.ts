@@ -2029,6 +2029,242 @@ export const httpSchemas = {
                 },
                 "amount": {
                   "type": "number"
+                },
+                "formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil",
+                            "not",
+                            "if"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               },
               "required": [
@@ -2670,6 +2906,62 @@ export const httpSchemas = {
                   "properties": {
                     "field_key": {
                       "type": "string"
+                    },
+                    "dice_by_choice": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "level_up": {
+                          "type": "boolean"
+                        },
+                        "adjustment": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "value",
+                                "ability"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "option": {
+                                "type": "string"
+                              },
+                              "faces": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "option",
+                              "faces"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "options"
+                      ],
+                      "additionalProperties": false
                     },
                     "result_key": {
                       "type": "string"
@@ -5225,6 +5517,62 @@ export const httpSchemas = {
       "field_key": {
         "type": "string"
       },
+      "dice_by_choice": {
+        "type": "object",
+        "properties": {
+          "field_key": {
+            "type": "string"
+          },
+          "level_up": {
+            "type": "boolean"
+          },
+          "adjustment": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "modifier",
+                  "value",
+                  "ability"
+                ]
+              },
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option": {
+                  "type": "string"
+                },
+                "faces": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "option",
+                "faces"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "field_key",
+          "options"
+        ],
+        "additionalProperties": false
+      },
       "result_key": {
         "type": "string"
       },
@@ -5302,6 +5650,9 @@ export const httpSchemas = {
   "CreationRollResult": {
     "type": "object",
     "properties": {
+      "choice": {
+        "type": "string"
+      },
       "attempt": {
         "type": "number"
       },
@@ -5344,6 +5695,9 @@ export const httpSchemas = {
         "additionalProperties": {
           "type": "object",
           "properties": {
+            "choice": {
+              "type": "string"
+            },
             "attempt": {
               "type": "number"
             },
@@ -5696,6 +6050,62 @@ export const httpSchemas = {
           "properties": {
             "field_key": {
               "type": "string"
+            },
+            "dice_by_choice": {
+              "type": "object",
+              "properties": {
+                "field_key": {
+                  "type": "string"
+                },
+                "level_up": {
+                  "type": "boolean"
+                },
+                "adjustment": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "modifier",
+                        "value",
+                        "ability"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key"
+                  ],
+                  "additionalProperties": false
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "option": {
+                        "type": "string"
+                      },
+                      "faces": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "option",
+                      "faces"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "field_key",
+                "options"
+              ],
+              "additionalProperties": false
             },
             "result_key": {
               "type": "string"
@@ -18404,6 +18814,37 @@ export const httpSchemas = {
   "CharacterResource": {
     "type": "object",
     "properties": {
+      "level_gain": {
+        "type": "object",
+        "properties": {
+          "adjustment": {
+            "type": "number"
+          },
+          "level": {
+            "type": "number"
+          },
+          "count": {
+            "type": "number"
+          },
+          "faces": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "level",
+          "count",
+          "faces",
+          "amount",
+          "total"
+        ],
+        "additionalProperties": false
+      },
       "current": {
         "type": "number"
       },
@@ -18536,6 +18977,37 @@ export const httpSchemas = {
         "items": {
           "type": "object",
           "properties": {
+            "level_gain": {
+              "type": "object",
+              "properties": {
+                "adjustment": {
+                  "type": "number"
+                },
+                "level": {
+                  "type": "number"
+                },
+                "count": {
+                  "type": "number"
+                },
+                "faces": {
+                  "type": "number"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "total": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "level",
+                "count",
+                "faces",
+                "amount",
+                "total"
+              ],
+              "additionalProperties": false
+            },
             "current": {
               "type": "number"
             },
@@ -18721,6 +19193,242 @@ export const httpSchemas = {
       },
       "amount": {
         "type": "number"
+      },
+      "formula": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "number"
+                ]
+              },
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "field"
+                ]
+              },
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "selection"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "option": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "option"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "condition"
+                ]
+              },
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "resource"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "resource_current",
+                  "resource_max"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "progression"
+                ]
+              },
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "progression_level",
+                  "progression_xp"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "modifier"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "modifier",
+                  "effective"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "binary"
+                ]
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "+",
+                  "-",
+                  "*",
+                  "/",
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "==",
+                  "!=",
+                  "&&",
+                  "||"
+                ]
+              },
+              "left": {
+                "$ref": "SheetExpression#"
+              },
+              "right": {
+                "$ref": "SheetExpression#"
+              }
+            },
+            "required": [
+              "kind",
+              "operator",
+              "left",
+              "right"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "call"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "enum": [
+                  "min",
+                  "max",
+                  "floor",
+                  "ceil",
+                  "not",
+                  "if"
+                ]
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "$ref": "SheetExpression#"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "required": [
@@ -22749,6 +23457,242 @@ export const httpSchemas = {
             },
             "amount": {
               "type": "number"
+            },
+            "formula": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "number"
+                      ]
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "field"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "selection"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "option": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "option"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "condition"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "resource"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "enum": [
+                        "resource_current",
+                        "resource_max"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "progression"
+                      ]
+                    },
+                    "reference": {
+                      "type": "string",
+                      "enum": [
+                        "progression_level",
+                        "progression_xp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "modifier"
+                      ]
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "enum": [
+                        "modifier",
+                        "effective"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "key",
+                    "reference"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "binary"
+                      ]
+                    },
+                    "operator": {
+                      "type": "string",
+                      "enum": [
+                        "+",
+                        "-",
+                        "*",
+                        "/",
+                        "<",
+                        "<=",
+                        ">",
+                        ">=",
+                        "==",
+                        "!=",
+                        "&&",
+                        "||"
+                      ]
+                    },
+                    "left": {
+                      "$ref": "SheetExpression#"
+                    },
+                    "right": {
+                      "$ref": "SheetExpression#"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "operator",
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "call"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "enum": [
+                        "min",
+                        "max",
+                        "floor",
+                        "ceil",
+                        "not",
+                        "if"
+                      ]
+                    },
+                    "args": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "SheetExpression#"
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name",
+                    "args"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "required": [
@@ -23390,6 +24334,62 @@ export const httpSchemas = {
               "properties": {
                 "field_key": {
                   "type": "string"
+                },
+                "dice_by_choice": {
+                  "type": "object",
+                  "properties": {
+                    "field_key": {
+                      "type": "string"
+                    },
+                    "level_up": {
+                      "type": "boolean"
+                    },
+                    "adjustment": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "value",
+                            "ability"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "option": {
+                            "type": "string"
+                          },
+                          "faces": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "option",
+                          "faces"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "field_key",
+                    "options"
+                  ],
+                  "additionalProperties": false
                 },
                 "result_key": {
                   "type": "string"
@@ -30963,6 +31963,242 @@ export const httpSchemas = {
                 },
                 "amount": {
                   "type": "number"
+                },
+                "formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil",
+                            "not",
+                            "if"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               },
               "required": [
@@ -31604,6 +32840,62 @@ export const httpSchemas = {
                   "properties": {
                     "field_key": {
                       "type": "string"
+                    },
+                    "dice_by_choice": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "level_up": {
+                          "type": "boolean"
+                        },
+                        "adjustment": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "value",
+                                "ability"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "option": {
+                                "type": "string"
+                              },
+                              "faces": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "option",
+                              "faces"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "options"
+                      ],
+                      "additionalProperties": false
                     },
                     "result_key": {
                       "type": "string"
@@ -34472,6 +35764,242 @@ export const httpSchemas = {
                     },
                     "amount": {
                       "type": "number"
+                    },
+                    "formula": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "number"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "field"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "selection"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "option": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "option"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "condition"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "resource"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "resource_current",
+                                "resource_max"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "progression"
+                              ]
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "progression_level",
+                                "progression_xp"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "effective"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "binary"
+                              ]
+                            },
+                            "operator": {
+                              "type": "string",
+                              "enum": [
+                                "+",
+                                "-",
+                                "*",
+                                "/",
+                                "<",
+                                "<=",
+                                ">",
+                                ">=",
+                                "==",
+                                "!=",
+                                "&&",
+                                "||"
+                              ]
+                            },
+                            "left": {
+                              "$ref": "SheetExpression#"
+                            },
+                            "right": {
+                              "$ref": "SheetExpression#"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "operator",
+                            "left",
+                            "right"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "call"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "min",
+                                "max",
+                                "floor",
+                                "ceil",
+                                "not",
+                                "if"
+                              ]
+                            },
+                            "args": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "SheetExpression#"
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "args"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -35113,6 +36641,62 @@ export const httpSchemas = {
                       "properties": {
                         "field_key": {
                           "type": "string"
+                        },
+                        "dice_by_choice": {
+                          "type": "object",
+                          "properties": {
+                            "field_key": {
+                              "type": "string"
+                            },
+                            "level_up": {
+                              "type": "boolean"
+                            },
+                            "adjustment": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "modifier",
+                                    "value",
+                                    "ability"
+                                  ]
+                                },
+                                "key": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "key"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "option": {
+                                    "type": "string"
+                                  },
+                                  "faces": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "option",
+                                  "faces"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "field_key",
+                            "options"
+                          ],
+                          "additionalProperties": false
                         },
                         "result_key": {
                           "type": "string"
@@ -38094,6 +39678,242 @@ export const httpSchemas = {
                     },
                     "amount": {
                       "type": "number"
+                    },
+                    "formula": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "number"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "field"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "selection"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "option": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "option"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "condition"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "resource"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "resource_current",
+                                "resource_max"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "progression"
+                              ]
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "progression_level",
+                                "progression_xp"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "reference": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "effective"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key",
+                            "reference"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "binary"
+                              ]
+                            },
+                            "operator": {
+                              "type": "string",
+                              "enum": [
+                                "+",
+                                "-",
+                                "*",
+                                "/",
+                                "<",
+                                "<=",
+                                ">",
+                                ">=",
+                                "==",
+                                "!=",
+                                "&&",
+                                "||"
+                              ]
+                            },
+                            "left": {
+                              "$ref": "SheetExpression#"
+                            },
+                            "right": {
+                              "$ref": "SheetExpression#"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "operator",
+                            "left",
+                            "right"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "call"
+                              ]
+                            },
+                            "name": {
+                              "type": "string",
+                              "enum": [
+                                "min",
+                                "max",
+                                "floor",
+                                "ceil",
+                                "not",
+                                "if"
+                              ]
+                            },
+                            "args": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "SheetExpression#"
+                              }
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name",
+                            "args"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -38735,6 +40555,62 @@ export const httpSchemas = {
                       "properties": {
                         "field_key": {
                           "type": "string"
+                        },
+                        "dice_by_choice": {
+                          "type": "object",
+                          "properties": {
+                            "field_key": {
+                              "type": "string"
+                            },
+                            "level_up": {
+                              "type": "boolean"
+                            },
+                            "adjustment": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "modifier",
+                                    "value",
+                                    "ability"
+                                  ]
+                                },
+                                "key": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "key"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "option": {
+                                    "type": "string"
+                                  },
+                                  "faces": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "option",
+                                  "faces"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "field_key",
+                            "options"
+                          ],
+                          "additionalProperties": false
                         },
                         "result_key": {
                           "type": "string"
@@ -42128,6 +44004,242 @@ export const httpSchemas = {
                 },
                 "amount": {
                   "type": "number"
+                },
+                "formula": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "number"
+                          ]
+                        },
+                        "value": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "field"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "selection"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "option": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "option"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "resource"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "resource_current",
+                            "resource_max"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "progression"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "progression_level",
+                            "progression_xp"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "modifier"
+                          ]
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string",
+                          "enum": [
+                            "modifier",
+                            "effective"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "key",
+                        "reference"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "binary"
+                          ]
+                        },
+                        "operator": {
+                          "type": "string",
+                          "enum": [
+                            "+",
+                            "-",
+                            "*",
+                            "/",
+                            "<",
+                            "<=",
+                            ">",
+                            ">=",
+                            "==",
+                            "!=",
+                            "&&",
+                            "||"
+                          ]
+                        },
+                        "left": {
+                          "$ref": "SheetExpression#"
+                        },
+                        "right": {
+                          "$ref": "SheetExpression#"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "operator",
+                        "left",
+                        "right"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "call"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "min",
+                            "max",
+                            "floor",
+                            "ceil",
+                            "not",
+                            "if"
+                          ]
+                        },
+                        "args": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "SheetExpression#"
+                          }
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               },
               "required": [
@@ -42769,6 +44881,62 @@ export const httpSchemas = {
                   "properties": {
                     "field_key": {
                       "type": "string"
+                    },
+                    "dice_by_choice": {
+                      "type": "object",
+                      "properties": {
+                        "field_key": {
+                          "type": "string"
+                        },
+                        "level_up": {
+                          "type": "boolean"
+                        },
+                        "adjustment": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "modifier",
+                                "value",
+                                "ability"
+                              ]
+                            },
+                            "key": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "option": {
+                                "type": "string"
+                              },
+                              "faces": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "option",
+                              "faces"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "field_key",
+                        "options"
+                      ],
+                      "additionalProperties": false
                     },
                     "result_key": {
                       "type": "string"

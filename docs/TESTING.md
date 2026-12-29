@@ -12,7 +12,10 @@ Execute da raiz com Node.js 24+, dependências do workspace disponíveis e ferra
 | SQL focado | `node database/tests/run-portable-postgres.mjs supabase/tests/123_character_action_uses.test.sql` |
 | Concorrência de ações e descanso | `node database/tests/character-resource-concurrency.mjs` em banco local descartável preparado para o teste. |
 | Chromium, cenário de ações | `npm run test:e2e -- tests/e2e/system-management-phase3.spec.ts -g "publishes character actions"` |
+| Chromium, [matriz das rotas da P1](P1_COVERAGE.md) | `npm run test:e2e -- tests/e2e/p1-continuity.spec.ts -g "P1 rotas"`. Com dados sintéticos, use `P1_CAPTURE=1` no ambiente do teste para gravar capturas em `.test-tools/p1-coverage-final/` e linhas `P1_ROUTE` no log. |
+| Chromium, equivalência do Códice | `npm run test:e2e -- tests/e2e/codex-paths.spec.ts` cobre os cinco pares de caminhos da ORG-05, busca, papéis e rascunhos. |
 | Chromium, continuidade da P1 | `npm run test:e2e -- tests/e2e/p1-continuity.spec.ts` |
+| Chromium, encontro com duas contas | `npm run test:e2e -- tests/e2e/p1-continuity.spec.ts -g "ORG-11 encontro"` em Chat e Mesa. O provedor local simula um minuto de recarga em seis segundos. |
 | Build, orçamento e entrega ampla | `npm run build` e `npm run perf:build`. Para mudanças amplas ou entrega, `npm run quality` agrega contratos, tipos, Vitest, mapa, build e orçamento. E2E e regressões SQL são executados separadamente. |
 | Documentação | `git diff --check` para arquivos rastreados, com revisão de links, caminhos, comandos e espaços também nos novos arquivos. |
 

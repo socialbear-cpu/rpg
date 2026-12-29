@@ -226,6 +226,17 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1:41901');let input='';for await(const chunk of req)input+=chunk;
  if(url.pathname==='/editor'){res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'");res.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/quality-editor.css"><body><div id="root"></div><script src="/quality-editor.js"></script></body></html>');return}
  if(assets.has(url.pathname)){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');res.end(assets.get(url.pathname));return}
+ if(url.pathname==='/__qa/action-state'&&req.method==='GET'){
+  const entry=createdCharacters.get(url.searchParams.get('character'));
+  if(!entry){res.writeHead(404);res.end('{}');return}
+  res.end(JSON.stringify({
+   receipts:[...entry.actionRequests.keys()],
+   balances:Object.fromEntries(entry.resources.map(resource=>[resource.key,resource.current])),
+   effects:Object.fromEntries(entry.effectStates),
+   uses:Object.fromEntries(entry.actionUses),
+   deadlines:Object.fromEntries(entry.actionRecharge),
+  }));return;
+ }
  if(url.pathname==='/__qa/sheet'){res.end(JSON.stringify(sheetRpc(JSON.parse(input||'{}'))));return}
  if(url.pathname==='/__qa/sheet-legacy'){if(req.method==='POST'){const result=characterSheetDefinitionSchema.safeParse(JSON.parse(input));if(!result.success){res.writeHead(400);res.end('{}');return}definition=result.data}res.end(JSON.stringify({definition}));return}
  if(url.pathname==='/__qa/administration/reset'&&req.method==='POST'){resetAdministration();resetPhase3();resetPhase4();resetPhase5();dailyRewardClaims.clear();createdCharacters.clear();creationRequests.clear();voiceMessages.clear();res.end('{}');return}
@@ -258,6 +269,29 @@ const server=createServer(async(req,res)=>{
    }
   } catch (error) {
    res.writeHead(400); res.end(JSON.stringify({ code: error.code, message: error.message })); return;
+  }
+ }
+ if (rpc === 'get_my_account_settings') {
+  const { username, display_name, phone } = replies.get_my_profile;
+  res.end(JSON.stringify({
+   user_id: actor.id, email: actor.email, is_active: true, profile: { username, display_name, phone },
+   owned_systems: actor === user ? [{ id: administrationSystem, name: 'Sistema de teste',
+    pending_transfer_id: null, pending_target_user_id: null, pending_target_display_name: null, candidates: [] }] : [],
+   incoming_transfers: [],
+  }));
+  return;
+ }
+ if (rpc === 'get_trade_offers') {
+  const { p_limit, p_offset } = JSON.parse(input);
+  res.end(JSON.stringify({ status: 'ok', offers: [], limit: p_limit, offset: p_offset }));
+  return;
+ }
+ if (rpc === 'system_lobby') {
+  const { p_action, p_system, p_character } = JSON.parse(input);
+  const owned = createdCharacters.get(p_character)?.ownerId === actor.id || (actor === user && p_character === phase4Hero.id);
+  if (p_action === 'lobby' && p_system === administrationSystem && owned) {
+   res.end(JSON.stringify({ status: 'ok', can_manage: actor === user, rooms: [], messages: [] }));
+   return;
   }
  }
  if(rpc&&Object.hasOwn(replies,rpc)){res.end(JSON.stringify(replies[rpc]));return}

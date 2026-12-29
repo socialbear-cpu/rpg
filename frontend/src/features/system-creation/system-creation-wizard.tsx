@@ -68,7 +68,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       return;
     }
     if (coverFileError) {
-      setError(coverFileError);
+      document.querySelector<HTMLInputElement>('.system-presentation-cover input[type=file]')?.focus();
       return;
     }
     setError(null);
@@ -109,8 +109,9 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       return;
     }
     setSaving(true);
+    let system = createdSystem;
     try {
-      const system = createdSystem ?? (await createSystem({
+      system ??= (await createSystem({
         name: name.trim(),
         description: description.trim() || null,
         access_mode: access,
@@ -121,9 +122,10 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       if (!createdSystem) setCreatedSystem(system);
       await finishCreation(system);
     } catch (error) {
-      setError(error instanceof Error ? error.message : createdSystem
-        ? 'O sistema foi criado, mas não foi possível salvar a imagem.'
-        : 'Não foi possível criar o sistema. Tente novamente.');
+      const reason = error instanceof Error ? error.message : '';
+      setError(system
+        ? 'Sistema criado. ' + (reason || 'Não foi possível salvar a imagem.')
+        : reason || 'Não foi possível criar o sistema. Tente novamente.');
     } finally {
       setSaving(false);
     }

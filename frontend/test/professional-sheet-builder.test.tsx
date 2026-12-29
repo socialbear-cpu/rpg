@@ -1,6 +1,47 @@
 // @vitest-environment jsdom
 import {act,createElement as h} from 'react';import {createRoot} from 'react-dom/client';import {it,expect,vi} from 'vitest';
 import {ProfessionalSheetBuilder} from '../src/features/system-creation/professional-sheet-builder';
+import { SheetModifierEditor } from '../src/features/system-creation/sheet-modifier-editor';
+import type { SheetModifierDefinition } from '@rpg/contracts/http/sheets';
+import { formatSheetExpression } from '@rpg/contracts/sheet-expressions';
+
+it('edits a modifier formula and flags incomplete expressions', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const validity = vi.fn();
+  let modifiers: SheetModifierDefinition[] = [{ key: 'bonus', label: 'Treino', target_key: 'strength', amount: 1 }];
+  function render() {
+    root.render(h(SheetModifierEditor, {
+      fields: ['strength', 'x', 'y'].map((key, position) => ({
+        key, label: key, position, type: 'number' as const, width: 'full' as const, required: true, show_on_card: false,
+      })),
+      modifiers, onFormulaValidity: validity, onChange(next) { modifiers = next; render(); },
+    }));
+  }
+  try {
+    await act(async () => render());
+    const input = host.querySelector<HTMLInputElement>('input[placeholder="x / y"]')!;
+    const type = (text: string) => act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await type('strength+x/');
+    expect(validity).toHaveBeenLastCalledWith('bonus', false);
+    await type('strength+x/y');
+    expect(validity).toHaveBeenLastCalledWith('bonus', true);
+    expect(formatSheetExpression(modifiers[0]!.formula!)).toBe('(strength + (x / y))');
+    expect(modifiers[0]!.amount).toBe(0);
+    await type('');
+    expect(modifiers[0]!.formula).toBeUndefined();
+    expect(host.querySelector('input[step="1"]')).toBeTruthy();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
 it('adds and duplicates fields with fresh keys, then restores selection through undo and redo',async()=>{
  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);const host=document.createElement('div');document.body.append(host);const root=createRoot(host);let value:any={version:1,steps:[{key:'main',label:'Main',position:0,components:[]}]};
  function render(){root.render(h(ProfessionalSheetBuilder,{definition:value,onChange:(next:any)=>{value=next;render();}}));}

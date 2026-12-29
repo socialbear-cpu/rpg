@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { getCurrencies, saveCurrency, saveCurrencyRate } from '../../api/currencies';
+import { useManagementDraft, useManagementDrafts } from '../system-management/management-drafts-provider';
 import { ManagementState } from '../system-management/management-state';
 import { useAdministrativeResource } from '../system-management/use-administrative-resource';
 
@@ -16,6 +17,39 @@ export function CurrencySettings({ systemId }: { systemId: string }) {
   const currency = currencies.find(item => item.code === code);
   const rate = data?.rates.find(item => item.from_currency_id === from && item.to_currency_id === to);
 
+  const drafts = useManagementDrafts();
+  const currencyForm = useRef<HTMLFormElement>(null);
+  const [dirty, setDirty] = useState(false);
+
+  async function save() {
+    const element = currencyForm.current;
+    if (!element || busy || loading || !element.checkValidity()) return false;
+    const form = new FormData(element);
+    const saved = await mutate(() => saveCurrency(systemId, {
+      code: currency?.code ?? String(form.get('code')),
+      name: String(form.get('name')), symbol: String(form.get('symbol')),
+      image_url: String(form.get('image_url')).trim() || null,
+      precision: currency?.precision ?? Number(form.get('precision')),
+      active: currency?.code === 'primary' || form.has('active'),
+      expected_revision: currency?.revision ?? 0,
+    }));
+    if (saved) {
+      setDirty(false);
+      if (!currency) setCode(String(form.get('code')));
+    }
+    return saved;
+  }
+
+  useManagementDraft('currency', {
+    dirty, saving: dirty && busy, save,
+    discard: () => { currencyForm.current?.reset(); setDirty(false); },
+  });
+
+  function selectCurrency(next: string) {
+    if (drafts) drafts.requestNavigation(() => setCode(next), ['currency']);
+    else setCode(next);
+  }
+
   return <section className="admin-form">
     <ManagementState loading={loading} error={error || mutationError} onRetry={refresh} />
     {data && !error && <>
@@ -28,21 +62,13 @@ export function CurrencySettings({ systemId }: { systemId: string }) {
           <small>{item.code} · {item.active ? 'Ativa' : 'Inativa'}</small>
         </li>)}
       </ul>}
-      <label>Moeda<select value={code} onChange={event => setCode(event.target.value)} disabled={busy}>
+      <label>Moeda<select value={code} onChange={event => selectCurrency(event.target.value)} disabled={busy}>
         <option value="">Nova moeda</option>
         {currencies.map(item => <option key={item.id} value={item.code}>{item.name}{item.active ? '' : ' (inativa)'}</option>)}
       </select></label>
-      <form className="admin-form" key={code + currency?.revision} onSubmit={event => {
+      <form className="admin-form" key={code + currency?.revision} ref={currencyForm} onChange={() => setDirty(true)} onSubmit={event => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        void mutate(() => saveCurrency(systemId, {
-          code: currency?.code ?? String(form.get('code')),
-          name: String(form.get('name')), symbol: String(form.get('symbol')),
-          image_url: String(form.get('image_url')).trim() || null,
-          precision: currency?.precision ?? Number(form.get('precision')),
-          active: currency?.code === 'primary' || form.has('active'),
-          expected_revision: currency?.revision ?? 0,
-        })).then(saved => { if (saved && !currency) setCode(String(form.get('code'))); });
+        void save();
       }}>
         <fieldset className="currency-panel" disabled={busy || loading}>
           <legend>{currency ? 'Editar moeda' : 'Criar moeda'}</legend>

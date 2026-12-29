@@ -11,7 +11,7 @@ import type { CharacterInventory, CharacterSheetDefinition, SystemCharacter, Voi
 import type { CharacterSheetView as SheetView } from '@rpg/contracts/http/sheets';
 import { CharacterWallet } from '../store/character-wallet';
 import { CharacterMissions } from '../missions/character-missions';
-import { sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
+import { resolveSheetModifiers, sheetModifierTotals } from '@rpg/contracts/sheet-expressions';
 import { sheetFieldAppearsIn } from '@rpg/contracts/sheet-views';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
 import { CharacterSheetSections, displayValue, safeImageUrl } from './character-sheet-sections';
@@ -56,7 +56,11 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
     || definition.resources?.some(({ rest_recovery }) => !!rest_recovery)
     || definition.actions?.some(({ uses_per_rest, recharge_minutes }) => uses_per_rest !== undefined && recharge_minutes === undefined);
   const temporaryModifiers = effects.state?.effects.flatMap(({ active, modifier }) => active && modifier ? [modifier] : []) ?? [];
-  const modifierTotals = sheetModifierTotals([...(definition.modifiers ?? []), ...temporaryModifiers, ...(equipment?.modifiers ?? [])]);
+  const unavailable = new Set<string>();
+  const permanent = resolveSheetModifiers(definition.modifiers ?? [], definition.steps.flatMap(step => step.components),
+    character.attributes, key => unavailable.add(key));
+  const modifierTotals = sheetModifierTotals([...permanent, ...temporaryModifiers, ...(equipment?.modifiers ?? [])]);
+  for (const key of unavailable) modifierTotals.delete(key);
   const watchedAttributes = new Set((definition.effects ?? []).flatMap(({ activate_on }) =>
     typeof activate_on === 'object' && activate_on.event === 'attribute_threshold' ? [activate_on.attribute_key] : []));
   const pendingModifiers = hasEffects && (!effects.state || effects.loadError);
@@ -73,6 +77,7 @@ function CharacterSheetView({ character, definition, experience, error, refreshi
     || (resourcesEnabled && !!definition.resources?.length));
 
   return <>
+    {unavailable.size > 0 && <p role="alert">Não foi possível calcular um ajuste. Confira os valores dos atributos.</p>}
     <div className="character-record-tabs character-record-views bifrost-tab-list--segment" role="group" aria-label="Apresentação da ficha">
       <button className="bifrost-tab" type="button" aria-pressed={view === 'overview'} onClick={() => setSelectedView('overview')}><UiIcon name="sheet" />Visualização</button>
       <button className="bifrost-tab" type="button" aria-pressed={view === 'session'} onClick={() => setSelectedView('session')}><UiIcon name="swords" />Em jogo</button>

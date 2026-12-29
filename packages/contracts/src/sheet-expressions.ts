@@ -177,7 +177,7 @@ export interface SheetValueField {
  type:string;
  default_value?:unknown;
  formula?:SheetExpression|undefined;
- options?:readonly { label:string; value?:string|undefined }[];
+ options?:readonly { label:string; value?:string|undefined }[] | undefined;
 }
 
 interface SheetValueResource {
@@ -200,8 +200,49 @@ interface SheetEffectState {
 
 const startingProgression: SheetProgressionValues = { level: 1, total_xp: 0 };
 
+export function modifierInputs(formula: SheetExpression, fields: readonly SheetValueField[]) {
+ validateSheetExpression(formula);
+ const inputs = new Set<string>();
+ function visit(node: SheetExpression): void {
+  if (node.kind === 'number') return;
+  if (node.kind === 'binary') { visit(node.left); visit(node.right); return; }
+  if (node.kind === 'call') return node.args.forEach(visit);
+  if (node.kind !== 'field' || !fields.some(f => f.key === node.key && f.type === 'number' && !f.formula)) {
+   throw Error('Use apenas atributos numéricos de base no ajuste.');
+  }
+  inputs.add(node.key);
+ }
+ visit(formula);
+ return [...inputs];
+}
+
+export function resolveSheetModifiers(modifiers: readonly SheetModifierDefinition[], fields: readonly SheetValueField[],
+ values: Readonly<Record<string, unknown>>, onError?: (key: string, error: unknown) => void) {
+ return modifiers.map(modifier => {
+  if (!modifier.formula) return modifier;
+  try {
+   const amount = evaluateResolvedSheetExpression(modifier.formula, fields, values);
+   if (Math.abs(amount) > 1_000_000) throw Error('Ajuste fora dos limites.');
+   return { ...modifier, amount };
+  } catch (error) {
+   if (!onError) throw error;
+   onError(modifier.target_key, error);
+   return modifier;
+  }
+ });
+}
+
 export function sheetModifiersAreValid(fields: readonly SheetValueField[], modifiers: readonly SheetModifierDefinition[]): boolean {
  const targets = new Set(fields.filter(({ type }) => type === 'number').map(({ key }) => key));
+ try {
+  for (const modifier of modifiers) {
+   if (!modifier.formula) continue;
+   if (modifier.amount !== 0) return false;
+   const inputs = modifierInputs(modifier.formula, fields);
+   const defaults = Object.fromEntries(fields.map(f => [f.key, f.default_value]));
+   if (inputs.every(key => typeof defaults[key] === 'number')) resolveSheetModifiers([modifier], fields, defaults);
+  }
+ } catch { return false; }
  return modifiers.length <= 20 && new Set(modifiers.map(({ key }) => key)).size === modifiers.length
   && modifiers.every(({ key, label, target_key, amount }) => fieldKeyPattern.test(key)
    && label.trim().length > 0 && label.trim().length <= 80 && targets.has(target_key)
@@ -292,6 +333,7 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[], r
  const byKey = new Map(fields.map((field) => [field.key, field]));
  const resourcesByKey = new Map(resources.map((resource) => [resource.key, resource]));
  const modifierKeys = new Set(modifiers.map(({ key }) => key));
+ const dynamic = modifiers.filter(m => m.formula && modifierInputs(m.formula, fields).some(key => byKey.get(key)?.default_value === undefined));
  const effectKeys = new Set(effects.map(({ key }) => key));
  const visiting = new Set<string>();
  const hasInitialValue = new Map<string, boolean>();
@@ -310,7 +352,7 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[], r
   if (node.kind === 'call') return node.args.map(canEvaluate).every(Boolean);
   if (node.kind === 'modifier' && node.reference === 'modifier') {
    if (!modifierKeys.has(node.key)) throw Error('Modificador desconhecido: ' + node.key);
-   return true;
+   return !dynamic.some(m => m.key === node.key);
   }
   if (node.kind === 'resource') {
    const resource = resourcesByKey.get(node.key);
@@ -325,7 +367,8 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[], r
    return false;
   }
   if (!field || field.type !== 'number') throw Error('Referência numérica desconhecida: ' + node.key);
-  return resolve(field.key, field.formula, field.default_value !== undefined);
+  const available = resolve(field.key, field.formula, field.default_value !== undefined);
+  return available && !(node.kind === 'modifier' && dynamic.some(m => m.target_key === node.key));
  }
 
  function resolve(key: string, formula: SheetExpression | undefined, hasDefault: boolean): boolean {
@@ -346,7 +389,7 @@ export function validateSheetFieldFormulas(fields: readonly SheetValueField[], r
   return resolve(field.key, field.formula, field.default_value !== undefined);
  });
  const staticResources = resources.filter((resource) => resolve('resource:' + resource.key, resource.maximum_formula, true));
- evaluateSheetFields(defaults, {}, undefined, undefined, staticResources, modifiers, effects);
+ evaluateSheetFields(defaults, {}, undefined, undefined, staticResources, modifiers.filter(m => !dynamic.includes(m)), effects);
 }
 
 function createSheetExpressionEvaluator(byKey: ReadonlyMap<string, SheetValueField>, readValue: (key: string) => unknown,
@@ -447,13 +490,14 @@ export function evaluateSheetState(fields:readonly SheetValueField[],answers:Rec
  const capacities = new Map<string, number>();
  const conditions = new Map(effects.definitions.map(({ key }) => [key, effects.activeKeys?.has(key) ?? false]));
  const temporaryModifiers = effects.definitions.flatMap(({ key, modifier }) => conditions.get(key) && modifier ? [modifier] : []);
- const totals = sheetModifierTotals([...modifiers, ...temporaryModifiers]);
+ const resolvedModifiers = resolveSheetModifiers(modifiers, fields, result, onError);
+ const totals = sheetModifierTotals([...resolvedModifiers, ...temporaryModifiers]);
  const expression = createSheetExpressionEvaluator(byKey, (key) => resolve(byKey.get(key)!), (key, reference) => {
   const resource = resourcesByKey.get(key);
   if (!resource) throw Error('Recurso desconhecido: ' + key);
   const maximum = capacity(resource);
   return reference === 'resource_max' ? maximum : Math.min(resource.initial, maximum);
- }, 12800 + resources.length * 256, progression, modifiers, totals, conditions);
+ }, 12800 + resources.length * 256, progression, resolvedModifiers, totals, conditions);
  function capacity(resource: SheetValueResource): number {
   const known = capacities.get(resource.key);
   if (known !== undefined) return known;

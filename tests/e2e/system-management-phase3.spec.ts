@@ -1554,3 +1554,70 @@ for (const width of [360, 768, 1440]) {
   });
 }
 test('removing a used field shows impact and blocks publication',async({page})=>{await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByRole('button',{name:'Remover campo'}).click();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('Publicação bloqueada');await expect(page.getByRole('button',{name:'Confirmar publicação',exact:true})).toHaveCount(0);});
+
+test('creation recovery keeps system fields and retries only the cover', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await login(page);
+  let creates = 0, uploads = 0;
+  await page.route('**/api/v1/game-systems', route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    creates++;
+    return route.fulfill({ json: { system: { id: system, is_public: true } } });
+  });
+  await page.route('**/storage/v1/object/game-system-covers/**', route => {
+    if (route.request().method() === 'POST') uploads++;
+    return route.fulfill({ status: 503, json: { message: 'Falha na capa' } });
+  });
+  await page.goto('/dashboard/systems/new');
+  const name = page.getByLabel('Nome do sistema');
+  await name.fill('Terras altas');
+  await page.getByRole('link', { name: /Voltar aos sistemas/ }).click();
+  await page.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(name).toHaveValue('Terras altas');
+  const next = page.getByRole('button', { name: /Continuar para ficha/ });
+  await next.click();
+  await expect(page.getByRole('heading', { name: 'Como são os personagens?' })).toBeFocused();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await expect(name).toHaveValue('Terras altas');
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'capa.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  });
+  await next.click();
+  await page.getByRole('button', { name: 'Criar sistema', exact: true }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'Sistema criado. Falha na capa' });
+  await expect(alert).toBeFocused();
+  await page.getByRole('button', { name: 'Tentar salvar imagem novamente' }).click();
+  await expect.poll(() => uploads).toBe(2);
+  await page.getByRole('button', { name: 'Continuar sem imagem' }).click();
+  await expect(page).toHaveURL(new RegExp(path + '#localities$'));
+  expect(creates).toBe(1);
+});
+
+test('creation recovery focuses character errors and protects cancellation', async ({ page }) => {
+  await login(page);
+  await page.goto('/systems/' + system + '/characters');
+  const open = page.getByRole('button', { name: 'Criar novo personagem', exact: true });
+  await open.click();
+  const name = page.getByPlaceholder('Como seu personagem se chama?');
+  const submit = page.getByRole('button', { name: 'Criar personagem', exact: true });
+  await submit.click();
+  await expect(name).toBeFocused();
+  await name.fill('Aurora');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(name).toHaveValue('Aurora');
+  await page.route('**/api/v1/game-systems/' + system + '/characters', route =>
+    route.fulfill({ status: 409, json: { error: 'Nome indisponível' } }), { times: 1 });
+  await submit.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Nome indisponível' })).toBeFocused();
+  await expect(name).toHaveValue('Aurora');
+  await name.fill('Aurora do Norte');
+  await submit.click();
+  await expect(page.getByRole('button', { name: 'Entrar com Aurora do Norte' })).toBeVisible();
+  await open.click();
+  await name.fill('Descartar');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page.getByRole('button', { name: 'Descartar e sair' }).click();
+  await expect(open).toBeFocused();
+});

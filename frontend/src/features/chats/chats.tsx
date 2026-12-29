@@ -196,7 +196,9 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     if (view === 'compact' && !readingActive) return;
     let active = true;
     const previousChatId = currentContext.current.chatId;
-    setLoadingChats(true); setError(null);
+    // Lobby revisions also refresh permissions while the player is typing.
+    setLoadingChats(!previousChatId);
+    setError(null);
     if (chatsCharacterId !== characterId) { setChats([]); setChatsCharacterId(null); setSelectedChatId(null); setMessages([]); }
     getCharacterChats(characterId).then(({ chats: loadedChats }) => {
       if (!active) return;
@@ -228,8 +230,9 @@ export function Chats({ characterId, reloadToken = 0, preferredChatId = null, vi
     if (view === 'compact' && !readingActive) return;
     if (!visibleChatId || !selectedChat?.permissions.view) { setMessages([]); setMessagesKey(null); setLoadingMessages(false); return; }
     let active = true;
-    setLoadingMessages(true);
-    if (messagesKey !== `${characterId}:${visibleChatId}`) setMessages([]);
+    const changingRoom = messagesKey !== draftKey;
+    setLoadingMessages(changingRoom);
+    if (changingRoom) setMessages([]);
     let reading = false;
     function refresh(room: string) {
       if (reading) return;

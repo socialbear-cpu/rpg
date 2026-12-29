@@ -42,6 +42,13 @@ const template = z.strictObject({
 
 const roll = voiceRollInputSchema.extend({
   field_key: creationKeySchema,
+  dice_by_choice: z.strictObject({
+    level_up: z.boolean().optional(),
+    adjustment: z.strictObject({ kind: z.enum(['ability', 'value', 'modifier']), key: creationKeySchema }).optional(),
+    field_key: creationKeySchema,
+    options: z.array(z.strictObject({ option: optionValue, faces: voiceRollInputSchema.shape.faces }))
+      .min(1).max(50).refine(entries => uniqueBy(entries, entry => entry.option)),
+  }).optional(),
   result_key: creationKeySchema.optional(),
   bonuses: z.array(z.strictObject({
     field_key: creationKeySchema, option: optionValue, amount: z.number().int().min(-100).max(100),
@@ -62,18 +69,19 @@ export const sheetCreationSchema = z.strictObject({
 });
 
 export const creationRollSubmissionSchema = z.strictObject({
-  draft_id: z.uuid(), revision: z.number().int().min(0).max(5000), request_id: z.uuid(),
+  draft_id: z.uuid(), revision: z.number().int().min(0).max(250000), request_id: z.uuid(),
 });
 
-export const creationRollInputSchema = creationRollSubmissionSchema.extend({ field_key: creationKeySchema });
+export const creationRollInputSchema = creationRollSubmissionSchema.extend({ field_key: creationKeySchema, choice: optionValue.optional() });
 
 const die = z.number().int().min(1).max(100);
 const rollResult = z.strictObject({
+  choice: optionValue.optional(),
   attempt: z.number().int().min(1).max(100), rolls: z.array(die).min(1).max(20),
   kept: z.array(die).min(1).max(20), total: z.number().int(),
 });
 export const creationRollDraftSchema = creationRollSubmissionSchema.omit({ request_id: true }).extend({
-  results: z.record(creationKeySchema, rollResult),
+  results: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}(?::[\s\S]{1,80})?$/), rollResult),
 });
 export const creationRollResultSchema = z.strictObject({
   revision: creationRollSubmissionSchema.shape.revision, result: rollResult,

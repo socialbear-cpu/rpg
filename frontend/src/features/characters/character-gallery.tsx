@@ -14,6 +14,7 @@ interface CharacterGalleryProps {
   characters: SystemCharacter[];
   selectedCharacterId?: string | null;
   experienceByCharacterId?: Record<string, number>;
+  focusCreate?: boolean;
   onCreate: () => void;
   onEnter: (characterId: string) => void;
   headerAction?: ReactNode;
@@ -26,7 +27,7 @@ function characterRune(characterId: string) {
   return characterRunes[runeIndex];
 }
 
-export function CharacterGallery({ systemName, fields, fieldsByCharacterId, characters, selectedCharacterId = null, experienceByCharacterId = {}, onCreate, onEnter, headerAction }: CharacterGalleryProps) {
+export function CharacterGallery({ focusCreate = false, systemName, fields, fieldsByCharacterId, characters, selectedCharacterId = null, experienceByCharacterId = {}, onCreate, onEnter, headerAction }: CharacterGalleryProps) {
   const cardFields = [...fields].filter((field) => field.show_on_card).sort((a, b) => a.position - b.position);
   const [currentPage, setCurrentPage] = useState(0);
   const pageSize = 5;
@@ -82,7 +83,7 @@ export function CharacterGallery({ systemName, fields, fieldsByCharacterId, char
       {characters.length > 1 && <p className="character-carousel-hint">Deslize para o lado para ver seus {characters.length} personagens.</p>}
       <footer className="character-gallery-footer">
         <div className="character-gallery-footer-content">
-          <button className="character-gallery-create" type="button" onClick={onCreate}><span aria-hidden="true">＋</span> Criar novo personagem</button>
+          <button autoFocus={focusCreate} className="character-gallery-create" type="button" onClick={onCreate}><span aria-hidden="true">＋</span> Criar novo personagem</button>
           <p>᛫ &nbsp; Cada jornada começa com uma escolha &nbsp; ᛫</p>
         </div>
       </footer>

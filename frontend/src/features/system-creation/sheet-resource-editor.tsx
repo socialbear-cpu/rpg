@@ -1,6 +1,7 @@
 'use client';
 
 import type { CharacterSheetDefinition, CharacterSheetComponent, SheetResourceDefinition } from '@rpg/contracts/http/sheets';
+import { ResourceDice } from './resource-dice';
 import { SheetFormulaInput } from './sheet-formula-input';
 
 const limits = [['minimum', 'Mínimo'], ['initial', 'Valor inicial'], ['maximum', 'Máximo']] as const;
@@ -9,7 +10,8 @@ const recoveryFields = [
   ['rest_recovery', 'Recuperação ao descansar', 'Quantidade recuperada ao descansar'],
 ] as const;
 
-export function SheetResourceEditor({ resources, onChange, onFormulaValidity, fields = [], sources }: {
+export function SheetResourceEditor({ resources, onChange, onFormulaValidity, fields = [], sources, onDefinitionChange }: {
+  onDefinitionChange?: (next: CharacterSheetDefinition) => void;
   sources?: CharacterSheetDefinition;
   fields?: CharacterSheetComponent[];
   resources: SheetResourceDefinition[];
@@ -30,6 +32,7 @@ export function SheetResourceEditor({ resources, onChange, onFormulaValidity, fi
           value={Number.isFinite(resource[key]) ? resource[key] : ''}
           onChange={(event) => patch(resource.key, { [key]: event.target.valueAsNumber })} />
       </label>)}
+      {sources && onDefinitionChange && <ResourceDice definition={sources} resource={resource} onChange={onDefinitionChange} />}
       <SheetFormulaInput label="Fórmula do máximo" value={resource.maximum_formula} fields={fields} sources={sources} excludeResource={resource.key}
         onChange={(maximum_formula) => patch(resource.key, { maximum_formula })}
         onValidityChange={(valid) => onFormulaValidity(resource.key, valid)}>

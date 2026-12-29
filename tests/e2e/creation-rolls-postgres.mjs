@@ -4,7 +4,7 @@ const statements = {
   manage_character_sheet: ['public.manage_character_sheet($1,$2,$3,$4)', 'p_action', 'p_system', 'p_resource', 'p_payload'],
   get_current_character_sheet: ['public.get_current_character_sheet($1)', 'p_system'],
   get_creation_roll_draft: ['public.get_creation_roll_draft($1,$2)', 'p_system', 'p_publication'],
-  roll_creation_attribute: ['public.roll_creation_attribute($1,$2,$3,$4,$5)', 'p_system', 'p_draft', 'p_revision', 'p_field', 'p_request'],
+  roll_creation_attribute: ['public.roll_creation_attribute($1,$2,$3,$4,$5,$6)', 'p_system', 'p_draft', 'p_revision', 'p_field', 'p_request', 'p_choice'],
   create_sheet_character: ['public.create_sheet_character($1,$2,$3,$4,$5)', 'p_system', 'p_name', 'p_attributes', 'p_template', 'p_rolls'],
   list_my_sheet_characters: ['public.list_my_sheet_characters($1)', 'p_system'],
   get_character_sheet_version: ['public.get_character_sheet_version($1,$2)', 'p_system', 'p_character'],

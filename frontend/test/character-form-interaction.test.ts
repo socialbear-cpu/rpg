@@ -3,6 +3,12 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterSheetDefinition } from '../src/api';
+import * as sheets from '../src/api/sheets';
+import { CharacterResourcePanel } from '../src/features/characters/character-resource-panel';
+import * as characters from '../src/api/characters';
+import { ResourceDice } from '../src/features/system-creation/resource-dice';
+import { isCharacterSheetDefinitionValid } from '../src/features/system-creation/sheet-model';
+import { evaluateSheetState } from '@rpg/contracts/sheet-expressions';
 import { CharacterForm } from '../src/features/characters/character-form';
 
 const definition: CharacterSheetDefinition = { version: 1, layout_mode: 'step_by_step', steps: [
@@ -25,6 +31,82 @@ async function click(text: string) { const button = [...host.querySelectorAll('b
 async function send() { await act(async () => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); }
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.clearAllMocks(); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+
+it('shows the latest level dice and the accumulated gain without healing', async () => {
+  const load = vi.spyOn(sheets, 'getCharacterResources').mockResolvedValue({ resources: [{
+    key: 'life', label: 'Vida', minimum: 0, current: 3, initial: 10, maximum: 21, edit_mode: 'player',
+    revision: 3, can_edit: true, level_gain: { level: 4, count: 2, faces: 10, amount: 9, total: 15, adjustment: 2 },
+  }] });
+  try {
+    await act(async () => root.render(createElement(CharacterResourcePanel, {
+      systemId: 'system', characterId: 'hero', refreshing: false, onResourceChange: vi.fn(),
+    })));
+    expect(host.textContent).toContain('3 / 21');
+    expect(host.textContent).toContain('Nível 4 · 2d10 (+2 por dado) · +9 ao máximo');
+    expect(host.textContent).toContain('total por níveis +15');
+  } finally {
+    load.mockRestore();
+  }
+});
+
+it('sets life dice by class, raises the cap and previews the chosen die', async () => {
+  let sheet: CharacterSheetDefinition = { ...definition, steps: [definition.steps[0]!],
+    resources: [{ key: 'hp', label: 'Vida', minimum: 0, initial: 10, maximum: 10, edit_mode: 'player' }] };
+  function editor() {
+    root.render(createElement(ResourceDice, { definition: sheet, resource: sheet.resources![0]!,
+      onChange(next) { sheet = next; editor(); } }));
+  }
+  async function choose(index: number, value: string) {
+    const select = host.querySelectorAll('select')[index]!;
+    await act(async () => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  }
+  await act(async () => editor());
+  await choose(0, 'origin');
+  await choose(2, '12');
+  await choose(3, 'ability:age');
+  const toggle = host.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  expect(toggle.checked).toBe(true);
+  await act(async () => toggle.click());
+  await choose(1, '6');
+  expect(sheet.creation!.rolls![0]!.dice_by_choice?.level_up).toBe(false);
+  await act(async () => toggle.click());
+  const rule = sheet.creation!.rolls![0]!;
+  expect(rule.dice_by_choice?.level_up).toBe(true);
+  expect(rule.dice_by_choice?.adjustment).toEqual({ kind: 'ability', key: 'age' });
+  expect(rule.dice_by_choice?.options).toEqual([{ option: 'Mago', faces: 6 }, { option: 'Guerreiro', faces: 12 }]);
+  expect(isCharacterSheetDefinitionValid(sheet)).toBe(true);
+  const state = evaluateSheetState(sheet.steps[0]!.components, { origin: 'Guerreiro', age: 24, [rule.field_key]: 11 },
+    undefined, undefined, sheet.resources);
+  expect(state.resources.get('hp')).toEqual({ current: 11, maximum: 11 });
+  await act(async () => root.render(createElement(CharacterForm, { definition: sheet, preview: true, onSubmit: submit, onCancel: cancel })));
+  await input('name', 'Ayla'); await send();
+  await click('Mago'); await input('Idade', '24'); await send();
+  expect(host.textContent).toContain('Rolar 1d6');
+  await click('Voltar'); await click('Guerreiro'); await send();
+  expect(host.textContent).toContain('Rolar 1d12');
+
+  const saved = vi.spyOn(characters, 'getCreationRollDraft').mockResolvedValue({
+    draft_id: 'draft', revision: 1, results: {
+      [rule.field_key + ':Guerreiro']: { choice: 'Guerreiro', rolls: [11], kept: [11], total: 11, attempt: 1 },
+    },
+  });
+  try {
+    await act(async () => root.render(createElement(CharacterForm, { key: 'restored', definition: sheet,
+      rollScope: { systemId: 'system', publicationId: 'publication' }, onSubmit: submit, onCancel: cancel })));
+    await input('name', 'Bia'); await send();
+    await click('Mago'); await input('Idade', '24'); await send();
+    expect(host.textContent).toContain('Rolar 1d6');
+    await click('Voltar'); await click('Guerreiro'); await send();
+    expect(host.textContent).toContain('Modificador +7');
+    await click('Ver rolagem salva');
+    expect(host.textContent).toMatch(/Total\s*18/);
+    await send(); await send();
+    expect(submit).toHaveBeenCalledWith('Bia', { origin: 'Guerreiro', age: 24 }, undefined,
+      expect.objectContaining({ draft_id: 'draft', revision: 1 }));
+  } finally {
+    saved.mockRestore();
+  }
+});
 
 describe('character creation navigation and validation', () => {
   it('honors explicit stages, keeps whole configured stages and retains values on back/next', async () => {

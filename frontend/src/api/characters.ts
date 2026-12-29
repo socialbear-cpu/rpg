@@ -22,7 +22,7 @@ export function getCreationRollDraft(systemId: string, publicationId: string, si
   return authenticatedRequest<CreationRollDraft>(`${rollsPath(systemId)}?publication_id=${encodeURIComponent(publicationId)}`, signal ? { signal } : {});
 }
 
-export function rollCreationAttribute(systemId: string, input: CreationRollSubmission & { field_key: string }) {
+export function rollCreationAttribute(systemId: string, input: CreationRollSubmission & { field_key: string; choice?: string }) {
   return jsonRequest<{ revision: number; result: CreationRollResult }>(rollsPath(systemId), 'POST', input);
 }
 

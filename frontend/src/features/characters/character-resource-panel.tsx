@@ -67,6 +67,7 @@ function ResourceValue({ resource, busy, onSave, onAction }: {
   resource: CharacterResource; busy: boolean; onSave: (value: number) => void;
   onAction: (operation: CharacterResourceOperation) => void;
 }) {
+  const gain = resource.level_gain;
   const [draft, setDraft] = useState(String(resource.current));
   const value = Number(draft);
   const valid = draft.trim() !== '' && Number.isInteger(value) && value >= resource.minimum && value <= resource.maximum;
@@ -77,6 +78,11 @@ function ResourceValue({ resource, busy, onSave, onAction }: {
   return <article className="character-record-field width-half">
     <h3>{resource.label}</h3>
     <p className="character-record-value">{resource.current} / {resource.maximum}</p>
+    {gain && <p>
+      Nível {gain.level} · {gain.count}d{gain.faces}
+      {!!gain.adjustment && ` (${gain.adjustment > 0 ? '+' : ''}${gain.adjustment} por dado)`} · +{gain.amount} ao máximo
+      {gain.total !== gain.amount && <small> (total por níveis +{gain.total})</small>}
+    </p>}
     {resource.maximum > resource.minimum && <meter aria-label={resource.label}
       min={resource.minimum} max={resource.maximum} value={resource.current} />}
     {resource.can_edit && <form onSubmit={submit}>

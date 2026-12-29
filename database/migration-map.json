@@ -872,6 +872,26 @@
       "canonical": "160_unified_rpg_access.sql",
       "supabase": "20261228180528_unified_rpg_access.sql",
       "sha256": "f65f32f8140e7f49ed8a56e880d4cc2127fa4b6b0f4c8aba255088e3008b8127"
+    },
+    {
+      "canonical": "161_sheet_modifier_formulas.sql",
+      "supabase": "20261229161500_sheet_modifier_formulas.sql",
+      "sha256": "e86f522474b8b907b31a70a86732ea7d7ce28b3e0aaba33954a8725faa84f47f"
+    },
+    {
+      "canonical": "162_creation_choice_dice.sql",
+      "supabase": "20261229190000_creation_choice_dice.sql",
+      "sha256": "97273be2607410cd1084c9f25cc7ebffc6a2d97722c539f740717d3757dd3f15"
+    },
+    {
+      "canonical": "163_resource_level_dice.sql",
+      "supabase": "20261229200000_resource_level_dice.sql",
+      "sha256": "8a61bc059751a1533db9aad53e31ce6334731c84b25a45d0050570d1dd7a8e82"
+    },
+    {
+      "canonical": "164_class_die_adjustments.sql",
+      "supabase": "20261229210000_class_die_adjustments.sql",
+      "sha256": "90097085d09051e32620528c590336ac8440f02c92002b2197cf6b596e9be540"
     }
   ]
 }

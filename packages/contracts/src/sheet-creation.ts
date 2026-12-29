@@ -1,7 +1,7 @@
 import type { CreationBudget, CreationRoll, SheetCreation } from './http/creation.js';
-import type { CharacterSheetView, SheetFieldAccess } from './http/sheets.js';
+import type { CharacterSheetView, SheetFieldAccess, SheetModifierDefinition } from './http/sheets.js';
 import { sheetPrerequisitesAreMet, sheetPrerequisitesAreValid } from './sheet-prerequisites.js';
-import type { SheetExpression } from './sheet-expressions.js';
+import { evaluateResolvedSheetExpression, modifierInputs, type SheetExpression } from './sheet-expressions.js';
 
 type CreationField = {
   key: string;
@@ -48,7 +48,28 @@ export function creationRollBonus(rule: CreationRoll, answers: Record<string, un
   }, 0);
 }
 
+type Adjustment = NonNullable<NonNullable<CreationRoll['dice_by_choice']>['adjustment']>;
+
+export function classDieAdjustment(adjustment: Adjustment, fields: readonly CreationField[],
+  modifiers: readonly SheetModifierDefinition[], answers: Record<string, unknown>): number {
+  const inputs: Record<string, number> = {};
+  for (const field of fields) {
+    if (field.type !== 'number' || field.formula) continue;
+    const value = Object.hasOwn(answers, field.key) ? answers[field.key] : field.default_value;
+    if (value !== '' && value != null && Number.isFinite(Number(value))) inputs[field.key] = Number(value);
+  }
+  if (adjustment.kind === 'modifier') {
+    const mod = modifiers.find(m => m.key === adjustment.key);
+    if (!mod) throw Error('Modificador indisponível.');
+    return Math.floor(mod.formula ? evaluateResolvedSheetExpression(mod.formula, fields, inputs) : mod.amount);
+  }
+  const value = inputs[adjustment.key];
+  if (value === undefined) throw Error('Preencha o atributo usado no dado de classe.');
+  return Math.max(-1_000_000, Math.min(1_000_000, Math.floor(adjustment.kind === 'ability' ? (value - 10) / 2 : value)));
+}
+
 export function creationReferencesAreValid(definition: {
+  modifiers?: readonly SheetModifierDefinition[] | undefined;
   creation?: SheetCreation | undefined;
   steps: readonly { components: readonly CreationField[] }[];
   abilities?: readonly { key: string }[] | undefined;
@@ -61,7 +82,26 @@ export function creationReferencesAreValid(definition: {
   const byKey = new Map(fields.map((field) => [field.key, field]));
   const budgetFields = (creation.budgets ?? []).flatMap(({ fields }) => fields.map(({ field_key }) => field_key));
   const rolled = new Set(creation.rolls?.map(({ field_key }) => field_key));
-  for (const { field_key, result_key, bonuses = [] } of creation.rolls ?? []) {
+  for (const { field_key, result_key, dice_by_choice, bonuses = [] } of creation.rolls ?? []) {
+    if (dice_by_choice) {
+      const adjustment = dice_by_choice.adjustment;
+      if (adjustment) {
+        const validInput = (key: string) => byKey.get(key)?.type === 'number'
+          && !creation.rolls?.some(r => r.dice_by_choice && r.field_key === key);
+        if (adjustment.kind === 'modifier') {
+          const mod = definition.modifiers?.find(m => m.key === adjustment.key);
+          if (!mod) return false;
+          try {
+            if (mod.formula && !modifierInputs(mod.formula, components).every(validInput)) return false;
+          } catch { return false; }
+        } else if (!validInput(adjustment.key)) return false;
+      }
+      const source = byKey.get(dice_by_choice.field_key);
+      const options = new Set(dice_by_choice.options.map(entry => entry.option));
+      if (source?.type !== 'single_select' || source.selection_mode === 'multiple'
+        || !source.options?.length || options.size !== dice_by_choice.options.length
+        || options.size !== source.options.length || !source.options.every(o => options.has(o.value ?? o.label))) return false;
+    }
     if (bonuses.length > 20 || new Set(bonuses.map(b => JSON.stringify([b.field_key,b.option]))).size !== bonuses.length) return false;
     for (const bonus of bonuses) {
       const source = byKey.get(bonus.field_key);

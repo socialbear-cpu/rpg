@@ -10,9 +10,9 @@ import type { CharacterSheetComponent, CharacterSheetDefinition } from '../../ap
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { availableOptions, pruneCharacterSheetValues } from '../character-sheet/conditions';
 import { sheetViewSteps } from '../character-sheet/sheet-views';
-import { creationAnswerError, creationBudgetCost, creationRollBonus } from '@rpg/contracts/sheet-creation';
-import type { CreationRollSubmission } from '@rpg/contracts/http/creation';
-import { CreationRollControl, useCreationRolls, type CreationRollScope } from './creation-rolls';
+import { classDieAdjustment, creationAnswerError, creationBudgetCost, creationRollBonus } from '@rpg/contracts/sheet-creation';
+import type { CreationRollResult, CreationRollSubmission } from '@rpg/contracts/http/creation';
+import { creationRollKey, CreationRollControl, useCreationRolls, type CreationRollScope } from './creation-rolls';
 import { creationStepPages, RollPage, type StepPage } from './roll-pages';
 import './characters.css';
 
@@ -75,11 +75,29 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   for (const step of definition.steps) for (const field of step.components) {
     if (field.type === 'single_select' && !Object.hasOwn(choices, field.key)) choices[field.key] = field.default_value;
   }
+  const results: Record<string, CreationRollResult> = {};
   for (const rule of rules) {
     const { field_key } = rule;
-    const roll = rolls.draft?.results[field_key];
-    if (roll) answers[field_key] = roll.total + creationRollBonus(rule, choices);
-    else delete answers[field_key];
+    const choice = rule.dice_by_choice && choices[rule.dice_by_choice.field_key];
+    const roll = rolls.draft?.results[creationRollKey(field_key, typeof choice === 'string' ? choice : undefined)];
+    if (roll) {
+      results[field_key] = roll;
+      answers[field_key] = roll.total + creationRollBonus(rule, choices);
+    } else delete answers[field_key];
+  }
+  // Resolve ordinary rolls and choice bonuses before modifiers that read those attributes.
+  const adjustments = new Map<string, number>();
+  for (const { field_key, dice_by_choice } of rules) {
+    if (!dice_by_choice?.adjustment) continue;
+    try {
+      const amount = classDieAdjustment(dice_by_choice.adjustment, definition.steps.flatMap(s => s.components),
+        definition.modifiers ?? [], answers);
+      adjustments.set(field_key, amount);
+      if (results[field_key]) answers[field_key] = Math.max(1, Number(answers[field_key]) + amount);
+    } catch {
+      delete results[field_key];
+      delete answers[field_key];
+    }
   }
   const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,answers);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
@@ -95,7 +113,9 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     component.access && !['creation', 'player'].includes(component.access.write) ? [component.key] : []));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
-    ...visibleSteps.flatMap(step => creationStepPages(step, rules)),
+    // A class may move to a later step after the resource has been configured.
+    ...visibleSteps.flatMap(step => creationStepPages(step, rules))
+      .sort((a, b) => Number(!!a.roll?.dice_by_choice) - Number(!!b.roll?.dice_by_choice)),
     { key: 'summary', kind: 'summary' },
   ];
   const foundIndex = pages.findIndex((page) => page.key === activePageKey);
@@ -104,7 +124,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   const page = pages[activePageIndex]!;
   const activeRoll = page.kind === 'step' ? page.roll : undefined;
   const ready = !saving && !rolls.busy && !rolls.pendingField;
-  const canAdvance = ready && (!activeRoll || !!rolls.draft?.results[activeRoll.field_key]);
+  const canAdvance = ready && (!activeRoll || !!results[activeRoll.field_key]);
   const next = pages[activePageIndex + 1];
   const rollPages = pages.filter(item => item.kind === 'step' && item.roll);
 
@@ -138,12 +158,27 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     const rule = rules.find(({ field_key }) => field_key === component.key);
     if (!rule) return null;
     const spinning = rolls.spinning === rule.field_key;
-    return <CreationRollControl rule={rule} spinning={spinning}
-      onReveal={rolls.hasSavedRoll(rule.field_key) ? () => rolls.reveal(rule.field_key) : undefined}
-      result={spinning ? undefined : rolls.draft?.results[rule.field_key]}
+    const mapping = rule.dice_by_choice;
+    const selected = mapping?.options.find(item => item.option === values[mapping.field_key]);
+    const source = visibleComponents.find(({ component }) => component.key === mapping?.field_key)?.component;
+    if (mapping && !selected) return <p role="alert">Volte e escolha uma opção em {source?.label ?? 'Classe'} para rolar.</p>;
+    const adjustment = adjustments.get(rule.field_key);
+    if (mapping?.adjustment && adjustment === undefined) return <p role="alert">Volte e preencha o atributo do modificador para rolar.</p>;
+    const key = creationRollKey(rule.field_key, selected?.option);
+    const resolved = selected ? { ...rule, faces: selected.faces } : rule;
+    return <>
+      {selected && source?.type === 'single_select' && <p>
+        {source.options.find(o => (o.value ?? o.label) === selected.option)?.label} · d{selected.faces}.
+        {adjustment !== undefined && <> Modificador {adjustment >= 0 ? '+' : ''}{adjustment}. Mínimo de 1. </>}
+        Cada opção guarda sua própria rolagem.
+      </p>}
+      <CreationRollControl rule={resolved} spinning={spinning}
+      onReveal={rolls.hasSavedRoll(key) ? () => rolls.reveal(key) : undefined}
+      result={spinning ? undefined : results[rule.field_key]}
       final={values[rule.result_key ?? rule.field_key]}
       disabled={saving || rolls.busy || (rolls.pendingField !== undefined && rolls.pendingField !== rule.field_key)
-        || (!preview && !rolls.draft)} onRoll={() => void rolls.roll(rule)} />;
+        || (!preview && !rolls.draft)} onRoll={() => void rolls.roll(resolved, selected?.option)} />
+    </>;
   }
 
   function attributesForSubmit(): Record<string, unknown> {
@@ -185,7 +220,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       ? visibleComponents.filter(({ component }) => page.step.components.includes(component)) : [];
     const errors: Record<string, string> = {};
     for (const { component } of candidates) {
-      if (rules.some(({ field_key }) => field_key === component.key) && !rolls.draft?.results[component.key]) {
+      if (rules.some(({ field_key }) => field_key === component.key) && !results[component.key]) {
         errors[component.key] = `Role os dados de ${component.label}.`;
         continue;
       }

@@ -18,7 +18,8 @@ function describe(node: SheetExpression, names: Map<string, string>): string {
 
 const combiningOperators = [['+', 'Somar'], ['-', 'Subtrair'], ['*', 'Multiplicar por'], ['/', 'Dividir por']] as const;
 
-export function SheetFormulaInput({ value, label, placeholder, onChange, onValidityChange, children, fields = [], sources, excludeResource }: {
+export function SheetFormulaInput({ value, label, placeholder, onChange, onValidityChange, children, fields = [], sources, excludeResource, baseOnly }: {
+  baseOnly?: boolean;
   sources?: CharacterSheetDefinition | undefined;
   excludeResource?: string;
   value: SheetExpression | undefined;
@@ -60,7 +61,7 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
   for (const { key, label } of sources?.modifiers ?? []) {
     options.push({ source: 'modifier(' + key + ')', name: 'Modificador · ' + label, choice: false });
   }
-  options.push({ source: 'progression_level()', name: 'Nível de progressão', choice: false },
+  if (!baseOnly) options.push({ source: 'progression_level()', name: 'Nível de progressão', choice: false },
     { source: 'progression_xp()', name: 'Experiência acumulada', choice: false });
   const selected = options.find(option => option.source === operand);
   const names = new Map(options.map(option => [option.source, option.name]));
@@ -105,9 +106,9 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
         onClick={() => setOperator(op)}>{name}</button>)}
     </div>}
     <button type="button" disabled={!term || !!error} onClick={() =>
-      update(source.trim() ? '(' + source + ') ' + operator + ' (' + term + ')' : term)}>Inserir na fórmula</button>
+      update(source.trim() ? (baseOnly ? source : '(' + source + ')') + ' ' + operator + ' (' + term + ')' : term)}>Inserir na fórmula</button>
     {source && <button type="button" onClick={() => update('')}>Limpar fórmula</button>}
-    <details>
+    <details open={baseOnly}>
       <summary>Editar expressão avançada</summary>
       <label>{label}
         <input maxLength={1000} value={source} placeholder={placeholder} onChange={(event) => update(event.target.value)} />

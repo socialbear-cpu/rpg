@@ -154,6 +154,12 @@ export const sheetResourceDefinitionSchema = resourceDefinitionSchema.refine(
   { message: 'O custo deve caber entre o mínimo e o teto do recurso.', path: ['spend_amount'] });
 export const characterResourcesSchema = z.strictObject({
   resources: z.array(resourceDefinitionSchema.omit({ maximum_formula: true }).extend({
+    level_gain: z.strictObject({
+      adjustment: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+      level: z.number().int().min(2).max(Number.MAX_SAFE_INTEGER),
+      count: resourceValueSchema.min(1), faces: z.number().int().min(4).max(100),
+      amount: resourceValueSchema.min(1), total: resourceValueSchema.min(1),
+    }).optional(),
     current: resourceValueSchema,
     revision: resourceRevisionSchema,
     can_edit: z.boolean(),
@@ -333,6 +339,7 @@ export const characterSheetDefinitionSchema = z.strictObject({
   ).optional(),
   modifiers: z.array(z.strictObject({
     key: keySchema, label: labelSchema, target_key: keySchema, amount: z.number().int().min(-1_000_000).max(1_000_000),
+    formula: boundedExpressionSchema.optional(),
   })).max(20).optional(),
   effects: z.array(effectDefinitionSchema).max(20).optional(),
   rule_events: sheetRuleEventsSchema.optional(),
