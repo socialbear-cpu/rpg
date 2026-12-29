@@ -122,51 +122,55 @@ export function CharacterEffectPanel({ state, loadError, actionError, eventNotic
   const eventKey = events.some(({ key }) => key === selected) ? selected : '';
   const eventLabel = (key: string) => events.find((event) => event.key === key)?.label ?? key;
   return <section className="character-record-sheet-section" aria-label="Condições do personagem" aria-busy={busy}>
-    <h2>Efeitos e condições</h2>
-    {actionError && <p role="alert" className="character-record-notice">{actionError}</p>}
-    {state?.expiry_blocked && <p role="alert" className="character-record-notice">
-      Uma condição chegou ao fim, mas a remoção deixaria um cálculo da ficha inválido.
-    </p>}
-    {loadError && <div>
-      <p role="alert" className="character-record-notice">Não foi possível carregar as condições.</p>
-      <button type="button" onClick={retry}>Atualizar condições</button>
-    </div>}
-    {!state && !loadError && <BifrostLoading variant="panel" label="Carregando condições..." />}
-    {state?.can_edit && events.length > 0 && <form onSubmit={(event) => {
-      event.preventDefault();
-      if (eventKey) void registerEvent(eventKey);
-    }}>
-      <label>Evento personalizado<select value={eventKey} disabled={busy || loadError}
-        onChange={(event) => setSelected(event.target.value)}>
-        <option value="">Selecione um evento</option>
-        {events.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
-      <button type="submit" disabled={!eventKey || busy || loadError}>Registrar evento</button>
-    </form>}
-    {eventNotice && <p role="status">{eventNotice}</p>}
-    {state?.effects.length === 0 && <p>Esta ficha não possui condições configuradas.</p>}
-    {state && <div className="character-record-fields">
-      {state.effects.map((effect) => {
-        const trigger = effect.activate_on;
-        const activation = typeof trigger !== 'object' ? trigger && activationLabels[trigger]
-          : trigger.event === 'custom_event' ? `no evento ${eventLabel(trigger.event_key)}`
-          : activationLabels[trigger.event === 'equipment_changed' ? trigger.operation : trigger.event];
-        return <article className="character-record-field width-half" key={effect.key}>
-          <h3>{effect.label}</h3>
-          {effect.description && <p>{effect.description}</p>}
-          {activation && <p>Ativação {activation}</p>}
-          <p>{effect.active ? 'Ativa' : 'Inativa'}</p>
-          {effect.expires_on_event && <p>Termina no evento {eventLabel(effect.expires_on_event)}</p>}
-          {effect.remaining_steps != null && <p>
-            {effect.combat_duration?.unit === 'turn' ? 'Turnos restantes' : 'Rodadas restantes'}: {effect.remaining_steps}
-          </p>}
-          {effect.expires_at && <p>Termina em <time dateTime={effect.expires_at}>
-            {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
-          </time></p>}
-          {state.can_edit && <button type="button" disabled={busy || loadError}
-            onClick={() => { void toggle(effect); }}>{effect.active ? 'Remover' : 'Aplicar'} {effect.label}</button>}
-        </article>;
-      })}
-    </div>}
+    <details open className="character-record-collapsible">
+      <summary><h2>Efeitos e condições</h2>{state && state.effects.length > 0 && <span className="character-record-count">{state.effects.filter((e) => e.active).length}/{state.effects.length}</span>}</summary>
+      {actionError && <p role="alert" className="character-record-notice">{actionError}</p>}
+      {state?.expiry_blocked && <p role="alert" className="character-record-notice">
+        Uma condição chegou ao fim, mas a remoção deixaria um cálculo da ficha inválido.
+      </p>}
+      {loadError && <div>
+        <p role="alert" className="character-record-notice">Não foi possível carregar as condições.</p>
+        <button type="button" className="character-record-refresh" onClick={retry}>Atualizar condições</button>
+      </div>}
+      {!state && !loadError && <BifrostLoading variant="panel" label="Carregando condições..." />}
+      {state?.can_edit && events.length > 0 && <form className="character-record-event-form" onSubmit={(event) => {
+        event.preventDefault();
+        if (eventKey) void registerEvent(eventKey);
+      }}>
+        <label><span className="character-record-sr-only">Evento personalizado</span><select value={eventKey} disabled={busy || loadError}
+          onChange={(event) => setSelected(event.target.value)}>
+          <option value="">Evento personalizado...</option>
+          {events.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <button type="submit" className="character-record-action-chip" disabled={!eventKey || busy || loadError}>Registrar evento</button>
+      </form>}
+      {eventNotice && <p role="status" className="character-record-meta">{eventNotice}</p>}
+      {state?.effects.length === 0 && <p className="character-record-meta">Esta ficha não possui condições configuradas.</p>}
+      {state && state.effects.length > 0 && <div className="character-record-fields">
+        {state.effects.map((effect) => {
+          const trigger = effect.activate_on;
+          const activation = typeof trigger !== 'object' ? trigger && activationLabels[trigger]
+            : trigger.event === 'custom_event' ? `no evento ${eventLabel(trigger.event_key)}`
+            : activationLabels[trigger.event === 'equipment_changed' ? trigger.operation : trigger.event];
+          return <article className={`character-record-field character-record-effect-card${effect.active ? ' is-active' : ''}`} key={effect.key}>
+            <div className="character-record-card-header">
+              <h3>{effect.label}</h3>
+              <p className={`character-record-status-pill${effect.active ? ' is-active' : ''}`}>{effect.active ? 'Ativa' : 'Inativa'}</p>
+            </div>
+            {effect.description && <p className="character-record-meta">{effect.description}</p>}
+            {activation && <p className="character-record-meta">Ativação {activation}</p>}
+            {effect.expires_on_event && <p className="character-record-meta">Termina no evento {eventLabel(effect.expires_on_event)}</p>}
+            {effect.remaining_steps != null && <p className="character-record-meta">
+              {effect.combat_duration?.unit === 'turn' ? 'Turnos restantes' : 'Rodadas restantes'}: {effect.remaining_steps}
+            </p>}
+            {effect.expires_at && <p className="character-record-meta">Termina em <time dateTime={effect.expires_at}>
+              {new Date(effect.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+            </time></p>}
+            {state.can_edit && <button type="button" className="character-record-action-chip" disabled={busy || loadError}
+              onClick={() => { void toggle(effect); }}>{effect.active ? 'Remover' : 'Aplicar'} {effect.label}</button>}
+          </article>;
+        })}
+      </div>}
+    </details>
   </section>;
 }

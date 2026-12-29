@@ -119,32 +119,36 @@ function CharacterSheetAction({ action, hidden, changeLabel, resource, attribute
     }
   }
 
-  return <article hidden={hidden} className="character-record-field width-half">
-    <h3>{action.label}</h3>
-    {action.description && <p>{action.description}</p>}
-    {changeLabel && action.field_change && <p>{changeLabel} {action.field_change.delta > 0 ? '+' : ''}{action.field_change.delta}</p>}
-    {resource && <p>Custo de {resource.spend_amount} de {resource.label}</p>}
-    {action.uses_per_rest !== undefined && <p>
-      {usage ? `${usage.remaining} / ${action.uses_per_rest}` : `Limite de ${action.uses_per_rest}`}
-      {action.recharge_minutes === undefined ? ' usos por descanso' : ' usos por ciclo'}
-    </p>}
-    {usage?.recharges_at && <p role="status">
+  return <article hidden={hidden} className="character-record-field character-record-action-card">
+    <div className="character-record-card-header">
+      <h3>{action.label}</h3>
+      <div className="character-record-card-badges">
+        {resource && <span className="character-record-badge">Custo de {resource.spend_amount} de {resource.label}</span>}
+        {action.uses_per_rest !== undefined && <span className="character-record-badge">
+          {usage ? `${usage.remaining} / ${action.uses_per_rest}` : `Limite de ${action.uses_per_rest}`}
+          {action.recharge_minutes === undefined ? ' usos por descanso' : ' usos por ciclo'}
+        </span>}
+      </div>
+    </div>
+    {action.description && <p className="character-record-meta">{action.description}</p>}
+    {changeLabel && action.field_change && <p className="character-record-meta">{changeLabel} {action.field_change.delta > 0 ? '+' : ''}{action.field_change.delta}</p>}
+    {usage?.recharges_at && <p role="status" className="character-record-meta">
       Recarga em andamento · <time dateTime={usage.recharges_at}>{rechargeDate.format(new Date(usage.recharges_at))}</time>
     </p>}
-    {action.roll && <p>
+    {action.roll && <p className="character-record-meta">
       Dados da ação <strong>{diceNotation(action.roll)}</strong>{attributeLabel && ` + ${attributeLabel}`}
       {action.roll.keep && ` · Manter ${action.roll.keep.count} (${action.roll.keep.mode === 'highest' ? 'maiores' : 'menores'})`}
       {action.roll.reroll && ` · Repetir ${action.roll.reroll.direction === 'at_or_below' ? 'até' : 'a partir de'} ${action.roll.reroll.threshold}`}
       {action.roll.difficulty !== undefined && ` · Dificuldade ${action.roll.difficulty}`}
     </p>}
-    {action.requires_target && (candidates.length > 0 && targetTable ? <label>Alvo de {action.label}
+    {action.requires_target && (candidates.length > 0 && targetTable ? <label className="character-record-target-select">Alvo de {action.label}
       <select value={target?.character_id ?? ''} disabled={busy || !!retry}
         onChange={(event) => setSelection({ table_id: targetTable.chat.id, character_id: event.target.value })}>
         <option value="">Selecione um personagem</option>
         {candidates.map((candidate) => <option key={candidate.character_id} value={candidate.character_id}>{candidate.character_name}</option>)}
       </select>
-    </label> : <p>Nenhum outro personagem disponível na mesa.</p>)}
-    <button type="button" className="character-record-refresh" disabled={busy || !!animation.spinning || refreshing || (!retry && (recharging || (!!action.requires_target && !target)))}
+    </label> : <p className="character-record-meta">Nenhum outro personagem disponível na mesa.</p>)}
+    <button type="button" className="character-record-refresh character-record-action-cta" disabled={busy || !!animation.spinning || refreshing || (!retry && (recharging || (!!action.requires_target && !target)))}
       onClick={event => {
         if (action.roll) animateDie(event.currentTarget);
         void execute();
@@ -317,42 +321,44 @@ export function CharacterSheetActions({ actions, abilities, resources, fields, e
   const selected = attributes.find(field => field.key === attribute);
 
   return <section className="character-record-sheet-section" aria-label="Ações do personagem">
-    <h2>Ações da ficha</h2>
-    {!!attributes.length && <div className="character-record-accessories" role="group" aria-label="Filtrar rolagens por atributo">
-      <button type="button" className="bifrost-tab" aria-pressed={!selected} onClick={() => setAttribute('')}>Todas as ações</button>
-      {attributes.map(field => <button key={field.key} type="button" className="bifrost-tab"
-        aria-pressed={selected?.key === field.key} onClick={() => setAttribute(field.key)}>{field.label}</button>)}
-    </div>}
-    {availableActions && !!abilities?.length && <details>
-      <summary>Árvore de habilidades</summary>
-      <ul>{abilities.map(ability=><li key={ability.key}>
-        <strong>{ability.label} · {unlocked.has(ability.key)?'Ativa':'Bloqueada'}</strong>
-        {ability.description && <p>{ability.description}</p>}
-        <ul>
-          {ability.prerequisites?.map((rule,i)=><li key={i}>
-            {rule.kind==='level'?'Nível '+rule.minimum:rule.field_key+' · '+(rule.kind==='choice'?rule.value:'mínimo '+rule.minimum)}
-          </li>)}
-          {actions.filter(a=>ability.action_keys.includes(a.key) && availableActions.has(a.key)).map(a=><li key={a.key}>{a.label}</li>)}
-        </ul>
-      </li>)}</ul>
-    </details>}
-    {hasRestricted && abilityError && <p role="alert" className="character-record-notice">Não foi possível consultar as habilidades da ficha.</p>}
-    {usesError && <p role="alert" className="character-record-notice">Não foi possível consultar os usos das ações.</p>}
-    <div className="character-record-fields">
-      {available.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
-        hidden={!!selected && action.roll?.attribute_key !== selected.key}
-        changeLabel={fields.find(field => field.key === action.field_change?.key && field.access?.read !== 'master')?.label}
-        effects={effects}
-        targetTable={targetTable}
-        usage={usageByAction.get(action.key)}
-        onExecuted={() => setHistoryRevision((value) => value + 1)}
-        resource={resources.find(({ key }) => key === action.resource_key)}
-        attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}
-    </div>
-    <details onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
-      <summary>Histórico de ações</summary>
-      {historyOpen && <ActionHistory systemId={context.systemId} characterId={context.characterId} revision={historyRevision}
-        actions={actions} resources={resources} fields={fields} effects={effects} shareTableId={shareTableId} />}
+    <details open className="character-record-collapsible">
+      <summary><h2>Ações da ficha</h2><span className="character-record-count">{available.length}</span></summary>
+      {!!attributes.length && <div className="character-record-accessories" role="group" aria-label="Filtrar rolagens por atributo">
+        <button type="button" className="bifrost-tab" aria-pressed={!selected} onClick={() => setAttribute('')}>Todas as ações</button>
+        {attributes.map(field => <button key={field.key} type="button" className="bifrost-tab"
+          aria-pressed={selected?.key === field.key} onClick={() => setAttribute(field.key)}>{field.label}</button>)}
+      </div>}
+      {availableActions && !!abilities?.length && <details className="character-record-subdetails">
+        <summary>Árvore de habilidades</summary>
+        <ul>{abilities.map(ability=><li key={ability.key}>
+          <strong>{ability.label} · {unlocked.has(ability.key)?'Ativa':'Bloqueada'}</strong>
+          {ability.description && <p>{ability.description}</p>}
+          <ul>
+            {ability.prerequisites?.map((rule,i)=><li key={i}>
+              {rule.kind==='level'?'Nível '+rule.minimum:rule.field_key+' · '+(rule.kind==='choice'?rule.value:'mínimo '+rule.minimum)}
+            </li>)}
+            {actions.filter(a=>ability.action_keys.includes(a.key) && availableActions.has(a.key)).map(a=><li key={a.key}>{a.label}</li>)}
+          </ul>
+        </li>)}</ul>
+      </details>}
+      {hasRestricted && abilityError && <p role="alert" className="character-record-notice">Não foi possível consultar as habilidades da ficha.</p>}
+      {usesError && <p role="alert" className="character-record-notice">Não foi possível consultar os usos das ações.</p>}
+      <div className="character-record-fields">
+        {available.map((action) => <CharacterSheetAction key={action.key} action={action} {...context}
+          hidden={!!selected && action.roll?.attribute_key !== selected.key}
+          changeLabel={fields.find(field => field.key === action.field_change?.key && field.access?.read !== 'master')?.label}
+          effects={effects}
+          targetTable={targetTable}
+          usage={usageByAction.get(action.key)}
+          onExecuted={() => setHistoryRevision((value) => value + 1)}
+          resource={resources.find(({ key }) => key === action.resource_key)}
+          attributeLabel={fields.find(({ key }) => key === action.roll?.attribute_key)?.label} />)}
+      </div>
+      <details className="character-record-subdetails" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+        <summary>Histórico de ações</summary>
+        {historyOpen && <ActionHistory systemId={context.systemId} characterId={context.characterId} revision={historyRevision}
+          actions={actions} resources={resources} fields={fields} effects={effects} shareTableId={shareTableId} />}
+      </details>
     </details>
   </section>;
 }

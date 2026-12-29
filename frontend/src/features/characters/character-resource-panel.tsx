@@ -46,20 +46,22 @@ export function CharacterResourcePanel({ systemId, characterId, refreshing, onRe
   }
 
   return <section className="character-record-sheet-section" aria-label="Recursos do personagem" aria-busy={busy || refreshing}>
-    <h2>Recursos</h2>
-    {error && <p role="alert" className="character-record-notice">{error}</p>}
-    {!resources && (error
-      ? <button type="button" className="character-record-refresh" onClick={() => {
-        setError('');
-        setReload((previous) => previous + 1);
-      }}>Atualizar recursos</button>
-      : <BifrostLoading variant="panel" label="Carregando recursos..." />)}
-    {resources?.length === 0 && <p className="character-record-notice">Esta ficha não possui recursos.</p>}
-    {resources && <div className="character-record-fields">
-      {resources.map((resource) => <ResourceValue key={`${resource.key}:${resource.revision}`}
-        resource={resource} busy={busy || refreshing} onSave={(value) => { void update(resource, { value }); }}
-        onAction={(operation) => { void update(resource, { operation }); }} />)}
-    </div>}
+    <details open className="character-record-collapsible">
+      <summary><h2>Recursos</h2>{resources && resources.length > 0 && <span className="character-record-count">{resources.length}</span>}</summary>
+      {error && <p role="alert" className="character-record-notice">{error}</p>}
+      {!resources && (error
+        ? <button type="button" className="character-record-refresh" onClick={() => {
+          setError('');
+          setReload((previous) => previous + 1);
+        }}>Atualizar recursos</button>
+        : <BifrostLoading variant="panel" label="Carregando recursos..." />)}
+      {resources?.length === 0 && <p className="character-record-notice">Esta ficha não possui recursos.</p>}
+      {resources && resources.length > 0 && <div className="character-record-fields">
+        {resources.map((resource) => <ResourceValue key={`${resource.key}:${resource.revision}`}
+          resource={resource} busy={busy || refreshing} onSave={(value) => { void update(resource, { value }); }}
+          onAction={(operation) => { void update(resource, { operation }); }} />)}
+      </div>}
+    </details>
   </section>;
 }
 
@@ -75,30 +77,38 @@ function ResourceValue({ resource, busy, onSave, onAction }: {
     event.preventDefault();
     if (valid && !busy && value !== resource.current) onSave(value);
   }
-  return <article className="character-record-field width-half">
-    <h3>{resource.label}</h3>
-    <p className="character-record-value">{resource.current} / {resource.maximum}</p>
-    {gain && <p>
+  return <article className="character-record-field character-record-resource-card">
+    <div className="character-record-card-header">
+      <h3>{resource.label}</h3>
+      <p className="character-record-value character-record-value-badge">{resource.current} / {resource.maximum}</p>
+    </div>
+    {resource.maximum > resource.minimum && <meter className="character-record-meter" aria-label={resource.label}
+      min={resource.minimum} max={resource.maximum} value={resource.current} />}
+    {gain && <p className="character-record-meta">
       Nível {gain.level} · {gain.count}d{gain.faces}
       {!!gain.adjustment && ` (${gain.adjustment > 0 ? '+' : ''}${gain.adjustment} por dado)`} · +{gain.amount} ao máximo
       {gain.total !== gain.amount && <small> (total por níveis +{gain.total})</small>}
     </p>}
-    {resource.maximum > resource.minimum && <meter aria-label={resource.label}
-      min={resource.minimum} max={resource.maximum} value={resource.current} />}
-    {resource.can_edit && <form onSubmit={submit}>
-      <label>Valor de {resource.label}<input type="number" min={resource.minimum} max={resource.maximum}
-        value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} required /></label>
-      <button type="submit" disabled={busy || !valid || value === resource.current}>Salvar {resource.label}</button>
-    </form>}
-    {resource.can_edit && (resource.spend_amount !== undefined || resource.recovery) && <div>
-      {resource.spend_amount !== undefined && <button type="button"
-        aria-label={`Consumir ${resource.spend_amount} de ${resource.label}`}
-        disabled={busy || resource.current - resource.spend_amount < resource.minimum}
-        onClick={() => onAction('spend')}>Consumir {resource.spend_amount}</button>}
-      {resource.recovery && <button type="button" aria-label={`Recuperar ${resource.label}`}
-        disabled={busy || resource.current >= resource.maximum} onClick={() => onAction('recover')}>
-        {resource.recovery.mode === 'full' ? 'Recuperar até o máximo' : `Recuperar ${resource.recovery.amount}`}
-      </button>}
+    {resource.can_edit && <div className="character-record-resource-controls">
+      {(resource.spend_amount !== undefined || resource.recovery) && <div className="character-record-resource-actions">
+        {resource.spend_amount !== undefined && <button type="button" className="character-record-action-chip"
+          aria-label={`Consumir ${resource.spend_amount} de ${resource.label}`}
+          disabled={busy || resource.current - resource.spend_amount < resource.minimum}
+          onClick={() => onAction('spend')}>−{resource.spend_amount}</button>}
+        {resource.recovery && <button type="button" className="character-record-action-chip"
+          aria-label={`Recuperar ${resource.label}`}
+          disabled={busy || resource.current >= resource.maximum} onClick={() => onAction('recover')}>
+          {resource.recovery.mode === 'full' ? 'Máx.' : `+${resource.recovery.amount}`}
+        </button>}
+      </div>}
+      <form className="character-record-resource-form" onSubmit={submit}>
+        <label><span className="character-record-sr-only">Valor de {resource.label}</span><input type="number"
+          min={resource.minimum} max={resource.maximum}
+          value={draft} onChange={(event) => setDraft(event.target.value)} disabled={busy} required /></label>
+        <button type="submit" className="character-record-action-chip is-primary"
+          aria-label={`Salvar ${resource.label}`}
+          disabled={busy || !valid || value === resource.current}>Salvar</button>
+      </form>
     </div>}
   </article>;
 }

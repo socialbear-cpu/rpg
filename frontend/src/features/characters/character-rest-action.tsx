@@ -45,11 +45,11 @@ export function CharacterRestAction({ systemId, characterId, refreshing, onRefre
     }
   }
 
-  return <div>
-    <button type="button" className="character-record-refresh" disabled={busy || refreshing}
+  return <div className="character-record-rest-bar">
+    <button type="button" className="character-record-refresh character-record-rest-button" disabled={busy || refreshing}
       onClick={() => { void rest(); }}>Descansar</button>
     {error && <p role="alert" className="character-record-notice">{error}</p>}
-    {result && <p role="status">
+    {result && <p role="status" className="character-record-rest-status">
       Descanso registrado.
       {result.applied && ' As condições foram aplicadas.'}
       {result.resources_recovered === 1 && ' 1 recurso recuperado.'}
