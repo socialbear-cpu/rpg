@@ -128,7 +128,7 @@ export function SystemsSection({ personal = false, systems, loading, error, onCr
                 <div className={`worlds-cover${system.cover_image_path ? '' : ' worlds-cover-fallback'}`} aria-hidden="true">
                   {system.cover_image_path
                     ? <img src={getGameSystemCoverUrl(system.cover_image_path) ?? undefined} alt="" loading="lazy" style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} />
-                    : <><svg className="worlds-cover-bridge" viewBox="0 0 160 90" fill="none"><use href="/images/ui-icons.svg#systems-cover" stroke="currentColor" /></svg><span className="worlds-cover-name">ᛒᛁᚨᚱᛟᛋᛏ</span></>}
+                    : <><svg className="worlds-cover-bridge" viewBox="0 0 160 90" fill="none"><use href="/images/ui-icons.svg#systems-cover" stroke="currentColor" /></svg><span className="worlds-cover-name">ᛒᛁᚨᚱᛟΣᛏ</span></>}
                 </div>
                 <div className="worlds-destination-heading">
                   {system.is_active === false && <span className="worlds-mode">Em pausa</span>}

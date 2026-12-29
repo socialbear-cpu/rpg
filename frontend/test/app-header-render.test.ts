@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 
 it('uses the new login identity as the default global brand', () => {
   const html = renderToStaticMarkup(createElement(AppHeader));
-  expect(html).toContain('ᛒᛁᚨᚱᛟᛋᛏ');
+  expect(html).toContain('ᛒᛁᚨᚱᛟΣᛏ');
   expect(html).toContain('aria-label="Bifrost RPG início"');
   expect(html).not.toContain('>BIFROST <em>');
   expect(html).toContain('aria-label="Notificações"');

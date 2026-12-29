@@ -7,7 +7,7 @@ export default function HomePage() {
       <header className="auth-access-header">
         <a className="auth-brand" href="/" aria-label="Bifrost RPG início">
           <svg className="auth-brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="m5 24 15-15 15 15M5 32l15-15 15 15" stroke="currentColor" strokeWidth="1.5" /></svg>
-          <span><span className="auth-brand-name">ᛒᛁᚨᚱᛟᛋᛏ</span> <em>RPG</em></span>
+          <span><span className="auth-brand-name">ᛒᛁᚨᚱᛟΣᛏ</span> <em>RPG</em></span>
         </a>
         <h1>RPG de mesa, do seu jeito.</h1>
         <div className="auth-tabletop-mark" aria-hidden="true">

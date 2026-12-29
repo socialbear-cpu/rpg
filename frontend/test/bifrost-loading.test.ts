@@ -121,7 +121,7 @@ describe('Bifrost loading accessibility', () => {
     expect(html).toContain('aria-label="Carregando personagem"');
     expect(html.replace(/<[^>]*>/g, '')).not.toContain('Carregando personagem');
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('ᛒᛁᚨᚱᛟᛋᛏ');
+    expect(html).toContain('ᛒᛁᚨᚱᛟΣᛏ');
     expect(html).not.toContain('Atravessando a Bifrost');
   });
 
@@ -130,7 +130,7 @@ describe('Bifrost loading accessibility', () => {
     expect(html).toContain('role="status"');
     expect(html).toContain('Salvando…');
     expect(html).not.toContain('<canvas');
-    expect(html).not.toContain('ᛒᛁᚨᚱᛟᛋᛏ');
+    expect(html).not.toContain('ᛒᛁᚨᚱᛟΣᛏ');
     expect(html).not.toContain('bifrost-loading-sr');
   });
 });
