@@ -6,6 +6,7 @@ import { useId, useRef, useState, type CSSProperties, type PointerEvent } from '
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetCanvasChoices, unassignedSheetVisualElements } from '../character-sheet/composition';
+import { pruneCharacterSheetValues } from '../character-sheet/conditions';
 import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
@@ -34,8 +35,10 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
   const [selectedOptionKey, setSelectedOptionKey] = useState<{ componentKey: string; optionIndex: number } | null>(null);
   const [activeCompositionByStep, setActiveCompositionByStep] = useState<Record<string, string>>({});
   const [builderNotice, setBuilderNotice] = useState('');
+  const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
   const drag = useRef<VisualDrag | null>(null);
   const steps = definition.steps.slice().sort((a, b) => a.position - b.position);
+  const visiblePreviewValues = pruneCharacterSheetValues(definition, previewValues);
   const activeCompositionForStep = (step: CharacterSheetDefinition['steps'][number]) => activeSheetCompositionKey(step, activeCompositionByStep[step.key]);
   const selectedElementData = selectedElement && steps.find((item) => item.key === selectedElement.stepKey)?.elements?.find((element) => element.key === selectedElement.key);
   const selectedOptionComponent = selectedOptionKey ? steps.flatMap((item) => item.components).find((component) => component.key === selectedOptionKey.componentKey) : null;
@@ -70,6 +73,10 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     if (!cleaned) return;
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem não está mais disponível.');
     onChange(cleaned.definition);
+  }
+
+  function updatePreviewValue(key: string, value: unknown) {
+    setPreviewValues((current) => pruneCharacterSheetValues(definition, { ...current, [key]: value }));
   }
 
   function addOption(componentKey: string) {
@@ -116,6 +123,11 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     if (!cleaned) return;
     if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem foi excluída.');
     onChange(cleaned.definition);
+    setSelectedOptionKey((current) => {
+      if (current?.componentKey !== componentKey) return current;
+      if (current.optionIndex === optionIndex) return null;
+      return current.optionIndex > optionIndex ? { ...current, optionIndex: current.optionIndex - 1 } : current;
+    });
   }
 
   function changeType(component: CharacterSheetComponent, type: 'short_text' | 'long_text' | 'number') {
@@ -174,6 +186,15 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     const cleaned = clearInvalidCharacterSheetConditions(updated);
     if (cleaned.changed) setBuilderNotice('A dependência de uma lista foi removida porque o campo de origem foi excluído.');
     onChange(cleaned.definition);
+    const owner = definition.steps.find((item) => item.key === stepKey);
+    if (component.type === 'visual_composition' && owner) {
+      const selectedVisual = owner.elements?.find((element) => element.key === selectedElement?.key);
+      if (selectedVisual && sheetVisualElementCompositionKey(owner, selectedVisual) === component.composition_key) setSelectedElement(null);
+      const selectedChoice = owner.components.find((item) => item.key === selectedOptionKey?.componentKey);
+      if (selectedChoice?.type === 'single_select' && canvasChoiceCompositionKey(owner, selectedChoice) === component.composition_key) setSelectedOptionKey(null);
+    } else if (selectedOptionKey?.componentKey === component.key) {
+      setSelectedOptionKey(null);
+    }
   }
 
   function handleCanvasPointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -354,7 +375,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
             <label>Altura (%)<input type="number" min={1} max={100} value={selectedOption.height ?? 30} onChange={(event) => patchOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex, { height: Number(event.target.value) })} /></label>
             <label>Rotação<input type="number" min={-360} max={360} value={selectedOption.rotation ?? 0} onChange={(event) => patchOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex, { rotation: Number(event.target.value) })} /></label>
           </div>
-          <button type="button" className="sheet-remove-button" disabled={selectedOptionComponent.options.length <= 1} onClick={() => { removeOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex); setSelectedOptionKey(null); }}>Remover opção</button>
+          <button type="button" className="sheet-remove-button" disabled={selectedOptionComponent.options.length <= 1} onClick={() => removeOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex)}>Excluir opção selecionada</button>
         </div> : selectedElementData && selectedElement?.stepKey === step.key && <div className="sheet-visual-controls">
           <strong>{selectedElementData.type === 'text' ? 'Editar texto' : 'Editar imagem'}</strong>
           {selectedElementData.type === 'text' ? <label>Texto<textarea maxLength={500} value={selectedElementData.text} onChange={(event) => patchElement(selectedElementData.key, { text: event.target.value })} /></label> : <>
@@ -366,7 +387,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
           <label>Largura (%)<input type="number" min={1} max={100} value={Number(selectedElementData.width.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { width: Number(event.target.value) })} /></label>
           <label>Altura (%)<input type="number" min={1} max={100} value={Number(selectedElementData.height.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { height: Number(event.target.value) })} /></label>
           <label>Rotação (graus)<input type="number" min={-360} max={360} value={Number(selectedElementData.rotation.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { rotation: Number(event.target.value) })} /></label>
-          <button type="button" className="sheet-remove-button" onClick={() => { onChange(removeSheetVisualElement(definition, step.key, selectedElementData.key)); setSelectedElement(null); }}>Remover elemento</button>
+          <button type="button" className="sheet-remove-button" onClick={() => { onChange(removeSheetVisualElement(definition, step.key, selectedElementData.key)); setSelectedElement(null); }}>Excluir elemento selecionado</button>
         </div>}
         {step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition' && component.composition_key === activeCompositionForStep(step)).map((component) => <fieldset className="sheet-canvas-choice-group-editor" key={`condition-${component.key}`}>
           <legend>Exibição da composição</legend>
@@ -387,6 +408,6 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
       </section>
 
     </div>)}
-    {!managed && <div className="visual-sheet-preview"><h3>Prévia completa para jogadores</h3>{steps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={{}} onValueChange={() => {}} mode="preview" />)}</div>}
+    {!managed && <div className="visual-sheet-preview"><h3>Prévia completa para jogadores</h3><p>Selecione as opções para testar quais composições e campos aparecem na ficha.</p>{steps.map((step) => <CharacterSheetStepRenderer key={step.key} step={step} values={visiblePreviewValues} onValueChange={updatePreviewValue} mode="entry" />)}</div>}
   </section>;
 }
