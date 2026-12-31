@@ -23,8 +23,12 @@ export const administrativeActivitySchema = z.strictObject({id:z.number().int(),
 export const administrativeLocationSchema = z.strictObject({id:uuid,name:z.string(),description:z.string().nullable(),kind:administrativeLocationKindSchema,status:locationStatus,featured:z.boolean(),sort_order:count,is_visible:z.boolean(),image_path:imagePath.nullable(),max_players:z.number().int().positive().nullable(),player_count:count});
 export const administrativeLocationDetailSchema = z.strictObject({location:administrativeLocationSchema,settings:roomSettingsInputSchema,members:z.array(z.strictObject({user_id:uuid,display_name:z.string(),role})),participants:z.array(z.strictObject({user_id:uuid,display_name:z.string(),characters:z.array(administrativeCharacterSchema)}))});
 export const administrativeOverviewSchema = z.strictObject({counts:z.strictObject({members:count,characters:count,localities:count}),upcoming_events:z.array(systemEventSchema),activities:z.array(administrativeActivitySchema),pending_configuration:z.array(z.string())});
-export const administrativeMemberPageSchema = z.strictObject({members:z.array(administrativeMemberSchema),total:count,page:z.number().int().positive(),page_size:z.number().int().min(1).max(100)});
-export const administrativeLocationPageSchema = z.strictObject({locations:z.array(administrativeLocationSchema),total:count,page:z.number().int().positive(),page_size:z.number().int().min(1).max(100)});
+export const moderatorPermissionsSchema = z.strictObject({
+  revision: count,
+  permissions: z.array(z.enum(['edit', 'order', 'archive', 'remove'])).max(4).refine(values => new Set(values).size === values.length),
+});
+export const administrativeMemberPageSchema = z.strictObject({moderation:moderatorPermissionsSchema.optional(),members:z.array(administrativeMemberSchema),total:count,page:z.number().int().positive(),page_size:z.number().int().min(1).max(100)});
+export const administrativeLocationPageSchema = z.strictObject({moderation:moderatorPermissionsSchema.optional(),locations:z.array(administrativeLocationSchema),total:count,page:z.number().int().positive(),page_size:z.number().int().min(1).max(100)});
 export const administrativeActivityPageSchema = z.strictObject({activities:z.array(administrativeActivitySchema)});
 export const administrativeMutationSchema = z.strictObject({status:z.literal('ok'),location_id:uuid.optional()});
 export const administrativeImageSchema = z.strictObject({image_path:imagePath.nullable()});

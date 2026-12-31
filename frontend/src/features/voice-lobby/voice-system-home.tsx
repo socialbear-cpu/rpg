@@ -28,15 +28,23 @@ function ActiveVoiceSystemHome(props: VoiceSystemHomeProps) {
   if (!character) return <main className="voice-system-home bifrost-workspace"><AppHeader /><section className="voice-lobby-body"><h1>Personagem indisponível</h1><button type="button" onClick={props.onSwitch}>Voltar aos personagens</button></section></main>;
   const cover = getGameSystemCoverUrl(system.cover_image_path ?? null);
   function openTool(value: 'sheet' | 'inventory' | 'store') { setTool(value); if (value !== 'store') { setTab(value); props.onRefreshRecord(); } }
-  const shortcuts = <div className="voice-character-tools"><CommunityLauncher systemId={system.id} onOpenLocality={id=>window.location.assign(`/systems/${encodeURIComponent(system.id)}/home/${encodeURIComponent(character.id)}?chatId=${encodeURIComponent(id)}`)}/><span className="voice-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><strong>{character.character_name}</strong><button type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button><ModuleGate module="store"><button type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button></ModuleGate><ModuleGate module="inventory"><button type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate></div>;
+  const shortcuts = <div className="voice-character-tools">
+    <CommunityLauncher systemId={system.id} onOpenLocality={id=>window.location.assign(`/systems/${encodeURIComponent(system.id)}/home/${encodeURIComponent(character.id)}?chatId=${encodeURIComponent(id)}`)}/>
+    <div><span className="voice-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><strong>{character.character_name}</strong></div>
+    <div>
+      <button type="button" aria-label="Abrir ficha" title="Ficha" onClick={() => openTool('sheet')}><UiIcon name="sheet" /></button>
+      <ModuleGate module="inventory"><button type="button" aria-label="Abrir inventário" title="Inventário" onClick={() => openTool('inventory')}><UiIcon name="inventory" /></button></ModuleGate>
+      <ModuleGate module="store"><button type="button" aria-label="Abrir loja" title="Loja" onClick={() => openTool('store')}><UiIcon name="package" /></button></ModuleGate>
+    </div>
+  </div>;
   return <main className="voice-system-home bifrost-workspace">
     <AppHeader activeItem="Meus Sistemas" />
     <div className={`voice-lobby-body${tableId ? ' voice-session-body' : ''}`}>
       <LoginBridge />
       {!tableId && <div className="voice-system-banner">{cover ? <img src={cover} alt={`Banner de ${system.name}`} style={{ objectPosition: `${system.cover_focus_x ?? 50}% ${system.cover_focus_y ?? 50}%` }} /> : <img src="/images/codex-landscape.png" alt="" />}</div>}
       <header className="voice-system-overview"><div><h1>{system.name}</h1>{!tableId && system.description && <SystemDescription key={system.id} description={system.description} />}</div>{shortcuts}</header>
-      <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao lobby</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenSystemLobby && <button type="button" onClick={onOpenSystemLobby}>Voltar ao sistema</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
-      {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} onWritableTableChange={setWritableTable} onTargetTableChange={setTargetTable} /> : <VoiceLobby key={character.id} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
+      <nav className="voice-secondary-navigation" aria-label="Ações do sistema">{tableId ? <button type="button" onClick={onBackToLobby}>Voltar ao saguão</button> : <><button type="button" onClick={props.onSwitch}>Trocar personagem</button>{onOpenSystemLobby && <button type="button" onClick={onOpenSystemLobby}>Voltar ao sistema</button>}{props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}</>}</nav>
+      {tableId ? <VoiceTableView key={`${character.id}:${tableId}`} systemId={system.id} characterId={character.id} tableId={tableId} onBackToLobby={onBackToLobby} onWritableTableChange={setWritableTable} onTargetTableChange={setTargetTable} /> : <VoiceLobby key={character.id} canCreateRooms={Boolean(props.canCreateRooms)} systemId={system.id} characterId={character.id} onOpenTable={onOpenTable} />}
       {!tableId && <WorldDirectory systemId={system.id} />}
     </div>
     {tool && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="voice-tool-modal">

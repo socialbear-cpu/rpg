@@ -75,7 +75,7 @@ export function SheetCreationEditor({ systemId, definition, onChange, onStructur
   return <div className="sheet-rules">
     <label><input type="checkbox" checked={!!definition.creation?.requires_approval}
       onChange={e => patch({ requires_approval: e.target.checked })} />Exigir aprovação do mestre</label>
-    <h5>Distribuição de pontos</h5>
+    <details open><summary>Distribuição de pontos ({budgets.length})</summary>
     {!numeric.length && <p>Adicione um número visível na criação, sem fórmula ou rolagem. <button type="button" onClick={onStructure}>Abrir estrutura</button></p>}
     {budgets.map((budget, i) => {
       const edit = (changes: Partial<CreationBudget>) => patch({ budgets: replaceAt(budgets, i, { ...budget, ...changes }) });
@@ -99,7 +99,8 @@ export function SheetCreationEditor({ systemId, definition, onChange, onStructur
     ] })}>Adicionar orçamento</button>}
     {!!numeric.length && !unused.length && <small>Todos os atributos disponíveis já estão em um orçamento.</small>}
 
-    <h5>Limites de escolhas</h5>
+    </details>
+    <details open><summary>Limites de escolhas ({groups.length})</summary>
     {!lists.length && <p>Use uma lista com seleção múltipla na criação. <button type="button" onClick={onStructure}>Configurar lista</button></p>}
     {groups.map((group, i) => {
       const field = lists.find(f => f.key === group.field_key);
@@ -135,7 +136,8 @@ export function SheetCreationEditor({ systemId, definition, onChange, onStructur
     {groups.length < 20 && freeLists.map(field => <button type="button" key={field.key} onClick={() =>
       patch({ groups: [...groups, { field_key: field.key, minimum: 0, maximum: field.options.length }] })}>Configurar {field.label}</button>)}
 
-    <h5>Modelos de personagem</h5>
+    </details>
+    <details open><summary>Modelos de personagem ({templates.length})</summary>
     {templates.map((template, i) => {
       const edit = (changes: Partial<CreationTemplate>) => patch({ templates: replaceAt(templates, i, { ...template, ...changes }) });
       const setValue = (key: string, value: CreationTemplate['values'][string] | undefined) => {
@@ -157,5 +159,6 @@ export function SheetCreationEditor({ systemId, definition, onChange, onStructur
     {templates.length < 20 && <button type="button" onClick={() => patch({ templates: [...templates,
       { key: ruleKey(), label: 'Novo modelo', values: {} },
     ] })}>Adicionar modelo</button>}
+    </details>
   </div>;
 }

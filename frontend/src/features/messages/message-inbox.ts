@@ -1,4 +1,4 @@
-import { getCharacterChatMessages, getDirectConversations, getDirectMessages, getMyProfile, getMySystemMemberships, getSocialGroup, getSocialGroups, getSystemCharacters, getSystemChats } from '../../api';
+import { getMessageSummaries, getCharacterChatMessages, getDirectConversations, getDirectMessages, getMyProfile, getMySystemMemberships, getSocialGroup, getSocialGroups, getSystemCharacters, getSystemChats } from '../../api';
 
 interface InboxSummary {
   id: string; name: string; source: string; preview: string; updatedAt: string; incomingAt: string;
@@ -35,23 +35,38 @@ export async function loadMessageInbox() {
       else active -= 1;
     }
   }
-  const [profile, sections] = await Promise.all([read(getMyProfile), Promise.allSettled([read(getDirectConversations), read(getSocialGroups), read(getMySystemMemberships)])]);
+  // A 404 identifies an older API. Never fan out after a denial or an outage.
+  function legacy<T>(error: unknown, load: () => Promise<T>) {
+    if (error && typeof error === 'object' && 'status' in error && error.status === 404) return read(load);
+    throw error;
+  }
+  const [profile, sections] = await Promise.all([read(getMyProfile), Promise.allSettled([
+    read(getDirectConversations),
+    read(() => getMessageSummaries('group')).catch(error => legacy(error, getSocialGroups)),
+    read(() => getMessageSummaries('system')).catch(error => legacy(error, getMySystemMemberships)),
+  ])]);
   const [inboxResult, groupsResult, systemsResult] = sections;
   const inbox = inboxResult.status === 'fulfilled' ? inboxResult.value : { conversations: [] };
   const collection = groupsResult.status === 'fulfilled' ? groupsResult.value : { groups: [] };
   const systems = systemsResult.status === 'fulfilled' ? systemsResult.value : { memberships: [] };
   let partialFailure = sections.some(result => result.status === 'rejected');
   const entries: MessageInboxEntry[] = [];
+  if ('entries' in collection) {
+    for (const entry of collection.entries) entries.push({ ...entry, type: 'group', source: 'Grupo', incomingAt: entry.incomingAt ?? '' });
+  }
+  if ('entries' in systems) {
+    for (const entry of systems.entries) entries.push({ ...entry, type: 'system', source: 'Sistema · ' + entry.systemName, incomingAt: entry.incomingAt ?? '' });
+  }
   await Promise.all([
     ...inbox.conversations.map(async direct => {
-      let preview = direct.content, updatedAt = direct.created_at, incomingAt = '';
-      try {
+      let preview = direct.content, updatedAt = direct.created_at, incomingAt = direct.sender_user_id === direct.user_id ? direct.created_at : '';
+      if (!direct.sender_user_id) try {
         const last = (await read(() => getDirectMessages(direct.user_id))).messages.at(-1);
         if (last) { preview = last.content; updatedAt = last.created_at; incomingAt = last.sender_user_id !== profile.user_id ? last.created_at : ''; }
       } catch { partialFailure = true; }
       entries.push({ type: 'direct', id: direct.user_id, name: direct.display_name ?? direct.username ?? 'Jogador', source: 'Mensagem direta', preview, updatedAt, incomingAt });
     }),
-    ...collection.groups.map(async group => {
+    ...('groups' in collection ? collection.groups : []).map(async group => {
       let preview = '', updatedAt = group.created_at, incomingAt = '';
       try {
         const last = (await read(() => getSocialGroup(group.id))).messages.at(-1);
@@ -59,7 +74,7 @@ export async function loadMessageInbox() {
       } catch { partialFailure = true; }
       entries.push({ type: 'group', id: group.id, name: group.name, source: 'Grupo', preview, updatedAt, incomingAt });
     }),
-    ...systems.memberships.map(async system => {
+    ...('memberships' in systems ? systems.memberships : []).map(async system => {
       try {
         const [rooms, characters] = await Promise.all([read(() => getSystemChats(system.game_system_id)), read(() => getSystemCharacters(system.game_system_id))]);
         const owned = characters.characters.filter(character => character.game_system_id === system.game_system_id && character.status === 'active');

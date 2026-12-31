@@ -30,6 +30,64 @@ test('configures dice and a choice bonus before creating the system', async ({ p
   expect((await request).postDataJSON().definition.creation.rolls).toMatchObject([{ faces: 12, bonuses: [{ amount: 2 }] }]);
 });
 
+test('ORG-09 reuses a sheet step and opens the copy on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const steps = editor.getByRole('group', { name: 'Etapas da ficha', exact: true });
+  const reuse = steps.getByRole('combobox', { name: 'Reutilizar etapa do sistema' });
+  const original = 'A'.repeat(72);
+  await editor.getByLabel('Nome da etapa', { exact: true }).fill(original);
+  await reuse.selectOption({label: original});
+  const active = steps.locator('[aria-pressed=true]');
+  await expect(active).toHaveText(original + ' (cópia)');
+  await expect(editor.getByLabel('Nome da etapa', { exact: true })).toHaveValue(original + ' (cópia)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await editor.getByRole('button', { name: 'Antecipar etapa' }).click();
+  await expect(steps.getByRole('button').first()).toHaveText(original + ' (cópia)');
+  await editor.getByText('Remover etapa', {exact: true}).click();
+  await editor.getByRole('button', {name: 'Confirmar remoção da etapa'}).click();
+  await expect(active).toHaveText(original);
+  const undo = editor.getByRole('button', { name: 'Desfazer', exact: true });
+  await undo.click();
+  await expect(active).toHaveText(original + ' (cópia)');
+  await editor.getByRole('button', { name: 'Refazer', exact: true }).click();
+  await expect(active).toHaveText(original);
+  await undo.click();
+  await undo.click();
+  await expect(steps.getByRole('button').first()).toHaveText(original);
+  await undo.click();
+  await expect(active).toHaveText(original);
+  await expect(reuse.getByRole('option', { name: original + ' (cópia)' })).toHaveCount(0);
+});
+
+test('ORG-09 guards a default before changing type and moving a field', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'Adicionar etapa', exact: true }).click();
+  await editor.getByRole('button', { name: 'Texto curto', exact: true }).click();
+  const initial = editor.getByLabel('Valor inicial', { exact: true });
+  const type = editor.locator('.sheet-field-type-control select').first();
+  await initial.fill('Porto');
+  await type.selectOption('number');
+  await expect(type).toHaveValue('short_text');
+  await expect(initial).toHaveValue('Porto');
+  await initial.clear();
+  await type.selectOption('number');
+  await expect(type).toHaveValue('number', { timeout: 2000 });
+  await editor.getByLabel('Nome do atributo', { exact: true }).fill('Vigor');
+  const move = editor.getByLabel('Mover campo para outra etapa');
+  const original = await move.inputValue();
+  await move.selectOption({index: 0});
+  await expect(move).not.toHaveValue(original);
+  await expect(editor.getByLabel('Nome do atributo', { exact: true })).toHaveValue('Vigor');
+  await editor.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(move).toHaveValue(original);
+});
+
 test('renames an attribute and previews dice on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await login(page);
@@ -353,6 +411,50 @@ test('publishes custom rule events and registers them once across a lost respons
   expect(requests[2]?.request_id).not.toBe(requests[0]?.request_id);
 });
 
+test('ORG-09 protects private inputs, calculated fields and resource dependencies', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const number = editor.getByRole('button', { name: 'Atributo numérico', exact: true });
+  const name = editor.getByLabel('Nome do atributo', { exact: true });
+  const write = editor.getByLabel('Quem pode alterar o campo');
+  await number.click();
+  await name.fill('Segredo');
+  await editor.getByText('Permissões de Segredo', { exact: true }).click();
+  await editor.getByLabel('Quem pode ver o campo').selectOption('master');
+  expect.soft(await write.locator('option:not(:disabled)').evaluateAll(items => items.map(el => el.getAttribute('value'))))
+    .toEqual(['master', 'read_only']);
+  await number.click();
+  await name.fill('Reserva');
+  await editor.getByText('Permissões de Reserva', { exact: true }).click();
+  await write.selectOption('player');
+  const operands = editor.getByRole('combobox', { name: 'Usar na fórmula' });
+  await expect.soft(operands.locator('option').filter({ hasText: 'Segredo' })).toHaveCount(0, { timeout: 1000 });
+  await editor.getByRole('button', { name: 'Inserir na fórmula' }).click();
+  await expect.soft(write).toHaveValue('read_only', { timeout: 1000 });
+  await sheetTopic(editor, 'Recursos da ficha').click();
+  const add = editor.getByRole('button', { name: 'Adicionar recurso' });
+  await add.click();
+  await editor.getByLabel('Nome do recurso').fill('Mana');
+  await add.click();
+  await editor.getByLabel('Nome do recurso').last().fill('Fôlego');
+  const mana = editor.getByRole('group', { name: 'Mana', exact: true });
+  const stamina = editor.getByRole('group', { name: 'Fôlego', exact: true });
+  const maximum = stamina.getByRole('combobox', { name: 'Usar na fórmula' });
+  await expect.soft(maximum.locator('option').filter({ hasText: 'Segredo' })).toHaveCount(0, { timeout: 1000 });
+  await maximum.selectOption({ label: 'Máximo de Mana' });
+  await stamina.getByRole('button', { name: 'Inserir na fórmula' }).click();
+  const remove = mana.getByRole('button', { name: 'Remover recurso' });
+  await expect.soft(remove).toBeDisabled({ timeout: 1000 });
+  await stamina.getByRole('button', { name: 'Limpar fórmula' }).click();
+  await expect(remove).toBeEnabled();
+  await remove.click();
+  await expect(mana).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(mana).toBeVisible();
+});
+
 test('publishes field permissions and edits only the allowed field during play', async ({ page }) => {
   await login(page);
   await page.goto(path + '#sheet');
@@ -661,7 +763,8 @@ test('publishes a modifier formula and displays the base and effective attribute
   await editor.getByRole('button', { name: 'Adicionar modificador' }).click();
   await editor.getByLabel('Nome do modificador').fill('Treino');
   await editor.getByRole('spinbutton', { name: 'Ajuste', exact: true }).fill('3');
-  const modifier = await editor.getByRole('group', { name: 'Treino', exact: true }).locator('code').innerText();
+  const modifier = await editor.getByRole('group', { name: 'Treino', exact: true })
+    .locator('code').filter({ hasText: /^modifier\([a-z][a-z0-9_]*\)$/ }).innerText();
   await sheetTopic(editor, 'Estrutura').click();
   await addNumber.click();
   await selectedName.fill('Impacto');
@@ -669,6 +772,17 @@ test('publishes a modifier formula and displays the base and effective attribute
   await editor.getByLabel('Fórmula', { exact: true }).filter({ visible: true }).fill(`effective(${target}) + ${modifier}`);
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
+  await expect(preview.getByRole('spinbutton', { name: 'Força' })).toHaveValue('10');
+  await expect(preview.getByRole('spinbutton', { name: 'Impacto' })).toHaveValue('16');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+  await page.reload();
+  await sheetTopic(editor, 'Modificadores da ficha').click();
+  const restored = editor.getByRole('group', { name: 'Treino', exact: true });
+  await expect(restored.getByText(modifier, { exact: true })).toBeVisible();
+  await expect(restored.getByRole('spinbutton', { name: 'Ajuste', exact: true })).toHaveValue('3');
+  await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   await expect(preview.getByRole('spinbutton', { name: 'Força' })).toHaveValue('10');
   await expect(preview.getByRole('spinbutton', { name: 'Impacto' })).toHaveValue('16');
   await page.keyboard.press('Escape');
@@ -1258,6 +1372,27 @@ test('guides missing sheet dependencies and saves multiple choices on mobile', a
   await editor.getByLabel('Permitir seleção múltipla').check();
   await sheetTopic(editor, 'Regras de criação').click();
   await editor.getByRole('button', { name: 'Configurar Talentos' }).click();
+  const limits = editor.locator('summary').filter({ hasText: 'Limites de escolhas (1)' });
+  await limits.press('Enter');
+  await expect(editor.getByLabel('Máximo de escolhas')).toBeHidden();
+  await limits.press('Enter');
+  await sheetTopic(editor, 'Estrutura').click();
+  const rows = editor.locator('.sheet-list-option-row');
+  await rows.first().getByRole('textbox').fill('Navegação');
+  const remove = rows.first().getByRole('button', { name: 'Remover', exact: true });
+  await remove.click();
+  await expect(rows).toHaveCount(2);
+  await expect(editor.locator('.sheet-editor-notice')).toContainText('Limites e regras de Talentos');
+  await sheetTopic(editor, 'Regras de criação').click();
+  await expect(editor.getByRole('group', { name: 'Navegação', exact: true })).toBeVisible();
+  await editor.getByLabel('Máximo de escolhas').fill('1');
+  await sheetTopic(editor, 'Estrutura').click();
+  await remove.click();
+  await expect(rows).toHaveCount(1);
+  await editor.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await sheetTopic(editor, 'Regras de criação').click();
+  await editor.getByLabel('Máximo de escolhas').fill('2');
   await editor.getByLabel('Mínimo de escolhas').fill('3');
   await expect(editor.getByRole('alert')).toContainText('limites de escolha');
   await editor.getByLabel('Mínimo de escolhas').fill('1');
@@ -1555,6 +1690,47 @@ for (const width of [360, 768, 1440]) {
 }
 test('removing a used field shows impact and blocks publication',async({page})=>{await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByRole('button',{name:'Remover campo'}).click();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('Publicação bloqueada');await expect(page.getByRole('button',{name:'Confirmar publicação',exact:true})).toHaveCount(0);});
 
+for (const fallback of [false, true]) test('ORG-09 creation history ' + (fallback ? 'fallback' : 'native'), async ({ page }) => {
+  if (fallback) await page.addInitScript(() => Object.defineProperty(window, 'navigation', { value: undefined, configurable: true }));
+  await page.setViewportSize({ width: fallback ? 360 : 1440, height: 850 });
+  await login(page);
+  await page.getByRole('button', { name: 'Criar novo sistema', exact: true }).click();
+  const name = page.getByLabel('Nome do sistema');
+  await name.fill('Rascunho de campanha');
+  const dialog = page.getByRole('dialog', { name: 'Descartar alterações?' });
+  await page.evaluate(() => history.back());
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/systems\/new$/);
+  await dialog.getByText('Continuar editando').click();
+  await expect(name).toHaveValue('Rascunho de campanha');
+  await page.evaluate(() => history.back());
+  await dialog.getByText('Descartar e sair').click();
+  await expect(page).toHaveURL(/dashboard$/);
+  await page.evaluate(() => history.forward());
+  await expect(name).toHaveValue('');
+});
+
+test('ORG-09 creation header protects logout and keeps the chosen destination', async ({ page }) => {
+  await login(page);
+  await page.goto('/dashboard/systems/new');
+  const name = page.getByLabel('Nome do sistema');
+  await name.fill('Aurora');
+  const dialog = page.getByRole('dialog', { name: 'Descartar alterações?' });
+  await page.getByRole('link', { name: 'Bifrost RPG início' }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(name).toHaveValue('Aurora');
+  await page.getByLabel('Abrir conta', { exact: true }).click();
+  await page.getByRole('button', { name: 'Sair da conta' }).click();
+  await dialog.getByText('Continuar editando').click();
+  await expect(name).toHaveValue('Aurora');
+  const profile = page.getByRole('link', { name: /Meu perfil/ });
+  if (!await profile.isVisible()) await page.getByLabel('Abrir conta', { exact: true }).click();
+  await profile.click();
+  await dialog.getByText('Descartar e sair').click();
+  await expect(page).toHaveURL(/\/profile$/);
+});
+
 test('creation recovery keeps system fields and retries only the cover', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 850 });
   await login(page);
@@ -1592,6 +1768,35 @@ test('creation recovery keeps system fields and retries only the cover', async (
   await page.getByRole('button', { name: 'Continuar sem imagem' }).click();
   await expect(page).toHaveURL(new RegExp(path + '#localities$'));
   expect(creates).toBe(1);
+});
+
+for (const reason of ['submit', 'cancel', 'focus']) test('ORG-09 character access revoked on ' + reason, async ({ page }) => {
+  await login(page);
+  await page.goto('/systems/' + system + '/characters');
+  const open = page.getByRole('button', { name: 'Criar novo personagem', exact: true });
+  await open.click();
+  const name = page.getByPlaceholder('Como seu personagem se chama?');
+  await name.fill('Aurora');
+  let denied = true;
+  let writes = 0;
+  await page.route('**/api/v1/game-systems/' + system + '/characters', route => {
+    if (route.request().method() === 'POST') writes++;
+    return denied ? route.fulfill({ status: 403, json: { error: 'Acesso revogado' } }) : route.continue();
+  });
+  if (reason === 'submit') await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+  if (reason === 'focus') await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  if (reason === 'cancel') {
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.getByRole('button', { name: 'Descartar e sair' }).click();
+  }
+  await expect(page.getByRole('button', { name: 'Tentar novamente', exact: true })).toBeVisible({ timeout: 3000 });
+  await expect(name).toHaveCount(0);
+  await expect(open).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Entrar com/ })).toHaveCount(0);
+  denied = false;
+  await page.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+  await expect(open).toBeFocused();
+  expect(writes).toBe(reason === 'submit' ? 1 : 0);
 });
 
 test('creation recovery focuses character errors and protects cancellation', async ({ page }) => {

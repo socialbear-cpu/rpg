@@ -11,7 +11,7 @@ import { SystemPresentationFields } from '../system-creation/system-presentation
 
 export function SystemDetailsEditor({ system, section, onSaved }: {
   system: Pick<GameSystem, 'id' | 'name' | 'description' | 'is_public' | 'tags' | 'cover_image_path' | 'cover_focus_x' | 'cover_focus_y'> & Partial<Pick<GameSystem, 'is_active'>>;
-  section: 'overview' | 'settings';
+  section: 'overview';
   onSaved: (system: GameSystem) => void;
 }) {
   const [name, setName] = useState(system.name);
@@ -24,15 +24,14 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
   const [coverPreview, setCoverPreview] = useState<string | null>(getGameSystemCoverUrl(system.cover_image_path));
   const [coverFocusX, setCoverFocusX] = useState(system.cover_focus_x ?? 50);
   const [coverFocusY, setCoverFocusY] = useState(system.cover_focus_y ?? 50);
-  const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
   const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([system.name.trim(), (system.description ?? '').trim(), system.is_public ?? true, (system.tags ?? []).map(({ slug }) => slug), system.cover_image_path ?? null, system.cover_focus_x ?? 50, system.cover_focus_y ?? 50]));
-  const dirty = Boolean(coverFile || password) || JSON.stringify([name.trim(), description.trim(), isPublic, tags, coverImagePath, coverFocusX, coverFocusY]) !== savedDraft;
+  const dirty = Boolean(coverFile) || JSON.stringify([name.trim(), description.trim(), isPublic, tags, coverImagePath, coverFocusX, coverFocusY]) !== savedDraft;
 
   // Only presentation fields are recoverable. Never cache passwords or uploads.
-  const recovery = useTabRecovery('details:' + system.id, section === 'overview' ? savedDraft : '',
+  const recovery = useTabRecovery('details:' + system.id, savedDraft,
     dirty ? JSON.stringify({ name, description, tags, coverFocusX, coverFocusY }) : null, value => {
       if (!value || typeof value !== 'object') return false;
       const copy = value as Record<string, unknown>;
@@ -61,7 +60,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     recovery.clear();
     setName(system.name); setDescription(system.description ?? ''); setIsPublic(system.is_public ?? true);
     setTags((system.tags ?? []).map(tag => tag.slug));
-    setCoverImagePath(system.cover_image_path ?? null); setCoverFile(null); setPassword('');
+    setCoverImagePath(system.cover_image_path ?? null); setCoverFile(null);
     setCoverFocusX(system.cover_focus_x ?? 50); setCoverFocusY(system.cover_focus_y ?? 50);
   } });
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
@@ -69,11 +68,6 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     if (saving) return false;
     if (!name.trim()) {
       setMessage('Informe o nome do sistema.');
-      setError(true);
-      return false;
-    }
-    if (!isPublic && (system.is_public ?? true) && password.length < 8) {
-      setMessage('Defina uma senha com pelo menos 8 caracteres para tornar o sistema privado.');
       setError(true);
       return false;
     }
@@ -93,7 +87,6 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
         name: name.trim(),
         description: description.trim() || null,
         is_public: isPublic,
-        ...(password ? { password } : {}),
         tags,
         cover_image_path: nextCoverPath,
         cover_focus_x: coverFocusX,
@@ -106,7 +99,7 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       setIsPublic(result.system.is_public ?? true);
       setCoverImagePath(result.system.cover_image_path ?? null);
       setCoverFile(null);
-      setPassword('');
+
       setTags((result.system.tags ?? []).map(({ slug }) => slug));
       setCoverFocusX(result.system.cover_focus_x ?? 50);
       setCoverFocusY(result.system.cover_focus_y ?? 50);
@@ -141,11 +134,11 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
     }
   }
 
-  return <div className={section === 'overview' ? 'system-management-presentation' : undefined}>
+  return <div className="system-management-presentation">
     {recovery.prompt}
     <form className="system-details-editor" onSubmit={(event) => void submit(event)}>
     <fieldset disabled={saving || recovery.pending} style={{ display: 'contents' }}>
-    {section === 'overview' && <SystemDetailsFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />}
+    <SystemDetailsFields name={name} description={description} onNameChange={setName} onDescriptionChange={setDescription} />
     <SystemPresentationFields
       tags={tags}
       imagePreviewUrl={coverPreview}
@@ -166,29 +159,19 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
       onRemoveImage={() => { setCoverFile(null); setCoverImagePath(null); }}
       onFocusXChange={setCoverFocusX}
       onFocusYChange={setCoverFocusY}
-      showTags={section === 'overview'}
-      showCover={section === 'overview'}
+      showTags
+      showCover
       showCoverPreview={false}
       onTagOptions={setTagOptions}
     />
-    {section === 'settings' && <label className="daily-field">Visibilidade do sistema
-      <select value={isPublic ? 'public' : 'private'} onChange={(event) => setIsPublic(event.target.value === 'public')}>
-        <option value="public">Público: qualquer pessoa pode entrar</option>
-        <option value="private">Privado: exige senha para novos participantes</option>
-      </select>
-    </label>}
-    {section === 'settings' && !isPublic && <label className="daily-field">Senha do sistema
-      <input type="password" autoComplete="new-password" minLength={8} maxLength={72} required={(system.is_public ?? true) && !password} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={(system.is_public ?? true) ? 'Defina uma senha com pelo menos 8 caracteres' : 'Deixe em branco para manter a senha atual'} />
-      {(system.is_public ?? true) ? <small>Jogadores precisarão desta senha antes de acessar o sistema.</small> : <small>Preencha para trocar a senha. Vazia, a senha atual será mantida.</small>}
-    </label>}
     <div className="system-details-editor-actions">
       {dirty && <p role="status">Alterações não salvas. Salve antes de trocar de seção.</p>}
-      <button type="submit" className="primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : section === 'overview' ? 'Salvar visão geral' : 'Salvar configurações'}</button>
+      <button type="submit" className="primary-button" disabled={saving}>{saving ? <BifrostLoading variant="inline" label="Salvando..." /> : 'Salvar visão geral'}</button>
     </div>
     </fieldset>
     {message && <p className={error ? 'systems-error' : 'system-sheet-saved'} role={error ? 'alert' : 'status'}>{message}</p>}
     </form>
-    {section === 'overview' && <aside className="system-management-presentation-preview" aria-label="Prévia da apresentação">
+    <aside className="system-management-presentation-preview" aria-label="Prévia da apresentação">
       <h4>Prévia</h4>
       <div className="system-management-preview-card">
         <img src={coverPreview ?? '/images/codex-landscape.png'} alt={coverPreview ? 'Prévia da imagem do sistema' : ''} style={{ objectPosition: `${coverFocusX}% ${coverFocusY}%` }} />
@@ -204,6 +187,6 @@ export function SystemDetailsEditor({ system, section, onSaved }: {
           ))}</ul>}
         </div>
       </div>
-    </aside>}
+    </aside>
   </div>;
 }

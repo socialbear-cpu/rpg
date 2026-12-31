@@ -52,6 +52,7 @@ dialog.messages-popup .messages-panel :is(input:not([type='checkbox']), select, 
 .messages-panel form { display: grid; gap: 12px; }
 .messages-panel .messages-unread-filter { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; }
 .messages-panel input[type='checkbox'] { flex: 0 0 20px; width: 20px; height: 20px; margin: 0; accent-color: var(--messages-accent); }
+.messages-filter-actions{justify-content:space-between;padding:0 8px}
 .messages-filter-actions, .group-creation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 dialog.messages-popup .messages-panel button:not(.messages-icon-button, .messages-inbox-row, .messages-send, .chat-composer button) { padding: 8px 12px; border: 0; border-radius: 5px; color: var(--messages-text); background: transparent; }
 dialog.messages-popup .messages-panel button:hover:not(:disabled, .messages-send, .chat-composer button) { border-color: var(--messages-accent); }
@@ -119,3 +120,12 @@ dialog.messages-popup .messages-panel .messages-send:hover:not(:disabled), dialo
 .messages-unread-label { display: inline-flex; align-items: center; gap: 6px; color: var(--messages-accent, #ceb4ff); font-size: 11px; white-space: nowrap; }
 .messages-inbox-row.is-unread .messages-inbox-copy strong { font-weight: 700; }
 dialog.messages-popup .messages-panel .messages-inbox-row.is-unread { border-left-color: var(--messages-accent); }
+
+@media(min-width:840px){
+  dialog.messages-popup:has([data-split]){width:min(980px,94vw)}
+  .messages-panel[data-split]{display:grid;grid-template-columns:310px minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);height:min(640px,100dvh - 112px)}
+  [data-split]>.messages-inbox{grid-area:1/1/5;overflow:auto;border-right:1px solid var(--messages-divider)}
+  [data-split]>.messages-detail{grid-area:4/2;overflow:auto}
+  [data-split]>.messages-popup-heading,[data-split]>.messages-origin,[data-split]>.messages-feedback{grid-column:2}
+  dialog.messages-popup [data-split] .messages-inbox-row[aria-current]{background:#37274b}
+}

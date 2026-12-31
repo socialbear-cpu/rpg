@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatSheetExpression, parseSheetExpression, type SheetExpression } from '@rpg/contracts/sheet-expressions';
 import type { CharacterSheetComponent, CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 
+import { expressionUsesField } from './sheet-field-tools';
+
 function describe(node: SheetExpression, names: Map<string, string>): string {
   if (node.kind === 'binary') return '(' + describe(node.left, names) + ' ' + node.operator + ' ' + describe(node.right, names) + ')';
   if (node.kind === 'call' && node.name === 'if' && node.args.length === 3) {
@@ -18,7 +20,8 @@ function describe(node: SheetExpression, names: Map<string, string>): string {
 
 const combiningOperators = [['+', 'Somar'], ['-', 'Subtrair'], ['*', 'Multiplicar por'], ['/', 'Dividir por']] as const;
 
-export function SheetFormulaInput({ value, label, placeholder, onChange, onValidityChange, children, fields = [], sources, excludeResource, baseOnly }: {
+export function SheetFormulaInput({ value, label, placeholder, onChange, onValidityChange, children, fields = [], sources, excludeResource, baseOnly, privateField }: {
+  privateField?: boolean;
   baseOnly?: boolean;
   sources?: CharacterSheetDefinition | undefined;
   excludeResource?: string;
@@ -36,7 +39,9 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
   const [operand, setOperand] = useState('');
   const [operator, setOperator] = useState<string>('+');
   const [amount, setAmount] = useState('1');
+  const hidden = (field: CharacterSheetComponent) => !privateField && field.access?.read === 'master';
   const options = fields.flatMap(field => {
+    if (hidden(field)) return [];
     if (field.type === 'number') {
       const entries = [{ source: field.key, name: field.label, choice: false }];
       if (!field.formula && sources?.modifiers?.some(modifier => modifier.target_key === field.key)) {
@@ -79,6 +84,9 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
     setSource(text);
     try {
       const formula = text.trim() ? parseSheetExpression(text) : undefined;
+      if (fields.some(field => hidden(field) && expressionUsesField(formula, field.key))) {
+        throw Error('A fórmula visível ao jogador não pode usar campos exclusivos do mestre.');
+      }
       committed.current = formula;
       onChange(formula);
       setError('');

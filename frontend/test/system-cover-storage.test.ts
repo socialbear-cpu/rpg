@@ -14,6 +14,7 @@ beforeEach(() => {
       headers: new Headers(init?.headers),
       body: init?.body,
     });
+    if (init?.method === 'DELETE') return Response.json([{ name: JSON.parse(String(init.body)).prefixes[0] }]);
     return Response.json({ access_token: 'cover-test-token' });
   });
 });

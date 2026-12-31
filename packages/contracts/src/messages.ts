@@ -20,3 +20,14 @@ export type DirectConversation=z.infer<typeof directConversationSchema>;
 export type SocialGroup=z.infer<typeof socialGroupSchema>;
 export type SocialGroupMember=z.infer<typeof socialGroupMemberSchema>;
 export type SocialGroupMessage=z.infer<typeof socialGroupMessageSchema>;
+
+const summary = z.object({
+  id: z.uuid(), name: z.string(), preview: z.string().max(480),
+  updatedAt: z.iso.datetime({ offset: true }),
+  incomingAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export const messageSummaries = {
+  group: z.object({ entries: z.array(summary) }),
+  system: z.object({ entries: z.array(summary.extend({ systemId: z.uuid(), systemName: z.string() })) }),
+};
+export type MessageSummaries = { [K in keyof typeof messageSummaries]: z.infer<(typeof messageSummaries)[K]> };

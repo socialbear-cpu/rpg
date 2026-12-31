@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from 'react';
 import { useBifrostScreenLoading } from '../loading/bifrost-loading';
 import { MessagesPanel } from './messages-panel';
 
-export function MessagesPopup({ open, onClose, onUnreadChange }: { open: boolean; onClose: () => void; onUnreadChange?: (count: number) => void }) {
+export function MessagesPopup({ target, open, onClose, onUnreadChange }: { target?: { id: string }; open: boolean; onClose: () => void; onUnreadChange?: (count: number) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const screenLoading = useBifrostScreenLoading();
@@ -29,6 +29,6 @@ export function MessagesPopup({ open, onClose, onUnreadChange }: { open: boolean
   return <dialog ref={dialog} className="bifrost-modal messages-popup" aria-labelledby={titleId}
     onKeyDown={event => { if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('dialog') === event.currentTarget) { event.preventDefault(); onClose(); } }}
     onCancel={event => { event.preventDefault(); onClose(); }}>
-    <MessagesPanel headingId={titleId} onClose={onClose} onUnreadChange={onUnreadChange} active={open && !screenLoading} />
+    <MessagesPanel target={target} headingId={titleId} onClose={onClose} onUnreadChange={onUnreadChange} active={open && !screenLoading} />
   </dialog>;
 }

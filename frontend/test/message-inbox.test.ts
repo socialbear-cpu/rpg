@@ -3,7 +3,7 @@ import { filterMessageInbox, loadMessageInbox, unreadMessageEntries, updateInbox
 import * as api from '../src/api';
 
 vi.mock('../src/api', () => ({
-  getMyProfile: vi.fn(), getDirectConversations: vi.fn(), getDirectMessages: vi.fn(), getSocialGroups: vi.fn(), getSocialGroup: vi.fn(),
+  getMessageSummaries: vi.fn(), getMyProfile: vi.fn(), getDirectConversations: vi.fn(), getDirectMessages: vi.fn(), getSocialGroups: vi.fn(), getSocialGroup: vi.fn(),
   getMySystemMemberships: vi.fn(), getSystemChats: vi.fn(), getSystemCharacters: vi.fn(), getCharacterChatMessages: vi.fn(),
 }));
 
@@ -40,6 +40,7 @@ describe('unified message inbox', () => {
   });
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(api.getMessageSummaries).mockRejectedValue({ status: 404 });
     vi.mocked(api.getMyProfile).mockResolvedValue({ user_id: 'me', display_name: 'Jogador' } as api.Profile);
     vi.mocked(api.getDirectConversations).mockResolvedValue({ conversations: [{ user_id: 'ana', display_name: 'Ana Costa', username: 'ana', content: 'Olá', created_at: direct.updatedAt } as api.DirectConversation] });
     vi.mocked(api.getDirectMessages).mockResolvedValue({ messages: [{ id: 'dm', sender_user_id: 'ana', recipient_user_id: 'me', content: 'Olá', created_at: direct.updatedAt }] });
@@ -60,6 +61,64 @@ describe('unified message inbox', () => {
     expect(result.entries[1].incomingAt).toBe('');
     expect(api.getCharacterChatMessages).toHaveBeenCalledTimes(1);
     expect(result.entries.some(entry => entry.id === 'private')).toBe(false);
+  });
+  it('measures the legacy path for 100 groups and 200 rooms across ten systems', async () => {
+    vi.mocked(api.getDirectConversations).mockResolvedValue({ conversations: [] });
+    vi.mocked(api.getSocialGroups).mockResolvedValue({ groups: Array.from({ length: 100 }, (_, i) => ({
+      id: 'g' + i, name: 'Grupo ' + i, created_at: direct.updatedAt, owner_user_id: 'me',
+    })) });
+    vi.mocked(api.getMySystemMemberships).mockResolvedValue({ is_platform_admin: false, memberships: Array.from({ length: 10 }, (_, i) => ({
+      game_system_id: 's' + i, game_system_name: 'Sistema ' + i, role: 'user' as const,
+    })) });
+    vi.mocked(api.getSystemCharacters).mockImplementation(async id => ({ characters: [
+      { id: 'mine', game_system_id: id, character_name: 'Lyra', status: 'active' as const, attributes: {} },
+    ] }));
+    vi.mocked(api.getSystemChats).mockImplementation(async id => ({ chats: Array.from({ length: 20 }, (_, i) => ({
+      id: id + '-' + i, game_system_id: id, name: 'Sala ' + i, created_at: direct.updatedAt, permissions: { view: true },
+    } as api.Chat)) }));
+    const result = await loadMessageInbox();
+    const calls = [api.getMyProfile, api.getDirectConversations, api.getSocialGroups, api.getMySystemMemberships,
+      api.getSocialGroup, api.getSystemChats, api.getSystemCharacters, api.getCharacterChatMessages]
+      .reduce((count, read) => count + vi.mocked(read).mock.calls.length, 0);
+    console.log({ entries: result.entries.length, legacyReads: calls });
+    expect([result.entries.length, calls]).toEqual([300, 324]);
+  });
+  it('loads the same 300 entries in four reads without histories', async () => {
+    vi.mocked(api.getDirectConversations).mockResolvedValue({ conversations: [] });
+    vi.mocked(api.getMessageSummaries).mockImplementation(async origin => ({
+      entries: Array.from({ length: origin === 'group' ? 100 : 200 }, (_, i) => ({
+        id: origin + i, name: 'Canal ' + i, preview: 'Olá', updatedAt: direct.updatedAt,
+        incomingAt: i === 0 ? direct.updatedAt : null, systemId: 's' + (i % 10), systemName: 'Sistema ' + (i % 10),
+      })),
+    }));
+    const { entries, warning } = await loadMessageInbox();
+    expect(warning).toBe('');
+    expect(entries).toHaveLength(300);
+    expect(unreadMessageEntries(entries, {})).toHaveLength(2);
+    expect(api.getMyProfile).toHaveBeenCalledTimes(1);
+    expect(api.getDirectConversations).toHaveBeenCalledTimes(1);
+    expect(api.getMessageSummaries).toHaveBeenCalledTimes(2);
+    for (const request of [api.getSocialGroups, api.getSocialGroup, api.getMySystemMemberships, api.getSystemChats,
+      api.getSystemCharacters, api.getCharacterChatMessages, api.getDirectMessages]) expect(request).not.toHaveBeenCalled();
+  });
+  it.each([403, 503])('does not fan out when room summaries fail with %s', async status => {
+    vi.mocked(api.getMessageSummaries).mockResolvedValueOnce({ entries: [
+      { id: 'g', name: 'Grupo', preview: '', incomingAt: null, updatedAt: direct.updatedAt },
+    ] }).mockRejectedValueOnce({ status });
+    const result = await loadMessageInbox();
+    expect(result.entries.map(entry => entry.type)).toEqual(['direct', 'group']);
+    expect(result.warning).not.toBe('');
+    expect(api.getMySystemMemberships).not.toHaveBeenCalled();
+  });
+  it('uses the direct summary without fetching each history', async () => {
+    vi.mocked(api.getDirectConversations).mockResolvedValueOnce({ conversations: ['ana', 'bia'].map(user_id => ({
+      id: user_id, user_id, username: user_id, display_name: user_id, content: 'Oi', created_at: direct.updatedAt,
+      sender_user_id: user_id === 'ana' ? user_id : 'me',
+    })) });
+    const result = await loadMessageInbox();
+    expect(api.getDirectMessages).not.toHaveBeenCalled();
+    expect(result.entries.find(item => item.id === 'ana')?.incomingAt).toBe(direct.updatedAt);
+    expect(result.entries.find(item => item.id === 'bia')?.incomingAt).toBe('');
   });
   it('keeps the remaining conversations and reports a partial failure', async () => {
     vi.mocked(api.getSystemChats).mockRejectedValueOnce(new Error('Falha nas salas'));

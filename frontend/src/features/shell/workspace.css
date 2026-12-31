@@ -149,14 +149,14 @@ main.bifrost-workspace .store-offer:first-child { border-top: 1px solid var(--wo
 main.bifrost-workspace .store-offer-art { width: 40px; height: 40px; border-radius: 5px; }
 main.bifrost-workspace .store-offer h3 { overflow: visible; white-space: normal; font-size: 16px; font-weight: 500; }
 main.bifrost-workspace .store-offer-description { overflow: visible; white-space: normal; font-size: 13px; line-height: 1.6; }
-main.bifrost-workspace .store-offer-actions { grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+main.bifrost-workspace .store-offer-actions { display: flex; align-items: center; grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 main.bifrost-workspace .store-offer-price { font-size: 14px; white-space: normal; }
 main.bifrost-workspace .store-offer .button.primary { min-height: 44px; padding: 10px 16px; border-radius: 5px; font-size: 14px; }
 main.bifrost-workspace .system-event { flex-direction: column; gap: 16px; padding: 20px 0; border: 0; border-bottom: 1px solid var(--workspace-divider); border-radius: 0; background: transparent; }
 main.bifrost-workspace .system-event h3 { font-size: 20px; }
 main.bifrost-workspace .system-event p { color: var(--workspace-muted); font-size: 14px; }
 main.bifrost-workspace .system-event-actions { flex-wrap: wrap; }
-main.bifrost-workspace .character-record-page { margin-top: 32px; padding: 28px; border: 1px solid var(--workspace-divider); border-radius: 5px; background: var(--workspace-surface); }
+main.bifrost-workspace .character-record-page:not(.is-embedded) { margin-top: 32px; padding: 28px; border: 1px solid var(--workspace-divider); border-radius: 5px; background: var(--workspace-surface); }
 main.bifrost-workspace :is(.character-record-sheet-section, .character-record-field, .character-record-item, .character-record-experience) { border-color: var(--workspace-divider); border-radius: 5px; background: transparent; }
 main.bifrost-workspace .character-record .bifrost-tab { min-height: 44px; border-radius: 0; }
 

@@ -3,7 +3,7 @@ import {ManagementState} from './management-state';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {
- getAdministrativeMembers,getAdministrativeActivity,changeAdministrativeMemberRole,changeAdministrativeMemberStatus,
+ saveModeratorPermissions,getAdministrativeMembers,getAdministrativeActivity,changeAdministrativeMemberRole,changeAdministrativeMemberStatus,
  type AdministrativeMember,type AdministrativeActivity,type MemberStatus,
 } from '../../api/system-administration';
 import {Modal} from '../shell/modal';
@@ -13,6 +13,12 @@ import {administrativeActionLabel} from './administrative-labels';
 import {useAdministrativeResource,useAdministrativeSearch} from './use-administrative-resource';
 
 const statusLabel:Record<MemberStatus,string>={active:'Ativo',suspended:'Suspenso',removed:'Removido'};
+const grants = [
+ ['edit','Editar nome e descrição'],
+ ['order','Ordenar chats'],
+ ['archive','Arquivar e restaurar chats'],
+ ['remove','Remover jogadores dos chats'],
+] as const;
 const roleLabel={owner:'Owner',mod:'Mod',user:'User'};
 type Confirmation={systemId:string;member:AdministrativeMember;label:string}&({kind:'status';value:MemberStatus}|{kind:'role';value:'mod'|'user'});
 function date(value:string){return new Date(value).toLocaleDateString('pt-BR');}
@@ -52,8 +58,19 @@ export function AdministrativePeople({systemId}:{systemId:string}) {
    if(success&&mounted.current&&currentSystem.current===action.systemId)setConfirmation(null);
   }finally{pending.current=false;}
  }
+ const moderation=resource.data?.moderation;
  const total=resource.data?.total??0,pages=Math.max(1,Math.ceil(total/20));
  return <section className="admin-people" aria-label="Participantes do sistema">
+  {moderation&&!resource.error&&<fieldset className="admin-form" disabled={resource.busy||resource.loading}>
+   <legend>Permissões dos moderadores</legend>
+   <p>Todos os moderadores já gerenciam vagas e acesso aos chats. Cada alteração vale imediatamente para todos neste sistema.</p>
+   {grants.map(([id,label])=><label key={id}><input type="checkbox" checked={moderation.permissions.includes(id)}
+    onChange={event=>{
+     const permissions=event.target.checked?[...moderation.permissions,id]:moderation.permissions.filter(value=>value!==id);
+     void resource.mutate(()=>saveModeratorPermissions(systemId,{permissions,revision:moderation.revision}));
+    }}/>{label}</label>)}
+   {!confirmation&&resource.mutationError&&<ManagementState error={resource.mutationError} onRetry={()=>{resource.clearMutationError();resource.refresh();}}/>}
+  </fieldset>}
   <div className="admin-filters">
    <label>Buscar usuário ou personagem<input type="search" maxLength={80} value={query} onChange={event=>setQuery(event.target.value)}/></label>
    <label>Cargo<select aria-label="Cargo" value={role} onChange={event=>{setRole(event.target.value as typeof role);setPage(1);}}><option value="">Todos os cargos</option><option value="owner">Owner</option><option value="mod">Mod</option><option value="user">User</option></select></label>

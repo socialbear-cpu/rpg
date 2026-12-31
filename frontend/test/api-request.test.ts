@@ -51,9 +51,12 @@ describe('authenticated API requests', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer test-token');
     expect(new Headers(init.headers).get('apikey')).toBe(config.supabasePublishableKey);
     expect(new Headers(init.headers).get('x-upsert')).toBe('false');
+    fetch.mockResolvedValueOnce(Response.json([{ name: path }]));
     await deleteGameSystemCover(path);
     expect(fetch.mock.lastCall![1].method).toBe('DELETE');
     expect(JSON.parse(fetch.mock.lastCall![1].body)).toEqual({ prefixes: [path] });
+    fetch.mockResolvedValueOnce(Response.json([]));
+    await expect(deleteGameSystemCover(path)).rejects.toThrow('Remoção da capa não confirmada');
     expect(getGameSystemCoverUrl(null)).toBeNull();
     expect(getGameSystemCoverUrl('a/cover b.png')).toBe(`${config.supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/game-system-covers/a/cover%20b.png`);
   });

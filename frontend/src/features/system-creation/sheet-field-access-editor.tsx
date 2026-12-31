@@ -42,7 +42,7 @@ export function SheetFieldAccessEditor({ field, onChange }: {
         const option = allowed.find(({ value }) => value === event.target.value);
         onChange({ access: option ? { read, write: option.value } : undefined });
       }}>
-      <option value="default">Comportamento padrão</option>
+      {read !== 'master' && <option value="default">Comportamento padrão</option>}
       {field.access && !allowed.some(({ value }) => value === write) && <option value={write}>Permissão atual incompatível</option>}
       {allowed.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
     </select></label>

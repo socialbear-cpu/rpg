@@ -112,6 +112,10 @@ export async function deleteGameSystemCover(path: string) {
     const data = await response.json().catch(() => ({})) as { message?: string; error?: string };
     throw new Error(data.message || data.error || `Não foi possível remover a imagem (HTTP ${response.status}).`);
   }
+  const removed = await response.json();
+  if (!Array.isArray(removed) || !removed.some(item => item?.name === path)) {
+    throw new Error('Remoção da capa não confirmada.');
+  }
 }
 
 export function requestSystemAccess(systemId: string, password: string) {

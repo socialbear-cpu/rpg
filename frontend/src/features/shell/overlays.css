@@ -28,6 +28,7 @@ dialog.bifrost-modal .bifrost-modal-heading h2:focus { outline: none; }
 dialog.bifrost-modal .bifrost-modal-close, dialog.daily-login-popup .daily-popup-close { position: static; display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 5px; color: var(--overlay-accent); background: transparent; font-size: 28px; line-height: 1; }
 dialog.bifrost-modal .bifrost-modal-close:hover:not(:disabled), dialog.daily-login-popup .daily-popup-close:hover:not(:disabled) { color: var(--overlay-text); background: #ceb4ff12; }
 dialog.bifrost-modal.profile-modal .bifrost-modal-close { border: 0; color: var(--overlay-accent); background: transparent; padding: 0; }
+dialog.bifrost-modal { scroll-padding-block: 8px; }
 dialog.bifrost-modal .bifrost-modal-body { padding: 20px 24px 24px; }
 dialog.bifrost-modal .bifrost-modal-body > p:first-child { margin-top: 0; }
 dialog.bifrost-modal .modal-description, dialog.bifrost-modal .bifrost-modal-body > p { color: var(--overlay-muted); font-size: 12px; line-height: 1.6; }
@@ -123,6 +124,10 @@ main.bifrost-workspace :is(dialog.bifrost-modal, dialog.daily-login-popup, dialo
   .app-header .notification-center .notification-panel { position: fixed; top: 84px; left: 16px; right: 16px; width: auto; }
   .app-header :is(.app-header-character-popover, .app-header-profile-popover) { padding: 20px; max-height: calc(100dvh - 120px); overflow-y: auto; }
 }
+@media (max-height: 480px) {
+  dialog:is(.unified-tool-modal, .voice-tool-modal) .bifrost-modal-heading { position: static; padding-block: 10px 0; }
+}
+
 @media (max-width: 520px) {
   dialog.bifrost-modal .bifrost-modal-heading { padding: 20px; gap: 12px; }
   dialog.bifrost-modal .bifrost-modal-heading h2 { font-size: 20px; }

@@ -71,6 +71,15 @@ it('validates and forwards owner navigation changes and sanitizes cycle errors',
   const cycle = await request('PUT', url, input);
   expect(cycle.statusCode).toBe(409);
   expect(cycle.body).not.toContain('internal only');
+  expect(cycle.json().code).not.toBe('conflict');
+  result = { status: 'conflict', details: 'internal only' };
+  const conflict = await request('PUT', url, input);
+  expect(conflict.statusCode).toBe(409);
+  expect(conflict.json()).toEqual({ code: 'conflict', error: expect.any(String) });
+  result = { status: 'archived', details: 'internal only' };
+  const archived = await request('PUT', url, input);
+  expect(archived.statusCode).toBe(409);
+  expect(archived.json()).toEqual({ code: 'archived', error: expect.stringContaining('arquivado') });
 });
 
 it('moves only the scoped character and maps route restrictions to a conflict', async () => {

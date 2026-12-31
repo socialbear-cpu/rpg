@@ -1,11 +1,25 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { messageContentSchema, directMessagesSchema, directConversationsSchema } from '@rpg/contracts/messages';
+import { messageSummaries, messageContentSchema, directMessagesSchema, directConversationsSchema } from '@rpg/contracts/messages';
 import { documentContract } from '../../http/contract-documentation.js';
 import { authenticate } from '../../plugins/authenticate.js';
 
 export async function directMessagesRoutes(app: FastifyInstance) {
   const options = { preHandler: authenticate, schema: { security: [{ bearerAuth: [] }] } };
+  for (const origin of ['group', 'system'] as const) {
+    const schema = messageSummaries[origin];
+    app.get('/api/v1/me/message-summaries/' + origin, {
+      ...options, config: documentContract('List ' + origin + ' conversation summaries', schema),
+    }, async (request, reply) => {
+      const { data, error } = await request.supabase!.rpc('message_inbox_summaries', { p_origin: origin });
+      if (data?.status === 'forbidden') return reply.code(403).send({ error: 'Acesso indisponível.' });
+      const result = schema.safeParse(data);
+      if (error || data?.status !== 'ok' || !result.success) {
+        return reply.code(500).send({ error: 'Não foi possível carregar os resumos.' });
+      }
+      return reply.send(result.data);
+    });
+  }
   app.get('/api/v1/direct-messages', { ...options, config: documentContract('List direct conversations', directConversationsSchema) }, async (request, reply) => {
     const { data, error } = await request.supabase!.rpc('list_direct_conversations');
     if (error || !Array.isArray(data?.conversations)) return reply.code(500).send({ error: 'Não foi possível carregar as conversas.' });

@@ -21,6 +21,7 @@ const failures = {
   not_found: [404, 'Chat ou personagem indisponível neste sistema.'],
   cycle: [409, 'O chat não pode ficar dentro de si mesmo nem de um de seus subchats.'],
   conflict: [409, 'A navegação mudou. Atualize o mapa antes de salvar.'],
+  archived: [409, 'Chat arquivado. Seu rascunho foi mantido.'],
   level_required: [409, 'O personagem ainda não atingiu o nível exigido.'],
   route_required: [409, 'Chegue por uma rota conectada à posição atual.'],
   room_full: [409, 'Esta sala está cheia.'],
@@ -32,7 +33,9 @@ function sendResult(reply: FastifyReply, data: unknown, error: unknown) {
     if (result.data.status === 'ok') return reply.send(data);
     if (Object.hasOwn(failures, result.data.status)) {
       const [code, message] = failures[result.data.status as keyof typeof failures];
-      return reply.code(code).send({ error: message });
+      return reply.code(code).send(result.data.status === 'conflict' || result.data.status === 'archived'
+        ? { code: result.data.status, error: message }
+        : { error: message });
     }
   }
   return reply.code(500).send({ error: 'Não foi possível acessar a navegação de chats.' });
@@ -41,7 +44,9 @@ function sendResult(reply: FastifyReply, data: unknown, error: unknown) {
 function options(response: object) {
   return { ...authOptions, schema: { ...authOptions.schema, response: {
     200: response, 400: errorSchema, 401: errorSchema, 403: errorSchema,
-    404: errorSchema, 409: errorSchema, 500: errorSchema,
+    404: errorSchema, 409: {
+      ...errorSchema, properties: { ...errorSchema.properties, code: { type: 'string', enum: ['conflict', 'archived'] } },
+    }, 500: errorSchema,
   } } };
 }
 

@@ -25,10 +25,22 @@ const ownerContext={system:{id:'s',name:'Crônicas',description:null,is_active:t
 let host:HTMLDivElement,root:ReturnType<typeof createRoot>;
 beforeEach(()=>{vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.resetAllMocks();mocks.systemId='s';mocks.context.mockResolvedValue(ownerContext);mocks.xpLoad.mockResolvedValue({game_system_id:'s',xp_per_level:100,sources:[]});mocks.calendarLoad.mockResolvedValue({system:{id:'s'},is_active:true,items:[{id:'item'}],rewards:Array.from({length:7},(_,i)=>({weekday:i+1,item_id:'item',quantity:1,currency_amount:0}))});history.replaceState(null,'','/dashboard/systems/s/manage#overview');host=document.createElement('div');document.body.append(host);root=createRoot(host)});
 afterEach(async()=>{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals()});
-const render=()=>act(async()=>root.render(h(SystemManagementPage)));
-async function settle(){await act(async()=>{await new Promise(resolve=>setTimeout(resolve,30))});}
-async function openIdentity(){await vi.waitFor(()=>expect(host.querySelector('#management-overview-presentation')).not.toBeNull());}
-async function click(text:string){await act(async()=>[...host.querySelectorAll('button')].find(b=>b.textContent===text)!.click());await vi.waitFor(async()=>{await settle();expect(host.querySelector('[aria-label="Carregando seção…"]')).toBeNull();});}
+async function settle() {
+  await act(async () => { await vi.dynamicImportSettled(); });
+}
+async function render() {
+  await act(async () => root.render(h(SystemManagementPage)));
+  await settle();
+}
+async function openIdentity() {
+  await vi.waitFor(() => expect(host.querySelector('#management-overview-presentation')).not.toBeNull());
+}
+async function click(text: string) {
+  const button = [...host.querySelectorAll('button')].find(b => b.textContent === text);
+  expect(button, text).toBeDefined();
+  await act(async () => button!.click());
+  await settle();
+}
 describe('management navigation and drafts',()=>{
  it('loads XP and calendar only after opening their topics',async()=>{await render();await openIdentity();expect(mocks.xpLoad).not.toHaveBeenCalled();expect(mocks.calendarLoad).not.toHaveBeenCalled();await click('Regras');expect(mocks.xpLoad).not.toHaveBeenCalled();expect(mocks.calendarLoad).not.toHaveBeenCalled();await click('Experiência');expect(mocks.xpLoad).toHaveBeenCalledWith('s');expect(mocks.calendarLoad).not.toHaveBeenCalled();await click('Campanha');await click('Recompensas diárias');expect(mocks.calendarLoad).toHaveBeenCalledWith('s')});
  it('lets moderators configure rooms without exposing owner sections',async()=>{mocks.context.mockResolvedValue({...ownerContext,capabilities:{enter:true,manageSettings:false,configureRooms:true,createRooms:false,organizeLocalities:false}});await render();await settle();expect(host.textContent).toContain('Chats de s');expect(host.querySelector('#management-tab-settings')).toBeNull();expect(location.hash).toBe('#localities')});

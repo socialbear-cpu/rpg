@@ -1,7 +1,6 @@
 'use client';
 import {lazy,Suspense,useEffect} from 'react';
 import {useParams,useRouter} from 'next/navigation';
-import {signOut} from '../../supabase-auth';
 import {AppHeader} from '../shell/app-header';
 import {PageNavigation} from '../shell/page-navigation';
 import {BifrostLoading} from '../loading/bifrost-loading';
@@ -63,12 +62,12 @@ function ManagementWorkspace({systemId,management}:{systemId:string;management:R
  const activeTopic = selectedTopic ?? topics[activeCategory]?.[0]?.[0];
  function isVisibleCategory(category:ManagementCategory){return category===activeCategory;}
   return <div className="system-management-page">
-    <AppHeader activeItem="Meus Sistemas" onLogout={()=>drafts?.requestNavigation(()=>{void signOut().then(()=>router.replace('/'));})} />
-    <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
+    <AppHeader activeItem="Meus Sistemas" onLogout={drafts?.requestNavigation} />
+    <PageNavigation backHref="/dashboard" replaceBack={activeCategory === 'localities' || state === 'forbidden'} backLabel="Voltar aos sistemas" />
     <main className="system-management-content">
       {state === 'loading' && <BifrostLoading variant="screen" label="Verificando acesso ao sistema…" />}
       {state === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><ManagementState error={error} onRetry={reload}/></section>}
-      {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Somente o responsável pelo sistema ou um administrador da plataforma pode acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.push('/dashboard')}>Voltar aos sistemas</button></section>}
+      {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Sua conta não tem permissão para acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.replace('/dashboard')}>Voltar aos sistemas</button></section>}
       {state === 'ready' && gameSystem && <>
         {isOwner && <button type="button" className="button secondary" onClick={() => drafts?.requestNavigation(() => router.push(`/systems/${encodeURIComponent(systemId)}/characters`))}>Jogar com personagem</button>}
         <div className="system-management-layout">

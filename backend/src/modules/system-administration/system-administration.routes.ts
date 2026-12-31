@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { authOptions } from '../../http/route-options.js';
 import {
- administrativeListQuerySchema, administrativeLocationInputSchema, administrativeLocationDetailSchema,
+ moderatorPermissionsSchema, administrativeListQuerySchema, administrativeLocationInputSchema, administrativeLocationDetailSchema,
  administrativeOverviewSchema, administrativeMemberPageSchema, administrativeLocationPageSchema,
  administrativeActivityPageSchema, administrativeMutationSchema, administrativeImageSchema,
  administrativeReorderSchema, administrativeMemberStatusInputSchema, administrativeMemberRoleInputSchema, administrativeParticipantInputSchema,
@@ -14,6 +14,7 @@ const rpcFailure = z.strictObject({status:z.enum(['forbidden','not_found','inval
 const prefix='/api/v1/owner/game-systems/:systemId/administration';
 export async function systemAdministrationRoutes(app:FastifyInstance) {
  const routes: Array<{method:'GET'|'POST'|'PUT';url:string;action:string;input?:z.ZodType;output:z.ZodType;query?:z.ZodType}> = [
+  {method:'PUT',url:'/moderation',action:'save_moderation',input:moderatorPermissionsSchema,output:moderatorPermissionsSchema},
   {method:'GET',url:'/overview',action:'overview',output:administrativeOverviewSchema},
   {method:'GET',url:'/members',action:'members',query:administrativeListQuerySchema,output:administrativeMemberPageSchema},
   {method:'GET',url:'/activity',action:'activity',query:activityQuery,output:administrativeActivityPageSchema},

@@ -31,8 +31,12 @@ export interface AdministrativeOverview {
   counts: { members: number; characters: number; localities: number };
   upcoming_events: SystemEvent[]; activities: AdministrativeActivity[]; pending_configuration: string[];
 }
-export interface AdministrativeMemberPage { members: AdministrativeMember[]; total: number; page: number; page_size: number; }
-export interface AdministrativeLocationPage { locations: AdministrativeLocation[]; total: number; page: number; page_size: number; }
+export interface ModeratorPermissions {
+  revision: number;
+  permissions: ('edit' | 'order' | 'archive' | 'remove')[];
+}
+export interface AdministrativeMemberPage { moderation?: ModeratorPermissions; members: AdministrativeMember[]; total: number; page: number; page_size: number; }
+export interface AdministrativeLocationPage { moderation?: ModeratorPermissions; locations: AdministrativeLocation[]; total: number; page: number; page_size: number; }
 export interface AdministrativeActivityPage { activities: AdministrativeActivity[]; }
 export interface AdministrativeListQuery {
   query?: string; page?: number; page_size?: number; role?: SystemRole; member_status?: MemberStatus;

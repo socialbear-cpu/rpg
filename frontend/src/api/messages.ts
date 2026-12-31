@@ -1,6 +1,10 @@
-import type { DirectMessage, DirectConversation, SocialGroup, SocialGroupMember, SocialGroupMessage } from "@rpg/contracts/messages";
+import type { MessageSummaries, DirectMessage, DirectConversation, SocialGroup, SocialGroupMember, SocialGroupMessage } from "@rpg/contracts/messages";
 export type { DirectMessage, DirectConversation, SocialGroup, SocialGroupMember, SocialGroupMessage };
 import { authenticatedRequest, jsonRequest } from './client';
+
+export function getMessageSummaries<K extends keyof MessageSummaries>(origin: K) {
+  return authenticatedRequest<MessageSummaries[K]>('/api/v1/me/message-summaries/' + origin);
+}
 
 export function getDirectConversations() { return authenticatedRequest<{ conversations: DirectConversation[] }>('/api/v1/direct-messages'); }
 

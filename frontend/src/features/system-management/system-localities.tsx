@@ -16,6 +16,7 @@ export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,
  const search=useAdministrativeSearch(query),drafts=useManagementDrafts();
  const load=useCallback(()=>getAdministrativeLocations(systemId,{query:search,kind,location_status:status,availability,page,page_size:20}),[systemId,search,kind,status,availability,page]);
  const resource=useAdministrativeResource(load);
+ const permissions=resource.data?.moderation?.permissions;
  const [commands,setCommands]=useState<AdministrativeLocation|null>(null);
  const [mapOpen,setMapOpen]=useState(false);
  const [editor,setEditor]=useState<{id:string|null}|null>(null),[ordering,setOrdering]=useState(false),[order,setOrder]=useState<AdministrativeLocation[]>([]),[original,setOriginal]=useState<string[]>([]),[orderBusy,setOrderBusy]=useState(false),[orderError,setOrderError]=useState('');
@@ -29,7 +30,11 @@ export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,
  const rooms=ordering?order:resource.loading||resource.error?[]:resource.data?.locations??[];
  return <div className="admin-localities">
   <EditorList editing={!!editor || (allowOrganization && !!(mapOpen || mapSelected))}>
-  <div className="admin-toolbar">{allowOrganization&&!resource.loading&&!resource.error&&<><button className="button primary" disabled={orderBusy} onClick={()=>navigate(()=>setEditor({id:null}))}>Criar chat</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>void organize()}>Organizar ordem</button><button className="button secondary" disabled={orderBusy||ordering} onClick={()=>setMapOpen(true)}>Editar mapa</button></>}</div>
+  {!resource.loading&&!resource.error&&<div className="admin-toolbar">
+   {allowOrganization&&<button className="button primary" disabled={orderBusy} onClick={()=>navigate(()=>setEditor({id:null}))}>Criar chat</button>}
+   {(allowOrganization||permissions?.includes('order'))&&<button className="button secondary" disabled={orderBusy||ordering} onClick={()=>void organize()}>Organizar ordem</button>}
+   {allowOrganization&&<button className="button secondary" disabled={orderBusy||ordering} onClick={()=>setMapOpen(true)}>Editar mapa</button>}
+  </div>}
   {!ordering&&<div className="admin-filters"><label>Buscar chat<input type="search" maxLength={80} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/></label><label>Tipo<select aria-label="Tipo" value={kind??''} onChange={e=>{setKind(e.target.value as typeof kind||undefined);setPage(1);}}><option value="">Todos</option>{Object.entries(locationKinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Situação<select aria-label="Situação" value={status??''} onChange={e=>{setStatus(e.target.value as typeof status||undefined);setPage(1);}}><option value="">Todas</option><option value="active">Ativas</option><option value="archived">Arquivadas</option></select></label><label>Vagas<select aria-label="Vagas" value={availability??''} onChange={e=>{setAvailability(e.target.value as typeof availability||undefined);setPage(1);}}><option value="">Todas</option><option value="available">Disponíveis</option><option value="full">Lotadas</option></select></label></div>}
   <ManagementState loading={!ordering&&resource.loading} error={orderError||resource.error} onRetry={resource.refresh}/>
   {ordering&&<><p>Arraste os espaços ou use os botões para alterar a ordem completa do saguão.</p><div className="admin-toolbar"><button disabled={orderBusy||!dirty} onClick={()=>void saveOrder()}>Salvar ordem</button><button disabled={orderBusy} onClick={()=>navigate(()=>setOrdering(false))}>Cancelar ordenação</button></div></>}
@@ -42,6 +47,6 @@ export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,
   </EditorList>
   {commands&&<ChatCommands chatId={commands.id} title={commands.name} onClose={()=>setCommands(null)}/>}
   {allowOrganization&&(mapOpen||mapSelected)&&<LocalityNavigationEditor systemId={systemId} onClose={()=>{setMapOpen(false);if(mapSelected)onExitMap?.();}}/>}
-  {editor&&<AdministrativeLocalityEditor key={editor.id??'new'} systemId={systemId} roomId={editor.id} canOrganize={allowOrganization} onSaved={resource.refresh} onClose={()=>setEditor(null)}/>}
+  {editor&&<AdministrativeLocalityEditor key={editor.id??'new'} systemId={systemId} roomId={editor.id} permissions={permissions} canOrganize={allowOrganization} onSaved={resource.refresh} onClose={()=>setEditor(null)}/>}
  </div>;
 }

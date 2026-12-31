@@ -4,7 +4,7 @@ function cloneContents(components:CharacterSheetComponent[],elements:CharacterSh
  const keys=new Map<string,string>(),compositions=new Map<string,string>(),options=new Map<string,Map<string,string>>();
  const visualCompositions=components.filter((field):field is Extract<CharacterSheetComponent,{type:'visual_composition'}>=>field.type==='visual_composition');
  for(const field of visualCompositions)compositions.set(field.composition_key,fresh('comp'));
- for(const field of components){keys.set(field.key,fresh('field'));if(field.type==='single_select'){if(field.composition_key&&!compositions.has(field.composition_key))compositions.set(field.composition_key,fresh('comp'));options.set(field.key,new Map(field.options.map(o=>[o.value??o.label,field.control ? (o.value??o.label) : fresh('option')])));}}
+ for(const field of components){keys.set(field.key,fresh('field'));if(field.type==='single_select'){options.set(field.key,new Map(field.options.map(o=>[o.value??o.label,field.control ? (o.value??o.label) : fresh('option')])));}}
  for(const element of elements??[]){keys.set(element.key,fresh('element'));const composition=element.composition_key??(visualCompositions.length===1?visualCompositions[0]!.composition_key:undefined);if(composition&&!compositions.has(composition))compositions.set(composition,fresh('comp'));}
  function rewrite(value:unknown):any{if(Array.isArray(value))return value.map(rewrite);if(!value||typeof value!=='object')return value;const original=value as Record<string,unknown>,out:Record<string,unknown>={};for(const[k,v]of Object.entries(original))out[k]=rewrite(v);
  if(typeof original.key==='string'&&keys.has(original.key))out.key=keys.get(original.key);
@@ -21,8 +21,20 @@ export function copySheetComponent(definition:CharacterSheetDefinition,key:strin
  const linked=field.type==='visual_composition'?step.components.filter(c=>c.key===key||c.type==='single_select'&&c.presentation==='canvas'&&(c.composition_key===field.composition_key||c.composition_key===undefined&&hasOnlyLinkedComposition)):[field];
  const elements=field.type==='visual_composition'?(step.elements??[]).filter(e=>e.composition_key===field.composition_key||e.composition_key===undefined&&hasOnlyLinkedComposition):[];
  if(definition.steps.reduce((n,s)=>n+s.components.length,0)+linked.length>50||definition.steps.reduce((n,s)=>n+(s.elements?.length??0),0)+elements.length>50)return definition;
- const copied=cloneContents(linked,elements);copied.components[0]!.label=(field.label.slice(0,72)+' (cópia)').slice(0,80);
- return {...definition,steps:definition.steps.map(s=>s.key===step.key?{...s,components:[...s.components,...copied.components.map((c,i)=>({...c,position:s.components.length+i}))],elements:[...(s.elements??[]),...(copied.elements??[])]}:s)};
+ const copied = cloneContents(linked, elements);
+ const duplicate = copied.components[linked.indexOf(field)]!;
+ duplicate.label = field.label.slice(0, 72) + ' (cópia)';
+ // Once a second composition exists, implicit links on the original are ambiguous.
+ const originalKey = field.type === 'visual_composition' && hasOnlyLinkedComposition ? field.composition_key : undefined;
+ const components = step.components.map(component =>
+   originalKey && component.type === 'single_select' && component.presentation === 'canvas' && !component.composition_key
+     ? {...component, composition_key: originalKey} : component);
+ const originals = (step.elements ?? []).map(element =>
+   originalKey && !element.composition_key ? {...element, composition_key: originalKey} : element);
+ const additions = copied.components.map((component, index) => ({...component, position: components.length + index}));
+ return {...definition, steps: definition.steps.map(item => item !== step ? item : {
+   ...item, components: [...components, ...additions], elements: [...originals, ...(copied.elements ?? [])],
+ })};
 }
 export function copySheetStep(definition:CharacterSheetDefinition,key:string):CharacterSheetDefinition{
  const step=definition.steps.find(s=>s.key===key);if(!step||definition.steps.length>=20||definition.steps.reduce((n,s)=>n+s.components.length,0)+step.components.length>50||definition.steps.reduce((n,s)=>n+(s.elements?.length??0),0)+(step.elements?.length??0)>50)return definition;

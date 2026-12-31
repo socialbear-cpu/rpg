@@ -1,5 +1,6 @@
+import { captureLayout, viewportPng, zoomTest } from './zoom-fixture';
 import { readdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const system = 'd2000000-0000-4000-8000-000000000001';
 const chat = 'd3000000-0000-4000-8000-000000000001';
@@ -172,6 +173,9 @@ test('P1 access checks legacy links for owners, moderators and players', async (
         await page.goto('/systems/' + id + '/' + link);
         if (link === 'lobby-settings') {
           await expect(page.getByRole('heading', { name: id === system ? 'Ajustes do sistema' : 'Acesso restrito' })).toBeVisible();
+          await expect(page.getByRole('link', { name: 'Gerenciar salas e permissões' })).toHaveCount(id === memberSystem ? 0 : 1);
+          await expect(page.getByRole('button', { name: 'Criar chat', exact: true })).toHaveCount(id === system ? 1 : 0);
+          await expect(page.locator('#lobby-events')).toHaveCount(id === system ? 1 : 0);
         } else {
           await expect(page).toHaveURL('/dashboard/systems/' + id + '/manage#localities');
           if (id === memberSystem) {
@@ -423,4 +427,601 @@ for (const voice of [false, true]) test('ORG-11 encontro com duas contas em ' + 
     expect(await state(1)).toEqual(untouched);
     expect(commands).toHaveLength(2);
   } finally { await guest.close(); }
+});
+
+for (const width of [360, 390, 768, 1024, 1440]) test('ORG-09 saguão e teclado ' + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 850 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const capture = async (mode: string) => {
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect.soft(overflow, mode).toBeLessThanOrEqual(1);
+    if (process.env.ORG09_CAPTURE) await page.screenshot({
+      path: '.test-tools/' + process.env.ORG09_CAPTURE + '/' + width + '-' + mode + '.png',
+      animations: 'disabled', caret: 'hide', fullPage: true,
+    });
+  };
+  await login(page);
+  await expect(page.getByRole('button', { name: 'Jogar no sistema Órbita de Aço' })).toBeVisible();
+  await capture('painel');
+  await create(page, 'Guardiã da Passagem do Norte');
+  await page.getByRole('button', { name: 'Entrar com Guardiã da Passagem do Norte' }).click();
+  const draft = page.getByRole('textbox', { name: 'Mensagem para o sistema' });
+  await draft.fill('Rascunho da travessia');
+  await expect(draft).toHaveValue('Rascunho da travessia');
+  const home = page.url();
+  const expand = page.getByRole('button', { name: 'Ampliar', exact: true });
+  for (const mode of ['normal', 'ampliado', 'voz']) {
+    if (mode === 'ampliado') {
+      await expand.press('Enter');
+      await expect(page.getByRole('button', { name: 'Voltar ao saguão' })).toBeVisible();
+    }
+    if (mode === 'voz') {
+      await page.goto(home + '?mode=voice&tableId=' + table);
+      await expect(page.getByRole('heading', { name: 'Mesa de voz sintética' })).toBeVisible();
+    }
+    const sheet = page.getByRole('button', { name: 'Abrir ficha', exact: true });
+    await expect(sheet).toHaveCount(1);
+    await expect(sheet).toBeVisible();
+    await capture(mode);
+    await sheet.press('Tab');
+    const inventory = page.getByRole('button', { name: 'Abrir inventário', exact: true });
+    await expect(inventory).toBeFocused();
+    const focus = await inventory.evaluate(button => {
+      const style = getComputedStyle(button);
+      return { visible: button.matches(':focus-visible'), outline: style.outlineStyle,
+        width: parseFloat(style.outlineWidth), height: button.getBoundingClientRect().height };
+    });
+    expect.soft(focus.visible, mode).toBe(true);
+    expect.soft(focus.outline, mode).not.toBe('none');
+    expect.soft(focus.width, mode).toBeGreaterThanOrEqual(2);
+    if (mode === 'voz') {
+      expect.soft(focus.height).toBeGreaterThanOrEqual(44);
+      const shortcuts = page.getByRole('button', { name: /^Abrir (ficha|inventário|loja)$/ });
+      await expect(shortcuts).toHaveCount(3);
+      const boxes = await shortcuts.evaluateAll(buttons => buttons.map(button => {
+        const { top, width, height } = button.getBoundingClientRect();
+        return { top, width, height };
+      }));
+      expect(new Set(boxes.map(box => box.top)).size).toBe(1);
+      expect(boxes.every(box => box.width >= 44 && box.height >= 44)).toBe(true);
+      await expect(page.getByRole('button', { name: 'Voltar ao saguão' })).toBeVisible();
+    }
+    await page.keyboard.press('Shift+Tab');
+    await expect(sheet).toBeFocused();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Ficha do personagem' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Guardiã da Passagem do Norte' })).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect.soft(dialog.locator(':focus'), mode).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(sheet).toBeFocused();
+    if (mode === 'ampliado') {
+      await expect(page.getByRole('button', { name: 'Voltar ao saguão' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(expand).toBeFocused();
+      await expect(draft).toHaveValue('Rascunho da travessia');
+    }
+  }
+});
+
+for (const [width, zoom] of [[360, 1], [1440, 1], [1440, 2], [1280, 4]] as const) {
+  zoomTest('ORG-09 painéis ' + width + ' zoom ' + zoom, async ({ zoomPage }) => {
+    const page = await zoomPage(width, zoom);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await login(page);
+    await create(page, 'Aurora da Passagem do Norte');
+    await page.getByRole('button', { name: 'Entrar com Aurora da Passagem do Norte' }).click();
+    await expect(page.getByRole('button', { name: 'Abrir ficha', exact: true })).toBeVisible();
+    const character = page.url().split('/home/')[1]!.split('?')[0]!;
+    const item = { item_id: invitation, item_name: 'Amuleto da passagem entre os mundos', item_type: 'equipment' };
+    const inventory = '**/me/characters/' + character + '/inventory';
+    const store = '**/game-systems/' + system + '/store?character_id=*';
+    const sheet = '**/game-systems/' + system + '/character-sheet?character_id=*';
+    await page.route(inventory, r => r.fulfill({ json: { character: { id: character, game_system_id: system },
+      stacks: [{ ...item, stack_id: invitation, quantity: 2, description: 'Item de teste', metadata: {}, rules_data: {} }] } }));
+    await page.route(store, r => r.fulfill({ json: { character_id: character, balance: 50, currency_name: 'Rubis',
+      offers: [{ ...item, store_product_id: invitation, price: 12, is_available: true }] } }));
+    const writes: string[] = [];
+    page.on('request', r => { if (r.method() === 'POST' && /purchase|consume/.test(r.url())) writes.push(r.url()); });
+    for (const [tool, title, path] of [
+      ['ficha', 'Ficha do personagem', sheet],
+      ['inventário', 'Inventário', inventory],
+      ['loja', 'Loja do sistema', store],
+    ] as const) {
+      const trigger = page.getByRole('button', { name: 'Abrir ' + tool, exact: true });
+      const dialog = page.getByRole('dialog', { name: title, exact: true });
+      const checkScroll = async () => {
+        if (zoom === 1) return;
+        const remaining = () => dialog.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop);
+        await page.keyboard.press('Control+Home');
+        await expect.poll(() => dialog.evaluate(el => el.scrollTop)).toBeLessThan(2);
+        const distance = await remaining();
+        if (distance <= 1) return;
+        await page.keyboard.press('PageDown');
+        await expect.poll(remaining).toBeLessThan(distance);
+        await page.keyboard.press('Control+End');
+        await expect.poll(remaining).toBeLessThan(2);
+        if (tool !== 'loja') {
+          await expect(dialog.getByRole('tab', { selected: true, name: tool === 'ficha' ? /^Ficha$/ : /^Inventário/ })).toBeFocused();
+        }
+        await checkRenderedText(page, dialog, [width, zoom, tool, 'fim'].join('-'));
+      };
+      const checkFocus = async () => {
+        const focused = dialog.locator(':focus');
+        await expect(focused).toHaveCount(1);
+        const visible = await focused.evaluate(control => {
+          const rect = control.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return control.contains(hit) && control.matches(':focus-visible') &&
+            getComputedStyle(control).outlineStyle !== 'none';
+        });
+        expect.soft(visible, title + ' · foco visível').toBe(true);
+        const name = await focused.getAttribute('aria-label') || (await focused.innerText()).replace(/\s+/g, ' ').trim();
+        await checkOutline(page, focused, [width, zoom, tool, name].join('-'));
+        if (zoom === 1 && await focused.locator('svg').count()) await checkIcon(page, name, focused);
+      };
+      const check = async (state: string) => {
+        const label = width + '-' + zoom + '-' + tool + '-' + state;
+        const geometry = await dialog.evaluate(element => {
+          const rect = element.getBoundingClientRect();
+          const overflow = [element, ...element.querySelectorAll<HTMLElement>('.bifrost-modal-body, [role=tabpanel], .store-card')]
+            .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className + ':' + (el.scrollWidth - el.clientWidth));
+          return { outside: rect.left < -1 || rect.right > innerWidth + 1 || rect.top < -1 || rect.bottom > innerHeight + 1, overflow };
+        });
+        expect.soft(geometry, label).toEqual({ outside: false, overflow: [] });
+        const contrast = await dialog.evaluate(root => {
+          const rgb = (color: string) => color.match(/[\d.]+/g)?.map(Number) ?? [];
+          const luminance = (channels: number[]) => channels.slice(0, 3).reduce((sum, c, i) => {
+            const v = c / 255;
+            return sum + [0.2126, 0.7152, 0.0722][i]! * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+          }, 0);
+          const ratios: number[] = [];
+          const failures: string[] = [];
+          for (const el of root.querySelectorAll<HTMLElement>('*')) {
+            if (!el.offsetWidth || !el.offsetHeight || el.matches(':disabled,option') ||
+              !Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent?.trim())) continue;
+            const style = getComputedStyle(el);
+            const ink = rgb(style.color);
+            if (ink.length !== 3) continue;
+            // Sample only opaque solid surfaces. Gradients need visual review.
+            for (let p: HTMLElement | null = el; p; p = p.parentElement) {
+              const layer = getComputedStyle(p);
+              if (layer.backgroundImage !== 'none' || layer.opacity !== '1') break;
+              const bg = rgb(layer.backgroundColor);
+              if (bg[3] === 0) continue;
+              if (bg.length !== 3) break;
+              const a = luminance(ink), b = luminance(bg);
+              const ratio = (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05);
+              ratios.push(ratio);
+              const large = parseFloat(style.fontSize) >= (Number(style.fontWeight) >= 700 ? 18.67 : 24);
+              if (ratio < (large ? 3 : 4.5)) failures.push(el.className + ' ' + ratio.toFixed(2));
+              break;
+            }
+          }
+          return { count: ratios.length, min: Math.min(...ratios).toFixed(2), failures };
+        });
+        console.log('ORG09_CONTRAST', label, contrast.count, contrast.min, contrast.failures.join(', '));
+        expect.soft(contrast.count, label).toBeGreaterThan(0);
+        expect.soft(contrast.failures, label).toEqual([]);
+        await checkRenderedText(page, dialog, label);
+        await captureLayout(page, label);
+      };
+      await page.route(path, r => r.fulfill({ status: 503, json: { error: 'Serviço temporariamente indisponível.' } }), { times: 1 });
+      await trigger.press('Enter');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 3000 });
+      await check('erro');
+      if (zoom === 1 && tool !== 'loja') {
+        await checkIcon(page, 'Atualizar dados', dialog.getByRole('button', { name: 'Atualizar dados' }));
+      }
+      const retry = dialog.getByRole('button', { name: 'Tentar novamente' });
+      for (let i = 0; i < 16 && !await retry.evaluate(b => b.matches(':focus')); i++) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(retry).toBeFocused();
+      await checkFocus();
+      await expect.soft(retry).toBeInViewport({ ratio: 0.9 });
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByRole('alert')).toHaveCount(0);
+      if (tool === 'loja') {
+        const buy = dialog.getByRole('button', { name: 'Comprar', exact: true });
+        await expect(buy).toBeEnabled();
+        await check('ok');
+        await buy.press('Enter');
+        await expect(dialog.getByRole('button', { name: 'Cancelar compra' })).toBeFocused();
+        await check('confirmar');
+        await checkFocus();
+        await checkScroll();
+        await page.keyboard.press('Enter');
+        await expect(buy).toBeFocused();
+        await checkFocus();
+        await expect(dialog.getByRole('button', { name: 'Confirmar compra' })).toHaveCount(0);
+      } else {
+        await expect(dialog.getByRole('button', { name: 'Atualizar dados' })).toBeEnabled();
+        const first = dialog.getByRole('tab', { name: 'Ficha', exact: true });
+        const last = dialog.getByRole('tab', { name: /^Inventário/ });
+        await expect(tool === 'inventário' ? last : first).toBeFocused();
+        await checkFocus();
+        await checkScroll();
+        if (tool === 'inventário') {
+          const search = dialog.getByRole('searchbox', { name: 'Buscar no inventário' });
+          await expect(search).toBeVisible();
+          await check('ok');
+          for (let i = 0; i < 12 && !await search.evaluate(el => el.matches(':focus')); i++) await page.keyboard.press('Tab');
+          await expect(search).toBeFocused();
+          await search.fill('inexistente');
+          await checkRenderedText(page, search, width + '-busca-inventário');
+          await expect(dialog.getByText(item.item_name, { exact: true })).toHaveCount(0);
+          await check('sem-resultados');
+          await search.clear();
+        } else await check('ok');
+        await first.press('End');
+        await expect(last).toBeFocused();
+        await checkFocus();
+        await expect(last).toHaveAttribute('aria-selected', 'true');
+        await last.press('Home');
+        await expect(first).toBeFocused();
+        await expect(first).toHaveAttribute('aria-selected', 'true');
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+    expect(writes).toEqual([]);
+  });
+}
+
+// Hide glyphs without changing currentColor, layout or the layers behind text.
+async function checkRenderedText(page: Page, target: Locator, label: string) {
+  const mask = await page.addStyleTag({ content: 'dialog, dialog *, input, textarea, ::placeholder { -webkit-text-fill-color: transparent !important; text-shadow: none !important; caret-color: transparent !important }' });
+  let png: string;
+  try {
+    await expect(target).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+    png = await viewportPng(page);
+  } finally {
+    await mask.evaluate(el => el.remove());
+  }
+  const result = await target.evaluate(async (root, data) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + data;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(image, 0, 0);
+    const lum = (rgb: number[]) => rgb.reduce((sum, c, i) => {
+      const v = c / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i]! * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    const failures = new Set<string>();
+    let count = 0, min = 21;
+    function sample(el: Element, rects: DOMRect[], text: string, pseudo?: string) {
+      const style = getComputedStyle(el, pseudo);
+      const large = parseFloat(style.fontSize) >= (Number(style.fontWeight) >= 700 ? 18.67 : 24);
+      const ink = style.color.match(/[\d.]+/g)!.map(Number);
+      const alpha = (ink[3] ?? 1) * Number(style.opacity);
+      for (const rect of rects) {
+        for (const fraction of [0.1, 0.5, 0.9]) {
+          const x = rect.left + rect.width * fraction, y = rect.top + rect.height / 2;
+          if (document.elementFromPoint(x, y) !== el) continue;
+          const pixel = ctx.getImageData(Math.floor(x * image.width / innerWidth), Math.floor(y * image.height / innerHeight), 1, 1);
+          const bg = Array.from(pixel.data.slice(0, 3));
+          const a = lum(bg), b = lum(bg.map((c, i) => c + (ink[i]! - c) * alpha));
+          const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          count++;
+          min = Math.min(min, ratio);
+          if (ratio < (large ? 3 : 4.5)) failures.add(text.slice(0, 22) + ' ' + ratio.toFixed(2));
+        }
+      }
+    }
+    if (root instanceof HTMLInputElement || root instanceof HTMLTextAreaElement) {
+      sample(root, [root.getBoundingClientRect()], root.value || root.placeholder, root.value ? undefined : '::placeholder');
+    } else {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const el = node.parentElement!;
+        if (!node.textContent?.trim() || el.closest('svg,option,:disabled') || !el.checkVisibility({ opacityProperty: true })) continue;
+        range.selectNodeContents(node);
+        sample(el, Array.from(range.getClientRects()), node.textContent.trim());
+      }
+    }
+    return { count, min: min.toFixed(2), failures: [...failures] };
+  }, png);
+  console.log('ORG09_RENDERED', label, result.count, result.min, result.failures.join(', '));
+  expect.soft(result.count, label).toBeGreaterThan(0);
+  expect.soft(result.failures, label).toEqual([]);
+}
+
+// Compare the middle of each outline edge with the gap next to the control.
+async function checkOutline(page: Page, control: Locator, label: string) {
+  const png = await viewportPng(page);
+  const ratios = await control.evaluate(async (el, encoded) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + encoded;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const luminance = (x: number, y: number) => {
+      const pixel = context.getImageData(Math.floor(x * image.width / innerWidth),
+        Math.floor(y * image.height / innerHeight), 1, 1).data;
+      const linear = (c: number) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      return 0.2126 * linear(pixel[0]! / 255) + 0.7152 * linear(pixel[1]! / 255) + 0.0722 * linear(pixel[2]! / 255);
+    };
+    const r = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const gap = parseFloat(style.outlineOffset);
+    const distance = gap + parseFloat(style.outlineWidth) / 2;
+    return ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => {
+      const x = r.x + (1 + dx!) * r.width / 2;
+      const y = r.y + (1 + dy!) * r.height / 2;
+      const sample = (d: number) => luminance(x + dx * d, y + dy * d);
+      const a = sample(distance);
+      const b = sample(gap / 2);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  }, png);
+  console.log('ORG09_FOCUS', label, ratios.map(n => n.toFixed(2)).join(' '));
+  expect.soft(Math.min(...ratios), label).toBeGreaterThanOrEqual(3);
+}
+
+// Sample rendered pixels so gradients and translucent backgrounds are included.
+async function checkIcon(page: Page, name: string, control = page.getByRole('button', { name, exact: true })) {
+  const icon = control.locator('svg');
+  const png = await icon.screenshot({ animations: 'disabled', scale: 'css' });
+  const ratio = await page.evaluate(async encoded => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + encoded;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    const linear = (v: number) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    const samples: number[] = [];
+    for (let i = 0; i < pixels.length; i += 4) {
+      samples.push(0.2126 * linear(pixels[i]! / 255) + 0.7152 * linear(pixels[i + 1]! / 255)
+        + 0.0722 * linear(pixels[i + 2]! / 255));
+    }
+    samples.sort((a, b) => a - b);
+    const percentile = (p: number) => samples[Math.floor(samples.length * p)]!;
+    return (percentile(0.95) + 0.05) / (percentile(0.05) + 0.05);
+  }, png.toString('base64'));
+  console.log('ORG09_ICON', page.viewportSize()?.width, name, ratio.toFixed(2));
+  expect.soft(ratio, name).toBeGreaterThanOrEqual(3);
+}
+
+for (const [width, zoom] of [[360, 1], [1440, 1], [1440, 2], [1280, 4]] as const) {
+  zoomTest('ORG-09 conversas ' + width + ' zoom ' + zoom, async ({ zoomPage }) => {
+    const page = await zoomPage(width, zoom);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await login(page);
+    await create(page, 'Runa');
+    const chats = ['Porto da Névoa', 'Salão dos viajantes'].map((name, index) => ({
+      id: index ? chat.slice(0, -1) + '2' : chat, name, game_system_id: system, description: 'Encontro de viajantes',
+      status: 'active', created_at: '2026-12-19T13:00:00Z', max_players: null, player_count: 2,
+      permissions: { view: true, enter: true, write: true }, is_member: true, has_player_seat: true, can_manage: false,
+    }));
+    const messages = (name: string) => Array.from({ length: 18 }, (_, index) => ({
+      id: 'd6000000-0000-4000-8000-' + String(index + 1).padStart(12, '0'),
+      author_name: 'Guardiã das Passagens', character_name: 'Guardiã das Passagens',
+      character_id: invitation, created_at: '2026-12-19T13:00:00Z',
+      content: index === 16 ? 'Mapa da rota ' + 'norte'.repeat(29) : name + ' · relato ' + (index + 1),
+    }));
+    const writes: string[] = [];
+    let resumed = false;
+    let revoked = false;
+    page.on('request', request => {
+      if (request.method() === 'POST' && /\/(messages|rolls|membership)$/.test(request.url())) writes.push(request.url());
+    });
+    await page.route('**/characters/*/lobby', route => route.fulfill({ json: {
+      can_manage: false, messages: messages('Geral'), rooms: chats.map(room => ({
+        chat: room, kind: 'locality', featured: false, host_name: 'Mestre',
+      })),
+    } }));
+    await page.route('**/me/characters/*/chats', route => route.fulfill({ json: { chats: revoked ? chats.slice(1) : chats } }));
+    for (const room of chats) {
+      await page.route('**/chats/' + room.id + '/messages', route => {
+        if (revoked && room.id === chat) return route.fulfill({ status: 403, json: { error: 'Acesso encerrado' } });
+        const feed = messages(room.name);
+        if (resumed && room.id === chat) feed.at(-1)!.content = 'A balsa retornou';
+        return route.fulfill({ json: { messages: feed, participants: [], commands: [] } });
+      });
+    }
+    await page.getByRole('button', { name: 'Entrar com Runa' }).click();
+    const general = page.getByRole('textbox', { name: 'Mensagem para o sistema' });
+    const first = page.getByRole('textbox', { name: 'Mensagem para Porto da Névoa' });
+    const second = page.getByRole('textbox', { name: 'Mensagem para Salão dos viajantes' });
+    const room = page.getByRole('region', { name: 'Sala Porto da Névoa' });
+    const inspect = async (mode: string) => {
+      const size = await page.evaluate(() => ({
+        width: innerWidth, overflow: document.documentElement.scrollWidth - innerWidth,
+        lists: [...document.querySelectorAll('ol[aria-live]')].filter(el => el.clientWidth > 0)
+          .map(el => el.scrollWidth - el.clientWidth),
+      }));
+      expect(size.width).toBe(width / zoom);
+      expect.soft(size.overflow, mode).toBeLessThanOrEqual(1);
+      expect.soft(size.lists, mode).toEqual([0]);
+      if (zoom === 1) {
+        if (mode === 'geral') {
+          for (const tool of ['ficha', 'inventário', 'loja']) await checkIcon(page, 'Abrir ' + tool);
+        }
+        await checkIcon(page, mode === 'geral' ? 'Enviar mensagem para o sistema' : 'Enviar mensagem');
+      }
+      const composer = mode === 'geral' ? general : first;
+      await composer.focus();
+      const reachable = await composer.evaluate(el => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+      });
+      expect.soft(reachable, mode).toBe(true);
+      await captureLayout(page, width + '-' + zoom + '-' + mode, true);
+    };
+    await expect(page.getByText('Geral · relato 18', { exact: true })).toBeVisible();
+    await general.focus();
+    await checkRenderedText(page, general, width + '-dica-geral');
+    await general.fill('Notas gerais');
+    await inspect('geral');
+    await page.getByRole('button', { name: /^Porto da Névoa/ }).press('Enter');
+    await expect(room.getByText('Porto da Névoa · relato 18')).toBeVisible();
+    await first.focus();
+    await checkRenderedText(page, first, width + '-dica-sala');
+    await first.fill('Notas do porto');
+    await inspect('sala');
+    await room.getByText('Sobre o chat e histórico', { exact: true }).press('Enter');
+    const filter = room.getByRole('searchbox', { name: 'Buscar no histórico' });
+    await page.keyboard.press('Tab');
+    await expect(filter).toBeFocused();
+    await checkRenderedText(page, filter, width + '-dica-histórico');
+    await filter.fill('relato 12');
+    await checkRenderedText(page, filter, width + '-busca-histórico');
+    await expect(room.getByRole('listitem')).toHaveCount(1);
+    await expect(room.getByText('Porto da Névoa · relato 12')).toBeVisible();
+    await filter.clear();
+    await expect(room.getByRole('listitem')).toHaveCount(18);
+    await room.getByText('Sobre o chat e histórico', { exact: true }).press('Enter');
+    await page.getByRole('button', { name: /^Salão dos viajantes/ }).press('Enter');
+    await expect(second).toHaveValue('');
+    await expect(page.getByText('Salão dos viajantes · relato 18')).toBeVisible();
+    await second.fill('Notas do salão');
+    await page.goBack();
+    await expect(first).toHaveValue('Notas do porto');
+    await expect(page.getByText('Salão dos viajantes · relato 18')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Ampliar', exact: true }).press('Enter');
+    await expect(first).toHaveValue('Notas do porto');
+    await inspect('ampliado');
+    await page.context().setOffline(true);
+    await expect(room.getByRole('alert')).toContainText('Sem conexão');
+    await expect(first).toHaveValue('Notas do porto');
+    resumed = true;
+    await page.context().setOffline(false);
+    await expect(room.getByText('A balsa retornou')).toBeVisible();
+    await expect(room.getByRole('alert')).toHaveCount(0);
+    await expect(first).toHaveValue('Notas do porto');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await expect(first).toHaveValue('Notas do porto');
+    await page.getByRole('button', { name: /^Salão dos viajantes/ }).press('Enter');
+    await expect(second).toHaveValue('Notas do salão');
+    await page.getByRole('button', { name: 'Chat geral', exact: true }).press('Enter');
+    await expect(general).toHaveValue('Notas gerais');
+    await page.getByRole('button', { name: /^Porto da Névoa/ }).press('Enter');
+    await expect(first).toHaveValue('Notas do porto');
+    revoked = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(first).toHaveCount(0);
+    await expect(page.getByText('A balsa retornou')).toHaveCount(0);
+    expect(writes).toEqual([]);
+  });
+}
+
+test('ORG-09 lobby roles refresh gallery and chat shortcuts on focus', async ({ page }) => {
+  await login(page);
+  await create(page, 'Lume');
+  let role = 'user';
+  await page.route('**/api/v1/me/system-memberships', route => route.fulfill({ json: {
+    is_platform_admin: false, memberships: [{ game_system_id: system, game_system_name: 'Campanha', role }],
+  } }));
+  const refresh = async (next: string) => {
+    role = next;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  };
+  const gallery = page.getByRole('link', { name: 'Configurações de chats' });
+  await expect(gallery).toBeVisible();
+  await refresh('user');
+  await expect(gallery).toHaveCount(0);
+  await refresh('mod');
+  await expect(gallery).toHaveAttribute('href', '/dashboard/systems/' + system + '/manage#localities');
+  await page.getByRole('button', { name: 'Entrar com Lume' }).click();
+  const manage = page.getByRole('link', { name: 'Gerenciar Chat', exact: true });
+  await expect(manage).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Criar mesa' })).toHaveCount(0);
+  await refresh('user');
+  await expect(manage).toHaveCount(0);
+  await refresh('owner');
+  await expect(manage).toBeVisible();
+});
+
+test('ORG-09 lobby roles fail closed and recover settings without characters', async ({ page }) => {
+  await login(page);
+  let failed = true;
+  let reads = 0;
+  await page.route('**/api/v1/me/system-memberships', route => failed
+    ? route.fulfill({ status: 503, json: { message: 'Indisponível' } })
+    : route.continue());
+  page.on('request', request => {
+    if (request.url().includes('/game-systems/' + system + '/characters')) reads++;
+  });
+  await page.goto('/systems/' + system + '/lobby-settings');
+  await expect(page.getByRole('heading', { name: 'Não foi possível carregar a configuração' })).toBeVisible();
+  await expect(page.locator('#lobby-tools, #lobby-events')).toHaveCount(0);
+  failed = false;
+  await page.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
+  await expect(page.getByLabel('Nome do chat')).toBeVisible();
+  expect(reads).toBe(0);
+  await page.getByRole('link', { name: 'Voltar aos personagens' }).click();
+  await expect(page).toHaveURL(entry);
+});
+
+for (const [role, id] of [['titular', system], ['moderador', modSystem], ['jogador', memberSystem]] as const) {
+  for (const legacy of ['rooms', 'master']) test('ORG-09 legacy room return ' + role + ' ' + legacy, async ({ page }) => {
+    await login(page);
+    const origin = '/friends';
+    const destination = '/dashboard/systems/' + id + '/manage#localities';
+    const verify = async () => {
+      await expect(page).toHaveURL(destination);
+      if (id === memberSystem) {
+        await expect(page.getByRole('heading', { name: 'Você não pode gerenciar este sistema' })).toBeVisible();
+        await expect(page.getByLabel('Buscar chat', { exact: true })).toHaveCount(0);
+      } else {
+        await expect(page.getByLabel('Buscar chat', { exact: true })).toBeVisible();
+      }
+      await expect(page.getByRole('button', { name: 'Criar chat', exact: true })).toHaveCount(id === system ? 1 : 0);
+    };
+    await page.goto(origin);
+    await page.goto('/systems/' + id + '/' + legacy);
+    await verify();
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+    await page.goForward();
+    await verify();
+    const exit = id === memberSystem && legacy === 'master'
+      ? page.getByRole('button', { name: 'Voltar aos sistemas' })
+      : page.getByRole('link', { name: /Voltar aos sistemas/ });
+    await exit.press('Enter');
+    await expect(page).toHaveURL('/dashboard');
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+  });
+}
+
+test('ORG-09 legacy room draft protects fallback exit', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'navigation', { value: undefined, configurable: true }));
+  await login(page);
+  await page.goto('/friends');
+  await page.goto('/systems/' + system + '/rooms');
+  await page.getByRole('button', { name: 'Editar Bosque sintético', exact: true }).click();
+  const limit = page.getByLabel('Máximo de jogadores');
+  await limit.fill('37');
+  const exit = page.getByRole('link', { name: /Voltar aos sistemas/ });
+  const dialog = page.getByRole('dialog', { name: 'Alterações não salvas' });
+  await exit.press('Enter');
+  await dialog.getByRole('button', { name: 'Permanecer na página' }).click();
+  await expect(limit).toHaveValue('37');
+  await exit.press('Enter');
+  await dialog.getByRole('button', { name: 'Descartar alterações' }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await page.goBack();
+  await expect(page).toHaveURL('/friends');
 });

@@ -65,7 +65,7 @@ export function VoiceTableView({ systemId, characterId, tableId, onBackToLobby, 
   function configure(input: Parameters<typeof updateVoiceTable>[3]) { if (!table || !getVoiceTableControls(table, connection === 'connected').canManage) return; void mutate(async () => { const result = await updateVoiceTable(systemId, characterId, tableId, input); if (alive.current) setTable(result.table); }); }
   if (loading) return <BifrostLoading variant="panel" label="Carregando mesa…" />;
   const error = actionError ?? loadError;
-  if (!table) return <section><RoomConnectionNotice connection={connection} /><p className="voice-error" role="alert">{error ?? 'Esta mesa está indisponível. Entre pelo lobby com seu personagem.'}</p><button type="button" onClick={() => { setActionError(null); setAttempt(v => v + 1); }}>Tentar novamente</button><button type="button" onClick={onBackToLobby}>Voltar ao lobby</button></section>;
+  if (!table) return <section><RoomConnectionNotice connection={connection} /><p className="voice-error" role="alert">{error ?? 'Esta mesa está indisponível. Entre pelo lobby com seu personagem.'}</p><button type="button" onClick={() => { setActionError(null); setAttempt(v => v + 1); }}>Tentar novamente</button><button type="button" onClick={onBackToLobby}>Voltar ao saguão</button></section>;
   const { canManage, canWrite } = getVoiceTableControls(table, connection === 'connected');
   return <>
     <RoomConnectionNotice connection={connection} />

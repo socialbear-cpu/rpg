@@ -4,7 +4,7 @@ import type {
   SystemTemplateComparisonResponse, SystemTemplateImportInput, SystemTemplateImportPreview, SystemTemplateOriginResponse,
   SystemTemplateUpdateInput, SystemTemplateUpdateResponse,
 } from '@rpg/contracts/http/system-templates';
-import { authenticatedRequest, jsonRequest } from './client';
+import { authenticatedRequest, downloadJson, jsonRequest } from './client';
 
 const library = '/api/v1/system-templates';
 const ownerPath = (system: string) => '/api/v1/owner/game-systems/' + encodeURIComponent(system) + '/template';
@@ -53,10 +53,5 @@ export function updateSystemFromTemplate(system: string, input: SystemTemplateUp
 }
 
 export function downloadSystemTemplate(bundle: SystemTemplateBundle, version?: number) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2) + '\n'], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = version ? `bifrost-template-v${version}.json` : 'bifrost-template.json';
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadJson(JSON.stringify(bundle, null, 2) + '\n', version ? `bifrost-template-v${version}.json` : 'bifrost-template.json');
 }

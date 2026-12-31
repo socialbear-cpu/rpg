@@ -15,7 +15,7 @@ const props = {
 
 describe('unified system home', () => {
   it('keeps locality management in system settings and table creation in the lobby', () => {
-    const html = renderToStaticMarkup(createElement(UnifiedSystemHome, { ...props, isCreator: true }));
+    const html = renderToStaticMarkup(createElement(UnifiedSystemHome, { ...props, isCreator: true, canConfigureRooms: true, canCreateRooms: true }));
     expect(html).not.toContain('Criar chat');
     expect(html).toContain('/dashboard/systems/system/manage#localities');
     expect(html).toContain('Criar mesa');
@@ -43,9 +43,11 @@ describe('unified system home', () => {
   it('exposes chat management separately from voice table creation', () => {
     permissions.chat = true;
     try {
-      const html = renderToStaticMarkup(createElement(UnifiedSystemHome, props));
-      expect(html).toContain('Gerenciar Chat');
-      expect(html).toContain('Criar mesa');
+      const player = renderToStaticMarkup(createElement(UnifiedSystemHome, props));
+      expect(player).not.toMatch(/Gerenciar Chat|Criar mesa|Ajustes do sistema/);
+      const mod = renderToStaticMarkup(createElement(UnifiedSystemHome, { ...props, canConfigureRooms: true }));
+      expect(mod).toContain('Gerenciar Chat');
+      expect(mod).not.toMatch(/Criar mesa|Ajustes do sistema/);
     } finally {
       permissions.chat = false;
     }

@@ -1,9 +1,17 @@
 import {describe,it,expect,vi,beforeEach} from 'vitest';
+import {getSystemAudit} from '../src/api/system-audit';
 import {getAdministrativeMembers,getAdministrativeLocation,saveAdministrativeLocation,reorderAdministrativeLocations,changeAdministrativeMemberStatus} from '../src/api/system-administration';
 const calls=vi.hoisted(()=>({read:vi.fn(),write:vi.fn()}));
-vi.mock('../src/api/client',()=>({authenticatedRequest:calls.read,jsonRequest:calls.write}));
+vi.mock('../src/api/client',async importOriginal=>({
+  ...await importOriginal<typeof import('../src/api/client')>(),
+  authenticatedRequest:calls.read,jsonRequest:calls.write,
+}));
 beforeEach(()=>vi.clearAllMocks());
 describe('administrative client boundaries',()=>{
+ it('omits cleared audit filters and preserves the system and page',async()=>{
+  await getSystemAudit('system',{page:1,action:'',resource_id:undefined,resource_type:'system_template'});
+  expect(calls.read).toHaveBeenCalledWith('/api/v1/owner/game-systems/system/settings/audit?page=1&resource_type=system_template');
+ });
  it('encodes member search and pagination without undefined filters',async()=>{
   await getAdministrativeMembers('system',{query:'Lua & Sol',page:2,page_size:20,role:'mod'});
   expect(calls.read).toHaveBeenCalledWith('/api/v1/owner/game-systems/system/administration/members?query=Lua+%26+Sol&page=2&page_size=20&role=mod');

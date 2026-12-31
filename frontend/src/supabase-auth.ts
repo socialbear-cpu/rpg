@@ -263,7 +263,7 @@ export function clearPendingAccountAction() {
 
 export async function getCurrentAuthUser() {
   const accessToken = await getValidAccessToken();
-  if (!accessToken) throw new Error('Sua sessão expirou. Entre novamente antes de excluir o sistema.');
+  if (!accessToken) throw new Error('Sua sessão expirou. Entre novamente.');
   const expectedGeneration = generation;
   const result = responseUser(await authRequest('/user', undefined, accessToken, 'GET'));
   if (expectedGeneration !== generation) throw new Error('Esta tentativa de autenticação foi encerrada.');
@@ -408,7 +408,8 @@ export async function disableTotpFactor(factorId: string) {
   const factors = await listAuthFactors();
   if (!factors.some((factor) => factor.id === factorId && factor.factor_type === 'totp' && factor.status === 'verified')) throw new Error('Autenticador não encontrado.');
   await authRequest(`/factors/${encodeURIComponent(factorId)}`, undefined, currentAccessToken(), 'DELETE');
-  await getCurrentAuthUser();
+  // The deletion succeeded even if the following read is unavailable.
+  return listAuthFactors().catch(() => null);
 }
 
 export async function enrollTotp(): Promise<TotpEnrollment> {

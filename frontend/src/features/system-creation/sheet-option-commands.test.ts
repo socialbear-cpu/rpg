@@ -1,3 +1,4 @@
+import { sheetFieldDependents } from './sheet-field-tools';
 import { describe, expect, it } from 'vitest';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption } from '../../api';
 import { patchSheetOption, removeSheetOption } from './sheet-model';
@@ -126,5 +127,39 @@ describe('sheet option command boundaries', () => {
     expect(result.definition.steps.find(step => step.key === 'first')!.components.find(component => component.key === 'notes'))
       .toEqual(before.steps[1]!.components[1]);
     expect(choice(result.definition).presentation).toBe('canvas');
+  });
+});
+
+describe('option references in the editor', () => {
+  it('keeps saved references after a rename and distinguishes options of the same list', () => {
+    const sheet = definition();
+    choice(sheet).default_value = 'city';
+    sheet.creation = {
+      templates: [{ key: 'guide', label: 'Guia', values: { origin: ['city'] } }],
+      rolls: [{ field_key: 'base', faces: 6, quantity: 1, modifier: 0, attempts: 1,
+        bonuses: [{ field_key: 'origin', option: 'city', amount: 1 }] }],
+    };
+    sheet.steps[1]!.components.push({ key: 'total', type: 'number', label: 'Total', position: 2,
+      required: false, width: 'full', show_on_card: false, formula: { kind: 'selection', key: 'origin', option: 'city' } });
+    const next = patchSheetOption(sheet, 'origin', 0, { label: 'Vila' })!.definition;
+    expect(sheetFieldDependents(next, 'origin', 'city')).toEqual(expect.arrayContaining([
+      'Valor inicial', 'Modelo Guia', 'Rolagem na criação', 'Fórmula de Total', 'Composição Arte', 'Opções de Dependente',
+    ]));
+    expect(sheetFieldDependents(next, 'origin', 'field')).toEqual(['Opções de Dependente']);
+  });
+
+  it('protects choice rules and the maximum without blocking an unused option', () => {
+    const sheet = definition();
+    const origin = choice(sheet);
+    origin.selection_mode = 'multiple';
+    origin.options.push({ label: 'Outro', value: 'other' });
+    const group = { field_key: 'origin', minimum: 0, maximum: 2, options: [{ value: 'other' }] };
+    sheet.creation = { groups: [group] };
+    const uses = () => sheetFieldDependents(sheet, 'origin', 'other');
+    expect(uses()).toEqual(['Limites e regras de Origem']);
+    group.options = [];
+    expect(uses()).toEqual([]);
+    group.maximum = 3;
+    expect(uses()).toEqual(['Limites e regras de Origem']);
   });
 });

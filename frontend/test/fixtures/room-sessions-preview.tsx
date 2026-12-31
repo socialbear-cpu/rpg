@@ -21,7 +21,7 @@ function Preview() {
       <button onClick={() => window.dispatchEvent(new Event('offline'))}>Sinalizar desconexão</button>
       <button onClick={() => setReset(value => value + 1)}>Reabrir tela</button>
     </header>
-    <section key={`${view}:${reset}`} id="fixture">{view === 'table' ? <VoiceTableView systemId="system" characterId="character" tableId="table" onBackToLobby={() => setView('lobby')} /> : view === 'lobby' ? <VoiceLobby systemId="system" characterId="character" onOpenTable={() => setView('table')} /> : view === 'chat' ? <Chats characterId="character" /> : <SystemRoomsPage systemId="system" />}</section>
+    <section key={`${view}:${reset}`} id="fixture">{view === 'table' ? <VoiceTableView systemId="system" characterId="character" tableId="table" onBackToLobby={() => setView('lobby')} /> : view === 'lobby' ? <VoiceLobby canCreateRooms systemId="system" characterId="character" onOpenTable={() => setView('table')} /> : view === 'chat' ? <Chats characterId="character" /> : <SystemRoomsPage systemId="system" />}</section>
     <details><summary>Registro de leituras e mutações</summary><pre role="log">{log}</pre></details>
   </>;
 }

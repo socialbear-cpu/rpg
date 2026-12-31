@@ -301,6 +301,13 @@
   overflow-wrap: anywhere;
 }
 
+.notification-item-content a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--dash-accent);
+  overflow-wrap: anywhere;
+}
+
 .notification-item-content time {
   display: block;
   margin-top: 8px;

@@ -4,15 +4,13 @@ import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { createSystemChat, type GameSystem, type SystemCharacter } from '../../api';
+import { createSystemChat, type GameSystem } from '../../api';
 import './lobby-creator-tools.css';
 
-export function LobbyCreatorTools({ system, onChatCreated, canCreateRooms = true }: {
+export function LobbyCreatorTools({ system, onChatCreated, canCreateRooms }: {
   system: GameSystem;
-  characters: SystemCharacter[];
-  characterLoadError: string | null;
   onChatCreated?: (chatId: string) => void;
-  canCreateRooms?: boolean;
+  canCreateRooms: boolean;
 }) {
   const [chatName, setChatName] = useState('');
   const [chatDescription, setChatDescription] = useState('');
@@ -22,9 +20,10 @@ export function LobbyCreatorTools({ system, onChatCreated, canCreateRooms = true
 
   async function submitChat(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canCreateRooms || savingChat || !chatName.trim()) return;
     setSavingChat(true); setMessage(''); setError('');
     try {
-      const { chat } = await createSystemChat(system.id, { name: chatName, description: chatDescription || null });
+      const { chat } = await createSystemChat(system.id, { name: chatName.trim(), description: chatDescription.trim() || null });
       onChatCreated?.(chat.id);
       setChatName(''); setChatDescription(''); setMessage('Chat criado. A conversa está pronta para começar.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível criar o chat.'); }
@@ -32,7 +31,7 @@ export function LobbyCreatorTools({ system, onChatCreated, canCreateRooms = true
   }
 
   return <section className="lobby-creator-tools" aria-labelledby="lobby-creator-tools-heading">
-    <header><p className="character-entry-eyebrow">ÁREA DO OWNER</p><h2 id="lobby-creator-tools-heading">Ferramentas do criador</h2></header>
+    <header><p className="character-entry-eyebrow">SAGUÃO</p><h2 id="lobby-creator-tools-heading">Salas e conversas</h2></header>
     <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar salas e permissões</Link>
     {canCreateRooms && <form className="lobby-creator-chat-form" onSubmit={(event) => void submitChat(event)}>
         <h3>Criar chat</h3>

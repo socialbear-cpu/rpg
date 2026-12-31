@@ -8,13 +8,13 @@ import { TemplateVersionChanges } from './template-version-changes';
 import { useAdministrativeResource } from './use-administrative-resource';
 
 const blockers = {
-  package_changed: 'A versão altera catálogo, configurações ou dependências. Crie uma cópia nova para usar esse pacote.',
-  schema_changed: 'A versão contém definições incompatíveis.',
-  local_sheet_changed: 'A ficha ou seu rascunho contém edições locais.',
-  missing_local_references: 'A cópia precisa das referências locais de itens e categorias.',
-  local_catalog_incompatible: 'A ficha nova é incompatível com itens do catálogo local.',
-  incompatible_characters: 'A ficha nova é incompatível com personagens existentes.',
-  local_progression_changed: 'A progressão contém edições locais.',
+  package_changed: 'Catálogo, configurações ou dependências mudaram. Crie outra cópia.',
+  schema_changed: 'Definições incompatíveis.',
+  local_sheet_changed: 'Ficha ou rascunho com edições locais.',
+  missing_local_references: 'Faltam referências a itens ou categorias locais.',
+  local_catalog_incompatible: 'Ficha incompatível com o catálogo local.',
+  incompatible_characters: 'Ficha incompatível com personagens existentes.',
+  local_progression_changed: 'Progressão com edições locais.',
 } satisfies Record<TemplateUpdateBlocker, string>;
 
 function UpdateForm({ origin, systemId, busy, mutate, onApplied }: {
@@ -29,7 +29,7 @@ function UpdateForm({ origin, systemId, busy, mutate, onApplied }: {
   const validVersion = Number.isInteger(version) && version>origin.current_version && version<=origin.latest_version;
 
   async function update(action: 'preview' | 'apply') {
-    if (action==='preview') setImpact(undefined);
+    setImpact(undefined);
     await mutate(async () => {
       const result = await updateSystemFromTemplate(systemId, { action, version, expected_version: origin.current_version });
       if (action==='apply') onApplied(version);
@@ -46,17 +46,22 @@ function UpdateForm({ origin, systemId, busy, mutate, onApplied }: {
         onClick={() => void update('preview')}>Analisar impacto</button>
       {impact && <>
         <TemplateVersionChanges comparison={impact} />
-        <p>Personagens existentes na campanha · {impact.existing_characters}</p>
+        <p>Personagens · {impact.existing_characters}</p>
         {impact.compatible ? <>
-          <p>A ficha e a progressão dos personagens existentes continuarão vinculadas às versões em uso.</p>
+          <p>Personagens existentes mantêm as versões atuais de ficha e progressão.</p>
           <button type="button" className="button primary" disabled={busy} onClick={() => void update('apply')}>Aplicar versão compatível</button>
         </> : <ul>{impact.reasons.map(reason => <li key={reason}>{blockers[reason]}</li>)}</ul>}
       </>}
-    </> : <p>A cópia já usa a última versão disponível.</p>}
+    </> : <p>Cópia atualizada.</p>}
   </div>;
 }
 
-export function SystemTemplateUpdate({ systemId }: { systemId: string }) {
+export function SystemTemplateUpdate({ systemId, disabled, onBusy, onApplied }: {
+  systemId: string;
+  disabled: boolean;
+  onBusy: (busy: boolean) => void;
+  onApplied: () => void;
+}) {
   const [applied, setApplied] = useState<number>();
   const load = useCallback(() => readSystemTemplateOrigin(systemId), [systemId]);
   const { data, loading, busy, error, mutationError, refresh, mutate } = useAdministrativeResource(load, systemId);
@@ -66,6 +71,11 @@ export function SystemTemplateUpdate({ systemId }: { systemId: string }) {
     {applied && <p role="status">Versão {applied} aplicada.</p>}
     {mutationError && <p role="alert">{mutationError}</p>}
     {data?.origin && !error && <UpdateForm key={data.origin.current_version + ':' + data.origin.latest_version}
-      systemId={systemId} origin={data.origin} busy={busy || loading} mutate={mutate} onApplied={setApplied} />}
+      systemId={systemId} origin={data.origin} busy={disabled || busy || loading}
+      mutate={operation => {
+        onBusy(true);
+        return mutate(operation).finally(() => onBusy(false));
+      }}
+      onApplied={version => { setApplied(version); onApplied(); }} />}
   </section>;
 }

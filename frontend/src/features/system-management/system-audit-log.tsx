@@ -18,42 +18,43 @@ const resourceLabels: Record<SystemAuditResourceType, string> = {
 export function SystemAuditLog({ systemId }: { systemId: string }) {
   const [query, setQuery] = useState<SystemAuditQuery>({ page: 1, page_size: 20 });
   const load = useCallback(() => getSystemAudit(systemId, query), [systemId, query]);
-  const { data, loading, error, refresh } = useAdministrativeResource(load, systemId + JSON.stringify(query));
+  const { data, loading, error, refresh } = useAdministrativeResource(load, systemId);
 
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const next: SystemAuditQuery = { page: 1, page_size: 20 };
-    for (const key of ['action', 'actor_user_id', 'subject_user_id', 'resource_id', 'from', 'to'] as const) {
-      const value = String(form.get(key) ?? '').trim();
-      if (value) next[key] = value;
+    const form = event.currentTarget;
+    const next = Object.fromEntries(new FormData(form));
+    if (next.from && next.to && next.from >= next.to) {
+      const end = form.to as HTMLInputElement;
+      end.setCustomValidity('Escolha uma data posterior ao início.');
+      end.reportValidity();
+      end.setCustomValidity('');
+      return;
     }
-    const type = String(form.get('resource_type') ?? '');
-    if (Object.hasOwn(resourceLabels, type)) next.resource_type = type as SystemAuditResourceType;
-    setQuery(next);
+    setQuery({ ...next, page: 1, page_size: 20 });
   }
 
   return <section className="admin-form" aria-label="Auditoria administrativa">
     <h3>Auditoria administrativa</h3>
-    <p>Alterações estruturais. Textos protegidos mostram apenas os campos alterados. O período usa UTC e a data final é exclusiva.</p>
-    <form className="admin-form" onSubmit={filter}>
+    <p>Horários em UTC. Textos protegidos mostram só os campos alterados.</p>
+    <form className="admin-form" onSubmit={filter} onReset={() => setQuery({ page: 1, page_size: 20 })}>
       <label>Tipo de recurso<select name="resource_type">
         <option value="">Todos</option>
         {Object.entries(resourceLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
       </select></label>
-      <label>Ação<input name="action" maxLength={64} /></label>
-      <label>ID do ator<input name="actor_user_id" /></label>
-      <label>ID da pessoa afetada<input name="subject_user_id" /></label>
-      <label>ID do recurso<input name="resource_id" /></label>
+      <label>Ação<input name="action" maxLength={64} pattern="[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*" title="Exemplo: save_access" /></label>
+      {Object.entries({ actor_user_id: 'do ator', subject_user_id: 'da pessoa afetada', resource_id: 'do recurso' }).map(([name, label]) =>
+        <label key={name}>ID {label}<input name={name} pattern="[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}" title="Informe um UUID" /></label>)}
       <label>De<input type="date" name="from" /></label>
       <label>Até (exclusiva)<input type="date" name="to" /></label>
       <button className="button primary" type="submit">Filtrar auditoria</button>
+      <button className="button secondary" type="reset">Limpar filtros</button>
     </form>
     <ManagementState loading={loading} error={error} onRetry={refresh} />
     {data && !loading && !error && <>
       <p>{data.total} registros · página {data.page}</p>
       <ol>{data.entries.map(entry => <li key={entry.id}>
-        <p><time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString('pt-BR')}</time> · {entry.actor_name ?? 'Conta indisponível'} · {entry.action}</p>
+        <p><time dateTime={entry.occurred_at}>{new Date(entry.occurred_at).toLocaleString('pt-BR', { timeZone: 'UTC' })}</time> · {entry.actor_name ?? 'Conta indisponível'} · {entry.action}</p>
         <p>{resourceLabels[entry.resource_type as SystemAuditResourceType] ?? entry.resource_type} {entry.resource_id}</p>
         {entry.subject_user_id && <p>Pessoa afetada · {entry.subject_user_id}</p>}
         {entry.format_version === 0 ? <p>Registro antigo sem diferenças disponíveis</p> : entry.changes ? <details>

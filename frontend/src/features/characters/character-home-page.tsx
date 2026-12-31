@@ -1,5 +1,6 @@
 'use client';
 
+import { useLobbyAccess } from './use-lobby-access';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useRef, useState } from 'react';
@@ -47,7 +48,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [dailyRewardVersion, setDailyRewardVersion] = useState(0);
-  const [isCreator, setIsCreator] = useState(false);
+  const { setAccess, isCreator, canConfigureRooms, canCreateRooms } = useLobbyAccess(systemId, !loading);
   const recordRequestId = useRef(0);
 
   useEffect(() => {
@@ -61,7 +62,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     setSheetError(null);
     setInventoryError(null);
     setLoadError(null);
-    setIsCreator(false);
+    setAccess(null);
     loadCharacterHomePageData(systemId, characterId)
       .then(async (result) => {
         if (cancelled) return;
@@ -73,7 +74,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
         setSheetError(result.sheetError);
         const [accessResult] = await Promise.allSettled([getMySystemMemberships()]);
         if (cancelled) return;
-        setIsCreator(accessResult.status === 'fulfilled' && (accessResult.value.is_platform_admin || accessResult.value.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner')));
+        setAccess(accessResult.status === 'fulfilled' ? accessResult.value : null);
       })
       .catch(() => { if (!cancelled) { setSystem(null); setCharacter(null); setLoadError('Não foi possível carregar a tela do sistema. Tente novamente.'); } })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -129,7 +130,7 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
   if (voiceMode || tableId) return <VoiceSystemHome
     key={`${systemId}:${characterId}`} system={system} character={character} sheetDefinition={sheetDefinition} inventory={inventory}
     recordLoading={recordLoading} sheetError={sheetError} inventoryError={inventoryError} onRefreshRecord={() => { void refreshCharacterRecord(); }}
-    fields={fields} experience={experience} isCreator={isCreator} dailyRewardVersion={dailyRewardVersion} tableId={tableId}
+    fields={fields} experience={experience} isCreator={isCreator} canCreateRooms={canCreateRooms} dailyRewardVersion={dailyRewardVersion} tableId={tableId}
     onOpenTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)} onBackToLobby={() => push(`${baseHref}?mode=voice`)}
     onSwitch={() => push(`/systems/${encodeURIComponent(systemId)}/characters`)}
     onOpenSystemLobby={() => push(baseHref)}
@@ -147,6 +148,8 @@ export function CharacterHomePage({ systemId, characterId, preferredChatId = nul
     experience={experience}
     dailyRewardVersion={dailyRewardVersion}
     isCreator={isCreator}
+    canConfigureRooms={canConfigureRooms}
+    canCreateRooms={canCreateRooms}
     preferredChatId={preferredChatId}
     onOpenVoiceTable={id => push(`${baseHref}?mode=voice&tableId=${encodeURIComponent(id)}`)}
     onOpenVoiceLobby={() => push(`${baseHref}?mode=voice`)}

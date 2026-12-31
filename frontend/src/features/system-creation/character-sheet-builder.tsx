@@ -1,12 +1,12 @@
 'use client';
 
-import { controlLabels } from './sheet-field-tools';
+import { controlLabels, sheetEditIssue, sheetFieldDependents } from './sheet-field-tools';
 
 import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetCanvasChoices, unassignedSheetVisualElements } from '../character-sheet/composition';
-import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, clearInvalidCharacterSheetConditions, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
+import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
 import './system-creation.css';
@@ -42,15 +42,19 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
   const selectedOption = selectedOptionComponent?.type === 'single_select' ? selectedOptionComponent.options[selectedOptionKey!.optionIndex] : undefined;
   const selectedOptionLayout = selectedOption && selectedOptionComponent?.type === 'single_select' ? getCharacterSheetOptionLayout(selectedOption, selectedOptionKey!.optionIndex, selectedOptionComponent.options.length) : null;
 
+  function applyStructure(updated: CharacterSheetDefinition) {
+    const issue = sheetEditIssue(definition, updated);
+    setBuilderNotice(issue ?? '');
+    if (!issue) onChange(updated);
+  }
+
   function applyMove(updated: CharacterSheetDefinition) {
     if (updated === definition) {
       setBuilderNotice('Não foi possível mover: verifique o limite de campos.');
       return;
     }
 
-    const cleaned = clearInvalidCharacterSheetConditions(updated);
-    setBuilderNotice(cleaned.changed ? 'A dependência foi removida porque a escolha de origem ficou depois desta lista.' : '');
-    onChange(cleaned.definition);
+    applyStructure(updated);
   }
 
   function patchComponent(componentKey: string, patch: Partial<CharacterSheetComponent>) {
@@ -68,7 +72,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
   function patchOption(componentKey: string, optionIndex: number, patch: Partial<CharacterSheetOption>) {
     const cleaned = patchSheetOption(definition, componentKey, optionIndex, patch);
     if (!cleaned) return;
-    if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem não está mais disponível.');
+    setBuilderNotice('');
     onChange(cleaned.definition);
   }
 
@@ -111,20 +115,27 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     setSelectedOptionKey({ componentKey: key, optionIndex: 0 });
   }
 
-  function removeOption(componentKey: string, optionIndex: number) {
-    const cleaned = removeSheetOption(definition, componentKey, optionIndex);
-    if (!cleaned) return;
-    if (cleaned.changed) setBuilderNotice('A dependência foi removida porque a opção de origem foi excluída.');
-    onChange(cleaned.definition);
+  function removeOption(component: Extract<CharacterSheetComponent, { type: 'single_select' }>, index: number) {
+    const option = component.options[index]!;
+    const uses = sheetFieldDependents(definition, component.key, option.value ?? option.label);
+    if (uses.length) {
+      setBuilderNotice(`Antes de remover “${option.label}”, revise: ${uses.join(', ')}.`);
+      return;
+    }
+    const updated = removeSheetOption(definition, component.key, index);
+    if (!updated) return;
+    setBuilderNotice('');
+    onChange(updated.definition);
+    setSelectedOptionKey(null);
   }
 
   function changeType(component: CharacterSheetComponent, type: 'short_text' | 'long_text' | 'number') {
-    const base = { key: component.key, label: component.label, required: component.required, position: component.position, width: component.width, show_on_card: component.show_on_card };
-    const replacement: CharacterSheetComponent = { ...base, type };
+    if (component.type !== 'number' && component.type !== 'short_text' && component.type !== 'long_text') return;
+    const replacement: CharacterSheetComponent = { ...component, type };
+    if ('formula' in replacement) delete replacement.formula;
+    if (type === 'number' && replacement.default_value === '') delete replacement.default_value;
     const updated: CharacterSheetDefinition = { ...definition, steps: definition.steps.map((item) => ({ ...item, components: item.components.map((field) => field.key === component.key ? replacement : field) })) };
-    const cleaned = clearInvalidCharacterSheetConditions(updated);
-    if (cleaned.changed) setBuilderNotice('A dependência foi removida porque o campo deixou de ser uma lista de opções.');
-    onChange(cleaned.definition);
+    applyStructure(updated);
   }
 
   function addVisual(stepKey: string, type: CharacterSheetVisualElement['type'], compositionKey: string) {
@@ -171,9 +182,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     const updated = component.type === 'visual_composition'
       ? removeSheetComposition(definition, stepKey, component.key)
       : removeSheetComponent(definition, stepKey, component.key);
-    const cleaned = clearInvalidCharacterSheetConditions(updated);
-    if (cleaned.changed) setBuilderNotice('A dependência de uma lista foi removida porque o campo de origem foi excluído.');
-    onChange(cleaned.definition);
+    applyStructure(updated);
   }
 
   function handleCanvasPointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -271,7 +280,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
         return <div className="sheet-list-option-row" key={`${component.key}-${optionIndex}`}>
           <label>Opção {optionIndex + 1}<input maxLength={80} value={option.label} onChange={(event) => patchOption(component.key, optionIndex, { label: event.target.value })} /></label>
           <label>Mostrar quando<select value={dependency} onChange={(event) => setOptionCondition(component.key, optionIndex, event.target.value)}><option value="">Sempre disponível</option>{sourceComponents.flatMap((source) => source.type === 'single_select' ? source.options.map((sourceOption) => <option key={`${source.key}:${sourceOption.value ?? sourceOption.label}`} value={JSON.stringify({ component_key: source.key, value: sourceOption.value ?? sourceOption.label })}>{source.label}: {sourceOption.label}</option>) : [])}</select></label>
-          <button type="button" className="sheet-remove-button" disabled={component.options.length <= 1} onClick={() => removeOption(component.key, optionIndex)}>Remover</button>
+          <button type="button" className="sheet-remove-button" disabled={component.options.length <= 1} onClick={() => removeOption(component, optionIndex)}>Remover</button>
         </div>;
       })}<button type="button" onClick={() => addListOption(component)}>+ Adicionar opção</button></div>}
       {component.type === 'visual_composition' && <p className="sheet-composition-hint">Edite textos, imagens e escolhas na área visual abaixo. Esta composição aparece aqui na ficha do jogador.</p>}
@@ -354,7 +363,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
             <label>Altura (%)<input type="number" min={1} max={100} value={selectedOption.height ?? 30} onChange={(event) => patchOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex, { height: Number(event.target.value) })} /></label>
             <label>Rotação<input type="number" min={-360} max={360} value={selectedOption.rotation ?? 0} onChange={(event) => patchOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex, { rotation: Number(event.target.value) })} /></label>
           </div>
-          <button type="button" className="sheet-remove-button" disabled={selectedOptionComponent.options.length <= 1} onClick={() => { removeOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex); setSelectedOptionKey(null); }}>Remover opção</button>
+          <button type="button" className="sheet-remove-button" disabled={selectedOptionComponent.options.length <= 1} onClick={() => removeOption(selectedOptionComponent, selectedOptionKey!.optionIndex)}>Remover opção</button>
         </div> : selectedElementData && selectedElement?.stepKey === step.key && <div className="sheet-visual-controls">
           <strong>{selectedElementData.type === 'text' ? 'Editar texto' : 'Editar imagem'}</strong>
           {selectedElementData.type === 'text' ? <label>Texto<textarea maxLength={500} value={selectedElementData.text} onChange={(event) => patchElement(selectedElementData.key, { text: event.target.value })} /></label> : <>

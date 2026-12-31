@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useBeforeUnload } from '../shell/use-editor-navigation';
 import { Modal } from '../shell/modal';
 import { flushSync } from 'react-dom';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -32,6 +33,10 @@ export function ManagementDraftsProvider({ children }: { children: ReactNode }) 
   const [destination, setDestination] = useState<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const errorNotice = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (error && !busy) errorNotice.current?.focus();
+  }, [error, busy]);
   const working = useRef(false);
   const destinationRef = useRef<(() => void) | null>(null);
   const scopeRef = useRef<string[] | undefined>(undefined);
@@ -76,11 +81,7 @@ export function ManagementDraftsProvider({ children }: { children: ReactNode }) 
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível concluir. As alterações foram mantidas.'); }
     finally { for(const release of releases)release(); working.current = false; setBusy(false); changed(); }
   }
-  useEffect(() => {
-    const unload = (event: BeforeUnloadEvent) => { if (isPending()) { event.preventDefault(); event.returnValue = ''; } };
-    window.addEventListener('beforeunload', unload);
-    return () => window.removeEventListener('beforeunload', unload);
-  }, [isPending]);
+  useBeforeUnload(isPending);
   const value = useMemo(() => ({ register, changed, hasPending, isPending, requestNavigation }), [register, changed, hasPending, isPending, requestNavigation]);
   return <DraftsContext.Provider value={value}>{children}
     <Modal open={Boolean(destination)} onClose={stay} busy={busy} title="Alterações não salvas" actions={<>
@@ -89,7 +90,7 @@ export function ManagementDraftsProvider({ children }: { children: ReactNode }) 
       <button type="button" className="button primary" disabled={busy} onClick={() => void resolve(true)}>{busy ? <BifrostLoading variant="inline" label="Salvando…" /> : 'Salvar e continuar'}</button>
     </>}>
       <p>Há alterações pendentes nesta seção. Alterações já confirmadas pelo salvamento automático permanecem salvas.</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" ref={errorNotice} tabIndex={-1}>{error}</p>}
     </Modal>
   </DraftsContext.Provider>;
 }

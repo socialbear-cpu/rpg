@@ -289,7 +289,7 @@ export function CharacterRecord({ character, definition, experience, inventory, 
   }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if(!inventoryEnabled)return;
+    if (!inventoryEnabled || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const nextTab = event.key === 'ArrowRight' ? (activeTab === 'sheet' ? 'inventory' : 'sheet')
       : event.key === 'ArrowLeft' ? (activeTab === 'sheet' ? 'inventory' : 'sheet')
         : event.key === 'Home' ? 'sheet'
@@ -339,6 +339,11 @@ export function CharacterRecord({ character, definition, experience, inventory, 
             <CharacterInventoryView key={character.id} inventory={inventory} selectedStackId={selectedStackId} onSelect={setSelectedStackId}
               onConsume={(stack) => void consume(stack)} consuming={consuming || loading} />
           </>}
+      {(activeTab === 'sheet' ? sheetError : inventoryError) &&
+        <button type="button" className="button secondary" disabled={loading} onClick={() => {
+          tabButtons.current[activeTab]?.focus();
+          onRefresh();
+        }}>Tentar novamente</button>}
     </div>
   </section>;
 }

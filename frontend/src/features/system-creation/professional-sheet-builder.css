@@ -27,7 +27,7 @@
   margin: 0; padding: .9rem 0 0; border: 0; border-top: 1px solid var(--sheet-border);
 }
 .sheet-rules legend { padding-right: .65rem; font-weight: 600; }
-.sheet-rules h5 { margin: .8rem 0 0; font: 600 1rem var(--bifrost-font-heading); }
+.sheet-rules h5, .sheet-rules > details > summary { margin: .8rem 0 0; font: 600 1rem var(--bifrost-font-heading); }
 .sheet-rules :is(input, select, label, button, details) { min-width: 0; max-width: 100%; }
 .professional-sheet .sheet-rule-options, .sheet-rules label:has(input[type="checkbox"]), .sheet-rule-options label:has(input[type="checkbox"]) {
   display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
@@ -41,6 +41,7 @@
 .sheet-step-controls, .sheet-field-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: end; }
 .professional-sheet :is(.sheet-step-controls, .sheet-player-preview) button { display: inline-flex; align-items: center; gap: .4rem; }
 .sheet-step-controls { margin-bottom: .8rem; }
+.sheet-field-tools > details, .sheet-step-controls > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .sheet-design-canvas, .sheet-properties, .sheet-visual-workspace { min-width: 0; padding-block: .9rem; border-top: 1px solid var(--sheet-border); }
 .sheet-design-canvas h4, .sheet-properties h4, .sheet-player-preview h4 { margin: 0 0 .3rem; }
 .sheet-design-canvas > section { margin-top: .6rem; }

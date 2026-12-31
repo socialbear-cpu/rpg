@@ -1,14 +1,33 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { getValidAccessToken, hasSession, hasRecoverySession, sessionRequiresMfa, subscribeSessionChanges } from '../../supabase-auth';
 import { readAuthCallback } from '../../auth-state';
 import { safeAuthReturnPath } from '../../auth-navigation';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
+const sectionAnchor = /^#[\w-]+(?:\/[\w-]+)*$/;
+
 export function AuthSessionBoundary({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/';
+  const loginDestination = useRef<URL | null>(null);
+  // A cached return can repeat the requested anchor. Normalize it before the editor reads the section.
+  useLayoutEffect(() => {
+    const { origin, search, hash } = window.location;
+    const destination = loginDestination.current;
+    loginDestination.current = null;
+    if (pathname === '/' || pathname === '/security') {
+      const params = new URLSearchParams(search);
+      if (pathname === '/security' && params.get('manage') === '1') return;
+      const target = new URL(safeAuthReturnPath(params.get('next'), origin), origin);
+      if (sectionAnchor.test(target.hash)) loginDestination.current = target;
+    } else if (destination && destination.pathname === pathname && destination.search === search
+      && (!hash || hash === destination.hash + destination.hash)
+      && hasSession() && !sessionRequiresMfa()) {
+      history.replaceState(history.state, '', destination.hash);
+    }
+  }, [pathname]);
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ path: '', ready: false, error: false });
@@ -29,7 +48,10 @@ export function AuthSessionBoundary({ children }: { children: ReactNode }) {
     void getValidAccessToken().then(token => {
       if (!active) return;
       const protectedPage = /^\/(dashboard|systems|account-settings|security|profile|players|friends|trading|messages)(\/|$)/.test(pathname);
-      const next = safeAuthReturnPath(`${window.location.pathname}${window.location.search}`, window.location.origin);
+      // Keep navigation anchors, never forward callback parameters in the return URL.
+      const { pathname: path, search, hash, origin } = window.location;
+      const anchor = sectionAnchor.test(hash) ? hash : '';
+      const next = safeAuthReturnPath(path + search + anchor, origin);
       if (!token && protectedPage) { router.replace(`/?next=${encodeURIComponent(next)}`); return; }
       if (token && hasRecoverySession() && pathname !== '/' && pathname !== '/security') { router.replace('/'); return; }
       if (token && protectedPage && pathname !== '/security' && sessionRequiresMfa()) {

@@ -41,6 +41,7 @@ export type {
   ProfileComment,
 } from './api/social';
 export {
+  getMessageSummaries,
   getDirectConversations,
   getSocialGroups,
   createSocialGroup,

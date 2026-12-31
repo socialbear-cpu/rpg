@@ -92,6 +92,7 @@ main.unified-system-home.unified-expanded>.unified-shell { max-width:none; }
 .unified-expanded .unified-grid { grid-template-columns:minmax(0,1fr); margin-top:0; }
 .unified-expanded .unified-conversation { min-height:360px; height:calc(100dvh - 124px); border:0; border-radius:0; background:transparent; }
 .unified-expanded .unified-chat-header { padding:4px; border:0; }
+.unified-expanded .unified-room-pane { min-height:320px; overflow:auto; }
 
 .unified-expanded .unified-chat-actions button { min-height:44px; border:0; border-radius:var(--bifrost-control-radius); background:transparent; color:var(--ul-muted); font-size:12px; }
 .unified-expanded :is(.unified-general-messages,.unified-room-pane .chat-messages) { display:flex; flex-direction:column; flex:1; gap:28px; min-height:100px; max-height:none; width:100%; padding:28px max(24px,calc((100% - 640px)/2)) 38px; margin:0; overflow:auto; }

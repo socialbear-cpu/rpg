@@ -55,7 +55,10 @@ export function ManagementEditorPanel({ title, busy, onClose, error, children }:
       <h3 ref={heading} tabIndex={-1}>{title}</h3>
       <button type="button" className="button secondary" disabled={busy} onClick={onClose}>Fechar</button>
     </header>
-    {error && <div className="management-feedback"><p ref={feedback} tabIndex={-1} role="alert">{error}</p></div>}
+    {/* A retry from the drafts dialog temporarily clears the error. Keep its focus target mounted. */}
+    <div className="management-feedback" hidden={!error}>
+      <p ref={feedback} tabIndex={-1} role="alert">{error}</p>
+    </div>
     {children}
   </section>;
 }

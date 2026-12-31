@@ -1,11 +1,14 @@
-import type {AdministrativeActivityPage,AdministrativeListQuery,AdministrativeLocationDetail,AdministrativeLocationInput,AdministrativeLocationPage,AdministrativeMemberPage,AdministrativeMutation,AdministrativeOverview,MemberStatus} from '@rpg/contracts/http/system-administration';
+import type {ModeratorPermissions,AdministrativeActivityPage,AdministrativeListQuery,AdministrativeLocationDetail,AdministrativeLocationInput,AdministrativeLocationPage,AdministrativeMemberPage,AdministrativeMutation,AdministrativeOverview,MemberStatus} from '@rpg/contracts/http/system-administration';
 export type * from '@rpg/contracts/http/system-administration';
-import {authenticatedRequest,jsonRequest} from './client';
+import {authenticatedRequest,jsonRequest,queryString} from './client';
 import {config} from '../config';
 import {getValidAccessToken} from '../supabase-auth';
 
 const base=(systemId:string)=>`/api/v1/owner/game-systems/${encodeURIComponent(systemId)}/administration`;
-function queryString(query:AdministrativeListQuery){const params=new URLSearchParams();for(const[key,value]of Object.entries(query))if(value!==undefined&&value!=='')params.set(key,String(value));const text=params.toString();return text?'?'+text:'';}
+
+export function saveModeratorPermissions(systemId:string, input:ModeratorPermissions) {
+ return jsonRequest<ModeratorPermissions>(base(systemId)+'/moderation','PUT',input);
+}
 export function getAdministrativeOverview(systemId:string){return authenticatedRequest<AdministrativeOverview>(base(systemId)+'/overview');}
 export function getAdministrativeMembers(systemId:string,query:AdministrativeListQuery={}){return authenticatedRequest<AdministrativeMemberPage>(base(systemId)+'/members'+queryString(query));}
 export function getAdministrativeLocations(systemId:string,query:AdministrativeListQuery={}){return authenticatedRequest<AdministrativeLocationPage>(base(systemId)+'/locations'+queryString(query));}

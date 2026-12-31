@@ -21,18 +21,19 @@ it('does not remove a verified factor from a password-only session', async () =>
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-it('disables the last verified factor only after AAL2 verification and refreshes enrollment status', async () => {
+it.each([true, false])('removes the factor once with AAL2 even when refresh fails (%s)', async (failRefresh) => {
   const token = `header.${btoa(JSON.stringify({ aal: 'aal2' }))}.signature`;
   let factors = [{ id: 'factor', factor_type: 'totp', status: 'verified' }];
   const methods: string[] = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/factors/factor')) { methods.push(init?.method ?? 'GET'); factors = []; return Response.json({ id: 'factor' }); }
+    if (failRefresh && !factors.length) return Response.json({}, { status: 503 });
     return Response.json({ access_token: token, user: { id: 'user', factors }, id: 'user', factors });
   });
   await auth.signIn({ email: 'test@example.invalid', password: 'password' });
-  await auth.disableTotpFactor('factor');
+  expect(await auth.disableTotpFactor('factor')).toEqual(failRefresh ? null : []);
   expect(methods).toEqual(['DELETE']);
-  expect(await auth.listAuthFactors()).toEqual([]);
+  if (!failRefresh) expect(await auth.listAuthFactors()).toEqual([]);
 });
 
 it('resolves an email callback without verified factors without requiring enrollment', async () => {

@@ -2,7 +2,7 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useCreationExit } from '../shell/use-creation-exit';
+import { useCreationExit, useEditorNavigation } from '../shell/use-editor-navigation';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { deleteGameSystemCover, updateGameSystem, uploadGameSystemCover, type CharacterSheetDefinition, type CreateGameSystemInput, type GameSystem } from '../../api';
 import { ProfessionalSheetBuilder } from './professional-sheet-builder';
@@ -47,6 +47,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
   const dirty = !createdSystem && Boolean(name || description || password || coverFile || tags.length
     || access !== 'public' || definition !== initialDefinition);
   const exit = useCreationExit(dirty, saving, () => push('/dashboard'));
+  useEditorNavigation(exit);
   useEffect(() => { if (step === 'sheet') sheetTitle.current?.focus(); }, [step]);
   useEffect(() => { if (error) alert.current?.focus(); }, [error]);
 
@@ -64,7 +65,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
     event.preventDefault();
     if (!name.trim()) return;
     if (access === 'password' && new TextEncoder().encode(password).length > 72) {
-      setError('A senha ultrapassa 72 bytes. Reduza o tamanho ou use menos caracteres especiais.');
+      setError('Use até 72 bytes na senha.');
       return;
     }
     if (coverFileError) {
@@ -74,6 +75,8 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
     setError(null);
     setStep('sheet');
   }
+
+  function openSystem(id: string) { push(`/dashboard/systems/${encodeURIComponent(id)}/manage#localities`); }
 
   async function finishCreation(system: GameSystem) {
     if (coverFile) {
@@ -89,23 +92,18 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         cover_focus_y: coverFocusY,
       });
     }
-    push(`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`);
+    openSystem(system.id);
   }
 
   async function submitSystem() {
     setError(null);
-    if (coverFileError) {
-      setError(coverFileError);
-      setStep('details');
-      return;
-    }
     const problem = creationIssue(definition);
     if (!valid || problem) {
       setError(problem ?? 'Corrija as fórmulas antes de criar o sistema.');
       return;
     }
     if (!isCharacterSheetDefinitionValid(definition)) {
-      setError('Revise as etapas, campos, opções e elementos visuais (incluindo URLs HTTPS) antes de continuar.');
+      setError('Revise as etapas, campos, opções e imagens HTTPS.');
       return;
     }
     setSaving(true);
@@ -125,7 +123,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
       const reason = error instanceof Error ? error.message : '';
       setError(system
         ? 'Sistema criado. ' + (reason || 'Não foi possível salvar a imagem.')
-        : reason || 'Não foi possível criar o sistema. Tente novamente.');
+        : reason || 'Falha ao criar o sistema.');
     } finally {
       setSaving(false);
     }
@@ -138,17 +136,17 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         await deleteGameSystemCover(pendingCoverPath);
         setPendingCoverPath(null);
       } catch {
-        setError('Não foi possível limpar a imagem temporária. Tente novamente ou salve a imagem antes de continuar.');
+        setError('Falha ao remover a capa temporária. Tente novamente.');
         return;
       }
     }
-    push(`/dashboard/systems/${encodeURIComponent(createdSystem.id)}/manage#localities`);
+    openSystem(createdSystem.id);
   }
 
   return (
     <main className="system-creation-page">
-      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={id => push(`/dashboard/systems/${encodeURIComponent(id)}/manage#localities`)} /></Suspense>}
-      <AppHeader activeItem="Criar sistema" />
+      {templatesOpen && <Suspense fallback={<BifrostLoading variant="panel" label="Carregando biblioteca…" />}><SystemTemplateLibrary onClose={() => setTemplatesOpen(false)} onCloned={openSystem} /></Suspense>}
+      <AppHeader activeItem="Criar sistema" onLogout={exit.requestNavigation} />
       {exit.confirmation}
       <PageNavigation onBack={exit.requestExit} backHref="/dashboard" backLabel="Voltar aos sistemas" />
       <div className="system-creation-progress"><span>ETAPA {step === 'details' ? '1' : '2'} DE 2</span><span>{step === 'details' ? 'Detalhes do sistema' : 'Ficha do personagem'}</span></div>
@@ -156,7 +154,7 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         <form className="system-creation-panel" onSubmit={continueToSheet}>
           <span className="sheet-builder-eyebrow">NOVO SISTEMA</span>
           <h1>Crie um mundo para jogar</h1>
-          <p>Defina a apresentação do sistema e, em seguida, os campos da ficha de personagem.</p>
+          <p>Configure o sistema e depois a ficha.</p>
           <button className="secondary-button" type="button" onClick={() => setTemplatesOpen(true)}>Biblioteca de templates</button>
           <SystemDetailsFields name={name} description={description} autoFocus onNameChange={setName} onDescriptionChange={setDescription} />
           <label>Quem pode entrar?
@@ -198,14 +196,14 @@ export function SystemCreationWizard({ createSystem, push }: SystemCreationWizar
         </form>
       ) : (
         <div className="system-creation-panel system-creation-sheet-panel">
-          <div className="system-creation-title"><span className="sheet-builder-eyebrow">{name.trim()}</span><h1 ref={sheetTitle} tabIndex={-1}>Como são os personagens?</h1><p>Adicione os campos usados pela ficha deste sistema.</p></div>
+          <div className="system-creation-title"><span className="sheet-builder-eyebrow">{name.trim()}</span><h1 ref={sheetTitle} tabIndex={-1}>Como são os personagens?</h1><p>Defina os campos da ficha.</p></div>
           <fieldset disabled={saving || !!createdSystem} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
             <ProfessionalSheetBuilder definition={definition} onValidityChange={setValid} onChange={setDefinition} />
           </fieldset>
           {error && <p ref={alert} tabIndex={-1} className="systems-error" role="alert">{error}</p>}
           <div className="system-creation-actions">
             <button type="button" className="secondary-button" disabled={saving || Boolean(createdSystem)} onClick={() => { setError(null); setValid(true); setStep('details'); }}>Voltar</button>
-            <button type="button" className="primary-button" disabled={saving} onClick={() => void submitSystem()}>{saving ? (createdSystem ? <BifrostLoading variant="inline" label="Salvando imagem..." /> : <BifrostLoading variant="inline" label="Criando sistema..." />) : createdSystem ? 'Tentar salvar imagem novamente' : 'Criar sistema'}</button>
+            <button type="button" className="primary-button" disabled={saving} onClick={() => void submitSystem()}>{saving ? <BifrostLoading variant="inline" label={createdSystem ? "Salvando imagem..." : "Criando sistema..."} /> : createdSystem ? 'Tentar salvar imagem novamente' : 'Criar sistema'}</button>
           </div>
           {createdSystem && <button type="button" className="secondary-button" disabled={saving} onClick={() => void continueWithoutCover()}>Continuar sem imagem</button>}
         </div>

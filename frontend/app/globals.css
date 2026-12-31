@@ -88,7 +88,6 @@ h1, h2, h3, h4 {
 .character-entry-eyebrow,
 .character-card-system,
 .system-creation-eyebrow,
-.system-card-eyebrow,
 .sheet-builder-eyebrow {
   color: #a78bfa;
 }
@@ -99,9 +98,7 @@ h1, h2, h3, h4 {
 .character-unavailable,
 .character-form,
 .lobby-room-card,
-.system-creation-panel,
-.system-card,
-.systems-empty-state {
+.system-creation-panel {
   border-color: #292c38;
   background: #171922;
 }

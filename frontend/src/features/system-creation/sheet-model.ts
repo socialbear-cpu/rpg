@@ -163,6 +163,9 @@ export function patchSheetOption(definition: CharacterSheetDefinition, component
         : field),
     })),
   };
+  if ((updatedOption.value ?? updatedOption.label) === (oldOption.value ?? oldOption.label)) {
+    return { definition: updatedDefinition, changed: false };
+  }
   return clearInvalidCharacterSheetConditions(updatedDefinition);
 }
 

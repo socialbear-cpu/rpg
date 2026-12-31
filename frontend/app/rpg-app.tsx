@@ -37,6 +37,7 @@ export function RpgApp({ children }: { children?: ReactNode }) {
   const authCallbackHandled = useRef(false);
   const [mode, setMode] = useState<AccountMode>('login');
   const [notice, setNotice] = useState<Notice>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [email, setEmail] = useState('');
@@ -48,7 +49,15 @@ export function RpgApp({ children }: { children?: ReactNode }) {
   const [pendingSystemDeletion, setPendingSystemDeletion] = useState<PendingSystemDeletion | null>(null);
   const [systemDeletionChecking, setSystemDeletionChecking] = useState(false);
   const [systemDeletionBusy, setSystemDeletionBusy] = useState(false);
+  const [systemDeleted, setSystemDeleted] = useState(false);
   const [systemDeletionMessage, setSystemDeletionMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const element = noticeRef.current;
+    if (!element || !notice) return;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [notice]);
 
   useEffect(() => {
     if (authCallbackHandled.current) return;
@@ -58,7 +67,7 @@ export function RpgApp({ children }: { children?: ReactNode }) {
 
     const callback = consumeAuthCallback();
     if (hasRecoverySession()) setRecovery(true);
-    else if (callback.error) setNotice({ message: `${callback.error} Informe seu e-mail e solicite outro link.`, error: true });
+    else if (callback.error) setNotice({ message: `${callback.error} Para recuperar o acesso, informe seu e-mail e escolha “Esqueci minha senha”.`, error: true });
     if (sessionRequiresMfa()) {
       router.replace('/security?next=%2F');
       return;
@@ -93,6 +102,7 @@ export function RpgApp({ children }: { children?: ReactNode }) {
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (authBusy || recoveryBusy) return;
     setNotice(null);
     setAuthBusy(true);
     try {
@@ -101,6 +111,8 @@ export function RpgApp({ children }: { children?: ReactNode }) {
         if (result.access_token) {
           router.push(loginDestination());
         } else {
+          setPassword('');
+          setMode('login');
           showNotice('Cadastro recebido. Confirme seu e-mail para poder entrar.');
         }
       } else {
@@ -117,9 +129,12 @@ export function RpgApp({ children }: { children?: ReactNode }) {
 
   async function submitRecovery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (recoveryBusy) return;
+    setNotice(null);
     setRecoveryBusy(true);
     try {
       await updatePassword(newPassword);
+      setNewPassword('');
       setRecovery(false);
       setMode('login');
       showNotice('Senha atualizada. Entre com a nova senha.');
@@ -142,38 +157,44 @@ export function RpgApp({ children }: { children?: ReactNode }) {
   }
 
   async function resetPassword() {
+    if (authBusy || recoveryBusy) return;
     if (!email.trim()) {
       showNotice('Informe seu e-mail antes de solicitar a recuperação.', true);
       return;
     }
+    setRecoveryBusy(true);
+    setNotice(null);
     try {
       await requestPasswordReset(email.trim());
       showNotice('Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.');
     } catch (error) {
       showNotice(error instanceof Error ? error.message : 'Não foi possível solicitar a recuperação.', true);
+    } finally {
+      setRecoveryBusy(false);
     }
   }
 
   async function confirmSystemDeletion() {
-    if (!pendingSystemDeletion) return;
+    if (!pendingSystemDeletion || systemDeletionBusy || systemDeleted) return;
     setSystemDeletionBusy(true);
     setSystemDeletionMessage(null);
-    let coverRemoved = false;
+    let deleted = false;
     try {
       const { systems } = await getGameSystems({ includeArchived: true });
       const system = systems.find((entry) => entry.id === pendingSystemDeletion.systemId);
       if (!system) throw new Error('O sistema não foi encontrado ou você não tem permissão para excluí-lo.');
-      if (system.cover_image_path) {
-        await deleteGameSystemCover(system.cover_image_path);
-        coverRemoved = true;
+      if (system.name !== pendingSystemDeletion.systemName) {
+        throw new Error('O nome do sistema mudou. Cancele a exclusão e solicite outro link com o nome atual.');
       }
-      await deleteGameSystem(system.id);
+      const result = await deleteGameSystem(system.id);
+      if (result.status !== 'deleted') throw new Error('Exclusão não confirmada.');
+      deleted = true;
       clearPendingSystemDeletion();
+      if (system.cover_image_path) await deleteGameSystemCover(system.cover_image_path);
       router.replace('/dashboard');
     } catch (error) {
-      setSystemDeletionMessage(coverRemoved
-        ? 'A imagem de capa foi removida, mas o sistema não foi excluído. Você pode solicitar outro link e tentar novamente.'
-        : error instanceof Error ? error.message : 'Não foi possível excluir o sistema.');
+      if (deleted) setSystemDeleted(true);
+      else setSystemDeletionMessage(error instanceof Error ? error.message : 'Não foi possível excluir o sistema.');
     } finally {
       setSystemDeletionBusy(false);
     }
@@ -206,12 +227,22 @@ export function RpgApp({ children }: { children?: ReactNode }) {
     <section className="auth-form-panel">
       <div className="auth-form-wrap">
         <div className="auth-card">
+          {systemDeleted ? <>
+            <p role="alert">Sistema excluído. Não foi possível confirmar a remoção da capa.</p>
+            <button className="text-button" type="button" onClick={() => router.replace('/dashboard')}>Voltar aos sistemas</button>
+          </> : <>
           <div className="account-card-heading"><p className="eyebrow">CONFIRMAÇÃO POR E-MAIL</p><h2>Excluir sistema</h2></div>
           <p>Você confirmou seu e-mail. Confirme a exclusão permanente de <strong>{pendingSystemDeletion.systemName}</strong> e dos dados relacionados.</p>
           {systemDeletionMessage && <div className="notice error" role="alert">{systemDeletionMessage}</div>}
           <button className="system-deletion-confirm-button" type="button" disabled={systemDeletionBusy} onClick={() => void confirmSystemDeletion()}>
             {systemDeletionBusy ? <BifrostLoading variant="inline" label="Excluindo..." /> : 'Confirmar exclusão permanente'}
           </button>
+          <button className="text-button" type="button" disabled={systemDeletionBusy} onClick={() => {
+            clearPendingSystemDeletion();
+            setPendingSystemDeletion(null);
+            router.replace('/dashboard');
+          }}>Cancelar exclusão</button>
+          </>}
         </div>
       </div>
     </section>
@@ -224,7 +255,7 @@ export function RpgApp({ children }: { children?: ReactNode }) {
         {children}
         <section className="auth-form-panel" aria-label={recovery ? 'Recuperar acesso' : mode === 'signup' ? 'Criar conta' : 'Entrar'}>
           <div className="auth-form-wrap">
-            {notice && <div className={`notice${notice.error ? ' error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.message}</div>}
+            {notice && <div ref={noticeRef} tabIndex={-1} className={`notice${notice.error ? ' error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.message}</div>}
             {accountCard}
           </div>
         </section>

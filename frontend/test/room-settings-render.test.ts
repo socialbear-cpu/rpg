@@ -22,7 +22,7 @@ describe('room configuration', () => {
 
   it('does not show creation to managers without the Owner role', () => {
     const html = renderToStaticMarkup(createElement(LobbyCreatorTools, {
-      system: { id: 'system' } as GameSystem, characters: [], characterLoadError: null, canCreateRooms: false,
+      system: { id: 'system' } as GameSystem, canCreateRooms: false,
     }));
     expect(html).toContain('Gerenciar salas e permissões');
     expect(html).not.toContain('<form');

@@ -118,6 +118,11 @@ BEGIN
     PERFORM set_config('request.jwt.claim.sub',owner_id::TEXT,true);
     PERFORM pg_temp.expect(public.system_administration('archive_location',world,square)->>'status'='ok',
         'room can be archived with navigation history');
+    PERFORM pg_temp.expect(public.save_locality_navigation(world,square,draft||'{"expected_revision":1}'::jsonb)->>'status'='archived',
+        'a pending map edit cannot change a room archived without changing its revision');
+    PERFORM pg_temp.expect(public.read_locality_navigation(world,NULL)->'rooms' @>
+        jsonb_build_array(jsonb_build_object('id',square,'archived',true,'revision',1,'connections',jsonb_build_array(pass))),
+        'archive rejection leaves the navigation revision unchanged');
     PERFORM set_config('request.jwt.claim.sub',player_id::TEXT,true);
     map := public.read_locality_navigation(world,hero);
     PERFORM pg_temp.expect(map->>'current_room_id' IS NULL AND map::TEXT NOT LIKE '%'||square::TEXT||'%'

@@ -8,6 +8,46 @@ async function openIdentity(page:Page){
  await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
 }
 test.beforeEach(async({request})=>{const response=await request.post('http://127.0.0.1:41901/__qa/administration/reset');expect(response.ok()).toBe(true);});
+for (const fallback of [false, true]) {
+  test('ORG-09 management anchors keep drafts across history ' + (fallback ? 'fallback' : 'native'), async ({ page }) => {
+    if (fallback) await page.addInitScript(() => Object.defineProperty(window, 'navigation', { value: undefined, configurable: true }));
+    await login(page);
+    await page.goto(path + '#overview/presentation');
+    const prompt = page.getByRole('dialog', { name: 'Alterações não salvas' });
+    const name = page.getByLabel('Nome do sistema', { exact: true });
+    await name.fill('Destino da Aurora');
+    const search = page.getByRole('searchbox', { name: 'Buscar no Códice' });
+    await search.fill('Atividade do sistema');
+    await search.press('Enter');
+    await expect(page).toHaveURL(path + '#overview/activity');
+    await page.evaluate(() => history.back());
+    await expect(page.getByRole('button', { name: 'Apresentação', exact: true })).toHaveAttribute('aria-current', 'location', { timeout: 2500 });
+    await expect(prompt).toBeHidden();
+    await expect(name).toHaveValue('Destino da Aurora');
+    await page.evaluate(() => history.forward());
+    await expect(page).toHaveURL(path + '#overview/activity');
+    await page.evaluate(() => { location.hash = '#settings/access'; });
+    await prompt.getByRole('button', { name: 'Permanecer na página' }).click();
+    await expect(name).toHaveValue('Destino da Aurora');
+    await page.evaluate(() => { location.hash = '#settings/access'; });
+    await prompt.getByRole('button', { name: 'Descartar alterações' }).click();
+    await expect(page).toHaveURL(path + '#settings/access');
+    await page.getByLabel('Forma de acesso').selectOption('password');
+    const password = page.getByLabel('Senha do sistema');
+    await password.fill('Somente-em-memoria-123');
+    await page.evaluate(() => { location.hash = '#settings/audit'; });
+    await expect(page.getByRole('button', { name: 'Auditoria', exact: true })).toHaveAttribute('aria-current', 'location');
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(path + '#settings/access');
+    await expect(password).toHaveValue('Somente-em-memoria-123');
+    expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('Somente-em-memoria-123');
+    await page.getByRole('button', { name: 'Visão geral', exact: true }).click();
+    await prompt.getByRole('button', { name: 'Descartar alterações' }).click();
+    await expect(name).toHaveValue('Órbita de Aço');
+    await expect(page.getByRole('button', { name: 'Recuperar alterações' })).toHaveCount(0);
+  });
+}
+
 test('hash navigation, reload, back and forward use the selected section',async({page})=>{
  await login(page);await page.goto(path+'#settings');await expect(page.getByRole('heading',{name:'Configurações',exact:true})).toBeVisible();
  const icons = page.getByRole('navigation', { name: 'Seções de gerenciamento' }).locator('svg use');
@@ -49,9 +89,169 @@ test('protects leaving the management route and preserves forward history',async
  await page.goForward();await expect(page).toHaveURL(/manage#overview$/);await openIdentity(page);await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();
  await page.getByLabel('Nome do sistema',{exact:true}).fill('Proteger saída');await page.getByLabel('Abrir conta',{exact:true}).click();await page.getByRole('button',{name:'Sair da conta',exact:true}).click();await expect(page.getByRole('dialog',{name:'Alterações não salvas'})).toBeVisible();await page.getByRole('button',{name:'Permanecer na página'}).click();await expect(page.getByLabel('Nome do sistema',{exact:true})).toHaveValue('Proteger saída');
 });
+test('ORG-09 lifecycle isolates cancellation, retry and reactivation', async ({ page }) => {
+  await login(page);
+  const actions: string[] = [];
+  await page.route('**/api/v1/game-systems/' + ownerId + '/lifecycle', route => {
+    const { action } = route.request().postDataJSON();
+    actions.push(action);
+    if (actions.length === 1) return route.fulfill({ status: 403, json: { error: 'Falha simulada' } });
+    const active = action === 'activate';
+    return route.fulfill({ json: { status: active ? 'activated' : 'archived', is_active: active } });
+  });
+  await page.goto(path + '#settings/availability');
+  const area = page.getByRole('region', { name: 'Disponibilidade do sistema' });
+  const disable = area.getByRole('button', { name: 'Desativar sistema' });
+  const dialog = page.getByRole('dialog', { name: 'Desativar sistema?' });
+  await disable.click();
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  expect(actions).toEqual([]);
+  await disable.click();
+  await dialog.getByRole('button', { name: 'Desativar sistema' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('alert').filter({ hasText: 'Falha simulada' })).toHaveCount(0);
+  await disable.click();
+  await dialog.getByRole('button', { name: 'Desativar sistema' }).click();
+  await expect(area.getByRole('status')).toContainText('preservados');
+  await area.getByRole('button', { name: 'Reativar sistema' }).click();
+  await expect(area.getByRole('status')).toContainText('reativado');
+  expect(actions).toEqual(['archive', 'archive', 'activate']);
+});
+
+test('ORG-09 deletion only requests an email after matching the system name', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  let emails = 0;
+  const deletes: string[] = [];
+  await page.route('**/api/v1/game-systems/' + ownerId, route => {
+    if (route.request().method() !== 'DELETE') return route.continue();
+    deletes.push(route.request().url());
+    return route.abort();
+  });
+  await page.route('**/auth/v1/user', route => route.fulfill({ json: { id: 'test', email: 'owner@example.test' } }));
+  await page.route('**/auth/v1/otp**', route => ++emails === 1
+    ? route.fulfill({ status: 400, json: { msg: 'Falha de envio' } })
+    : route.fulfill({ json: {} }));
+  await page.goto(path + '#settings/deletion');
+  const area = page.getByRole('region', { name: 'Excluir sistema permanentemente' });
+  const name = await area.locator('label strong').innerText();
+  const input = area.getByRole('textbox');
+  const send = area.getByRole('button', { name: 'Enviar link de confirmação' });
+  await input.fill(name + 'x');
+  await expect(send).toBeDisabled();
+  expect(emails).toBe(0);
+  await input.fill(name);
+  await send.click();
+  await expect(area.getByRole('alert')).toContainText('Falha de envio');
+  await expect(input).toHaveValue(name);
+  expect(await page.evaluate(() => localStorage.getItem('rpg.pending-system-deletion'))).toBeNull();
+  await send.click();
+  await expect(area.getByRole('status')).toContainText('mesmo navegador');
+  await expect(area.getByRole('alert')).toHaveCount(0);
+  expect(emails).toBe(2);
+  expect(deletes).toEqual([]);
+});
+
+test('ORG-09 access refreshes the impact before retrying a failed change', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  const settings = { access_mode: 'approval', revision: 1, pending_requests: 3, password_configured: false };
+  const writes: unknown[] = [];
+  await page.route('**/api/v1/owner/game-systems/' + ownerId + '/settings/access**', route => {
+    if (route.request().method() === 'PUT') {
+      writes.push(route.request().postDataJSON());
+      if (writes.length === 1) {
+        settings.pending_requests = 1;
+        return route.fulfill({ status: 409, json: { error: 'Conflito' } });
+      }
+      Object.assign(settings, { access_mode: 'invite_only', revision: 2, pending_requests: 0 });
+    }
+    return route.fulfill({ json: settings });
+  });
+  await page.goto(path + '#settings/access');
+  const form = page.getByRole('region', { name: 'Acesso do sistema' });
+  const mode = form.getByLabel('Forma de acesso');
+  const save = form.getByRole('button', { name: 'Salvar acesso' });
+  const dialog = page.getByRole('dialog');
+  const confirm = dialog.getByRole('button', { name: 'Confirmar alteração' });
+  await mode.selectOption('invite_only');
+  await save.click();
+  await expect(dialog).toContainText('3 pedidos pendentes');
+  await dialog.getByRole('button', { name: 'Voltar' }).click();
+  await expect(mode).toHaveValue('invite_only');
+  expect(writes).toHaveLength(0);
+  await save.click();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await save.click();
+  await expect(dialog).toContainText('1 pedido pendente será cancelado');
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  const change = { access_mode: 'invite_only', expected_revision: 1, confirm_cancel_pending: true };
+  expect(writes).toEqual([change, change]);
+  await page.reload();
+  await expect(mode).toHaveValue('invite_only');
+});
+
+test('ORG-09 moderator grants are shared per system and revocable', async ({ page }) => {
+  await login(page);
+  const base = '**/api/v1/owner/game-systems/' + ownerId + '/administration/';
+  let policy = { revision: 0, permissions: [] as string[] };
+  let mod = false;
+  await page.route('**/api/v1/game-systems/' + ownerId + '/management', async route => {
+    const response = await route.fetch();
+    const context = await response.json();
+    if (mod) {
+      context.access.memberships = [{ game_system_id: ownerId, role: 'mod' }];
+      context.capabilities = { enter: true, manageSettings: false, configureRooms: true, organizeLocalities: false };
+    }
+    return route.fulfill({ response, json: context });
+  });
+  for (const endpoint of ['members', 'locations']) {
+    await page.route(base + endpoint + '?*', async route => {
+      const response = await route.fetch();
+      return route.fulfill({ response, json: { ...await response.json(), moderation: policy } });
+    });
+  }
+  await page.route(base + 'moderation', route => {
+    const input = route.request().postDataJSON();
+    expect(input.revision).toBe(policy.revision);
+    policy = { permissions: input.permissions, revision: policy.revision + 1 };
+    return route.fulfill({ json: policy });
+  });
+  const grant = page.getByLabel('Editar nome e descrição');
+  const edit = page.getByRole('button', { name: 'Editar Bosque sintético', exact: true });
+  const room = page.getByRole('region', { name: 'Editar chat', exact: true });
+  for (const enabled of [true, false]) {
+    mod = false;
+    await page.goto(path + '#people');
+    await expect(grant).toBeChecked({ checked: !enabled });
+    await grant.click();
+    await expect(grant).toBeChecked({ checked: enabled });
+    await expect(grant).toBeEnabled();
+    await expect.poll(() => policy.permissions).toEqual(enabled ? ['edit'] : []);
+    mod = true;
+    await page.reload();
+    await expect(page).toHaveURL(/#localities$/);
+    await expect(grant).toHaveCount(0);
+    await edit.click();
+    await expect(room.getByLabel('Máximo de jogadores')).toBeVisible();
+    await expect(room.getByLabel('Nome', { exact: true })).toHaveCount(enabled ? 1 : 0);
+    await expect(room.getByText('Excluir chat')).toHaveCount(0);
+    await expect(room.getByText('Arquivar chat')).toHaveCount(0);
+    await page.goto('/dashboard');
+  }
+});
+
 test('denies a player and limits a moderator to localities',async({page})=>{
- await login(page);await page.goto('/dashboard/systems/d2000000-0000-4000-8000-000000000002/manage');await expect(page.getByRole('heading',{name:'Você não pode gerenciar este sistema'})).toBeVisible();
- await page.goto('/dashboard/systems/d2000000-0000-4000-8000-000000000003/manage#settings');await expect(page).toHaveURL(/#localities$/);await expect(page.getByRole('button',{name:'Configurações',exact:true})).toHaveCount(0);
+ const calls:string[]=[];
+ page.on('request', r=>{if(/settings\/(access|invitations)\b/.test(r.url())) calls.push(r.url());});
+ await login(page);await page.goto('/dashboard/systems/d2000000-0000-4000-8000-000000000002/manage#settings/access');await expect(page.getByRole('heading',{name:'Você não pode gerenciar este sistema'})).toBeVisible();
+ await page.goto('/dashboard/systems/d2000000-0000-4000-8000-000000000003/manage#settings/invites');await expect(page).toHaveURL(/#localities$/);await expect(page.getByRole('button',{name:'Configurações',exact:true})).toHaveCount(0);
+ expect(calls).toEqual([]);
 });
 for(const width of [360,768,1440])test(`management layout and dialog at ${width}px`,async({page},testInfo)=>{
  await page.setViewportSize({width,height:900});await login(page);await page.goto(path+'#overview');await openIdentity(page);await expect(page.getByLabel('Nome do sistema',{exact:true})).toBeVisible();

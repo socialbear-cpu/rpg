@@ -27,6 +27,7 @@ SELECT is(public.create_profile_comment('player_a','own wall')->>'status','self_
 SELECT is(public.create_profile_comment('player_b',repeat('x',501))->>'status','invalid_content','oversized comments are rejected');
 SELECT is(public.list_profile_comments('player_b')->'comments'->0->>'content','hello','mural content is trimmed and readable');
 SELECT is(public.send_direct_message('73000000-0000-4000-8000-000000000002','hello')->>'status','sent','a player can start a direct message');
+SELECT is(public.list_direct_conversations()->'conversations'->0->>'sender_user_id','73000000-0000-4000-8000-000000000001','summary identifies the sender without reading history');
 SELECT is(public.send_direct_message('73000000-0000-4000-8000-000000000001','self')->>'status','self_message','self messaging is rejected');
 SELECT is(jsonb_array_length(public.get_direct_messages('73000000-0000-4000-8000-000000000002')->'messages'),1,'participants can read their conversation');
 RESET ROLE;

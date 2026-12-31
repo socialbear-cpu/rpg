@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { downloadJson } from '../../api/client';
 import { sessionUserId } from '../../supabase-auth';
 
 type Copy = { base: string; data: string };
@@ -65,13 +66,7 @@ export function useTabRecovery(scope: string, base: string, data: string | null,
     {pending && <div role="status">
       <p>{copy.base !== base ? 'A versão do servidor mudou. A cópia anterior foi preservada sem substituir a versão atual.'
         : 'Há alterações não salvas nesta aba.'}</p>
-      {copy.base !== base && <button type="button" className="button" onClick={() => {
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([copy.data], { type: 'application/json' }));
-        link.download = 'rascunho-bifrost.json';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      }}>Baixar cópia para conferir</button>}
+      {copy.base !== base && <button type="button" className="button" onClick={() => downloadJson(copy.data, 'rascunho-bifrost.json')}>Baixar cópia para conferir</button>}
       {copy.base === base && <button type="button" className="button" onClick={recover}>Recuperar alterações</button>}
       <button type="button" className="button secondary" onClick={clear}>Descartar cópia local</button>
     </div>}

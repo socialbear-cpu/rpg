@@ -1,10 +1,12 @@
 'use client';
 
+import { useLobbyAccess } from './use-lobby-access';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createSystemCharacter, getCharacterExperience, getCharacterSheet, getGameSystems, getMySystemMemberships, getSystemCharacters, requestSystemAccess, respondToSocialInvitation, type CharacterSheetDefinition, type GameSystem, type SystemCharacter, type SystemMemberships } from '../../api';
 import { CharacterForm } from './character-form';
+import { ApiError } from '../../api/client';
 import { CharacterGallery } from './character-gallery';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
@@ -30,6 +32,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [returnToGallery, setReturnToGallery] = useState(false);
+  const { setAccess, canConfigureRooms } = useLobbyAccess(systemId, !loading);
   const [creating, setCreating] = useState(false);
   const [creationPending, setCreationPending] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -43,6 +46,11 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     generation.current++;
     setLoading(true);
     setDefinition(null);
+    setCharacters([]);
+    setCharacterDefinitions({});
+    setSelectedCharacterId(null);
+    setAccessPassword('');
+    setAccessError('');
     setAccessRequired(false);
     setCreating(false);
     setSaving(false);
@@ -65,6 +73,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
           if (!activeSystem.is_public) throw membershipError;
         }
         if (cancelled) return;
+        setAccess(memberships);
         if (!activeSystem.is_public && !memberships?.is_platform_admin && !memberships?.memberships.some((membership) => membership.game_system_id === systemId)) {
           setAccessRequired(true);
           return;
@@ -79,6 +88,26 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     void load();
     return () => { cancelled = true; generation.current++; };
   }, [systemId, loadAttempt]);
+
+  function denied(reason: unknown) {
+    if (!(reason instanceof ApiError) || ![401, 403, 404].includes(reason.status)) return false;
+    generation.current++;
+    setCreating(false);
+    setSaving(false);
+    setDefinition(null);
+    setCharacters([]);
+    setReturnToGallery(true);
+    setError('Acesso indisponível. Verifique sua entrada no sistema antes de continuar.');
+    return true;
+  }
+
+  useEffect(() => {
+    if (!creating || saving) return;
+    let active = true;
+    const check = () => void getSystemCharacters(systemId).catch(reason => { if (active) denied(reason); });
+    window.addEventListener('focus', check);
+    return () => { active = false; window.removeEventListener('focus', check); };
+  }, [creating, saving, systemId]);
 
   async function loadSystemContent(isCancelled: () => boolean = () => false, experienceEnabled = system?.modules?.experience !== false) {
     const [sheet, characterResult] = await Promise.all([
@@ -166,7 +195,8 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       if (invitationId && invitationChatId) await enterWithCharacter(character.id);
     } catch (error) {
       if (request !== generation.current) return;
-      setError(error instanceof Error ? error.message : 'Não foi possível criar o personagem. Confira a senha do sistema e os campos da ficha.');
+      if (denied(error)) return;
+      setError(error instanceof Error ? error.message : 'Não foi possível criar o personagem.');
       setSaving(false);
     }
   }
@@ -206,7 +236,7 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
     <button type="button" className="character-secondary-button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button>
   </main>;
   if (creating) return <CharacterCreationPage systemName={system.name}>
-    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => { setReturnToGallery(true); setCreating(false); }}
+    <CharacterForm definition={definition} error={error} saving={saving} onSubmit={createCharacter} onCancel={() => { setReturnToGallery(true); setLoading(true); setLoadAttempt(n => n + 1); }}
       rollScope={definition.creation?.rolls?.length && publicationId ? { systemId, publicationId } : undefined} />
   </CharacterCreationPage>;
   return <CharacterGallery focusCreate={returnToGallery} systemName={system.name} fields={definitionToLegacyFields(definition)} fieldsByCharacterId={Object.fromEntries(Object.entries(characterDefinitions).map(([id,sheet])=>[id,definitionToLegacyFields(sheet)]))} characters={characters} selectedCharacterId={selectedCharacterId} experienceByCharacterId={experienceByCharacterId} onCreate={() => { setReturnToGallery(false); setError(null); setCreating(true); }} onEnter={(characterId) => void enterWithCharacter(characterId)} headerAction={<>
@@ -216,6 +246,6 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       void loadSystemContent(() => request !== generation.current).catch(() => undefined);
     }} />
     {Object.keys(sheetLoadErrors).map(characterId => <div key={characterId}><p role="alert">Não foi possível carregar a ficha do novo personagem. {characters.find(character => character.id === characterId)?.character_name}</p><button type="button" onClick={()=>void loadNewCharacterDefinition(characterId)}>Tentar carregar ficha novamente</button></div>)}
-    <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de chats</Link><InviteFriendControl systemId={systemId} />
+    {canConfigureRooms && <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de chats</Link>}<InviteFriendControl systemId={systemId} />
   </>} />;
 }

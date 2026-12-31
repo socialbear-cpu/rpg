@@ -21,10 +21,12 @@ export function scrollToStoreOffers(element: Pick<HTMLElement, 'scrollIntoView'>
   element?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
 }
 
-export function StoreCard({ characterId, characterName, store, busy, message, onPurchase, systemId }: {
+export function StoreCard({ characterId, characterName, store, busy, message, onPurchase, onRetry, systemId }: {
   characterId: string | null; characterName: string; store: CharacterStore | null; busy: boolean;
-  message: string | null; systemId?:string; onPurchase: (offerId: string) => void;
+  message: string | null; systemId?:string; onRetry?: () => void; onPurchase: (offerId: string) => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const purchaseTrigger = useRef<HTMLButtonElement>(null);
   const offersRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<{ characterId: string; offerId: string; price: number; currency: string } | null>(null);
   const confirmation = pending && !busy && characterId === pending.characterId && store?.character_id === characterId && store.currency_name === pending.currency
@@ -32,26 +34,32 @@ export function StoreCard({ characterId, characterName, store, busy, message, on
   return <article className="card store-card">
     <header className="store-card-header">
       <div className="store-card-heading">
-        <h2>Mercado do sistema</h2>
+        <h2 ref={heading} tabIndex={-1}>Mercado do sistema</h2>
         {characterId && store && <p className="store-card-balance"><span>Saldo disponível:</span><strong>{money(store.balance)} {store.currency_name}</strong></p>}
       </div>
       <button className="store-explore-link" type="button" disabled={!store?.offers.length} onClick={() => scrollToStoreOffers(offersRef.current)}>Explorar <span aria-hidden="true">→</span></button>
     </header>
     {!characterId && <p>Selecione um personagem para comprar.</p>}
     {busy && <BifrostLoading variant={store ? 'inline' : 'panel'} label={store ? 'Comprando…' : 'Carregando loja…'} />}
-    {message && <p role="status" aria-live="polite">{message}</p>}
+    {message && (!store && onRetry ? <>
+      <p role="alert">{message}</p>
+      <button className="button secondary" type="button" onClick={() => {
+        heading.current?.focus();
+        onRetry();
+      }}>Tentar novamente</button>
+    </> : <p role="status" aria-live="polite">{message}</p>)}
     {store?.offers.length === 0 && <p>Nenhuma oferta disponível.</p>}
     <div className="store-offers" ref={offersRef}>{store?.offers.map((offer, index) => <section className="store-offer" key={offer.store_product_id ?? index}>
       <span className="store-offer-art" aria-hidden="true">{systemId&&offer.item_image_path?<StoreItemImage systemId={systemId} itemId={offer.item_id} path={offer.item_image_path}/>:offerImage(offer.item_image_url) ? <img src={offerImage(offer.item_image_url)!} alt="" loading="lazy" /> : <UiIcon name="package" />}</span>
       <div className="store-offer-copy"><h3>{offer.item_name}</h3>{(offer.item_type || offer.item_description) && <p className="store-offer-description">{[offer.item_type ? itemTypeLabels[offer.item_type] ?? offer.item_type : null, offer.item_description].filter(Boolean).join(' · ')}</p>}</div>
       <div className="store-offer-actions"><span className="store-offer-price">{money(offer.price)} {store.currency_name}</span>
         {!offer.is_available ? <span className="store-offer-status">Indisponível</span> : store.balance < offer.price && <span className="store-offer-status">Saldo insuficiente</span>}
-        <button className="button primary" type="button" disabled={busy || !characterId || !offer.is_available || !offer.store_product_id || store.character_id !== characterId || store.balance < offer.price} onClick={() => { if (offer.store_product_id && characterId) setPending({ characterId, offerId: offer.store_product_id, price: offer.price, currency: store.currency_name }); }}>Comprar</button>
+        <button className="button primary" type="button" disabled={busy || !characterId || !offer.is_available || !offer.store_product_id || store.character_id !== characterId || store.balance < offer.price} onClick={event => { purchaseTrigger.current = event.currentTarget; if (offer.store_product_id && characterId) setPending({ characterId, offerId: offer.store_product_id, price: offer.price, currency: store.currency_name }); }}>Comprar</button>
       </div>
     </section>)}</div>
     {confirmation && <section className="store-purchase-review" aria-label="Confirmar compra">
       <h3>Confirmar compra</h3><p>{confirmation.item_name} para {characterName}: {money(confirmation.price)} {store!.currency_name}.</p>
-      <div><button className="button primary" type="button" onClick={() => { if (confirmation.store_product_id) { setPending(null); onPurchase(confirmation.store_product_id); } }}>Confirmar compra</button><button className="button secondary" type="button" onClick={() => setPending(null)}>Cancelar compra</button></div>
+      <div><button className="button primary" type="button" onClick={() => { if (confirmation.store_product_id) { setPending(null); onPurchase(confirmation.store_product_id); } }}>Confirmar compra</button><button className="button secondary" type="button" autoFocus onClick={() => { setPending(null); purchaseTrigger.current?.focus(); }}>Cancelar compra</button></div>
     </section>}
   </article>;
 }
@@ -60,6 +68,7 @@ function ActiveSystemStore({ systemId, characterId, characterName }: { systemId:
   const [store, setStore] = useState<CharacterStore | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
   const purchasing = useRef(false);
   const requests=useRef(new Map<string,{key:string;price:number}>());
@@ -69,10 +78,10 @@ function ActiveSystemStore({ systemId, characterId, characterName }: { systemId:
     if (!characterId) return;
     setBusy(true);
     getCharacterStore(systemId, characterId).then((data) => { if (generation.current === current) setStore(data); })
-      .catch((error: unknown) => { if (generation.current === current) setMessage(error instanceof Error ? error.message : 'Não foi possível carregar a loja.'); })
+      .catch(() => { if (generation.current === current) setMessage('Não foi possível carregar a loja.'); })
       .finally(() => { if (generation.current === current) setBusy(false); });
     return () => { generation.current++; };
-  }, [systemId, characterId]);
+  }, [systemId, characterId, attempt]);
   async function purchase(offerId: string) {
     if (!characterId || purchasing.current || busy || store?.character_id !== characterId) return;
     purchasing.current = true; setBusy(true); setMessage(null);
@@ -92,7 +101,7 @@ function ActiveSystemStore({ systemId, characterId, characterName }: { systemId:
       setMessage(text === 'Insufficient balance' ? 'Saldo insuficiente para esta compra.' : text === 'Store offer unavailable' ? 'Esta oferta não está mais disponível.' : text.includes('price changed')?'O preço mudou. Confira a oferta atual antes de confirmar outra compra.': 'Não foi possível concluir a compra. Confira seu inventário antes de tentar novamente.');
     } finally { if (current === generation.current) { purchasing.current = false; setBusy(false); } }
   }
-  return <StoreCard systemId={systemId} characterId={characterId} characterName={characterName} store={store} busy={busy} message={message} onPurchase={(id) => void purchase(id)} />;
+  return <StoreCard systemId={systemId} characterId={characterId} characterName={characterName} store={store} busy={busy} message={message} onRetry={() => setAttempt(n => n + 1)} onPurchase={(id) => void purchase(id)} />;
 }
 
 export function SystemStore(props: Parameters<typeof ActiveSystemStore>[0]) {

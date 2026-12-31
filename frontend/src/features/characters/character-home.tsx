@@ -35,11 +35,13 @@ export interface CharacterHomeProps {
   dailyRewardVersion?: number;
   onDailyClaimed?: () => void;
   isCreator?: boolean;
+  canConfigureRooms?: boolean;
+  canCreateRooms?: boolean;
   preferredChatId?: string | null;
   onOpenVoiceLobby?: () => void;
 }
 
-function ActiveCharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
+function ActiveCharacterHome({ system, character, sheetDefinition, inventory, recordLoading, sheetError, inventoryError, onRefreshRecord, fields = [], experience = null, onSwitch, dailyRewardVersion = 0, onDailyClaimed, isCreator = false, canConfigureRooms = false, preferredChatId: initialPreferredChatId = null, onOpenVoiceLobby }: CharacterHomeProps) {
   const [showCharacterRecord, setShowCharacterRecord] = useState(false);
   const [activeRecordTab, setActiveRecordTab] = useState<'sheet' | 'inventory'>('sheet');
   const [preferredChatId, setPreferredChatId] = useState<string | null>(initialPreferredChatId);
@@ -100,7 +102,7 @@ function ActiveCharacterHome({ system, character, sheetDefinition, inventory, re
     <main className="character-entry-page character-home-page bifrost-workspace">
       <AppHeader activeItem="Meus Sistemas" />
       <PageNavigation characterSheet={{ systemName: system.name, character, fields: visibleFields, experience }} onOpenCharacterSheet={() => openCharacterRecord('sheet')} onSwitchCharacter={onSwitch}>
-        <Link className="app-header-back" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Configurações de chats</Link>
+        {canConfigureRooms && <Link className="app-header-back" href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Configurações de chats</Link>}
         {onOpenVoiceLobby && <button className="app-header-back" type="button" onClick={onOpenVoiceLobby}>Saguão de voz</button>}
         {isCreator && <Link className="app-header-back lobby-settings-link" href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}><UiIcon name="settings" /> Ajustes</Link>}
       </PageNavigation>

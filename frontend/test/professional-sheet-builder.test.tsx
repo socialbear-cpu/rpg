@@ -91,3 +91,77 @@ it('filters sheet fields by label and key and undoes a bulk width change',async(
   expect(value.steps[0].components.map((field: { width: string })=>field.width)).toEqual(['full','full']);
  }finally{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('opens the reused step from the step controls and restores the original on undo', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  let value: any = {version: 1, steps: [{key: 'main', label: 'Origem', position: 0, components: []}]};
+  function render() {
+    root.render(h(ProfessionalSheetBuilder, {definition: value, onChange: next => { value = next; render(); }}));
+  }
+  try {
+    await act(async () => render());
+    const reuse = host.querySelector<HTMLSelectElement>('.sheet-step-controls select[aria-label="Reutilizar etapa do sistema"]');
+    expect(reuse).toBeTruthy();
+    await act(async () => {
+      reuse!.value = 'main';
+      reuse!.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    const active = () => host.querySelector('.sheet-step-controls [aria-pressed=true]')?.textContent;
+    expect(active()).toBe('Origem (cópia)');
+    await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Desfazer')!.click());
+    expect(active()).toBe('Origem');
+    expect(value.steps).toHaveLength(1);
+    await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Refazer')!.click());
+    expect(active()).toBe('Origem (cópia)');
+    value = {...value, steps: Array.from({length: 20}, (_, position) => ({
+      ...value.steps[0], position, key: 'step_' + position,
+    }))};
+    await act(async () => render());
+    await act(async () => {
+      reuse!.value = 'step_0';
+      reuse!.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('20 etapas');
+    expect(value.steps).toHaveLength(20);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps a referenced attribute selected and blocks removal and type changes', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const onChange = vi.fn();
+  const base = { type: 'number', required: false, width: 'full', show_on_card: false } as const;
+  try {
+    await act(async () => root.render(h(ProfessionalSheetBuilder, { onChange, definition: {
+      version: 1, steps: [{ key: 'main', label: 'Etapa', position: 0, components: [
+        { ...base, key: 'str', label: 'Força', position: 0 },
+        { ...base, key: 'total', label: 'Carga', position: 1, formula: { kind: 'field', key: 'str' } },
+      ] }],
+    } })));
+    const click = (name: string) => act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === name)!.click());
+    await click('Força');
+    await click('Remover campo');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('Fórmula de Carga');
+    const type = host.querySelector<HTMLSelectElement>('.sheet-field-type-control select')!;
+    await act(async () => {
+      type.value = 'short_text';
+      type.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(type.value).toBe('number');
+    expect(onChange).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

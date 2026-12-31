@@ -6,3 +6,35 @@ it('confirms revocation and sends the observed invitation revision',async()=>{aw
 it('protects the invitation draft when closing its editor',async()=>{await act(async()=>root.render(h(ManagementDraftsProvider,null,h(SystemInvitations,{systemId:'s'}))));await click('Convidar amigo');await act(async()=>{const select=[...host.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='u'))!;select.value='u';select.dispatchEvent(new Event('change',{bubbles:true}));});await click('Fechar');expect(host.querySelector('[aria-label="Alterações não salvas"]')).not.toBeNull();await click('Permanecer na página');expect([...host.querySelectorAll('select')].some(s=>s.value==='u')).toBe(true);});
 
 it('searches recipients by name and resets pagination',async()=>{await act(async()=>root.render(h(SystemInvitations,{systemId:'s'})));api.list.mockResolvedValue({invitations:[],total:0,page:1,page_size:20});const input=host.querySelector<HTMLInputElement>('[aria-label="Buscar destinatário"]')!;expect(input).not.toBeNull();await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'Ana');input.dispatchEvent(new Event('input',{bubbles:true}));});await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300));});expect(api.list).toHaveBeenLastCalledWith('s',expect.objectContaining({page:1,search:'Ana'}));});
+
+it('protects edited hours even before the invitation recipient is selected', async () => {
+  await act(async () => root.render(h(ManagementDraftsProvider, null, h(SystemInvitations, {systemId: 's'}))));
+  await click('Convidar amigo');
+  const hours = host.querySelector<HTMLInputElement>('input[type=number]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(hours, '24');
+    hours.dispatchEvent(new Event('input', {bubbles: true}));
+  });
+  await click('Fechar');
+  expect(host.querySelector('[aria-label="Alterações não salvas"]')).not.toBeNull();
+  await click('Permanecer na página');
+  expect(hours.value).toBe('24');
+  await click('Fechar');
+  await click('Descartar alterações');
+  expect(host.querySelector('[role=dialog]')).toBeNull();
+  expect(api.create).not.toHaveBeenCalled();
+});
+
+it('cancels revocation without writing and keeps a failed edit open for retry', async () => {
+  await act(async () => root.render(h(SystemInvitations, {systemId: 's'})));
+  await click('Revogar convite de Ana');
+  await click('Voltar');
+  expect(api.revoke).not.toHaveBeenCalled();
+  api.update.mockRejectedValueOnce(Error('Falha ao atualizar')).mockResolvedValueOnce({});
+  await click('Alterar validade de Ana');
+  await click('Salvar convite');
+  expect(host.querySelector('[role=dialog]')?.textContent).toContain('Falha ao atualizar');
+  await click('Salvar convite');
+  expect(api.update).toHaveBeenLastCalledWith('s', 'i', 4, 168);
+  expect(host.querySelector('[role=dialog]')).toBeNull();
+});

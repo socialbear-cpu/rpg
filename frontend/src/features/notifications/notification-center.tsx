@@ -2,9 +2,10 @@
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  getMyNotifications,
+  getMyNotifications, getDirectConversations, getMyProfile, type DirectConversation,
   getMySystemMemberships,
   markNotificationRead,
   publishSystemAnnouncement,
@@ -12,7 +13,8 @@ import {
   type SystemMembership,
 } from '../../api';
 import './notifications.css';
-import{notificationPayloadSchemas}from'@rpg/contracts/notifications';
+import{notificationPayloadSchemas}from'@rpg/contracts/notification-payloads';
+import { readMessageMarkers } from '../messages/message-inbox';
 import { usePopoverDismiss } from '../shell/use-popover-dismiss';
 
 type RoleChangePayload = {
@@ -47,6 +49,15 @@ function roleLabel(role: RoleChangePayload['previous_role']) {
 function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('pt-BR');
+}
+
+function campaignFor(notification: NotificationItem, memberships: SystemMembership[]) {
+  if (!notification.game_system_id) return;
+  if (notification.type === 'system_admission') {
+    const parsed = notificationPayloadSchemas.system_admission.safeParse(notification.payload);
+    if (!parsed.success || parsed.data.status !== 'approved') return;
+  } else if (notification.type !== 'system_announcement' || !announcementPayload(notification.payload)) return;
+  return memberships.find(item => item.game_system_id === notification.game_system_id);
 }
 
 function NotificationContent({ notification }: { notification: NotificationItem }) {
@@ -95,6 +106,20 @@ function BellIcon({ size = 18 }: { size?: number }) {
 
 export function NotificationCenter({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [directs, setDirects] = useState<DirectConversation[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    async function loadDirects() {
+      const [profile, inbox] = await Promise.all([getMyProfile(), getDirectConversations()]);
+      if (!active) return;
+      const read = readMessageMarkers(profile.user_id);
+      setDirects(inbox.conversations.filter(item => item.sender_user_id === item.user_id &&
+        item.created_at > (read['direct:' + item.user_id] ?? '')).slice(0, 5));
+    }
+    void loadDirects().catch(() => { if (active) setDirects([]); });
+    return () => { active = false; setDirects([]); };
+  }, [open]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [memberships, setMemberships] = useState<SystemMembership[]>([]);
@@ -114,6 +139,7 @@ export function NotificationCenter({ compact = false }: { compact?: boolean }) {
   const [publishMessage, setPublishMessage] = useState<string | null>(null);
   const [publishError, setPublishError] = useState(false);
   const container = usePopoverDismiss(open, setOpen, publishing);
+  const membershipRequest = useRef(0);
 
   const loadNotifications = useCallback(async (offset = 0, append = false) => {
     if (append) setLoadingMore(true);
@@ -134,20 +160,24 @@ export function NotificationCenter({ compact = false }: { compact?: boolean }) {
   }, []);
 
   const loadMemberships = useCallback(async () => {
+    const request = ++membershipRequest.current;
     setMembershipLoading(true);
     setMembershipError(null);
     try {
       const access = await getMySystemMemberships();
+      if (request !== membershipRequest.current) return;
       const manageable = access.memberships.filter((membership) => membership.role === 'owner' || membership.role === 'mod');
-      setMemberships(manageable);
+      setMemberships(access.memberships);
       if (manageable.length === 0) setComposerOpen(false);
       setSelectedSystemId((selected) => manageable.some((membership) => membership.game_system_id === selected)
         ? selected
         : manageable[0]?.game_system_id || '');
     } catch (loadError) {
+      if (request !== membershipRequest.current) return;
+      setMemberships([]);
       setMembershipError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar seus sistemas.');
     } finally {
-      setMembershipLoading(false);
+      if (request === membershipRequest.current) setMembershipLoading(false);
     }
   }, []);
 
@@ -259,22 +289,32 @@ export function NotificationCenter({ compact = false }: { compact?: boolean }) {
         <p>{error}</p><button type="button" onClick={() => void loadNotifications()}>Tentar novamente</button>
       </div>}
       {loading && <BifrostLoading variant="panel" label="Carregando notificações…" />}
-      {!loading && !error && notifications.length === 0 && <p className="notification-muted">Você ainda não tem notificações.</p>}
+      {directs.map(item => <button key={item.user_id} type="button" className="notification-compose-toggle" onClick={() => {
+        container.current?.querySelector<HTMLButtonElement>('.notification-toggle')?.focus();
+        setOpen(false);
+        window.dispatchEvent(new CustomEvent('bifrost:open-direct', { detail: item.user_id }));
+      }}>Mensagem de {item.display_name || item.username || 'Jogador'}</button>)}
+      {!loading && !error && !directs.length && notifications.length === 0 && <p className="notification-muted">Você ainda não tem notificações.</p>}
       {!loading && notifications.length > 0 && <ul className="notification-list">
-        {notifications.map((notification) => <li key={notification.id} className={notification.read_at ? '' : 'unread'}>
-          <div className="notification-item-content">
-            <NotificationContent notification={notification} />
-            <time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time>
-          </div>
-          {notification.read_at
-            ? <span className="notification-read-label">Lida</span>
-            : <button
-              className="notification-read-button"
-              type="button"
-              disabled={updatingId === notification.id}
-              onClick={() => void handleMarkRead(notification)}
-            >{updatingId === notification.id ? <BifrostLoading variant="inline" label="Salvando…" /> : 'Marcar como lida'}</button>}
-        </li>)}
+        {notifications.map((notification) => {
+          const campaign = !membershipLoading && campaignFor(notification, memberships);
+          return <li key={notification.id} className={notification.read_at ? '' : 'unread'}>
+            <div className="notification-item-content">
+              <NotificationContent notification={notification} />
+              {campaign && <Link href={`/systems/${encodeURIComponent(campaign.game_system_id)}/characters`}
+                onClick={() => setOpen(false)}>Abrir {campaign.game_system_name}</Link>}
+              <time dateTime={notification.created_at}>{formatDate(notification.created_at)}</time>
+            </div>
+            {notification.read_at
+              ? <span className="notification-read-label">Lida</span>
+              : <button
+                className="notification-read-button"
+                type="button"
+                disabled={updatingId === notification.id}
+                onClick={() => void handleMarkRead(notification)}
+              >{updatingId === notification.id ? <BifrostLoading variant="inline" label="Salvando…" /> : 'Marcar como lida'}</button>}
+          </li>;
+        })}
       </ul>}
       {!loading && hasMore && <button
         className="notification-load-more"

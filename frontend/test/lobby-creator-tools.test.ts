@@ -75,8 +75,7 @@ describe('lobby creator tools', () => {
   it('renders room creation without requiring a character', () => {
     const html = renderToStaticMarkup(createElement(LobbyCreatorTools, {
       system,
-      characters: [character],
-      characterLoadError: null,
+      canCreateRooms: true,
     }));
 
     expect(html).toContain('Criar chat');

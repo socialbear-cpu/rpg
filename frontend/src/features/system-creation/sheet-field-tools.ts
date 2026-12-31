@@ -1,4 +1,4 @@
-import type { CharacterSheetComponent, CharacterSheetDefinition, SheetFieldControl } from '@rpg/contracts/http/sheets';
+import type { CharacterSheetComponent, CharacterSheetDefinition, SheetPrerequisite, SheetFieldControl } from '@rpg/contracts/http/sheets';
 import type { SheetExpression } from '@rpg/contracts/sheet-expressions';
 import { sheetCheckboxOptions, sheetReferenceOptions } from '@rpg/contracts/sheet-field-controls';
 import { addSheetComponent } from './sheet-model';
@@ -44,40 +44,55 @@ export function sheetFieldMatches(field: CharacterSheetComponent, query: string)
   return searchText(field.label).includes(term) || field.key.includes(term);
 }
 
-export function expressionUsesField(expression: SheetExpression | undefined, key: string): boolean {
-  switch (expression?.kind) {
-    case 'field':
-    case 'selection':
-      return expression.key === key;
-    case 'modifier':
-      return expression.reference === 'effective' && expression.key === key;
-    case 'binary':
-      return expressionUsesField(expression.left, key) || expressionUsesField(expression.right, key);
-    case 'call':
-      return expression.args.some((argument) => expressionUsesField(argument, key));
-    default:
-      return false;
-  }
+function someOperand(node: SheetExpression | undefined, matches: (operand: SheetExpression) => boolean): boolean {
+  if (!node) return false;
+  if (node.kind === 'binary') return someOperand(node.left, matches) || someOperand(node.right, matches);
+  if (node.kind === 'call') return node.args.some(arg => someOperand(arg, matches));
+  return matches(node);
 }
 
-export function sheetFieldDependents(definition: CharacterSheetDefinition, key: string): string[] {
+export function expressionUsesField(expression: SheetExpression | undefined, key: string, option?: string): boolean {
+  return someOperand(expression, node =>
+    (node.kind === 'field' || (node.kind === 'modifier' && node.reference === 'effective')
+      || (node.kind === 'selection' && (option === undefined || node.option === option))) && node.key === key);
+}
+
+export function resourceUses(sheet: CharacterSheetDefinition, key: string) {
+  const uses = (formula?: SheetExpression) => someOperand(formula, node => node.kind === 'resource' && node.key === key);
+  const costs = sheet.actions?.filter(action => action.resource_key === key) ?? [];
+  const references = [
+    ...costs,
+    ...sheet.steps.flatMap(step => step.components).filter(field => field.type === 'number' && uses(field.formula)),
+    ...sheet.resources?.filter(item => item.key !== key && uses(item.maximum_formula)) ?? [],
+    ...sheet.effects?.filter(({ activate_on: event }) =>
+      typeof event === 'object' && event.event === 'resource_threshold' && event.resource_key === key) ?? [],
+  ];
+  return { costs, references };
+}
+
+export function sheetFieldDependents(definition: CharacterSheetDefinition, key: string, option?: string): string[] {
+  const matches = (value: unknown) => option === undefined || value === option || (Array.isArray(value) && value.includes(option));
+  const requires = (rule: SheetPrerequisite) => rule.kind !== 'level' && rule.field_key === key
+    && (option === undefined || (rule.kind === 'choice' && rule.value === option));
+  const list = definition.steps.flatMap(step => step.components).find(field => field.key === key);
   const dependents: string[] = [];
+  if (option !== undefined && matches(list?.default_value)) dependents.push('Valor inicial');
   for (const { components } of definition.steps) {
     for (const field of components) {
-      if (field.type === 'number' && expressionUsesField(field.formula, key)) dependents.push(`Fórmula de ${field.label}`);
-      if (field.type === 'visual_composition' && field.condition?.rules.some((rule) => rule.component_key === key)) {
+      if (field.type === 'number' && expressionUsesField(field.formula, key, option)) dependents.push(`Fórmula de ${field.label}`);
+      if (field.type === 'visual_composition' && field.condition?.rules.some((rule) => rule.component_key === key && matches(rule.value))) {
         dependents.push(`Composição ${field.label}`);
       }
-      if (field.type === 'single_select' && field.options.some(({ condition }) => condition?.rules.some((rule) => rule.component_key === key))) {
+      if (field.type === 'single_select' && field.options.some(({ condition }) => condition?.rules.some((rule) => rule.component_key === key && matches(rule.value)))) {
         dependents.push(`Opções de ${field.label}`);
       }
     }
   }
   for (const resource of definition.resources ?? []) {
-    if (expressionUsesField(resource.maximum_formula, key)) dependents.push(`Máximo de ${resource.label}`);
+    if (expressionUsesField(resource.maximum_formula, key, option)) dependents.push(`Máximo de ${resource.label}`);
   }
   for (const modifier of definition.modifiers ?? []) {
-    if (modifier.target_key === key || expressionUsesField(modifier.formula, key)) dependents.push(`Modificador ${modifier.label}`);
+    if (modifier.target_key === key || expressionUsesField(modifier.formula, key, option)) dependents.push(`Modificador ${modifier.label}`);
   }
   for (const effect of definition.effects ?? []) {
     const trigger = effect.activate_on;
@@ -86,23 +101,25 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
   }
   for (const action of definition.actions ?? []) {
     if (action.roll?.attribute_key === key || action.field_change?.key === key ||
-      action.prerequisites?.some(rule => rule.kind !== 'level' && rule.field_key === key)) dependents.push(`Ação ${action.label}`);
+      action.prerequisites?.some(requires)) dependents.push(`Ação ${action.label}`);
   }
   for (const ability of definition.abilities ?? []) {
-    if (ability.prerequisites?.some(rule => rule.kind !== 'level' && rule.field_key === key)) dependents.push(`Habilidade ${ability.label}`);
+    if (ability.prerequisites?.some(requires)) dependents.push(`Habilidade ${ability.label}`);
   }
   const creation = definition.creation;
   if (creation?.rolls?.some(roll => roll.field_key === key || roll.result_key === key || roll.dice_by_choice?.field_key === key ||
     (roll.dice_by_choice?.adjustment?.kind !== 'modifier' && roll.dice_by_choice?.adjustment?.key === key) ||
-    roll.bonuses?.some(bonus => bonus.field_key === key))) dependents.push('Rolagem na criação');
+    roll.bonuses?.some(bonus => bonus.field_key === key && matches(bonus.option)))) dependents.push('Rolagem na criação');
   for (const budget of creation?.budgets ?? []) {
     if (budget.fields.some(field => field.field_key === key)) dependents.push(`Orçamento ${budget.label}`);
   }
   for (const model of creation?.templates ?? []) {
-    if (Object.hasOwn(model.values, key)) dependents.push(`Modelo ${model.label}`);
+    if (Object.hasOwn(model.values, key) && matches(model.values[key])) dependents.push(`Modelo ${model.label}`);
   }
   for (const group of creation?.groups ?? []) {
-    if (group.field_key === key || group.options?.some(option => option.prerequisites?.some(rule => rule.field_key === key))) {
+    const owns = group.field_key === key && (option === undefined || group.options?.some(item => item.value === option)
+      || (list?.type === 'single_select' && group.maximum >= list.options.length));
+    if (owns || group.options?.some(item => item.prerequisites?.some(requires))) {
       const list = definition.steps.flatMap(step => step.components).find(field => field.key === group.field_key);
       dependents.push('Limites e regras de ' + (list?.label ?? 'lista removida'));
     }
@@ -111,4 +128,49 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
     if (milestone.choices.some(choice => Object.hasOwn(choice.attributes ?? {}, key))) dependents.push(`Marco ${milestone.label}`);
   }
   return dependents;
+}
+
+/** Check a proposed structural edit before it enters the undo history. */
+export function sheetEditIssue(before: CharacterSheetDefinition, after: CharacterSheetDefinition): string | undefined {
+  const next = new Map(after.steps.flatMap(step => step.components.map(field => [field.key, field] as const)));
+  for (const step of before.steps) {
+    const removedStep = !after.steps.some(item => item.key === step.key);
+    const visuals = step.components.filter(field => field.type === 'visual_composition');
+    for (const field of step.components) {
+      const replacement = next.get(field.key);
+      if (!replacement || replacement.type !== field.type) {
+        const uses = sheetFieldDependents(removedStep ? after : before, field.key);
+        if (uses.length) return `Revise os usos de “${field.label}” antes de alterar o campo: ${uses.join(', ')}.`;
+        if (replacement && (field.type === 'number' || replacement.type === 'number')
+          && ((field.default_value !== undefined && field.default_value !== '') || (field.type === 'number' && field.formula))) {
+          return 'Remova o valor inicial ou a fórmula antes de trocar o tipo.';
+        }
+      }
+    }
+    if (removedStep) continue;
+    for (const visual of visuals) {
+      const belongs = (key?: string) => key === visual.composition_key || (!key && visuals.length === 1);
+      const choices = step.components.filter(field => field.type === 'single_select'
+        && field.presentation === 'canvas' && belongs(field.composition_key));
+      const elements = step.elements?.some(element => belongs(element.composition_key));
+      const target = after.steps.find(item => item.components.some(field => field.key === visual.key));
+      const separated = choices.some(choice => next.has(choice.key)
+        && !target?.components.some(field => field.key === choice.key));
+      if ((!target && choices.length) || (elements && target?.key !== step.key) || separated) {
+        return `Mantenha “${visual.label}” na mesma etapa dos itens vinculados: ${choices.map(c => c.label).join(', ') || 'elementos visuais'}.`;
+      }
+    }
+  }
+  const prior = new Set<string>();
+  for (const step of [...after.steps].sort((a, b) => a.position - b.position)) {
+    for (const field of [...step.components].sort((a, b) => a.position - b.position)) {
+      const conditions = field.type === 'single_select' ? field.options.map(option => option.condition)
+        : field.type === 'visual_composition' ? [field.condition] : [];
+      for (const condition of conditions) {
+        const missing = condition?.rules.find(rule => !prior.has(rule.component_key));
+        if (missing) return `Posicione “${next.get(missing.component_key)?.label ?? missing.component_key}” antes de “${field.label}” para manter a condição.`;
+      }
+      if (field.type === 'single_select') prior.add(field.key);
+    }
+  }
 }

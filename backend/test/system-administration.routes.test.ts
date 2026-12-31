@@ -28,6 +28,19 @@ async function request(method: 'GET'|'POST'|'PUT', suffix: string, payload?: unk
  return app.inject({ method, url: fullUrl ?? prefix + suffix, headers: { ...(token ? { authorization: 'Bearer test' } : {}), ...(payload === undefined ? {} : { 'content-type': 'application/json' }) }, ...(payload === undefined ? {} : { payload: JSON.stringify(payload) }) });
 }
 describe('system administration', () => {
+ it('scopes shared moderator permissions and rejects unauthorized grants', async () => {
+  const body = { revision: 0, permissions: ['edit', 'archive'] };
+  for (const permissions of [['delete'], ['edit', 'edit']]) {
+   expect((await request('PUT', '/moderation', { ...body, permissions })).statusCode).toBe(400);
+  }
+  expect(calls).toEqual([]);
+  result = { status: 'forbidden' };
+  expect((await request('PUT', '/moderation', body)).statusCode).toBe(403);
+  const saved = { ...body, revision: 1 };
+  result = { status: 'ok', data: saved };
+  expect((await request('PUT', '/moderation', body)).json()).toEqual(saved);
+  expect(calls.at(-1)).toMatchObject({ p_action: 'save_moderation', p_payload: body });
+ });
  it('requires token before RPC access', async () => { expect((await request('GET', '/members', undefined, false)).statusCode).toBe(401); expect(calls).toEqual([]); });
  it('returns direct validated page and sends filters with defaults', async () => {
   const response = await request('GET', '/members?query=%20Ayla%20&role=mod&member_status=suspended');

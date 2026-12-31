@@ -162,6 +162,9 @@ export function TradingCardView({
   const recipientCharacter = characters.find((character) => character.id === recipientCharacterId);
   const signature = JSON.stringify({ selectedSystemId, senderCharacterId, recipientCharacterId, senderSelection, recipientSelection, senderStacks, recipientStacks, counterOfferId });
   const reviewOpen = reviewed === signature;
+  const composerTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (counterOfferId) composerTitle.current?.focus(); }, [counterOfferId]);
+  useEffect(() => { setReviewed(null); }, [selectedSystemId, counterOfferId]);
   const reviewTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (reviewOpen) reviewTitle.current?.focus(); }, [reviewOpen]);
   const canSubmit = !failures.characters && !failures.sender && !failures.recipient && !submitting && !loading && !systemsLoading && Boolean(selectedSystem) && review.valid && Boolean(senderCharacter?.is_mine) && Boolean(recipientCharacter && !recipientCharacter.is_mine);
@@ -197,7 +200,7 @@ export function TradingCardView({
       <div className="trade-workspace">
       <form className="trade-composer" onSubmit={submitAfterReview}>
         <div className="trade-composer-heading">
-          <div><p className="eyebrow">NOVA NEGOCIAÇÃO</p><h2>{counterOfferId ? 'Contraproposta' : 'Criar oferta de troca'}</h2>
+          <div><p className="eyebrow">NOVA NEGOCIAÇÃO</p><h2 ref={composerTitle} tabIndex={-1}>{counterOfferId ? 'Contraproposta' : 'Criar oferta de troca'}</h2>
             {counterOfferId && <p>Você pode ajustar os itens dos dois lados antes de devolver a oferta.</p>}
           </div>
           {counterOfferId && <button className="button secondary" type="button" disabled={submitting} onClick={onCancelCounter}>Sair da contraproposta</button>}
@@ -322,6 +325,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
   const offersRead = useTradeRead();
 
   function selectSystem(systemId: string) {
+    setMessage(null);
     setSelectedSystemId(systemId);
     setCounterOfferId(null);
     setCharacters([]);
@@ -354,6 +358,12 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       setCharacters(result.characters);
       const own = result.characters.filter((character) => character.is_mine);
       const others = result.characters.filter((character) => !character.is_mine);
+      if (counterOfferId) {
+        if (!own.some(character => character.id === senderCharacterId) || !others.some(character => character.id === recipientCharacterId)) {
+          charactersRead.setError('Os personagens da contraproposta não estão disponíveis neste sistema.');
+        }
+        return;
+      }
       setSenderCharacterId(current => own.some(character => character.id === current) ? current : own[0]?.id ?? '');
       setRecipientCharacterId(current => others.some(character => character.id === current) ? current : others[0]?.id ?? '');
       setSenderSelection({});
@@ -365,7 +375,7 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
       }
     }).finally(() => { if (current) setLoadingCharacters(false); });
     return () => { current = false; };
-  }, [selectedSystemId, charactersRead.attempt]);
+  }, [selectedSystemId, charactersRead.attempt, counterOfferId]);
 
   useEffect(() => {
     senderRead.setError('');
@@ -463,6 +473,11 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
     setMessage(null);
     try {
       await respondToTradeOffer(offerId, action);
+      if (counterOfferId === offerId) {
+        setCounterOfferId(null);
+        setSenderSelection({});
+        setRecipientSelection({});
+      }
       setMessage(action === 'accept' ? 'Troca concluída; os itens foram transferidos.' : 'Oferta recusada.');
       setMessageIsError(false);
       offersRead.retry();
@@ -494,6 +509,12 @@ export function TradingCard({ systems, systemsLoading = false }: { systems: Dail
 
   function startCounter(offer: TradeOffer) {
     if (composerInFlight.current) return;
+    if (!activeSystems.some(entry => entry.system.id === offer.game_system_id)) {
+      setMessageIsError(true);
+      setMessage('O sistema desta oferta não está disponível.');
+      return;
+    }
+    if (offer.game_system_id !== selectedSystemId) setCharacters([]);
     setSelectedSystemId(offer.game_system_id);
     setCounterOfferId(offer.id);
     setSenderCharacterId(offer.recipient_character.id);

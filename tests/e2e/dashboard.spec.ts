@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
+import { zoomTest } from './zoom-fixture';
 
 for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles and layout at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
@@ -86,3 +87,55 @@ test('personal destinations preserve history without mixing systems', async ({ p
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Meus sistemas', exact: true })).toBeVisible();
 });
+
+for (const [width, zoom] of [[1440, 2], [1280, 4]] as const) {
+  zoomTest('ORG-09 painel de sistemas zoom ' + zoom, async ({ zoomPage }) => {
+    const page = await zoomPage(width, zoom);
+    await page.goto('/');
+    await page.getByLabel('E-mail', { exact: true }).fill('qa@example.invalid');
+    await page.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    const search = page.getByLabel('Buscar sistemas', { exact: true });
+    const trigger = page.getByLabel('Filtrar sistemas', { exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Refinar busca' });
+    const press = (key: string) => page.keyboard.press(key);
+    await search.fill('orbita');
+    await expect(page.locator('.worlds-stop h2')).toHaveText('Órbita de Aço');
+    await press('Tab');
+    await expect(trigger).toBeFocused();
+    await press('Enter');
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && el.scrollWidth <= el.clientWidth + 1;
+    })).toBe(true);
+    const theme = dialog.getByRole('checkbox', { name: 'Futurista' });
+    const radios = dialog.getByRole('radio');
+    const tabTo = async (target: Locator) => {
+      for (let i = 0; i < 30 && !await target.evaluate(el => el.matches(':focus')); i++) await press('Tab');
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+    };
+    await tabTo(theme);
+    await press('Space');
+    await expect(theme).toBeChecked();
+    await tabTo(radios.first());
+    await press('ArrowRight');
+    await expect(dialog.getByRole('radio', { name: 'Públicos' })).toBeChecked();
+    await tabTo(dialog.getByRole('button', { name: 'Ver resultados' }));
+    await press('Enter');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('.worlds-stop h2')).toHaveText('Órbita de Aço');
+    await press('Enter');
+    await expect(theme).toBeChecked();
+    await press('Escape');
+    await expect(trigger).toBeFocused();
+    await search.fill('inexistente');
+    await expect(page.locator('.worlds-stop')).toHaveCount(0);
+    await tabTo(page.getByRole('button', { name: 'Limpar filtros', exact: true }));
+    await press('Enter');
+    await expect(search).toHaveValue('');
+    await expect(page.locator('.worlds-stop')).toHaveCount(5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  });
+}

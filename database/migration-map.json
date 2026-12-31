@@ -892,6 +892,36 @@
       "canonical": "164_class_die_adjustments.sql",
       "supabase": "20261229210000_class_die_adjustments.sql",
       "sha256": "90097085d09051e32620528c590336ac8440f02c92002b2197cf6b596e9be540"
+    },
+    {
+      "canonical": "165_deleted_system_cover_cleanup.sql",
+      "supabase": "20261229220000_deleted_system_cover_cleanup.sql",
+      "sha256": "de2a196fcfba58e1682d1fd6f1965a63be33e6c1583035cdd17b55816e543cd2"
+    },
+    {
+      "canonical": "166_system_moderator_permissions.sql",
+      "supabase": "20261229230000_system_moderator_permissions.sql",
+      "sha256": "22ebb7312b6716f6587174f8c5da67316e2a809ecf3c5bd29c4da1c7fb707bda"
+    },
+    {
+      "canonical": "167_direct_conversation_sender.sql",
+      "supabase": "20261230000000_direct_conversation_sender.sql",
+      "sha256": "55f155b181ad128515c1e6c53a05800f701a4e67a46d25827de2edbe3f1124d5"
+    },
+    {
+      "canonical": "168_message_inbox_summaries.sql",
+      "supabase": "20261230010000_message_inbox_summaries.sql",
+      "sha256": "da6f69f2fb1b4c8e031a653b0fa29160e86bd59b7e299a1b302790234789c042"
+    },
+    {
+      "canonical": "169_guard_archived_locality_navigation.sql",
+      "supabase": "20261230020000_guard_archived_locality_navigation.sql",
+      "sha256": "8d90b5d0a6564097bca7b4ba34a4ce65a84a06d94982d189ef27389dad42b2e9"
+    },
+    {
+      "canonical": "170_guard_locality_destinations.sql",
+      "supabase": "20261230030000_guard_locality_destinations.sql",
+      "sha256": "8b93afab5e1a643cd82326c1fc50009611d3a4395ff6de3b4221e7ba9442719b"
     }
   ]
 }

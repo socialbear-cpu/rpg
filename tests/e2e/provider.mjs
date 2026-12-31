@@ -9,20 +9,21 @@ import { creationAnswerError } from '@rpg/contracts/sheet-creation';
 import { creationRollsPostgres } from './creation-rolls-postgres.mjs';
 import{build}from'esbuild';import{fileURLToPath}from'node:url';import{characterSheetDefinitionSchema}from'@rpg/contracts/game-systems';
 let definition={version:1,layout_mode:'single_page',steps:[{key:'identity',label:'Identidade',position:0,components:[{key:'history',type:'long_text',label:'História',required:false,position:0,width:'full',show_on_card:false}]}]};
-const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env':'{}','process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},()=>({path:'client',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api\/store-administration$/},()=>({path:'store-administration',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='store-administration'?"export const getStoreCatalog=async()=>({items:[],taxonomy:[]});export const getCatalogItem=async()=>{throw Error()};":args.path==='navigation'?"export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
+const bundle=await build({entryPoints:[fileURLToPath(new URL('./editor.tsx',import.meta.url))],bundle:true,platform:'browser',jsx:'automatic',write:false,outfile:'quality-editor.js',define:{'process.env':'{}','process.env.NODE_ENV':'"production"'},plugins:[{name:'quality-editor',setup(b){b.onResolve({filter:/^\.\.\/\.\.\/api\/client$/},args=>args.importer.endsWith('tab-recovery.tsx')?undefined:({path:'client',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api\/store-administration$/},()=>({path:'store-administration',namespace:'qa'}));b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'qa'}));b.onResolve({filter:/^\.\.\/\.\.\/api(?:\/sheets)?$/},()=>({path:'api',namespace:'qa'}));b.onLoad({filter:/.*/,namespace:'qa'},args=>({contents:args.path==='store-administration'?"export const getStoreCatalog=async()=>({items:[],taxonomy:[]});export const getCatalogItem=async()=>{throw Error()};":args.path==='navigation'?"const router={push:url=>location.assign(url),replace:url=>location.replace(url)};export const useRouter=()=>router;export const usePathname=()=>'/editor'":args.path==='client'?"export class ApiError extends Error{constructor(status,message,details){super(message);this.status=status;this.details=details}}":`export async function call(action,payload={},resource=null){const response=await fetch('/__qa/sheet',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload,p_resource:resource})});const result=await response.json();if(result.status!=='ok')throw new Error('Conflito no rascunho');return result.data;}export const getSheetDraft=()=>call('draft');export const saveSheetDraft=(id,definition,expected_revision)=>call('save_draft',{definition,expected_revision});export const getSheetImpact=(id,definition)=>call('impact',{definition});export const getSheetRestoreImpact=(id,version)=>call('restore_impact',{},version);export const publishSheetDraft=(id,expected_revision)=>call('publish',{expected_revision});export const getSheetVersions=()=>call('versions');export const restoreSheetVersion=(id,version,expected_revision)=>call('restore',{expected_revision},version);`}))}}]});
 const assets=new Map(bundle.outputFiles.map(f=>[f.path.endsWith('.css')?'/quality-editor.css':'/quality-editor.js',f.contents]));
 // Disposable local provider. Real application Auth/session/API code calls this server.
 const id='d1000000-0000-4000-8000-000000000001';
 const user={id,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'QA Player'},created_at:'2026-12-05T00:00:00Z',factors:[]};
 const profile={user_id:id,username:'qa_player',username_change_used:false,display_name:'QA Player',avatar_url:null,banner_url:null,bio:null,status:null,interests:[],phone:null};
-function testSession(user) {
-const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,aal:'aal1',role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
+function testSession(user, aal='aal1') {
+const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:user.id,exp:Math.floor(Date.now()/1000)+3600,aal,role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
 return {access_token:token,refresh_token:'synthetic-refresh-'+user.id,expires_in:3600,token_type:'bearer',user};
 }
 const administrationSystem='d2000000-0000-4000-8000-000000000001';
 const creationRollsRpc = await creationRollsPostgres(id, administrationSystem);
 const administrationUser='d4000000-0000-4000-8000-000000000001';
 const session=testSession(user);
+const newcomer=testSession({...user,id:'d4000000-0000-4000-8000-000000000006',email:'nova@example.invalid',user_metadata:{display_name:'Nova'}});
 const guest=testSession({...user,id:administrationUser,email:'ayla@example.invalid',user_metadata:{display_name:'Ayla'}});
 const administrationRoom='d3000000-0000-4000-8000-000000000001';
 const voiceTable='d3000000-0000-4000-8000-000000000003';
@@ -248,11 +249,28 @@ const server=createServer(async(req,res)=>{
   res.end('{}');return;
  }
  if(url.pathname==='/health'){res.end('{}');return}
- const actor=req.headers.authorization==='Bearer '+guest.access_token ? guest.user : user;
- if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(![user.email,guest.user.email].includes(body.email)||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(body.email===guest.user.email || body.refresh_token===guest.refresh_token ? guest : session));return}
+ if(url.pathname==='/auth/v1/factors/reserva/verify' && req.method==='POST'){
+  const {challenge_id,code}=JSON.parse(input);
+  if(challenge_id!=='qa'||code!=='654321'){res.writeHead(400);res.end('{}');return}
+  const {access_token}=testSession(user,'aal2');
+  res.end(JSON.stringify({access_token,user}));return
+ }
+ if(url.pathname==='/auth/v1/signup'&&req.method==='POST'){
+  const {email,data}=JSON.parse(input);
+  if(email!==newcomer.user.email||data?.display_name!=='Nova'){res.writeHead(400);res.end('{}');return}
+  res.end(JSON.stringify(newcomer));return
+ }
+ const actor=req.headers.authorization==='Bearer '+newcomer.access_token ? newcomer.user : req.headers.authorization==='Bearer '+guest.access_token ? guest.user : user;
+ if(url.pathname==='/auth/v1/token'){const body=JSON.parse(input||'{}');if(url.searchParams.get('grant_type')==='password'&&(![user.email,guest.user.email].includes(body.email)||body.password!=='Synthetic-test-2026!')){res.writeHead(400);res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid credentials'}));return}res.end(JSON.stringify(body.refresh_token===newcomer.refresh_token ? newcomer : body.email===guest.user.email || body.refresh_token===guest.refresh_token ? guest : session));return}
  if(url.pathname==='/auth/v1/user'){if(!req.headers.authorization?.startsWith('Bearer ')){res.writeHead(401);res.end('{}');return}res.end(JSON.stringify(actor));return}
  if(url.pathname==='/auth/v1/logout'){res.writeHead(204);res.end();return}
  const rpc=url.pathname.split('/rpc/')[1];const replies={join_game_system_with_password:{status:'ok'},get_my_security_status:{is_active:true,mfa_required:false,aal:'aal1'},get_service_readiness:true,get_my_profile:actor===user?profile:{...profile,user_id:actor.id,username:'ayla',display_name:'Ayla'},get_my_system_memberships:dashboardMemberships,list_direct_conversations:{conversations:[]},list_my_friendships:{status:'ok',friends:[],incoming_requests:[],outgoing_requests:[]},list_my_social_invitations:{status:'ok',owner_approvals:[],recipient_invitations:[]},social_groups_action:{status:'ok',groups:[]},get_social_profile:{status:'ok',profile,systems:[]},list_profile_comments:{comments:[]},get_my_notifications:{notifications:[],unread_count:0}};
+ if(actor===newcomer.user){
+  replies.get_my_profile={...profile,user_id:actor.id,username:'nova',display_name:'Nova'};
+  replies.get_my_system_memberships={is_platform_admin:false,memberships:
+   administration.members.some(member=>member.user_id===actor.id)
+    ? [{game_system_id:administrationSystem,game_system_name:administration.system.name,role:'user'}] : []};
+ }
  if (creationRollsRpc && rpc) {
   try {
    const args = JSON.parse(input || '{}');
@@ -659,6 +677,9 @@ const server=createServer(async(req,res)=>{
    creationRequests.set(request_id,{id:request_id,character_name,attributes,status:'pending',publication});
    res.end(JSON.stringify({status:'pending',request_id}));return;
   }
+  if(actor===newcomer.user&&game_system_id===administrationSystem&&!administration.members.some(member=>member.user_id===actor.id)){
+   administration.members.push({user_id:actor.id,username:'nova',display_name:'Nova',role:'user',status:'active',joined_at:administrationTime,characters:[]});
+  }
   res.end(JSON.stringify({character:createFixtureCharacter(game_system_id,character_name,attributes,published,actor.id)}));return;
  }
  if(rpc==='character_creation_requests'){
@@ -847,7 +868,7 @@ const server=createServer(async(req,res)=>{
  }
  if(url.pathname==='/rest/v1/game_system_tag_catalog'){res.end(JSON.stringify(dashboardThemes));return}
  if(['/rest/v1/game_system_memberships','/rest/v1/characters'].includes(url.pathname)){res.end('[]');return}
- if(url.pathname==='/rest/v1/user_profiles'){res.end(JSON.stringify(profile));return}
+ if(url.pathname==='/rest/v1/user_profiles'){res.end(JSON.stringify(replies.get_my_profile));return}
  if(url.pathname==='/rest/v1/notifications'){res.setHeader('Content-Range','*/0');res.end('[]');return}
  res.writeHead(404);res.end(JSON.stringify({error:'Unhandled synthetic provider route',path:url.pathname}));
 });

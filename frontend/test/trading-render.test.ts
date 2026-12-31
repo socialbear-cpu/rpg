@@ -111,7 +111,7 @@ describe('trading card', () => {
 
   it('keeps counteroffers distinct while applying the same empty and gift rules', () => {
     const empty = renderView({ counterOfferId: offerId });
-    expect(empty).toContain('<h2>Contraproposta</h2>');
+    expect(empty).toMatch(/<h2[^>]*>Contraproposta<\/h2>/);
     expect(empty).not.toContain('Presente:');
     expect(empty).toMatch(/<button[^>]*disabled=""[^>]*>Enviar contraproposta/);
     const gift = renderView({ counterOfferId: offerId, senderSelection: { [senderStacks[0]!.stack_id]: 1 } });

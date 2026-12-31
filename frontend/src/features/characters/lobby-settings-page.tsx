@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
+import { resolveManagementCapabilities } from '@rpg/contracts/http/systems';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useState } from 'react';
-import { getGameSystems, getMySystemMemberships, getSystemCharacters, type GameSystem, type SystemCharacter } from '../../api';
+import { getGameSystems, getMySystemMemberships, type GameSystem } from '../../api';
 import { watchSystemAccess } from '../shell/watch-system-access';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
@@ -16,11 +18,14 @@ import './lobby-creator-tools.css';
 type PageState = 'loading' | 'ready' | 'forbidden' | 'error';
 
 export function LobbySettingsPage({ systemId }: { systemId: string }) {
+  return <LobbySettings key={systemId} systemId={systemId} />;
+}
+
+function LobbySettings({ systemId }: { systemId: string }) {
   const [pageState, setPageState] = useState<PageState>('loading');
   const [canCreateRooms, setCanCreateRooms] = useState(false);
   const [system, setSystem] = useState<GameSystem | null>(null);
-  const [characters, setCharacters] = useState<SystemCharacter[]>([]);
-  const [characterLoadError, setCharacterLoadError] = useState<string | null>(null);
+  const [canConfigureRooms, setCanConfigureRooms] = useState(false);
   const [pageError, setPageError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -38,27 +43,16 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
         ]);
         if (request !== generation) return;
         const loadedSystem = systemsResult.systems.find((entry) => entry.id === systemId);
-        setCanCreateRooms(memberships.memberships.some(member => member.game_system_id === systemId && member.role === 'owner'));
-        const canManage = Boolean(memberships.is_platform_admin || memberships.memberships.some((membership) => membership.game_system_id === systemId && membership.role === 'owner'));
-        if (!loadedSystem || !canManage) {
+        const permissions = resolveManagementCapabilities(memberships, systemId);
+        const available = loadedSystem && loadedSystem.is_active !== false;
+        setCanConfigureRooms(Boolean(available && permissions.configureRooms));
+        setCanCreateRooms(permissions.createRooms);
+        if (!available || !permissions.manageSettings) {
           setSystem(null);
-          setCharacters([]);
           setPageState('forbidden');
           return;
         }
-
-        const [charactersResult] = await Promise.allSettled([
-          getSystemCharacters(systemId),
-        ]);
-        if (request !== generation) return;
         setSystem(loadedSystem);
-        if (charactersResult.status === 'fulfilled') {
-          setCharacters(charactersResult.value.characters);
-          setCharacterLoadError(null);
-        } else {
-          setCharacters([]);
-          setCharacterLoadError(charactersResult.reason instanceof Error ? charactersResult.reason.message : 'Não foi possível carregar os personagens do sistema.');
-        }
         setPageState('ready');
       } catch (reason) {
         if (request !== generation) return;
@@ -74,19 +68,25 @@ export function LobbySettingsPage({ systemId }: { systemId: string }) {
 
   const charactersHref = `/systems/${encodeURIComponent(systemId)}/characters`;
   if (pageState === 'loading') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><BifrostLoading variant="screen" label="Carregando ajustes do sistema..." /></main>;
-  if (pageState === 'forbidden') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Acesso restrito</h1><p>Somente o dono do sistema ou um administrador da plataforma pode gerenciar os ajustes do sistema.</p></section></main>;
+  if (pageState === 'forbidden') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Acesso restrito</h1><p>Os ajustes exigem um sistema ativo e acesso de titular ou administrador da plataforma.</p>{canConfigureRooms && <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Gerenciar salas e permissões</Link>}</section></main>;
   if (pageState === 'error') return <main className="character-entry-page bifrost-workspace"><AppHeader activeItem="Meus Sistemas" /><PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" /><section className="character-unavailable"><h1>Não foi possível carregar a configuração</h1><p role="alert">{pageError}</p><button className="character-primary-button" type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Tentar novamente</button></section></main>;
   if (!system) return null;
+  const events = system.modules?.events !== false;
+  const items = [
+    ...(canConfigureRooms ? [{ href: '#lobby-tools', label: 'Salas e conversas' }] : []),
+    ...(events ? [{ href: '#lobby-events', label: 'Eventos da mesa' }] : []),
+  ];
 
   return <main className="character-entry-page lobby-settings-page bifrost-workspace">
     <AppHeader activeItem="Meus Sistemas" />
     <PageNavigation backHref={charactersHref} backLabel="Voltar aos personagens" />
-    <WorkspaceHeading eyebrow={system.name} title="Ajustes do sistema" description="Gerencie as salas, conversas e eventos do seu grupo." />
+    <WorkspaceHeading eyebrow={system.name} title="Ajustes do sistema" description="Ferramentas disponíveis para o seu papel neste sistema." />
     <div className="settings-layout">
-    <SettingsNav items={[{ href: '#lobby-tools', label: 'Personagens e conversas' }, { href: '#lobby-events', label: 'Eventos da mesa' }]} />
+    {items.length > 0 && <SettingsNav items={items} />}
     <div className="settings-content">
-    <section id="lobby-tools" aria-label="Personagens e conversas"><LobbyCreatorTools system={system} characters={characters} characterLoadError={characterLoadError} canCreateRooms={canCreateRooms} /></section>
-    <section id="lobby-events" aria-label="Eventos da mesa"><SystemEventsCard systemId={system.id} canManage /></section>
+    {canConfigureRooms && <section id="lobby-tools" aria-label="Salas e conversas"><LobbyCreatorTools key={String(canCreateRooms)} system={system} canCreateRooms={canCreateRooms} /></section>}
+    {!items.length && <p>Nenhuma ferramenta disponível. <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage`}>Abrir gestão do sistema</Link></p>}
+    {events && <section id="lobby-events" aria-label="Eventos da mesa"><SystemEventsCard systemId={system.id} canManage /></section>}
     </div>
     </div>
   </main>;

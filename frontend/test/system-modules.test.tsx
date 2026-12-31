@@ -32,3 +32,53 @@ it('defaults legacy responses to enabled and previews active gameplay operations
   expect(host.textContent).toContain('Resolva a missão em andamento.');
   expect(api.save).not.toHaveBeenCalled();
 });
+
+const toggle = async (label: string) => act(async () => host.querySelector<HTMLInputElement>('[aria-label="' + label + '"]')!.click());
+
+it('explains both directions of a dependency without changing other flags', async () => {
+  await act(async () => root.render(h(SystemModulesSettings, {systemId: 's'})));
+  await toggle('Inventário');
+  expect(host.textContent).toContain('A Loja exige Inventário e Economia.');
+  expect(host.textContent).toContain('Trocas exigem Inventário.');
+  await toggle('Loja');
+  await toggle('Trocas');
+  expect(host.textContent).not.toContain('exige');
+  await toggle('Loja');
+  expect(host.textContent).toContain('A Loja exige Inventário e Economia.');
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Inventário"]')!.checked).toBe(false);
+  await toggle('Inventário');
+  await toggle('Economia');
+  expect(host.textContent).toContain('A Loja exige Inventário e Economia.');
+  expect(host.textContent).not.toContain('Trocas exigem');
+  expect(api.preview).not.toHaveBeenCalled();
+  expect(api.save).not.toHaveBeenCalled();
+});
+
+it('shows changed flags, active NPCs and a fallback when the server blocks without reasons', async () => {
+  api.read.mockResolvedValueOnce({modules: {...flags, community: false}, revision: 1});
+  api.preview.mockResolvedValueOnce({blocked: true, reasons: [], counts: {pending_trades: 0, active_events: 0, active_npcs: 2}});
+  await act(async () => root.render(h(SystemModulesSettings, {systemId: 's'})));
+  await toggle('Comunidade');
+  await toggle('NPCs e criaturas');
+  await submit();
+  expect(host.textContent).toContain('Ativar Comunidade');
+  expect(host.textContent).toContain('Desativar NPCs e criaturas');
+  expect(host.textContent).toContain('2 NPCs ativos');
+  expect(host.textContent).not.toContain('Combinação válida');
+  expect(host.querySelector('[role=alert]')).not.toBeNull();
+  await toggle('NPCs e criaturas');
+  expect(host.textContent).not.toContain('NPCs ativos');
+  expect(api.save).not.toHaveBeenCalled();
+});
+
+it('invalidates confirmation after a failed save and requires another preview', async () => {
+  api.preview.mockResolvedValue({blocked: false, reasons: [], counts: {pending_trades: 0, active_events: 0}});
+  api.save.mockRejectedValueOnce(Error('A revisão mudou'));
+  await act(async () => root.render(h(SystemModulesSettings, {systemId: 's'})));
+  await toggle('Eventos');
+  await submit();
+  await submit();
+  await submit();
+  expect(api.save).toHaveBeenCalledTimes(1);
+  expect(api.preview).toHaveBeenCalledTimes(2);
+});

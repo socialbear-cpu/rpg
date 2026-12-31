@@ -17,9 +17,17 @@ describe('client auth state', () => {
     expect(readAuthCallback('#error=access_denied&error_code=otp_expired&error_description=Link+expired')).toEqual({
       recovery: null,
       emailSignIn: null,
-      error: 'Link expired',
+      error: 'O link expirou ou já foi usado.',
       shouldCleanUrl: true,
     });
+  });
+
+  it('ignores session data when the link reports an error', () => {
+    for (const type of ['signup', 'recovery', 'magiclink']) {
+      expect(readAuthCallback('#type=' + type + '&access_token=invalid&error=access_denied')).toEqual({
+        recovery: null, emailSignIn: null, error: 'Não foi possível validar o link.', shouldCleanUrl: true,
+      });
+    }
   });
 
   it('ignores unrelated URL fragments', () => {

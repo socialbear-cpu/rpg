@@ -44,6 +44,10 @@
       "types": "./dist/lobby-presence.d.ts",
       "import": "./dist/lobby-presence.js"
     },
+    "./notification-payloads": {
+      "types": "./dist/notification-payloads.d.ts",
+      "import": "./dist/notification-payloads.js"
+    },
     "./notifications": {
       "types": "./dist/notifications.d.ts",
       "import": "./dist/notifications.js"

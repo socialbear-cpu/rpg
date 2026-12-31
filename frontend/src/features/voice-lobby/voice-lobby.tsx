@@ -9,7 +9,7 @@ import { canReviewVoiceTable, VoiceLobbyPanel } from './voice-lobby-panel';
 import { subscribeRoomReconnect, type RoomConnection } from '../chats/room-reconnect';
 import { RoomConnectionNotice } from '../chats/room-connection-notice';
 
-export function VoiceLobby({ systemId, characterId, onOpenTable }: { systemId: string; characterId: string; onOpenTable: (tableId: string) => void }) {
+export function VoiceLobby({ systemId, characterId, onOpenTable, canCreateRooms }: { canCreateRooms: boolean; systemId: string; characterId: string; onOpenTable: (tableId: string) => void }) {
   const [data, setData] = useState<VoiceLobbyData | null>(null);
   useAdventure(systemId, characterId, 'voice', null, Boolean(data));
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState<string | null>(null), [actionError, setActionError] = useState<string | null>(null), [busy, setBusy] = useState(false);
@@ -46,14 +46,14 @@ export function VoiceLobby({ systemId, characterId, onOpenTable }: { systemId: s
     void mutate(async () => { const { message } = await sendSystemLobbyMessage(systemId, characterId, sent); if (!mounted.current) return; setDraft(current => current.trim() === sent ? '' : current); setData(current => current ? { ...current, messages: [...current.messages.filter(m => m.id !== message.id), message] } : current); });
   }
   function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!name.trim() || !data?.can_manage) return;
+    event.preventDefault(); if (!canCreateRooms || !name.trim() || !data?.can_manage) return;
     void mutate(async () => { await createVoiceTable(systemId, characterId, { name, description, max_players: capacity }); if (!mounted.current) return; setCreating(false); setName(''); setDescription(''); });
   }
   const error = actionError ?? loadError;
   return <>
     <RoomConnectionNotice connection={connection} />
-    <VoiceLobbyPanel data={data} loading={loading} error={error} busy={busy} connected={connection === 'connected'} characterId={characterId} draft={draft} onDraftChange={setDraft} onSend={send} onEnter={enter} onCreate={() => setCreating(true)} onRetry={() => { setActionError(null); setAttempt(value => value + 1); }} />
-    {creating && <Modal open busy={busy} title="Criar mesa" onClose={() => { if (!busy) setCreating(false); }}><form className="voice-create-form" onSubmit={create}>
+    <VoiceLobbyPanel data={data && !canCreateRooms ? { ...data, can_manage: false } : data} loading={loading} error={error} busy={busy} connected={connection === 'connected'} characterId={characterId} draft={draft} onDraftChange={setDraft} onSend={send} onEnter={enter} onCreate={() => setCreating(true)} onRetry={() => { setActionError(null); setAttempt(value => value + 1); }} />
+    {canCreateRooms && data?.can_manage && creating && <Modal open busy={busy} title="Criar mesa" onClose={() => { if (!busy) setCreating(false); }}><form className="voice-create-form" onSubmit={create}>
       <label>Nome da mesa<input required data-modal-autofocus maxLength={80} value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
       <label>Descrição<textarea maxLength={2000} value={description} onChange={event => setDescription(event.target.value)} disabled={busy} /></label>
       <label>Vagas de personagens<input type="number" min={1} max={30} required value={capacity} onChange={event => setCapacity(Number(event.target.value))} disabled={busy} /></label>

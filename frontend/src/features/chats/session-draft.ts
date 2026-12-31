@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { sessionUserId } from '../../supabase-auth';
 
 function key(context: string) {
@@ -27,7 +27,8 @@ export function writeDraft(context: string, value: string) {
 export function useSessionDraft(context: string, admitted: boolean) {
   const [text, setText] = useState('');
   const [loaded, setLoaded] = useState<string>();
-  useEffect(() => {
+  // Restore before the newly enabled composer can accept its first keystroke.
+  useLayoutEffect(() => {
     if (!admitted || loaded === context) return;
     setText(readDraft(context));
     setLoaded(context);

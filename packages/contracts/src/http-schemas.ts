@@ -12540,6 +12540,106 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "MessageSummaries": {
+    "type": "object",
+    "properties": {
+      "group": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "preview": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "incomingAt": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "preview",
+                "updatedAt",
+                "incomingAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "system": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "preview": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "incomingAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "systemId": {
+                  "type": "string"
+                },
+                "systemName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "preview",
+                "updatedAt",
+                "incomingAt",
+                "systemId",
+                "systemName"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "group",
+      "system"
+    ],
+    "additionalProperties": false
+  },
   "MissionCompletionMode": {
     "type": "string",
     "enum": [
@@ -28664,9 +28764,59 @@ export const httpSchemas = {
     ],
     "additionalProperties": false
   },
+  "ModeratorPermissions": {
+    "type": "object",
+    "properties": {
+      "revision": {
+        "type": "number"
+      },
+      "permissions": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "edit",
+            "order",
+            "archive",
+            "remove"
+          ]
+        }
+      }
+    },
+    "required": [
+      "revision",
+      "permissions"
+    ],
+    "additionalProperties": false
+  },
   "AdministrativeMemberPage": {
     "type": "object",
     "properties": {
+      "moderation": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "edit",
+                "order",
+                "archive",
+                "remove"
+              ]
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "permissions"
+        ],
+        "additionalProperties": false
+      },
       "members": {
         "type": "array",
         "items": {
@@ -28758,6 +28908,31 @@ export const httpSchemas = {
   "AdministrativeLocationPage": {
     "type": "object",
     "properties": {
+      "moderation": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "edit",
+                "order",
+                "archive",
+                "remove"
+              ]
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "permissions"
+        ],
+        "additionalProperties": false
+      },
       "locations": {
         "type": "array",
         "items": {
@@ -29105,10 +29280,10 @@ export const httpSchemas = {
       "poll",
       "suggestion",
       "mission",
+      "system",
       "experience",
       "daily_rewards",
       "locality",
-      "system",
       "invitation",
       "member",
       "locality_permission",
@@ -29253,10 +29428,10 @@ export const httpSchemas = {
           "poll",
           "suggestion",
           "mission",
+          "system",
           "experience",
           "daily_rewards",
           "locality",
-          "system",
           "invitation",
           "member",
           "locality_permission",

@@ -5,8 +5,8 @@ import { getSystemCharacters, type ChatMessage, type SystemCharacter } from '../
 import { Chats } from '../chats/chats';
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-export function SystemMessagesConversation({ systemId, chatId, onMessagesRead, onMessageSent, active = true, reloadToken = 0 }: { systemId: string; chatId: string; onMessagesRead?: (at: string) => void; onMessageSent?: (message: ChatMessage) => void; active?: boolean; reloadToken?: number }) {
-  const [characters, setCharacters] = useState<SystemCharacter[]>([]), [characterId, setCharacterId] = useState('');
+export function SystemMessagesConversation({ systemId, chatId, initialCharacterId, onCharacterChange, onMessagesRead, onMessageSent, active = true, reloadToken = 0 }: { systemId: string; chatId: string; initialCharacterId?: string; onCharacterChange?: (id: string) => void; onMessagesRead?: (at: string) => void; onMessageSent?: (message: ChatMessage) => void; active?: boolean; reloadToken?: number }) {
+  const [characters, setCharacters] = useState<SystemCharacter[]>([]), [characterId, setCharacterId] = useState(initialCharacterId ?? '');
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [reload, setReload] = useState(0);
   useEffect(() => {
     let active = true;
@@ -21,7 +21,7 @@ export function SystemMessagesConversation({ systemId, chatId, onMessagesRead, o
   return <section className="messages-system-conversation" aria-label="Conversa da sala">
     {loading ? <BifrostLoading variant="panel" label="Carregando personagens…" /> : error ? <p role="alert">{error}<button type="button" onClick={() => setReload(value => value + 1)}>Tentar novamente</button></p> : <>
       {characters.length === 0 ? <p>Crie um personagem neste sistema para acessar as salas de RPG.</p> : <label htmlFor="messages-character">Conversar como
-        <select id="messages-character" value={characterId} onChange={event => setCharacterId(event.target.value)}>
+        <select id="messages-character" value={characterId} onChange={event => { setCharacterId(event.target.value); onCharacterChange?.(event.target.value); }}>
           <option value="" disabled>Selecione seu personagem</option>
           {characters.map(character => <option key={character.id} value={character.id}>{character.character_name}</option>)}
         </select>

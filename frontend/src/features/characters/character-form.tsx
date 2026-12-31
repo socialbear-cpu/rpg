@@ -3,7 +3,7 @@ import {resolveSheetPreview} from '../character-sheet/expressions';
 
 import { BifrostLoading } from '../loading/bifrost-loading';
 
-import { useCreationExit } from '../shell/use-creation-exit';
+import { useCreationExit } from '../shell/use-editor-navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { isSheetRepeaterValue, normalizeSheetRepeater } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetDefinition } from '../../api';

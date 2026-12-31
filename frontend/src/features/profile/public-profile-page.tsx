@@ -8,6 +8,7 @@ import { createSystemFriendInvitation, deleteProfileComment, getDirectMessages, 
 import { hasSession } from '../../supabase-auth';
 import { AppHeader } from '../shell/app-header';
 import { LoginBridge } from '../dashboard/login-identity';
+import { useBeforeUnload, useEditorNavigation } from '../shell/use-editor-navigation';
 import { Modal } from '../shell/modal';
 import './public-profile-page.css';
 
@@ -36,6 +37,9 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
   const [inviteSystem, setInviteSystem] = useState('');
   const [mySystems, setMySystems] = useState<SystemMembership[]>([]);
   const [busy, setBusy] = useState(false);
+  const [dialogStatus, setDialogStatus] = useState('');
+  const [dialogLoading, setDialogLoading] = useState(false);
+  const dialogRequest = useRef(0);
   const profileGeneration = useRef(0);
   const activeUsername = useRef(username);
   const composeOpened = useRef<string | null>(null);
@@ -71,6 +75,7 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
     let current = true;
     activeUsername.current = username;
     setProfile(null); setSystems([]); setComments([]); setIsFriend(false); setModal(null);
+    dialogRequest.current++; setDialogLoading(false); setDialogStatus('');
     setMessages([]); setMessage(''); setComment(''); setError(''); setNotice('');
     setMySystems([]); setInviteSystem(''); setEditDraft(null);
     setBusy(false);
@@ -89,9 +94,86 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
   }, [username, router, loadProfile]);
 
   async function submitComment(event: FormEvent) { event.preventDefault(); if (busy) return; const generation = profileGeneration.current; setBusy(true); setError(''); try { await postProfileComment(username, comment); if (generation !== profileGeneration.current) return; setComment(''); await loadComments(); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível publicar.'); } finally { if (generation === profileGeneration.current) setBusy(false); } }
-  async function openMessages() { if (!profile) return; const generation = profileGeneration.current; setModal('message'); setError(''); try { const result = await getDirectMessages(profile.user_id); if (generation === profileGeneration.current) setMessages(result.messages); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível carregar a conversa.'); } }
-  async function submitMessage(event: FormEvent) { event.preventDefault(); if (!profile || busy) return; const generation = profileGeneration.current; setBusy(true); try { await sendDirectMessage(profile.user_id, message); if (generation !== profileGeneration.current) return; setMessage(''); const result = await getDirectMessages(profile.user_id); if (generation === profileGeneration.current) setMessages(result.messages); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível enviar.'); } finally { if (generation === profileGeneration.current) setBusy(false); } }
-  async function showInvite() { if (!profile || !isFriend) return; const generation = profileGeneration.current; setModal('invite'); setError(''); try { const result = await getMySystemMemberships(); if (generation === profileGeneration.current) setMySystems(result.memberships.filter((system) => !systems.some((joined) => joined.id === system.game_system_id))); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível carregar seus sistemas.'); } }
+  function closeDialog() {
+    dialogRequest.current++;
+    setDialogLoading(false);
+    setDialogStatus('');
+    setError('');
+    setModal(null);
+  }
+
+  async function openMessages() {
+    if (!profile) return;
+    const request = ++dialogRequest.current;
+    setModal('message');
+    setError('');
+    setMessages([]);
+    setDialogLoading(true);
+    setDialogStatus('Carregando conversa…');
+    try {
+      const { messages: history } = await getDirectMessages(profile.user_id);
+      if (request !== dialogRequest.current) return;
+      setMessages(history);
+      setDialogStatus(history.length === 0 ? 'Esta conversa ainda não começou.' :
+        history.length === 1 ? '1 mensagem no histórico.' : history.length + ' mensagens no histórico.');
+    } catch (reason) {
+      if (request !== dialogRequest.current) return;
+      setDialogStatus('');
+      setError(reason instanceof Error ? reason.message : 'Não foi possível carregar a conversa.');
+    } finally {
+      if (request === dialogRequest.current) setDialogLoading(false);
+    }
+  }
+
+  async function submitMessage(event: FormEvent) {
+    event.preventDefault();
+    if (!profile || busy || dialogLoading || !message.trim()) return;
+    const generation = profileGeneration.current;
+    setBusy(true);
+    setError('');
+    setDialogStatus('');
+    let sent = false;
+    try {
+      await sendDirectMessage(profile.user_id, message);
+      if (generation !== profileGeneration.current) return;
+      sent = true;
+      setMessage('');
+      const result = await getDirectMessages(profile.user_id);
+      if (generation !== profileGeneration.current) return;
+      setMessages(result.messages);
+      setDialogStatus('Mensagem enviada.');
+    } catch (reason) {
+      if (generation === profileGeneration.current) setError(sent
+        ? 'Mensagem enviada. Não foi possível atualizar o histórico.'
+        : reason instanceof Error ? reason.message : 'Não foi possível enviar.');
+    } finally {
+      if (generation === profileGeneration.current) setBusy(false);
+    }
+  }
+
+  async function showInvite() {
+    if (!profile || !isFriend) return;
+    const request = ++dialogRequest.current;
+    setModal('invite');
+    setError('');
+    setMySystems([]);
+    setInviteSystem('');
+    setDialogLoading(true);
+    setDialogStatus('Carregando sistemas…');
+    try {
+      const result = await getMySystemMemberships();
+      if (request !== dialogRequest.current) return;
+      const available = result.memberships.filter(system => !systems.some(joined => joined.id === system.game_system_id));
+      setMySystems(available);
+      setDialogStatus(available.length ? '' : 'Não há sistemas disponíveis para convidar este jogador.');
+    } catch (reason) {
+      if (request !== dialogRequest.current) return;
+      setDialogStatus('');
+      setError(reason instanceof Error ? reason.message : 'Não foi possível carregar seus sistemas.');
+    } finally {
+      if (request === dialogRequest.current) setDialogLoading(false);
+    }
+  }
   async function invite() { if (!profile || !inviteSystem || busy) return; const generation = profileGeneration.current; setBusy(true); try { const result = await createSystemFriendInvitation(inviteSystem, profile.user_id); if (generation !== profileGeneration.current) return; setNotice(result.status === 'pending_owner_approval' ? 'Pedido de convite enviado ao dono do sistema.' : 'Convite enviado.'); setModal(null); } catch (e) { if (generation === profileGeneration.current) setError(e instanceof Error ? e.message : 'Não foi possível convidar.'); } finally { if (generation === profileGeneration.current) setBusy(false); } }
   useEffect(() => {
     if (!profile || profile.username !== username || !isFriend || ownsProfile || !myId) return;
@@ -108,7 +190,7 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
   const editTitle = useRef<HTMLHeadingElement>(null);
   const editAlert = useRef<HTMLParagraphElement>(null);
   const [initialDraft, setInitialDraft] = useState<ProfileEditDraft | null>(null);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState<(() => void) | null>(null);
   const editing = modal === 'edit';
   const dirty = editing && JSON.stringify(editDraft) !== JSON.stringify(initialDraft);
   useEffect(() => {
@@ -119,21 +201,22 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
     }
   }, [editing, initialDraft]);
   useEffect(() => { if (editing && error) editAlert.current?.focus(); }, [editing, error]);
-  useEffect(() => {
-    if (!dirty) return;
-    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = true; }
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useBeforeUnload(dirty || (editing && busy));
+  useEditorNavigation({
+    isPending: () => dirty || (editing && busy),
+    requestNavigation: proceed => {
+      if (!busy) setConfirmDiscard(() => () => { closeEditor(); proceed(); });
+    },
+  });
   function closeEditor() {
-    setConfirmDiscard(false);
+    setConfirmDiscard(null);
     setModal(null);
     setEditDraft(null);
     setError('');
   }
   function cancelEdit() {
     if (busy) return;
-    if (dirty) setConfirmDiscard(true);
+    if (dirty) setConfirmDiscard(() => closeEditor);
     else closeEditor();
   }
   function startEditing() {
@@ -141,7 +224,7 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
     const draft = { username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url ?? '', banner_url: profile.banner_url ?? '', status: profile.status ?? '', bio: profile.bio ?? '', interests: profile.interests.join(', ') };
     setInitialDraft(draft);
     setEditDraft(draft);
-    setConfirmDiscard(false);
+    setConfirmDiscard(null);
     setNotice('');
     setModal('edit');
     setError('');
@@ -204,27 +287,37 @@ export function PublicProfilePage({ username, isOwnProfile = false, onUsernameCh
         <label>Sobre mim<textarea value={editDraft?.bio ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, bio: event.target.value } : draft); }} maxLength={500} rows={4} /></label>
         <label>Interesses<input value={editDraft?.interests ?? ''} onChange={(event) => { setError(''); setEditDraft((draft) => draft ? { ...draft, interests: event.target.value } : draft); }} placeholder="RPG, fantasia, worldbuilding" /><small>Até 12 itens, com no máximo 40 caracteres cada. Separe por vírgula.</small></label>
         </fieldset><div className="profile-edit-actions"><button type="button" className="button secondary" disabled={busy} onClick={cancelEdit}>Cancelar</button><button className="button primary" type="submit" disabled={busy || !dirty || !editDraft?.display_name.trim()}>{busy ? <BifrostLoading variant="inline" label="Salvando…" /> : 'Salvar perfil'}</button></div></form>
-      {confirmDiscard && <Modal open title="Descartar alterações?" onClose={() => setConfirmDiscard(false)}
+      {confirmDiscard && <Modal open title="Descartar alterações?" onClose={() => setConfirmDiscard(null)}
         actions={<>
-          <button type="button" className="button secondary" data-modal-autofocus onClick={() => setConfirmDiscard(false)}>Continuar editando</button>
-          <button type="button" className="button primary" onClick={closeEditor}>Descartar alterações</button>
+          <button type="button" className="button secondary" data-modal-autofocus onClick={() => setConfirmDiscard(null)}>Continuar editando</button>
+          <button type="button" className="button primary" onClick={confirmDiscard}>Descartar alterações</button>
         </>}>
         <p>As alterações ainda não salvas serão perdidas.</p>
       </Modal>}
     </section> : !profile ? profileLoading ? <BifrostLoading variant="screen" skeleton="profile" label="Carregando perfil…" /> : <section className="profile-load-error"><p role="status">Não foi possível exibir este perfil.</p><button onClick={() => void loadProfile()}>Tentar novamente</button></section> : <>
       <div className={`player-banner${profile.banner_url ? ' has-image' : ''}`} aria-hidden="true">{profile.banner_url ? <img src={profile.banner_url} alt="" /> : <LoginBridge />}<span>UMA PONTE PARA SUAS HISTÓRIAS</span></div>
       <section className="player-hero" aria-label="Resumo do perfil">
-        <div className="player-identity"><span className="player-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : profile.username[0].toUpperCase()}</span><div><span className="player-kicker">JOGADOR(A)</span><h1>{profile.display_name}</h1><p>@{profile.username}</p><p className="player-status-copy">{profile.status || 'Entre aventuras'}</p></div></div>
-        <div className="player-actions">{ownsProfile ? <button ref={editTrigger} title="Editar meu perfil" aria-label="Editar meu perfil" onClick={startEditing}>Editar perfil <span aria-hidden="true">↗</span></button> : <><button title={isFriend ? 'Convidar para uma mesa' : 'Adicione como amigo para convidar'} aria-label="Convidar para uma mesa" disabled={!isFriend} onClick={() => void showInvite()}>Convidar para mesa</button><button title="Enviar mensagem" aria-label="Enviar mensagem" disabled={myId === profile.user_id} onClick={() => void openMessages()}>Mensagem</button></>}</div>
+        <div className="player-identity"><span className="player-avatar" aria-hidden="true">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : profile.username[0].toUpperCase()}</span><div><span className="player-kicker">JOGADOR(A)</span><h1>{profile.display_name}</h1><p>@{profile.username}</p><p className="player-status-copy">{profile.status || 'Entre aventuras'}</p></div></div>
+        <div className="player-actions">{ownsProfile ? <button ref={editTrigger} title="Editar meu perfil" aria-label="Editar meu perfil" onClick={startEditing}>Editar perfil <span aria-hidden="true">↗</span></button> : <><button title={isFriend ? 'Convidar para uma mesa' : 'Adicione como amigo para convidar'} aria-label="Convidar para uma mesa" aria-haspopup="dialog" disabled={!isFriend} onClick={() => void showInvite()}>Convidar para mesa</button><button title="Enviar mensagem" aria-label="Enviar mensagem" aria-haspopup="dialog" disabled={myId === profile.user_id} onClick={() => void openMessages()}>Mensagem</button></>}</div>
       </section>
       <nav className="player-tabs" aria-label="Seções do perfil"><button aria-current={tab === 'overview' ? 'page' : undefined} className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>VISÃO GERAL</button><button aria-current={tab === 'systems' ? 'page' : undefined} className={tab === 'systems' ? 'active' : ''} onClick={() => setTab('systems')}>SISTEMAS PÚBLICOS <span>{systems.length}</span></button></nav>
-      {tab === 'overview' ? <section className="player-overview"><div className="player-overview-grid"><section className="player-info"><h2><span>ᚾ</span> Sobre mim</h2><p>{profile.bio || 'Este jogador ainda não escreveu uma apresentação.'}</p></section><aside className="player-info"><h2><span>ᛉ</span> Interesses</h2>{profile.interests?.length ? <ul className="player-interests">{profile.interests.map((interest) => <li key={interest}><span>ᚦ</span>{interest}</li>)}</ul> : <p>Nenhum interesse informado.</p>}</aside></div>
-        <div className="wall-divider" role="separator" aria-label="Início do mural"><span>ᚠ</span></div>
-        <section className="player-wall"><div className="wall-heading"><div><h2><span>ᚷ</span> Mural</h2><p>{ownsProfile ? 'Mensagens deixadas por outros jogadores.' : `Deixe uma mensagem para ${profile.display_name} e participe da conversa.`}</p></div><small>{comments.length} RECENTES</small></div>{!ownsProfile && <><form className="wall-form" onSubmit={(event) => void submitComment(event)}><span className="my-wall-avatar">{myAvatarUrl ? <img src={myAvatarUrl} alt="" /> : myInitial}</span><label className="sr-only" htmlFor="wall-comment">Escreva um comentário</label><textarea id="wall-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Escreva um comentário…" required /><button disabled={busy || !comment.trim()}>Publicar</button></form><small className="wall-counter">{comment.length}/500</small></>}
-          <ul className="wall-comments">{comments.map((item) => <li key={item.id}><span className="wall-avatar">{item.author_avatar_url ? <img src={item.author_avatar_url} alt="" /> : item.author_username[0].toUpperCase()}</span><div><header><strong>@{item.author_username}</strong><time>{new Date(item.created_at).toLocaleDateString('pt-BR')}</time>{(item.author_user_id === myId || profile.user_id === myId) && <button aria-label="Remover comentário" onClick={() => void deleteProfileComment(item.id).then(loadComments).catch((e) => setError(e.message))}>···</button>}</header><p>{item.content}</p></div></li>)}</ul>{comments.length === 0 && <p className="wall-empty">Ainda não há comentários. Comece a conversa.</p>}
+      {tab === 'overview' ? <section className="player-overview"><div className="player-overview-grid"><section className="player-info"><h2><span aria-hidden="true">ᚾ</span> Sobre mim</h2><p>{profile.bio || 'Este jogador ainda não escreveu uma apresentação.'}</p></section><aside className="player-info"><h2><span aria-hidden="true">ᛉ</span> Interesses</h2>{profile.interests?.length ? <ul className="player-interests">{profile.interests.map((interest) => <li key={interest}><span aria-hidden="true">ᚦ</span>{interest}</li>)}</ul> : <p>Nenhum interesse informado.</p>}</aside></div>
+        <div className="wall-divider" role="separator" aria-label="Início do mural"><span aria-hidden="true">ᚠ</span></div>
+        <section className="player-wall"><div className="wall-heading"><div><h2><span aria-hidden="true">ᚷ</span> Mural</h2><p>{ownsProfile ? 'Mensagens deixadas por outros jogadores.' : `Deixe uma mensagem para ${profile.display_name} e participe da conversa.`}</p></div><small>{comments.length} RECENTES</small></div>{!ownsProfile && <><form className="wall-form" onSubmit={(event) => void submitComment(event)}><span className="my-wall-avatar" aria-hidden="true">{myAvatarUrl ? <img src={myAvatarUrl} alt="" /> : myInitial}</span><label className="sr-only" htmlFor="wall-comment">Escreva um comentário</label><textarea id="wall-comment" aria-describedby="profile-wall-limit" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Escreva um comentário…" required /><button disabled={busy || !comment.trim()}>Publicar</button></form><small id="profile-wall-limit" className="wall-counter">{comment.length}/500</small></>}
+          <ul className="wall-comments">{comments.map((item) => <li key={item.id}><span className="wall-avatar" aria-hidden="true">{item.author_avatar_url ? <img src={item.author_avatar_url} alt="" /> : item.author_username[0].toUpperCase()}</span><div><header><strong>@{item.author_username}</strong><time>{new Date(item.created_at).toLocaleDateString('pt-BR')}</time>{(item.author_user_id === myId || profile.user_id === myId) && <button aria-label="Remover comentário" onClick={() => void deleteProfileComment(item.id).then(loadComments).catch((e) => setError(e.message))}>···</button>}</header><p>{item.content}</p></div></li>)}</ul>{comments.length === 0 && <p className="wall-empty">Ainda não há comentários. Comece a conversa.</p>}
         </section>
-      </section> : <section className="player-systems"><div className="systems-heading"><div><h2><span>ᛟ</span> Sistemas públicos</h2><p>Mesas públicas das quais {profile.display_name} participa.</p></div><small>{systems.length} SISTEMAS</small></div>{systems.length ? <ul>{systems.map((system) => <li key={system.id}><span className="system-sigil">ᚱ</span><div><strong>{system.name}</strong><p>{system.description || 'Mesa pública'}</p></div></li>)}</ul> : <p>Este jogador ainda não participa de sistemas públicos.</p>}</section>}
+      </section> : <section className="player-systems"><div className="systems-heading"><div><h2><span aria-hidden="true">ᛟ</span> Sistemas públicos</h2><p>Mesas públicas das quais {profile.display_name} participa.</p></div><small>{systems.length} SISTEMAS</small></div>{systems.length ? <ul>{systems.map((system) => <li key={system.id}><span className="system-sigil" aria-hidden="true">ᚱ</span><div><strong>{system.name}</strong><p>{system.description || 'Mesa pública'}</p></div></li>)}</ul> : <p>Este jogador ainda não participa de sistemas públicos.</p>}</section>}
     </>}
-    {modal && modal !== 'edit' && <Modal open onClose={() => setModal(null)} busy={busy} className="profile-modal" title={modal === 'invite' ? 'Convidar para uma mesa' : `Conversa com @${profile?.username}`}>{error && <p className="profile-edit-error" role="alert">{error}</p>}{modal === 'invite' ? <><p>Escolha um sistema seu que ainda não esteja na lista deste jogador.</p><label htmlFor="profile-invite-system">Sistema de RPG</label><select id="profile-invite-system" value={inviteSystem} onChange={(event) => setInviteSystem(event.target.value)}><option value="">Selecione um sistema</option>{mySystems.map((system) => <option key={system.game_system_id} value={system.game_system_id}>{system.game_system_name}</option>)}</select>{mySystems.length === 0 && <p>Não há sistemas disponíveis para convidar este jogador.</p>}<button disabled={!inviteSystem || busy} onClick={() => void invite()}>Enviar convite</button></> : <><div ref={messageHistory} className="dm-history" aria-label="Mensagens privadas" aria-live="polite">{messages.map((item) => <p className={item.sender_user_id === myId ? 'mine' : ''} key={item.id}>{item.content}<small>{new Date(item.created_at).toLocaleString('pt-BR')}</small></p>)}{messages.length === 0 && <small>Esta conversa ainda não começou.</small>}</div><form onSubmit={(event) => void submitMessage(event)}><textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} aria-label="Mensagem privada" placeholder="Escreva uma mensagem…" required /><button disabled={busy || !message.trim()}>Enviar</button></form></>}</Modal>}
+    {modal && modal !== 'edit' && <Modal open onClose={closeDialog} busy={busy} className="profile-modal" title={modal === 'invite' ? 'Convidar para uma mesa' : `Conversa com @${profile?.username}`}>
+      {dialogLoading && <span>{dialogStatus}</span>}
+      <div role="status">{dialogLoading ? '' : dialogStatus}</div>
+      {error && <p className="profile-edit-error" role="alert">{error}</p>}
+      {modal === 'invite' ? <><p>Escolha um sistema seu que ainda não esteja na lista deste jogador.</p><label htmlFor="profile-invite-system">Sistema de RPG</label><select id="profile-invite-system" disabled={dialogLoading || !mySystems.length || busy} value={inviteSystem} onChange={(event) => setInviteSystem(event.target.value)}><option value="">Selecione um sistema</option>{mySystems.map((system) => <option key={system.game_system_id} value={system.game_system_id}>{system.game_system_name}</option>)}</select><button disabled={!inviteSystem || busy} onClick={() => void invite()}>Enviar convite</button></> : <><div ref={messageHistory} className="dm-history" role="region" aria-label="Mensagens privadas" tabIndex={messages.length ? 0 : undefined}>
+        {messages.map(item => <p className={item.sender_user_id === myId ? 'mine' : ''} key={item.id}>
+          <span className="sr-only">{(item.sender_user_id === myId ? 'Você' : profile?.display_name) + '. '}</span>
+          {item.content}{' '}<small><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('pt-BR')}</time></small>
+        </p>)}
+      </div>
+      <form onSubmit={(event) => void submitMessage(event)}><textarea readOnly={busy} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} aria-label="Mensagem privada" placeholder="Escreva uma mensagem…" required /><button disabled={dialogLoading || busy || !message.trim()}>Enviar</button></form></>}</Modal>}
   </div></main>;
 }

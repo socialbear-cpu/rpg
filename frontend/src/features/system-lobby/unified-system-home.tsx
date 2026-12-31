@@ -119,8 +119,8 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
     if (success) setEditor(false);
     return success;
   }
-  const canManageText = Boolean(lobby.data?.can_manage);
-  const canCreateTable = Boolean(lobby.voiceData?.can_manage);
+  const canManageText = Boolean(props.canCreateRooms && lobby.data?.can_manage);
+  const canCreateTable = Boolean(props.canCreateRooms && lobby.voiceData?.can_manage);
 
   return <main ref={main} className={`unified-system-home bifrost-workspace${expanded ? ' unified-expanded' : ''}`}>
     <AppHeader activeItem="Meus Sistemas" />
@@ -134,7 +134,8 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
             <button type="button" onClick={() => setPanel('Meu perfil')}>Meu perfil</button>
             <button type="button" onClick={props.onSwitch}><UiIcon name="users" />Trocar personagem</button>
             {props.onDailyClaimed && <DailyLoginPopup systemId={system.id} onClaimed={props.onDailyClaimed} />}
-            {(props.isCreator || canManageText) && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar Chat</Link>}
+            {props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}
+            {props.canConfigureRooms && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar Chat</Link>}
           </div>
         </div>
       </section>
@@ -160,8 +161,8 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
               {lobby.loading ? <BifrostLoading variant="panel" label="Carregando mensagens…" /> : <ol className="unified-general-messages" aria-label="Mensagens do sistema" aria-live="polite">{lobby.data?.messages.length === 0 && <li className="unified-empty">Nenhuma mensagem ainda. Converse com o grupo.</li>}{lobby.data?.messages.map(message => <li key={message.id}><span className="unified-avatar" aria-hidden="true">{message.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><div><strong>{message.character_name}{message.character_id === character.id && <small> · Você</small>}</strong><p>{message.content}</p></div></li>)}</ol>}
               <form className="unified-composer" onSubmit={event => { void send(event); }}><label className="unified-sr-only" htmlFor="unified-general-draft">Mensagem para o sistema</label><textarea id="unified-general-draft" rows={2} value={draft} onChange={event => { draftVersion.current++; setDraft(event.target.value); }} maxLength={2000} placeholder="Converse com o sistema…" disabled={!lobby.data || lobby.busy} /><button type="submit" aria-label="Enviar mensagem para o sistema" disabled={!lobby.data || lobby.busy || !draft.trim()}><UiIcon name="send" /></button></form>
             </div>
-            <div className="unified-room-pane" hidden={!selected}>{selected && !selected.chat.permissions.view && <p className="unified-empty">Você não tem permissão para visualizar as mensagens desta sala.{selected.chat.can_manage && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}> Configurar permissões</Link>}</p>}<div className="unified-room-access" hidden={selected?.chat.permissions.view === false}><Chats onMessageSent={message => { if (message.content.startsWith('/')) lobby.reload(); }} characterId={character.id} preferredChatId={selected?.chat.id ?? null} reloadToken={lobby.revision} view="compact" readingActive={Boolean(selected?.chat.permissions.view)} /></div></div>
-            {selected && (selected.chat.permissions.view || selected.chat.can_manage) && <RoomEncounter key={selected.chat.id} systemId={system.id} roomId={selected.chat.id} />}
+            <div className="unified-room-pane" hidden={!selected}>{selected && !selected.chat.permissions.view && <p className="unified-empty">Você não tem permissão para visualizar as mensagens desta sala.{props.canConfigureRooms && selected.chat.can_manage && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}> Configurar permissões</Link>}</p>}<div className="unified-room-access" hidden={selected?.chat.permissions.view === false}><Chats onMessageSent={message => { if (message.content.startsWith('/')) lobby.reload(); }} characterId={character.id} preferredChatId={selected?.chat.id ?? null} reloadToken={lobby.revision} view="compact" readingActive={Boolean(selected?.chat.permissions.view)} /></div></div>
+            {selected && (selected.chat.permissions.view || (props.canConfigureRooms && selected.chat.can_manage)) && <RoomEncounter key={selected.chat.id} systemId={system.id} roomId={selected.chat.id} />}
           </LobbyChatFrame>
         </div>
       </div>
@@ -177,6 +178,6 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
     </Modal></ModuleGate>}
     {tool && tool !== 'missions' && <Modal open title={tool === 'store' ? 'Loja do sistema' : tool === 'inventory' ? 'Inventário' : 'Ficha do personagem'} onClose={() => setTool(null)} className="unified-tool-modal">{tool === 'store' ? <SystemStore key={`${character.id}:${props.dailyRewardVersion ?? 0}`} systemId={system.id} characterId={character.id} characterName={character.character_name} /> : <CharacterRecord embedded character={character} definition={props.sheetDefinition} experience={props.experience ?? null} inventory={props.inventory} activeTab={recordTab} onTabChange={setRecordTab} loading={props.recordLoading} sheetError={props.sheetError} inventoryError={props.inventoryError} onRefresh={props.onRefreshRecord} onClose={() => setTool(null)} />}</Modal>}
     {canManageText && selected && selected.chat.id === commandsId && <ChatCommands chatId={selected.chat.id} title={selected.chat.name} onClose={() => setCommandsId(null)} />}
-    {editor && <LobbyRoomEditor busy={lobby.busy} error={lobby.error} onSave={saveRoom} onClose={() => { if (!lobby.busy) setEditor(false); }} />}
+    {canCreateTable && editor && <LobbyRoomEditor busy={lobby.busy} error={lobby.error} onSave={saveRoom} onClose={() => { if (!lobby.busy) setEditor(false); }} />}
   </main>;
 }

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGameSystems, getMySystemMemberships, type GameSystem, type SystemMemberships } from '../../api';
 import { MyCharacters } from './my-characters';
@@ -30,6 +30,13 @@ interface DashboardProps {
 export function Dashboard({ playerName, userId, onLogout, loadingProfile = false }: DashboardProps) {
   const router = useRouter();
   const [view, setView] = useState<View>('explore');
+  function openView(event: MouseEvent<HTMLAnchorElement>, next: View) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // Keep the router state on fragment entries so Back can restore the dashboard.
+    if (window.location.hash !== '#' + next) window.history.pushState(null, '', '#' + next);
+    setView(next);
+  }
   useEffect(() => {
     function syncView() {
       const hash = window.location.hash.slice(1);
@@ -132,7 +139,7 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
           {resumeStatus && <p role="status">{resumeStatus}</p>}
 
           <nav aria-label="Biblioteca" className="worlds-search-area worlds-filter-options">
-            {views.map(([id, title]) => <a key={id} href={'#' + id} aria-current={view === id ? 'page' : undefined}
+            {views.map(([id, title]) => <a key={id} href={'#' + id} onClick={event => openView(event, id)} aria-current={view === id ? 'page' : undefined}
               className="worlds-filter-choice">{title}</a>)}
           </nav>
           {personal && !waiting && (systemsError || accessStatus === 'error')
@@ -140,7 +147,7 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
                 <button onClick={() => setAccessAttempt(n => n + 1)}>Tentar novamente</button></div>
             : personal && !waiting && !(view === 'characters' ? available : mine).length
             ? <section className="worlds-section worlds-empty"><h1 id="systems-title">{view === 'characters' ? 'Nenhum sistema ativo' : 'Você ainda não participa de um sistema'}</h1>
-                <a className="worlds-primary" href="#explore">Explorar sistemas</a></section>
+                <a className="worlds-primary" href="#explore" onClick={event => openView(event, 'explore')}>Explorar sistemas</a></section>
             : view === 'characters' && !waiting
             ? <MyCharacters key={userId} systems={available} />
             : <SystemsSection personal={personal} key={`systems:${userId ?? 'anonymous'}`} systems={personal ? mine : orderedSystems} loading={waiting} error={identityMatches ? systemsError : null} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}

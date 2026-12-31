@@ -13,21 +13,7 @@ export const announcementInputSchema = z.strictObject({
   body: z.string().trim().min(1).max(2000),
 });
 
-export const notificationPayloadSchemas = {
-  arena_invite:z.strictObject({challenger:z.string(),room:z.string(),expires:z.iso.datetime({offset:true})}),
-  community_suggestion:z.strictObject({suggestion_id:z.uuid(),title:z.string().min(1).max(120),status:z.enum(['open','under_review','accepted','rejected','closed']),response:z.string().max(2000).nullable()}),
-  system_admission:z.strictObject({request_id:z.uuid(),status:z.enum(['approved','rejected','cancelled']),response:z.string().max(2000).nullable()}),
-  system_event:z.strictObject({event_id:z.uuid(),title:z.string().min(1).max(120),action:z.enum(['create','update','start','finish','cancel','register','cancel_registration','attendance']),revision:z.number().int().positive(),starts_at:z.iso.datetime({offset:true})}),
-  system_role_changed: z.strictObject({
-    game_system_name: z.string(),
-    previous_role: z.enum(['user', 'mod']),
-    new_role: z.enum(['user', 'mod']),
-  }),
-  system_announcement: z.strictObject({
-    title: z.string().min(1).max(100),
-    body: z.string().min(1).max(2000),
-  }),
-} as const;
+export { notificationPayloadSchemas } from './notification-payloads.js';
 
 export const notificationSchema = z.strictObject({
   id: z.uuid(),

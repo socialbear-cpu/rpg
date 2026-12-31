@@ -117,7 +117,7 @@ export function AccountSettingsPage() {
     return () => { active = false; };
   }, [router, attempt]);
 
-  useEffect(() => { if (messageIsError && message) alert.current?.focus(); }, [messageIsError, message]);
+  useEffect(() => { if (messageIsError || message === 'Confirmação cancelada.') alert.current?.focus(); }, [messageIsError, message]);
 
   function showMessage(value: string, error = false) {
     setMessage(value);
@@ -177,9 +177,28 @@ export function AccountSettingsPage() {
     await sendAction({ kind: 'request-transfer', systemId, targetUserId });
   }
 
+  const transferDetail = account && pendingAction ? describeTransfer(account, pendingAction) : '';
+  const confirmationHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (!loading && pendingAction) confirmationHeading.current?.focus(); }, [loading, pendingAction]);
+
+  async function refreshAfterConfirmation(success: string) {
+    clearPendingAccountAction();
+    setPendingAction(null);
+    setTransferTargets({});
+    try {
+      const updated = await getMyAccountSettings();
+      setAccount(updated);
+      setDraft(draftFrom(updated));
+      showMessage(success);
+    } catch {
+      setAccount(null);
+      showMessage(success + ' Não foi possível atualizar os dados. Tente carregar a conta novamente.', true);
+    }
+  }
+
   async function confirmAction() {
-    if (!pendingAction || busy) return;
-    if (pendingAction.kind === 'delete' && deleteConfirmation !== 'EXCLUIR') return;
+    if (!pendingAction || busy || transferDetail === null) return;
+    if (pendingAction.kind === 'delete' && (deleteConfirmation !== 'EXCLUIR' || account?.owned_systems.length)) return;
     if (pendingAction.kind === 'password-change') {
       if (newPassword.length < 8 || newPassword !== repeatPassword) {
         showMessage('Informe a nova senha com pelo menos 8 caracteres e confirme-a corretamente.', true);
@@ -192,11 +211,7 @@ export function AccountSettingsPage() {
       switch (pendingAction.kind) {
         case 'profile-update':
           await updateMyProfile(pendingAction.patch);
-          setAccount(await getMyAccountSettings());
-          setDraft((current) => current ? { ...current, ...('display_name' in pendingAction.patch ? { displayName: pendingAction.patch.display_name ?? '' } : {}), ...('phone' in pendingAction.patch ? { phone: pendingAction.patch.phone ?? '' } : {}) } : current);
-          clearPendingAccountAction();
-          setPendingAction(null);
-          showMessage('Informações da conta atualizadas.');
+          await refreshAfterConfirmation('Informações da conta atualizadas.');
           break;
         case 'password-change':
           await updatePassword(newPassword);
@@ -215,14 +230,17 @@ export function AccountSettingsPage() {
           await reactivateMyAccount();
           clearPendingAccountAction();
           setPendingAction(null);
-          {
+          try {
             const restored = await loadAccountSettings();
             setAccount(restored.account);
             setDraft(draftFrom(restored.account));
             setUsernameDraft(restored.profile?.username ?? '');
             setUsernameChangeUsed(restored.profile?.username_change_used ?? null);
+            showMessage('Conta reativada.');
+          } catch {
+            setAccount(null);
+            showMessage('Conta reativada. Tente carregar os dados da conta novamente.', true);
           }
-          showMessage('Conta reativada.');
           break;
         case 'delete':
           await deleteMyAccount();
@@ -233,24 +251,15 @@ export function AccountSettingsPage() {
           break;
         case 'request-transfer':
           await requestSystemOwnerTransfer(pendingAction.systemId, pendingAction.targetUserId);
-          clearPendingAccountAction();
-          setPendingAction(null);
-          setAccount(await getMyAccountSettings());
-          showMessage('Pedido de transferência enviado. O novo titular precisa confirmar por e-mail.');
+          await refreshAfterConfirmation('Pedido de transferência enviado. O novo titular precisa confirmar por e-mail.');
           break;
         case 'accept-transfer':
           await acceptSystemOwnerTransfer(pendingAction.transferId);
-          clearPendingAccountAction();
-          setPendingAction(null);
-          setAccount(await getMyAccountSettings());
-          showMessage('Transferência aceita; agora você é titular do sistema.');
+          await refreshAfterConfirmation('Transferência aceita. Agora você é titular do sistema.');
           break;
         case 'cancel-transfer':
           await cancelSystemOwnerTransfer(pendingAction.transferId);
-          clearPendingAccountAction();
-          setPendingAction(null);
-          setAccount(await getMyAccountSettings());
-          showMessage('Pedido de transferência cancelado.');
+          await refreshAfterConfirmation('Pedido de transferência cancelado.');
           break;
       }
     } catch (error) {
@@ -266,18 +275,34 @@ export function AccountSettingsPage() {
     <AppHeader activeItem="" />
     <PageNavigation backHref="/dashboard" backLabel="Voltar aos sistemas" />
     <WorkspaceHeading eyebrow="SUA CONTA" title="Configurações da conta" description="Seus dados, sua segurança e o controle das suas histórias." />
-    {message && <p ref={alert} tabIndex={messageIsError ? -1 : undefined} className={`notice${messageIsError ? ' error' : ''}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
+    {message && <p ref={alert} tabIndex={-1} className={`notice${messageIsError ? ' error' : ''}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
     {!loading && !account && <button className="button secondary" type="button" onClick={() => {
       showMessage('');
       setLoading(true);
       setAttempt(value => value + 1);
     }}>Tentar novamente</button>}
-    {!loading && account && !account.is_active && <div className="account-settings-inactive" role="status">
+    {!loading && account && pendingAction && <section className="account-settings-confirm" aria-labelledby="account-confirm-heading">
+        <p className="eyebrow">CONFIRMAÇÃO POR E-MAIL</p>
+        <h2 tabIndex={-1} ref={confirmationHeading} id="account-confirm-heading">{confirmationTitle(pendingAction)}</h2>
+        <p>{transferDetail === null ? 'Este pedido não está mais disponível. Cancele e confira a titularidade atual.' : confirmationDescription(pendingAction)}</p>
+        {transferDetail && <p><strong>{transferDetail}</strong></p>}
+        {pendingAction.kind === 'password-change' && <div className="account-settings-form">
+          <label>Nova senha<input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
+          <label>Confirme a nova senha<input type="password" autoComplete="new-password" minLength={8} value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} required /></label>
+        </div>}
+        {pendingAction.kind === 'delete' && account.owned_systems.length > 0 && <p role="alert">Cancele e conclua as transferências de titularidade antes de excluir a conta.</p>}
+        {pendingAction.kind === 'delete' && account.owned_systems.length === 0 && <label className="account-settings-delete-check">Digite EXCLUIR para confirmar<input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" /></label>}
+        <button className={pendingAction.kind === 'delete' || pendingAction.kind === 'deactivate' ? 'account-settings-danger' : ''} type="button" disabled={busy || transferDetail === null || (pendingAction.kind === 'delete' && (deleteConfirmation !== 'EXCLUIR' || account.owned_systems.length > 0))} onClick={() => void confirmAction()}>
+          {busy ? <BifrostLoading variant="inline" label="Confirmando…" /> : confirmationButton(pendingAction)}
+        </button>
+        <button className="account-settings-cancel" type="button" disabled={busy} onClick={() => { clearPendingAccountAction(); setPendingAction(null); setDeleteConfirmation(''); setNewPassword(''); setRepeatPassword(''); showMessage('Confirmação cancelada.'); }}>Cancelar</button>
+      </section>}
+    {!pendingAction && !loading && account && !account.is_active && <div className="account-settings-inactive" role="status">
       <strong>Conta desativada</strong>
       <p>Seus dados estão preservados. Confirme pelo e-mail para reativar o acesso.</p>
       <button type="button" disabled={busy} onClick={() => void sendAction({ kind: 'reactivate' })}>Enviar link para reativar</button>
     </div>}
-    {loading ? <BifrostLoading variant="screen" skeleton="form" label="Carregando configurações da conta…" /> : account && draft && <div className="settings-layout">
+    {loading ? <BifrostLoading variant="screen" skeleton="form" label="Carregando configurações da conta…" /> : !pendingAction && account && draft && <div className="settings-layout">
       <SettingsNav items={[{ href: '#account-info', label: 'Dados pessoais' }, { href: '#account-security', label: 'Senha e segurança' }, { href: '#account-transfers', label: 'Titularidade' }, { href: '#account-lifecycle', label: 'Ações da conta' }]} />
       <div className="settings-content">
 
@@ -312,21 +337,6 @@ export function AccountSettingsPage() {
           <Link href="/security?manage=1&next=%2Faccount-settings">Configurar verificação em duas etapas</Link>
         </div>
       </section>
-
-      {pendingAction && <section className="account-settings-confirm" aria-labelledby="account-confirm-heading">
-        <p className="eyebrow">CONFIRMAÇÃO POR E-MAIL</p>
-        <h2 id="account-confirm-heading">{confirmationTitle(pendingAction)}</h2>
-        <p>{confirmationDescription(pendingAction)}</p>
-        {pendingAction.kind === 'password-change' && <div className="account-settings-form">
-          <label>Nova senha<input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
-          <label>Confirme a nova senha<input type="password" autoComplete="new-password" minLength={8} value={repeatPassword} onChange={(event) => setRepeatPassword(event.target.value)} required /></label>
-        </div>}
-        {pendingAction.kind === 'delete' && <label className="account-settings-delete-check">Digite EXCLUIR para confirmar<input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" /></label>}
-        <button className={pendingAction.kind === 'delete' || pendingAction.kind === 'deactivate' ? 'account-settings-danger' : ''} type="button" disabled={busy || (pendingAction.kind === 'delete' && deleteConfirmation !== 'EXCLUIR')} onClick={() => void confirmAction()}>
-          {busy ? <BifrostLoading variant="inline" label="Confirmando…" /> : confirmationButton(pendingAction)}
-        </button>
-        <button className="account-settings-cancel" type="button" disabled={busy} onClick={() => { clearPendingAccountAction(); setPendingAction(null); setDeleteConfirmation(''); }}>Cancelar</button>
-      </section>}
 
       <section id="account-transfers" className="account-settings-card" aria-labelledby="account-transfers-heading">
         <div className="account-settings-heading"><div><p className="eyebrow">SISTEMAS COMPARTILHADOS</p><h2 id="account-transfers-heading">Transferências de titularidade</h2></div></div>
@@ -370,6 +380,25 @@ export function AccountSettingsPage() {
       </div>
     </div>}
   </main>;
+}
+
+function describeTransfer(account: MyAccountSettings, action: PendingAccountAction): string | null {
+  switch (action.kind) {
+    case 'request-transfer': {
+      const system = account.owned_systems.find(item => item.id === action.systemId);
+      const target = system?.candidates.find(item => item.user_id === action.targetUserId);
+      return account.is_active && system && !system.pending_transfer_id && target ? `${system.name} → ${target.display_name}` : null;
+    }
+    case 'accept-transfer': {
+      const transfer = account.incoming_transfers.find(item => item.id === action.transferId);
+      return account.is_active && transfer ? `${transfer.system_name} · De ${transfer.from_display_name}` : null;
+    }
+    case 'cancel-transfer': {
+      const system = account.owned_systems.find(item => item.pending_transfer_id === action.transferId);
+      return account.is_active && system ? `${system.name} → ${system.pending_target_display_name ?? 'Outro membro'}` : null;
+    }
+    default: return '';
+  }
 }
 
 function confirmationTitle(action: PendingAccountAction) {

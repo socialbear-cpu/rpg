@@ -35,6 +35,7 @@ SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000002'
 SELECT is(public.create_system_chat('ab200000-0000-4000-8000-000000000001',NULL,'Denied',NULL)->>'status','forbidden','moderator cannot create');
 SELECT is(public.room_operation('settings',(SELECT id FROM test_room),NULL,'{}')->>'status','ok','moderator can manage hidden room');
 SELECT is(public.room_operation('messages',(SELECT id FROM test_room),NULL,'{}')->>'status','not_found','management does not reveal history');
+SELECT ok(NOT EXISTS(SELECT FROM jsonb_array_elements(public.message_inbox_summaries('system')->'entries') e WHERE e->>'id'=(SELECT id::text FROM test_room)), 'moderation does not expose hidden rooms');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000003',true);
 SELECT is(public.room_operation('messages',(SELECT id FROM test_room),NULL,'{}')->>'status','ok','visible history can be read without joining');
 SELECT is(public.room_operation('join',(SELECT id FROM test_room),'ab300000-0000-4000-8000-000000000001','{}')->>'status','ok','player enters');
@@ -70,12 +71,15 @@ SELECT is(public.room_operation('configure',(SELECT id FROM test_room),NULL,
  '{"max_players":1,"roles":[{"role":"user","view":true,"enter":true,"write":true},{"role":"mod","view":true,"enter":true,"write":true}],"users":[]}')->>'status','ok','remove individual override to inherit role');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000002',true);
 SELECT is(public.room_operation('join',(SELECT id FROM test_room),'ab300000-0000-4000-8000-000000000003','{}')->>'status','room_full','another account cannot take occupied last seat');
+SELECT ok(NOT has_function_privilege('anon','public.message_inbox_summaries(text)','EXECUTE'),'anonymous summaries denied');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000003',true);
 SELECT is(public.room_operation('send',(SELECT id FROM test_room),'ab300000-0000-4000-8000-000000000001','{"content":"Preserve this message"}')->>'status','ok','role permits writing after override removal');
+SELECT ok(EXISTS(SELECT FROM jsonb_array_elements(public.message_inbox_summaries('system')->'entries') e WHERE e->>'id'=(SELECT id::text FROM test_room) AND e->>'preview'='Preserve this message' AND e->>'incomingAt' IS NULL),'own message is not unread');
 SELECT is(public.room_operation('leave',(SELECT id FROM test_room),'ab300000-0000-4000-8000-000000000001','{}')->>'status','ok','first character leaves');
 SELECT is((SELECT count(*)::integer FROM public.messages WHERE content='Preserve this message'),1,'leaving preserves message history');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000002',true);
 SELECT is(public.room_operation('join',(SELECT id FROM test_room),'ab300000-0000-4000-8000-000000000003','{}')->>'status','room_full','remaining character retains account seat');
+SELECT ok(EXISTS(SELECT FROM jsonb_array_elements(public.message_inbox_summaries('system')->'entries') e WHERE e->>'id'=(SELECT id::text FROM test_room) AND e->>'incomingAt' IS NOT NULL),'visible message from another player is incoming');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000003',true);
 SELECT is(public.room_operation('leave',(SELECT id FROM test_room),'ab300000-0000-4000-8000-000000000002','{}')->>'status','ok','last character releases account seat');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000002',true);
@@ -96,8 +100,10 @@ INSERT INTO test_group SELECT (public.social_groups_action('create',NULL,'{"name
 SELECT ok((SELECT id IS NOT NULL FROM test_group),'group needs no character or system membership');
 SELECT is(public.social_groups_action('leave',(SELECT id FROM test_group),'{}')->>'status','transfer_required','creator must transfer before leaving');
 SELECT is(public.social_groups_action('send',(SELECT id FROM test_group),'{"content":"Hello"}')->>'status','ok','group member sends');
+SELECT ok(EXISTS(SELECT FROM jsonb_array_elements(public.message_inbox_summaries('group')->'entries') e WHERE e->>'id'=(SELECT id::text FROM test_group) AND e->>'preview'='Hello' AND e->>'incomingAt' IS NULL),'own group preview');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000001',true);
 SELECT is(public.social_groups_action('read',(SELECT id FROM test_group),'{}')->>'status','not_found','room owner cannot read unrelated social group');
+SELECT ok(NOT EXISTS(SELECT FROM jsonb_array_elements(public.message_inbox_summaries('group')->'entries') e WHERE e->>'id'=(SELECT id::text FROM test_group)),'unrelated group not visible');
 SELECT set_config('request.jwt.claim.sub','ab100000-0000-4000-8000-000000000003',true);
 SELECT is(public.social_groups_action('rename',(SELECT id FROM test_group),'{"name":"Stolen"}')->>'status','forbidden','member cannot administer group');
 SELECT is(public.social_groups_action('read',(SELECT id FROM test_group),'{}')->'messages'->0->>'content','Hello','new member reads full history');
