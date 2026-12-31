@@ -51,10 +51,14 @@ describe('conditional character-sheet options', () => {
       ] }],
     };
     const choice = conditionalComposition.steps[0]!.components[2]!;
+    const composition = conditionalComposition.steps[0]!.components[1]!;
     if (choice.type !== 'single_select') throw new Error('Expected canvas choice');
+    if (composition.type !== 'visual_composition') throw new Error('Expected visual composition');
 
     expect(characterSheetComponentIsVisible(conditionalComposition.steps[0]!, choice, { origin: 'city' })).toBe(true);
     expect(characterSheetComponentIsVisible(conditionalComposition.steps[0]!, choice, { origin: 'country' })).toBe(false);
+    expect(characterSheetComponentIsVisible(conditionalComposition.steps[0]!, composition, { origin: 'city' })).toBe(true);
+    expect(characterSheetComponentIsVisible(conditionalComposition.steps[0]!, composition, { origin: 'country' })).toBe(false);
     expect(pruneCharacterSheetValues(conditionalComposition, { origin: 'country', settlement: 'village' })).toEqual({ origin: 'country' });
   });
 });
