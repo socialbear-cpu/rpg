@@ -68,6 +68,7 @@ const optionSchema = z.strictObject({
   image_url: z.string().trim().url().max(2048).refine((value) => new URL(value).protocol === 'https:').optional(),
   description: z.string().trim().max(500).optional(),
   condition: conditionSchema.optional(),
+  composition_key: keySchema.optional(),
   x: z.number().min(0).max(100).optional(),
   y: z.number().min(0).max(100).optional(),
   width: z.number().min(1).max(100).optional(),
@@ -461,6 +462,11 @@ export const characterSheetDefinitionSchema = z.strictObject({
           context.addIssue({ code: 'custom', message: 'Canvas choices must reference a composition in this step', path: ['steps', stepIndex, 'components', componentIndex, 'composition_key'] });
         }
         component.options.forEach((option, optionIndex) => {
+          if (option.composition_key !== undefined
+            && (component.presentation !== 'select' || component.control !== undefined || !linkedCompositionKeys.has(option.composition_key))) {
+            context.addIssue({ code: 'custom', message: 'A opção deve apontar para uma composição visual da mesma etapa.',
+              path: ['steps', stepIndex, 'components', componentIndex, 'options', optionIndex, 'composition_key'] });
+          }
           option.condition?.rules.forEach((rule, ruleIndex) => {
             const priorValues = priorSelectableComponents.get(rule.component_key);
             if (!priorValues || (rule.value !== undefined && !priorValues.has(rule.value))) {

@@ -42,6 +42,33 @@ describe('versioned character-sheet definitions', () => {
     expect(characterSheetDefinitionSchema.safeParse(definition)).toEqual({ success: true, data: definition });
   });
 
+  it('accepts same-step composition links from general-list options and rejects broken links', () => {
+    const linked: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [
+          { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', options: [
+            { label: 'Cidade', value: 'city', composition_key: 'city_art' },
+          ], required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'city_visual', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art',
+            required: false, position: 1, width: 'full', show_on_card: false },
+        ],
+      }],
+    };
+    expect(characterSheetDefinitionSchema.safeParse(linked).success).toBe(true);
+    const missingComposition = structuredClone(linked);
+    const origin = missingComposition.steps[0]!.components[0]!;
+    if (origin.type !== 'single_select') throw new Error('Expected select component');
+    origin.options[0]!.composition_key = 'missing_art';
+    expect(characterSheetDefinitionSchema.safeParse(missingComposition).success).toBe(false);
+    const canvasSource = structuredClone(linked);
+    const canvasChoice = canvasSource.steps[0]!.components[0]!;
+    if (canvasChoice.type !== 'single_select') throw new Error('Expected select component');
+    canvasChoice.presentation = 'canvas';
+    expect(characterSheetDefinitionSchema.safeParse(canvasSource).success).toBe(false);
+  });
+
   it('accepts the sheet presentation mode without breaking legacy definitions', () => {
     expect(characterSheetDefinitionSchema.safeParse({ ...definition, layout_mode: 'single_page' }).success).toBe(true);
     expect(characterSheetDefinitionSchema.safeParse({ ...definition, layout_mode: 'step_by_step' }).success).toBe(true);

@@ -19,6 +19,7 @@ export interface CharacterSheetOption {
   label: string;
   value?: string;
   condition?: CharacterSheetCondition;
+  composition_key?: string;
   image_url?: string;
   description?: string;
   x?: number;

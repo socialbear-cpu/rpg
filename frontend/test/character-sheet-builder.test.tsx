@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CharacterSheetDefinition } from '../src/api';
+import { CharacterSheetBuilder } from '../src/features/system-creation/character-sheet-builder';
+
+let host: HTMLDivElement;
+let root: Root;
+let definition: CharacterSheetDefinition;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+function render() {
+  root.render(createElement(CharacterSheetBuilder, {
+    definition,
+    onChange(next) {
+      definition = next;
+      render();
+    },
+  }));
+}
+
+async function choose(label: string, value: string) {
+  const select = host.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+describe('character sheet builder', () => {
+  it('maps ordinary list options to compositions and previews only the selected composition', async () => {
+    definition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [
+          { key: 'city_art', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art', required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'field_art', label: 'Arte rural', type: 'visual_composition', composition_key: 'field_art', required: false, position: 1, width: 'full', show_on_card: false },
+          { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: true, position: 2, width: 'full', show_on_card: false, options: [
+            { label: 'Cidade', value: 'city' },
+            { label: 'Campo', value: 'field' },
+          ] },
+        ],
+      }],
+    };
+    await act(async () => render());
+
+    await choose('Composição visual da opção Cidade', 'city_art');
+    await choose('Composição visual da opção Campo', 'field_art');
+    expect(definition.steps[0]!.components.find(component => component.key === 'origin')).toMatchObject({
+      type: 'single_select',
+      options: [{ composition_key: 'city_art' }, { composition_key: 'field_art' }],
+    });
+    expect(host.querySelectorAll('.visual-sheet-preview .character-sheet-visual-component')).toHaveLength(0);
+
+    await choose('Origem', 'city');
+    expect(host.querySelectorAll('.visual-sheet-preview .character-sheet-visual-component')).toHaveLength(1);
+    expect(host.querySelector('.visual-sheet-preview [aria-label="Arte urbana"]')).not.toBeNull();
+
+    await choose('Origem', 'field');
+    expect(host.querySelectorAll('.visual-sheet-preview .character-sheet-visual-component')).toHaveLength(1);
+    expect(host.querySelector('.visual-sheet-preview [aria-label="Arte rural"]')).not.toBeNull();
+    expect(host.querySelector('.visual-sheet-preview [aria-label="Arte urbana"]')).toBeNull();
+  });
+
+  it('removes a general-list option and offers a separate action for removing the whole list', async () => {
+    definition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [{
+          key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: false,
+          position: 0, width: 'full', show_on_card: false,
+          options: [{ label: 'Cidade', value: 'city' }, { label: 'Campo', value: 'field' }],
+        }],
+      }],
+    };
+    await act(async () => render());
+
+    const removeOption = host.querySelector<HTMLButtonElement>('.sheet-list-option-row button')!;
+    await act(async () => removeOption.click());
+    const updatedList = definition.steps[0]!.components[0]!;
+    expect(updatedList.type === 'single_select' ? updatedList.options : []).toHaveLength(1);
+
+    const removeList = [...host.querySelectorAll('button')].find(button => button.textContent === 'Remover lista e todas as opções')!;
+    await act(async () => removeList.click());
+    expect(definition.steps[0]!.components).toHaveLength(0);
+  });
+});

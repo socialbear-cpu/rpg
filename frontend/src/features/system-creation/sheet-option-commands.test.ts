@@ -131,6 +131,21 @@ describe('sheet option command boundaries', () => {
 });
 
 describe('option references in the editor', () => {
+  it('treats a linked visual composition as a dependency of its choice and list', () => {
+    const sheet = definition();
+    const source = choice(sheet);
+    source.options[0]!.composition_key = 'city_art';
+    const first = sheet.steps.find(step => step.key === 'first')!;
+    first.components.push({
+      key: 'city_art_field', label: 'Arte da cidade', type: 'visual_composition', composition_key: 'city_art',
+      required: false, position: 2, width: 'full', show_on_card: false,
+    });
+
+    expect(sheetFieldDependents(sheet, 'origin', 'city')).toContain('Composição Arte da cidade');
+    expect(sheetFieldDependents(sheet, 'origin')).toContain('Composição Arte da cidade');
+    expect(sheetFieldDependents(sheet, 'origin', 'field')).not.toContain('Composição Arte da cidade');
+  });
+
   it('keeps saved references after a rename and distinguishes options of the same list', () => {
     const sheet = definition();
     choice(sheet).default_value = 'city';

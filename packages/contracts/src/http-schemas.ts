@@ -1291,6 +1291,9 @@ export const httpSchemas = {
                                   ],
                                   "additionalProperties": false
                                 },
+                                "composition_key": {
+                                  "type": "string"
+                                },
                                 "image_url": {
                                   "type": "string"
                                 },
@@ -15522,6 +15525,9 @@ export const httpSchemas = {
         ],
         "additionalProperties": false
       },
+      "composition_key": {
+        "type": "string"
+      },
       "image_url": {
         "type": "string"
       },
@@ -16930,6 +16936,9 @@ export const httpSchemas = {
                   ],
                   "additionalProperties": false
                 },
+                "composition_key": {
+                  "type": "string"
+                },
                 "image_url": {
                   "type": "string"
                 },
@@ -18140,6 +18149,9 @@ export const httpSchemas = {
                           "rules"
                         ],
                         "additionalProperties": false
+                      },
+                      "composition_key": {
+                        "type": "string"
                       },
                       "image_url": {
                         "type": "string"
@@ -22818,6 +22830,9 @@ export const httpSchemas = {
                                 "rules"
                               ],
                               "additionalProperties": false
+                            },
+                            "composition_key": {
+                              "type": "string"
                             },
                             "image_url": {
                               "type": "string"
@@ -31400,6 +31415,9 @@ export const httpSchemas = {
                                   ],
                                   "additionalProperties": false
                                 },
+                                "composition_key": {
+                                  "type": "string"
+                                },
                                 "image_url": {
                                   "type": "string"
                                 },
@@ -35200,6 +35218,9 @@ export const httpSchemas = {
                                         "rules"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "composition_key": {
+                                      "type": "string"
                                     },
                                     "image_url": {
                                       "type": "string"
@@ -39114,6 +39135,9 @@ export const httpSchemas = {
                                         "rules"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    "composition_key": {
+                                      "type": "string"
                                     },
                                     "image_url": {
                                       "type": "string"
@@ -43440,6 +43464,9 @@ export const httpSchemas = {
                                     "rules"
                                   ],
                                   "additionalProperties": false
+                                },
+                                "composition_key": {
+                                  "type": "string"
                                 },
                                 "image_url": {
                                   "type": "string"
