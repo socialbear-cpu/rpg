@@ -37,9 +37,6 @@ function visualCompositionIsVisible(
         .map((option) => ({ component, option }))
       : []);
   if (linkedOptions.length === 0) return true;
-  if (step.components.some((component) =>
-    component.type === 'single_select' && component.presentation === 'canvas'
-    && canvasChoiceCompositionKey(step, component) === composition.composition_key)) return true;
   return linkedOptions.some(({ component, option }) => {
     const selected = values[component.key];
     const optionValue = option.value ?? option.label;

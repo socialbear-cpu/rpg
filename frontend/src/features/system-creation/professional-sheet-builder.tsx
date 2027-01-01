@@ -45,6 +45,9 @@ const fieldTypes = {
  single_select: 'Lista de opções',
  visual_composition: 'Composição visual',
 };
+function isStandaloneSheetField(field: CharacterSheetComponent) {
+ return field.type !== 'single_select' || field.presentation !== 'canvas';
+}
 function SheetTopicPanel({ id, topic, active, children }: { id: string; topic: SheetTopic; active: SheetTopic; children: ReactNode }) {
  const [, title, , description] = sheetTopics.find(([key]) => key === topic)!;
  return <section id={id} className="sheet-topic-panel" aria-label={title} hidden={active !== topic}>
@@ -77,7 +80,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  const latest = useRef(snapshot);
  latest.current = snapshot;
  const searchActive = fieldSearch.trim().length > 0;
- const matches = fields.filter((field) => sheetFieldMatches(field, fieldSearch));
+ const matches = fields.filter((field) => isStandaloneSheetField(field) && sheetFieldMatches(field, fieldSearch));
  const dependents = selected ? sheetFieldDependents(definition, selected.key) : [];
  function changeMatchedWidths() {
   if (!searchActive || matches.length === 0) return;
@@ -280,8 +283,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
    <option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option>
   </select></label>
   <button type="button" disabled={!matches.length} onClick={changeMatchedWidths}>Aplicar largura aos resultados</button>
- </div>}{(searchActive ? definition.steps.filter(item => item.components.some(field => sheetFieldMatches(field, fieldSearch))) : [step]).map(s=><section key={s.key}><label>Nome da etapa<input maxLength={80} value={s.label} onChange={e=>change({...definition,steps:definition.steps.map(other=>other.key===s.key?{...other,label:e.target.value}:other)})}/></label>{s.components.filter((field) => sheetFieldMatches(field, fieldSearch)).sort((a,b)=>a.position-b.position).map(c=><div className={`sheet-selectable-field width-${c.width}${selection === c.key ? ' selected' : ''}`} key={c.key} role="group" aria-label={c.label}>
- <button type="button" className="sheet-field-handle" draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(fields.some(f=>f.key===key))editStructure(reorder(key,s.key,c.position),key);}} onClick={()=>{setSelectedStep(s.key);setSelection(c.key);}} aria-pressed={selection===c.key}>{c.label}</button><span>{c.control ? controlLabels[c.control.kind] : fieldTypes[c.type]}</span></div>)}</section>)}{!searchActive && !step.components.length && <p>Adicione o primeiro campo desta etapa com os botões abaixo.</p>}
+ </div>}{(searchActive ? definition.steps.filter(item => item.components.some(field => isStandaloneSheetField(field) && sheetFieldMatches(field, fieldSearch))) : [step]).map(s=><section key={s.key}><label>Nome da etapa<input maxLength={80} value={s.label} onChange={e=>change({...definition,steps:definition.steps.map(other=>other.key===s.key?{...other,label:e.target.value}:other)})}/></label>{s.components.filter((field) => isStandaloneSheetField(field) && sheetFieldMatches(field, fieldSearch)).sort((a,b)=>a.position-b.position).map(c=><div className={`sheet-selectable-field width-${c.width}${selection === c.key ? ' selected' : ''}`} key={c.key} role="group" aria-label={c.label}>
+ <button type="button" className="sheet-field-handle" draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(fields.some(f=>f.key===key))editStructure(reorder(key,s.key,c.position),key);}} onClick={()=>{setSelectedStep(s.key);setSelection(c.key);}} aria-pressed={selection===c.key}>{c.label}</button><span>{c.control ? controlLabels[c.control.kind] : fieldTypes[c.type]}</span></div>)}</section>)}{!searchActive && !step.components.some(isStandaloneSheetField) && <p>Adicione o primeiro campo desta etapa com os botões abaixo.</p>}
   <div className="sheet-palette">
    <p>Use texto para respostas livres, atributo numérico para valores fixos, fórmulas ou dados e lista de opções para escolhas como classe ou origem.</p>
    <div className="sheet-field-tools">{([['short_text','Texto curto'],['long_text','Texto longo'],['number','Atributo numérico'],['single_select','Lista de opções']] as const).map(([type,label])=><button type="button" key={type} disabled={fields.length>=50} onClick={()=>add(type)}>{label}</button>)}</div>

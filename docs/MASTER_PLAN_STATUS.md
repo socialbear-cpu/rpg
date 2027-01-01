@@ -2,6 +2,12 @@
 
 ## Checkpoint vigente
 
+- **FICHA-UX-15 · Exibição da composição e agrupamento das escolhas corrigidos localmente.** Tarefa intermediária em `main`, base `8aacd5c`. Quando opções comuns apontam para composições visuais, somente a composição da opção selecionada aparece, mesmo se houver controles de escolha no canvas. Esses controles ficam agrupados na composição, não como campos independentes na estrutura.
+  - Arquivos em `frontend/src/features/character-sheet/{conditions.ts,conditions.test.ts}`, `frontend/src/features/system-creation/professional-sheet-builder.tsx`, testes dos builders e `frontend/public/ajuda/regras-da-ficha.html`.
+  - Vitest passou em 8 testes de visibilidade/renderização e 8 testes do editor profissional. Typecheck frontend e `git diff --check` passaram.
+  - Sem alteração ou aplicação de migration nesta tarefa; sem publicação.
+  - Próximo passo: disponibilizar o commit local para validação visual do usuário.
+
 - **FICHA-UX-14 · Vínculo entre opções e composições concluído localmente.** Tarefa intermediária em `main`, base `65a3baa`. Opções de listas comuns podem revelar composições visuais vinculadas; o editor oferece remoção explícita da lista inteira e preserva bloqueios para dependências. Fichas antigas sem vínculo mantêm o comportamento anterior.
   - Arquivos em `packages/contracts/src/{game-systems.ts,http/sheets.ts,http-schemas.ts}`, `frontend/src/features/character-sheet/{conditions.ts,conditions.test.ts,character-sheet-step-renderer.tsx}`, `frontend/src/features/system-creation/{character-sheet-builder.tsx,sheet-field-tools.ts,sheet-model.ts,sheet-model.test.ts,sheet-option-commands.test.ts}`, testes frontend e backend da ficha, ajuda, `database/migrations/171_character_sheet_option_composition_links.sql`, espelho Supabase, teste `053` e mapa de migrações.
   - Vitest frontend passou em 52 testes nos cinco arquivos direcionados; após ajuste de compatibilidade com escolhas no canvas, os dois arquivos afetados passaram em 8 testes. Teste de schema backend passou em 20; typechecks de frontend e backend e `contracts:check` (338 tipos HTTP) passaram.

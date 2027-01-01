@@ -53,6 +53,12 @@ describe('character sheet builder', () => {
             { label: 'Cidade', value: 'city' },
             { label: 'Campo', value: 'field' },
           ] },
+          { key: 'city_choice', label: 'Nova escolha', type: 'single_select', presentation: 'canvas', composition_key: 'city_art', required: false, position: 3, width: 'full', show_on_card: false, options: [
+            { label: 'Centro', value: 'center', x: 5, y: 5, width: 28, height: 35, rotation: 0 },
+          ] },
+          { key: 'field_choice', label: 'Nova escolha', type: 'single_select', presentation: 'canvas', composition_key: 'field_art', required: false, position: 4, width: 'full', show_on_card: false, options: [
+            { label: 'Sítio', value: 'farm', x: 5, y: 5, width: 28, height: 35, rotation: 0 },
+          ] },
         ],
       }],
     };
