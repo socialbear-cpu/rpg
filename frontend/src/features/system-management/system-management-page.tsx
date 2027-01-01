@@ -69,7 +69,10 @@ function ManagementWorkspace({systemId,management}:{systemId:string;management:R
     <main className="system-management-content">
       {state === 'loading' && <BifrostLoading variant="screen" label="Verificando acesso ao sistema…" />}
       {state === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><ManagementState error={error} onRetry={reload}/></section>}
-      {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1 ref={restricted} tabIndex={-1}>{management.mapAccessLost ? 'Acesso ao mapa indisponível' : 'Você não pode gerenciar este sistema'}</h1><p>{management.mapAccessLost ? 'A edição foi encerrada. Volte aos sistemas para consultar os acessos disponíveis.' : 'Sua conta não tem permissão para acessar estas configurações.'}</p><button className="button secondary" type="button" onClick={() => router.replace('/dashboard')}>Voltar aos sistemas</button></section>}
+      {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span>
+        <h1 ref={restricted} tabIndex={-1}>{management.accessLost === 'sheet' ? 'Acesso à ficha indisponível' : management.accessLost === 'map' ? 'Acesso ao mapa indisponível' : 'Você não pode gerenciar este sistema'}</h1>
+        <p>{management.accessLost ? 'A edição foi encerrada. Volte aos sistemas para consultar os acessos disponíveis.' : 'Sua conta não tem permissão para acessar estas configurações.'}</p>
+        <button className="button secondary" type="button" onClick={() => router.replace('/dashboard')}>Voltar aos sistemas</button></section>}
       {state === 'ready' && gameSystem && <>
         {isOwner && <button type="button" className="button secondary" onClick={() => drafts?.requestNavigation(() => router.push(`/systems/${encodeURIComponent(systemId)}/characters`))}>Jogar com personagem</button>}
         <div className="system-management-layout">
@@ -95,7 +98,7 @@ function ManagementWorkspace({systemId,management}:{systemId:string;management:R
               <SystemStoreAdmin key={systemId} systemId={systemId} area={activeTopic as StoreTopic} />
             </section>}
             {isVisibleCategory('sheet') && <section className="system-management-section" id="sheet" aria-labelledby="management-heading-sheet"><ManagementPageHeading section="sheet" title="Ficha de personagem" description="Defina os campos e a estrutura das fichas do sistema." />
-              <div className="system-management-sheet-editor">{canEditOwnerSettings ? <SystemSheetEditor systemId={systemId} systemName={gameSystem.name} /> : <p>Somente o Owner do sistema pode editar a ficha de personagem.</p>}</div>
+              <div className="system-management-sheet-editor">{canEditOwnerSettings ? <SystemSheetEditor systemId={systemId} systemName={gameSystem.name} onAccessLost={management.onSheetAccessLost} /> : <p>Somente o Owner do sistema pode editar a ficha de personagem.</p>}</div>
             </section>}
             {isVisibleCategory('events') && <section className="system-management-section" id="events" aria-labelledby="management-heading-events"><ManagementPageHeading section="events" title="Eventos" description="Prepare os próximos encontros e atividades do seu sistema." /><SystemEventsCard systemId={systemId} canManage={canEditOwnerSettings} /></section>}
             {isVisibleCategory('community') && <section className="system-management-section" id="community" aria-labelledby="management-heading-community"><ManagementPageHeading section="community" title={topics.community.find(([id]) => id === activeTopic)?.[1] ?? "Comunidade"} /><CommunitySection key={systemId} systemId={systemId} canManage={canEditOwnerSettings} activeTopic={activeTopic as CommunityTopic}/></section>}

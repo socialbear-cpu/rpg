@@ -1,10 +1,115 @@
 import {test,expect,type Page,type Locator} from '@playwright/test';
+import type { CharacterSheetDefinition } from '@rpg/contracts/http/sheets';
 const system='d2000000-0000-4000-8000-000000000001',path=`/dashboard/systems/${system}/manage`;
 async function login(page:Page){await page.goto('/');await page.getByLabel('E-mail',{exact:true}).fill('qa@example.invalid');await page.getByLabel('Senha',{exact:true}).fill('Synthetic-test-2026!');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 function sheetTopic(editor: Locator, name: string) {
   return editor.getByRole('navigation', { name: 'Tópicos da ficha' }).getByRole('button', { name, exact: true });
 }
 test.beforeEach(async({request})=>{expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);});
+
+for (const width of [360, 1440]) {
+  test('FICHA-UX-15 linked compositions in preview and character creation ' + width, async ({ page, request }) => {
+    const layout = { x: 10, y: 10, width: 55, height: 35, rotation: 0 };
+    const base = { required: false, width: 'full', show_on_card: false } as const;
+    const definition: CharacterSheetDefinition = { version: 1, steps: [{ key: 'identity', label: 'Identidade', position: 0, components: [
+      { ...base, key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', position: 0, options: [
+        { label: 'Cidade', value: 'city', composition_key: 'map' },
+        { label: 'Campo', value: 'country', composition_key: 'field' },
+      ] },
+      { ...base, key: 'map', label: 'Mapa', type: 'visual_composition', composition_key: 'map', position: 1 },
+      { ...base, key: 'settlement', label: 'Assentamento', type: 'single_select', presentation: 'canvas', composition_key: 'map', position: 2,
+        options: [{ ...layout, label: 'Vila', value: 'village' }] },
+      { ...base, key: 'field', label: 'Campo', type: 'visual_composition', composition_key: 'field', position: 3 },
+      { ...base, key: 'farm', label: 'Fazenda', type: 'single_select', presentation: 'canvas', composition_key: 'field', position: 4,
+        options: [{ ...layout, label: 'Pomar', value: 'orchard' }] },
+    ] }] };
+    const sheet = 'http://127.0.0.1:41901/__qa/sheet';
+    async function rpc(p_action: string, p_payload = {}) {
+      const response = await request.post(sheet, { data: { p_action, p_payload } });
+      const result = await response.json();
+      expect(result.status).toBe('ok');
+      return result.data;
+    }
+    const saved = await rpc('save_draft', { definition, expected_revision: 1 });
+    await page.setViewportSize({ width, height: 900 });
+    await login(page);
+    await page.goto(path + '#sheet');
+    await page.getByRole('button', { name: 'Abrir prévia para jogadores' }).click();
+
+    async function switchOrigin(scope: Locator | Page) {
+      const origin = scope.getByRole('combobox', { name: 'Origem', exact: true });
+      const city = scope.getByRole('radio', { name: 'Assentamento: Vila' });
+      const farm = scope.getByRole('radio', { name: 'Fazenda: Pomar' });
+      const stages = scope.locator('.character-sheet-visual-stage');
+      await expect(origin).toBeVisible();
+      await expect(stages).toHaveCount(0);
+      await origin.selectOption('city');
+      await expect(stages).toHaveCount(1);
+      await expect(farm).toHaveCount(0);
+      await city.press('Space');
+      await expect(city).toBeChecked();
+      await origin.selectOption('country');
+      await expect(stages).toHaveCount(1);
+      await expect(city).toHaveCount(0);
+      await farm.click();
+      await expect(farm).toBeChecked();
+      await origin.selectOption('city');
+      await expect(city).toHaveAttribute('aria-checked', 'false');
+      await city.click();
+      await origin.selectOption('country');
+      await expect(farm).toHaveAttribute('aria-checked', 'false');
+      await farm.click();
+    }
+    await switchOrigin(page.getByRole('dialog', { name: 'Prévia e teste da ficha' }));
+    await rpc('publish', { expected_revision: saved.revision });
+    await page.goto('/systems/' + system + '/characters');
+    await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+    await page.getByPlaceholder('Como seu personagem se chama?').fill('Lia Teste');
+    await switchOrigin(page);
+    const creation = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/game-systems/' + system + '/characters'));
+    await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
+    expect((await creation).postDataJSON().attributes).toEqual({ origin: 'country', farm: 'orchard' });
+    await page.getByRole('button', { name: 'Entrar com Lia Teste' }).click();
+    await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+    const record = page.getByRole('dialog', { name: 'Ficha do personagem' });
+    await expect(record).toContainText('Pomar');
+    await expect(record).not.toContainText('Vila');
+
+    async function publishAndReopen(next: CharacterSheetDefinition) {
+      const current = await rpc('draft');
+      const updated = await rpc('save_draft', { definition: next, expected_revision: current.revision });
+      await rpc('publish', { expected_revision: updated.revision });
+      await page.goto('/systems/' + system + '/characters');
+      await page.getByRole('button', { name: 'Entrar com Lia Teste' }).click();
+      await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
+      await expect(record).toContainText('Pomar');
+      await expect(record).not.toContainText('Vila');
+      await page.goto('/systems/' + system + '/characters');
+      await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+      await page.getByRole('combobox', { name: 'Origem', exact: true }).selectOption('country');
+    }
+
+    const revised = structuredClone(definition);
+    const step = revised.steps[0]!;
+    const origin = step.components[0]!;
+    if (origin.type !== 'single_select') throw new Error('Expected the origin dropdown');
+    const choices = origin.options;
+    choices[0]!.composition_key = 'field';
+    choices[1]!.composition_key = 'map';
+    await publishAndReopen(revised);
+    await expect(page.getByRole('radio', { name: 'Assentamento: Vila' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Fazenda: Pomar' })).toHaveCount(0);
+
+    // The map and its unanswered control may be removed. Lia's farm stays in the definition.
+    delete choices[1]!.composition_key;
+    step.components.splice(1, 2);
+    step.components.forEach((component, index) => { component.position = index; });
+    await publishAndReopen(revised);
+    await expect(page.locator('.character-sheet-visual-stage')).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Origem', exact: true }).selectOption('city');
+    await expect(page.getByRole('radio', { name: 'Fazenda: Pomar' })).toBeVisible();
+  });
+}
 
 test('configures dice and a choice bonus before creating the system', async ({ page }) => {
   await login(page);
@@ -155,6 +260,7 @@ test('publishes character actions and preserves their configured roll and cost a
   await editor.getByLabel('Nome do recurso').fill('Energia');
   const energy = editor.getByRole('group', { name: 'Energia', exact: true });
   await energy.getByLabel('Valor inicial', { exact: true }).fill('5');
+  await editor.getByText('Uso e recuperação', { exact: true }).click();
   await energy.getByLabel('Custo por uso').fill('3');
   await sheetTopic(editor, 'Efeitos e condições da ficha').click();
   await editor.getByRole('button', { name: 'Adicionar condição' }).click();
@@ -441,10 +547,16 @@ test('ORG-09 protects private inputs, calculated fields and resource dependencie
   await editor.getByLabel('Nome do recurso').last().fill('Fôlego');
   const mana = editor.getByRole('group', { name: 'Mana', exact: true });
   const stamina = editor.getByRole('group', { name: 'Fôlego', exact: true });
+  await stamina.locator('summary').filter({ hasText: 'Fórmula do máximo' }).click();
   const maximum = stamina.getByRole('combobox', { name: 'Usar na fórmula' });
   await expect.soft(maximum.locator('option').filter({ hasText: 'Segredo' })).toHaveCount(0, { timeout: 1000 });
   await maximum.selectOption({ label: 'Máximo de Mana' });
+  await expect(stamina.getByText('Ao inserir → Máximo de Mana')).toBeVisible();
   await stamina.getByRole('button', { name: 'Inserir na fórmula' }).click();
+  await stamina.getByRole('button', { name: 'Somar', exact: true }).click();
+  await maximum.selectOption({ label: 'Valor fixo' });
+  await expect(stamina.getByText('Ao inserir → Máximo de Mana + 1')).toBeVisible();
+  expect(await stamina.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
   const remove = mana.getByRole('button', { name: 'Remover recurso' });
   await expect.soft(remove).toBeDisabled({ timeout: 1000 });
   await stamina.getByRole('button', { name: 'Limpar fórmula' }).click();
@@ -501,10 +613,16 @@ test('applies a published maximum formula to the character resource', async ({ p
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Fôlego');
   await editor.getByRole('group', { name: 'Fôlego', exact: true }).getByLabel('Valor inicial', { exact: true }).fill('2');
+  await editor.getByText('Uso e recuperação', { exact: true }).click();
   await editor.getByRole('combobox', { name: 'Recuperação ao descansar', exact: true }).selectOption('full');
+  const toggleFormula = editor.locator('summary').filter({ hasText: 'Fórmula do máximo' });
+  await toggleFormula.click();
   await editor.getByText('Editar expressão avançada', { exact: true }).filter({ visible: true }).first().click();
   const formula = editor.getByLabel('Fórmula do máximo', { exact: true });
   await formula.fill(`${levelKey} +`);
+  await toggleFormula.click();
+  await expect(toggleFormula).toContainText('Corrija a fórmula');
+  await toggleFormula.click();
   await sheetTopic(editor, 'Estrutura').click();
   await expect(page.getByRole('button', { name: 'Revisar e publicar' })).toBeDisabled();
   await sheetTopic(editor, 'Recursos da ficha').click();
@@ -540,6 +658,7 @@ test('publishes resource threshold conditions and activates them when spending a
   await editor.getByLabel('Nome do recurso').fill('Energia');
   await editor.getByLabel('Mínimo').fill('2');
   await editor.getByLabel('Valor inicial').fill('5');
+  await editor.getByText('Uso e recuperação', { exact: true }).click();
   await editor.getByLabel('Custo por uso').fill('3');
   await editor.getByRole('combobox', { name: 'Recuperação', exact: true }).selectOption('fixed');
   await editor.getByLabel('Quantidade recuperada').fill('5');
@@ -567,8 +686,9 @@ test('publishes resource threshold conditions and activates them when spending a
     await editor.getByRole('button', { name: 'Inserir na fórmula' }).click();
   }
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
+  await page.getByText('Conferir cálculos', { exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
-    .getByRole('spinbutton', { name: 'Total de energia' })).toHaveValue('15');
+    .getByRole('status', { name: 'Total de energia' })).toHaveText('15');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -576,6 +696,7 @@ test('publishes resource threshold conditions and activates them when spending a
 
   await page.goto(`/systems/${system}/characters`);
   await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
+  await expect(page.getByText('Total de energia', { exact: true })).toHaveCount(0);
   await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína de teste');
   await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
   await page.getByRole('button', { name: 'Entrar com Heroína de teste' }).click();
@@ -625,13 +746,14 @@ test('builds and publishes a formula using an option reference from the editor',
 
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
-  const bonus = preview.getByRole('spinbutton', { name: 'Bônus' });
+  await page.getByText('Conferir cálculos', { exact: true }).click();
+  const bonus = preview.getByRole('status', { name: 'Bônus' });
   const origin = preview.getByRole('combobox', { name: 'Origem' });
-  await expect(bonus).toHaveValue('0');
+  await expect(bonus).toHaveText('0');
   await origin.selectOption({ label: 'Opção 1' });
-  await expect(bonus).toHaveValue('1');
+  await expect(bonus).toHaveText('1');
   await origin.selectOption({ label: 'Opção 2' });
-  await expect(bonus).toHaveValue('0');
+  await expect(bonus).toHaveText('0');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
@@ -661,12 +783,13 @@ test('previews a conditional formula and preserves it after publishing and reloa
 
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
-  const result = preview.getByRole('spinbutton', { name: 'Resultado' });
+  await page.getByText('Conferir cálculos', { exact: true }).click();
+  const result = preview.getByRole('status', { name: 'Resultado' });
   await preview.getByRole('spinbutton', { name: 'Entrada' }).fill('3');
-  await expect(result).toHaveValue('6');
-  await expect(result).toBeDisabled();
+  await expect(result).toHaveText('6');
+  await expect(preview.getByRole('spinbutton', { name: 'Resultado' })).toHaveCount(0);
   await preview.getByRole('spinbutton', { name: 'Entrada' }).fill('2');
-  await expect(result).toHaveValue('0');
+  await expect(result).toHaveText('0');
   await page.keyboard.press('Escape');
   await expect(preview).toBeHidden();
 
@@ -698,8 +821,9 @@ test('activates a level-up condition and updates progression formulas after clai
   await sheetTopic(editor, 'Estrutura').click();
   await formula.fill(`progression_level() * 10 + progression_xp() + 5 * ${vigor}`);
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
+  await page.getByText('Conferir cálculos', { exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Prévia e teste da ficha' })
-    .getByRole('spinbutton', { name: 'Bônus de progressão' })).toHaveValue('10');
+    .getByRole('status', { name: 'Bônus de progressão' })).toHaveText('10');
   await page.keyboard.press('Escape');
   await sheetTopic(editor, 'Marcos de evolução').click();
   await editor.getByRole('button', { name: 'Adicionar marco' }).click();
@@ -773,7 +897,8 @@ test('publishes a modifier formula and displays the base and effective attribute
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
   await expect(preview.getByRole('spinbutton', { name: 'Força' })).toHaveValue('10');
-  await expect(preview.getByRole('spinbutton', { name: 'Impacto' })).toHaveValue('16');
+  await page.getByText('Conferir cálculos', { exact: true }).click();
+  await expect(preview.getByRole('status', { name: 'Impacto' })).toHaveText('16');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
@@ -784,7 +909,8 @@ test('publishes a modifier formula and displays the base and effective attribute
   await expect(restored.getByRole('spinbutton', { name: 'Ajuste', exact: true })).toHaveValue('3');
   await editor.getByRole('button', { name: 'Prévia e teste' }).click();
   await expect(preview.getByRole('spinbutton', { name: 'Força' })).toHaveValue('10');
-  await expect(preview.getByRole('spinbutton', { name: 'Impacto' })).toHaveValue('16');
+  await page.getByText('Conferir cálculos', { exact: true }).click();
+  await expect(preview.getByRole('status', { name: 'Impacto' })).toHaveText('16');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Revisar e publicar' }).click();
   await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -1294,6 +1420,7 @@ test('publishes a rest trigger and retries the same rest when its response is lo
   await editor.getByRole('button', { name: 'Adicionar recurso' }).click();
   await editor.getByLabel('Nome do recurso').fill('Vigor');
   await editor.getByRole('group', { name: 'Vigor', exact: true }).getByLabel('Valor inicial', { exact: true }).fill('2');
+  await editor.getByText('Uso e recuperação', { exact: true }).click();
   await editor.getByRole('combobox', { name: 'Recuperação ao descansar', exact: true }).selectOption('fixed');
   await editor.getByLabel('Quantidade recuperada ao descansar', { exact: true }).fill('3');
   await sheetTopic(editor, 'Efeitos e condições da ficha').click();
@@ -1688,7 +1815,481 @@ for (const width of [360, 768, 1440]) {
     await page.screenshot({ path: `.test-tools/phase3-sheet-${width}.png`, fullPage: true });
   });
 }
-test('removing a used field shows impact and blocks publication',async({page})=>{await login(page);await page.goto(path+'#sheet');const editor=page.getByRole('region',{name:'Editor profissional de ficha'});await editor.getByRole('button',{name:'História',exact:true}).click();await editor.getByRole('button',{name:'Remover campo'}).click();await page.getByRole('button',{name:'Revisar e publicar'}).click();await expect(page.getByRole('dialog')).toContainText('Publicação bloqueada');await expect(page.getByRole('button',{name:'Confirmar publicação',exact:true})).toHaveCount(0);});
+test('removing a used field shows impact and blocks publication', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  const field = editor.getByRole('button', { name: 'História', exact: true });
+  const review = page.getByRole('button', { name: 'Revisar e publicar' });
+  await field.click();
+  await editor.getByRole('button', { name: 'Remover campo' }).click();
+  await review.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Impacto da publicação' });
+  await expect(dialog).toContainText('Publicação bloqueada');
+  await expect(dialog.getByRole('alert')).toBeFocused();
+  await expect(dialog.getByRole('listitem')).toContainText('mesma chave');
+  await expect(dialog.getByRole('listitem')).toContainText('História');
+  await expect(dialog.getByRole('listitem')).toContainText('history');
+  await expect(dialog.getByRole('button', { name: 'Confirmar publicação' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Voltar ao rascunho' }).press('Enter');
+  await expect(review).toBeFocused();
+  await expect(field).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Desfazer', exact: true }).press('Enter');
+  await expect(field).toBeVisible();
+  await review.click();
+  await expect(dialog.getByRole('button', { name: 'Confirmar publicação' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(field).toBeVisible();
+});
+
+for (const storage of ['available', 'blocked', 'quota', 'blocked and switched'] as const) {
+  test('sheet history retry with storage ' + storage, async ({ page, request }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    if (storage.startsWith('blocked')) {
+      await page.addInitScript(() => {
+        for (const key of ['localStorage', 'sessionStorage']) {
+          Object.defineProperty(window, key, { get() { throw new DOMException('Storage disabled', 'SecurityError'); } });
+        }
+      });
+    }
+    if (storage === 'quota') {
+      await page.addInitScript(() => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+          if (key.startsWith('bifrost:editor-draft:') && value.includes('Última edição')) {
+            throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          }
+          write.call(this, key, value);
+        };
+      });
+    }
+    await login(page);
+    await page.goto(path + '#sheet');
+    const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+    const writes: string[] = [];
+    page.on('request', req => {
+      if (req.method() === 'PUT' && req.url().endsWith('/character-sheet/draft')) writes.push(req.url());
+    });
+    await editor.getByRole('button', { name: 'História', exact: true }).click();
+    const field = editor.getByLabel(/^Nome do (campo selecionado|atributo)$/);
+    await field.fill('Cópia anterior');
+    await field.fill('Última edição');
+    if (storage !== 'available') await expect(page.getByRole('alert').filter({ hasText: /Salve antes/ })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    await page.route('**/api/auth/session', route => route.fulfill({ status: 503, json: {} }), { times: 1 });
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    const retry = page.getByRole('button', { name: 'Tentar novamente', exact: true });
+    await expect(retry).toBeFocused();
+    const recover = page.getByRole('button', { name: 'Recuperar alterações' });
+    await expect(editor).toHaveCount(0);
+    await expect(recover).toHaveCount(0);
+    if (storage === 'blocked and switched') {
+      const response = await request.post('http://127.0.0.1:41901/auth/v1/token?grant_type=password',
+        { data: { email: 'ayla@example.invalid', password: 'Synthetic-test-2026!' } });
+      const { access_token, user } = await response.json();
+      await page.route('**/api/auth/session', route => route.fulfill({ json: { access_token, user } }));
+      await page.route('**/game-systems/' + system + '/management', route => route.fulfill({ status: 403, json: {} }));
+      await retry.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Você não pode gerenciar este sistema' })).toBeVisible();
+      await expect(recover).toHaveCount(0);
+      await expect(editor).toHaveCount(0);
+      expect(writes).toEqual([]);
+      expect(errors).toEqual([]);
+      return;
+    }
+    await retry.press('Enter');
+    await recover.press('Enter');
+    await expect(editor.getByRole('button', { name: 'Última edição', exact: true })).toBeEnabled();
+    expect(writes).toEqual([]);
+    await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
+    await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+    await expect(page.getByText(/Salve antes/)).toHaveCount(0);
+    await page.reload();
+    await expect(editor.getByRole('button', { name: 'Última edição', exact: true })).toBeEnabled();
+    await expect(recover).toHaveCount(0);
+    expect(writes).toHaveLength(1);
+    await page.getByLabel('Abrir conta', { exact: true }).click();
+    await page.getByRole('button', { name: 'Sair da conta' }).click();
+    await expect(page.getByLabel('E-mail', { exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('sheet cached return waits for the same account before offering its draft', async ({ page }) => {
+  await login(page);
+  await page.goto(path + '#sheet');
+  const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+  await editor.getByRole('button', { name: 'História', exact: true }).click();
+  await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Memória da aba');
+  await expect(editor.getByRole('button', { name: 'Memória da aba', exact: true })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await expect(editor).toHaveCount(0);
+  let hold!: (route: import('@playwright/test').Route) => void;
+  const held = new Promise<import('@playwright/test').Route>(resolve => { hold = resolve; });
+  await page.route('**/api/auth/session', hold, { times: 1 });
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  const route = await held;
+  expect(route.request().postDataJSON().action).toBe('refresh');
+  await expect(editor).toHaveCount(0);
+  const recover = page.getByRole('button', { name: 'Recuperar alterações' });
+  await expect(recover).toHaveCount(0);
+  await route.continue();
+  await recover.press('Enter');
+  await expect(editor.getByRole('button', { name: 'Memória da aba', exact: true })).toBeEnabled();
+});
+
+for (const scenario of ['save', 'download', 'history', 'restored page'] as const) {
+  test('sheet account change across tabs during ' + scenario, async ({ page, context, request }) => {
+    await login(page);
+    if (scenario === 'download' || scenario === 'restored page') {
+      await page.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }));
+    }
+    await page.goto(path + '#sheet');
+    const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+    const other = await context.newPage();
+    await other.goto('/dashboard');
+    await other.getByLabel('Abrir conta', { exact: true }).click();
+    const logout = other.getByRole('button', { name: 'Sair da conta' });
+    await expect(logout).toBeVisible();
+    const label = 'Edição privada da primeira conta';
+    await editor.getByRole('button', { name: 'História', exact: true }).click();
+    await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill(label);
+    const hasCopy = () => page.evaluate(text => JSON.stringify(sessionStorage).includes(text), label);
+    await expect.poll(hasCopy).toBe(true);
+    const downloads: string[] = [];
+    const writes: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    page.on('request', req => {
+      if (req.method() === 'PUT' && req.url().endsWith('/character-sheet/draft')) writes.push(req.url());
+    });
+    let release: (() => Promise<void>) | undefined;
+    if (scenario === 'save' || scenario === 'download') {
+      if (scenario === 'download') {
+        const url = 'http://127.0.0.1:41901/__qa/sheet';
+        const { definition, revision } = (await (await request.post(url, { data: { p_action: 'draft' } })).json()).data;
+        const result = await request.post(url, { data: { p_action: 'save_draft', p_payload: { definition, expected_revision: revision } } });
+        expect((await result.json()).status).toBe('ok');
+        await page.reload();
+        await expect(page.getByRole('button', { name: 'Baixar cópia para conferir' })).toBeVisible();
+      }
+      let hold!: (route: import('@playwright/test').Route) => void;
+      const held = new Promise<import('@playwright/test').Route>(resolve => { hold = resolve; });
+      await page.route('**/character-sheet/draft', hold, { times: 1 });
+      await page.getByRole('button', { name: scenario === 'save' ? 'Salvar rascunho' : 'Baixar cópia para conferir', exact: true }).click();
+      const route = await held;
+      if (scenario === 'save') {
+        const { definition, expected_revision } = route.request().postDataJSON();
+        release = () => route.fulfill({ json: { definition, revision: expected_revision + 1 } });
+      } else {
+        const response = await route.fetch();
+        expect(response.ok()).toBe(true);
+        release = () => route.fulfill({ response });
+      }
+    } else {
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Recuperar alterações' })).toBeVisible();
+      if (scenario === 'history') await page.goto('/termos');
+      else {
+        await page.evaluate(() => {
+          // Simulate a frozen document missing the account notifications.
+          window.addEventListener('storage', event => event.stopImmediatePropagation(), { capture: true });
+          window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+        });
+        await expect(editor).toHaveCount(0);
+      }
+    }
+    await logout.click();
+    await other.getByLabel('E-mail', { exact: true }).fill('ayla@example.invalid');
+    await other.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
+    await other.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(other).toHaveURL(/dashboard/);
+    if (scenario === 'history') {
+      await page.goBack();
+      await expect(page).toHaveURL(/manage#sheet/);
+    } else if (scenario === 'restored page') {
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    }
+    await expect.poll(hasCopy).toBe(false);
+    await release?.();
+    await expect(page.getByRole('button', { name: 'Recuperar alterações' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Baixar cópia para conferir' })).toHaveCount(0);
+    await expect(page.getByText(label, { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Rascunho salvo.', { exact: false })).toHaveCount(0);
+    if (scenario === 'history') {
+      await page.goForward();
+      await expect(page).toHaveURL(/termos/);
+      await page.goBack();
+      await expect.poll(hasCopy).toBe(false);
+    }
+    expect(downloads).toEqual([]);
+    expect(writes).toHaveLength(scenario === 'save' ? 1 : 0);
+    await other.close();
+  });
+}
+
+for (const scenario of ['renewed', 'expired', 'switched', 'recover renewed', 'recover switched'] as const) {
+  test('sheet session owner ' + scenario, async ({ page, request }) => {
+    await login(page);
+    await page.goto(path + '#sheet');
+    const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+    await editor.getByRole('button', { name: 'História', exact: true }).click();
+    await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Texto da primeira conta');
+    const copies = () => page.evaluate(() => Object.keys(sessionStorage)
+      .filter(key => key.startsWith('bifrost:editor-draft:v1:') && key.includes('sheet:'))
+      .map(key => sessionStorage.getItem(key)));
+    await expect.poll(copies).toHaveLength(1);
+    const recover = page.getByRole('button', { name: 'Recuperar alterações' });
+    const recovering = scenario.startsWith('recover ');
+    if (recovering) {
+      await page.reload();
+      await expect(recover).toBeVisible();
+    }
+    const email = scenario.endsWith('switched') ? 'ayla@example.invalid' : 'qa@example.invalid';
+    const response = await request.post('http://127.0.0.1:41901/auth/v1/token?grant_type=password',
+      { data: { email, password: 'Synthetic-test-2026!' } });
+    const { access_token, user } = await response.json();
+    const writes: string[] = [];
+    page.on('request', req => {
+      if (req.method() === 'PUT' && req.url().endsWith('/character-sheet/draft')) writes.push(req.url());
+    });
+    const later = Date.now() + 3700_000;
+    await page.route('**/api/auth/session', route => scenario === 'expired'
+      ? route.fulfill({ status: 401, json: {} })
+      : route.fulfill({ json: { access_token, user, expires_at: Math.floor(later / 1000) + 3600 } }));
+    await page.clock.setFixedTime(later);
+    await (recovering ? recover : page.getByRole('button', { name: 'Salvar rascunho', exact: true })).click();
+    if (scenario === 'recover renewed') {
+      await expect(editor.getByRole('button', { name: 'Texto da primeira conta', exact: true })).toBeEnabled();
+      await expect(recover).toHaveCount(0);
+      expect(writes).toEqual([]);
+      expect(await copies()).toHaveLength(1);
+      return;
+    }
+    if (scenario === 'renewed') {
+      await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+      expect(writes).toHaveLength(1);
+      await expect(page.getByRole('button', { name: 'Recuperar alterações' })).toHaveCount(0);
+    } else {
+      if (scenario === 'expired') await expect(page.getByLabel('E-mail', { exact: true })).toBeVisible();
+      else await expect(page.getByRole('heading', { name: /Você não pode gerenciar|Acesso à ficha/ })
+        .or(editor.getByRole('button', { name: 'História', exact: true }))).toBeVisible();
+      expect(writes).toEqual([]);
+      await expect(page.getByText('Texto da primeira conta', { exact: true })).toHaveCount(0);
+      await expect(page.locator('input[value="Texto da primeira conta"]')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Recuperar alterações' })).toHaveCount(0);
+    }
+    await expect.poll(copies).toEqual([]);
+  });
+}
+
+for (const scenario of ['retry', 'newer', 'revoked', 'download denied', 'late response'] as const) {
+  test('sheet tab recovery ' + scenario, async ({ page, request }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await login(page);
+    await page.goto(path + '#sheet');
+    const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+    const field = (name: string) => editor.getByRole('button', { name, exact: true });
+    const recover = page.getByRole('button', { name: 'Recuperar alterações' });
+    const download = page.getByRole('button', { name: 'Baixar cópia para conferir' });
+    const writes: string[] = [];
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    page.on('request', req => {
+      if (req.method() !== 'GET' && req.url().includes('/character-sheet/')) writes.push(req.url());
+    });
+    await field('História').click();
+    await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Anotações desta aba');
+    await expect(field('Anotações desta aba')).toBeVisible();
+    async function advanceRevision() {
+      const url = 'http://127.0.0.1:41901/__qa/sheet';
+      const { definition, revision } = (await (await request.post(url, { data: { p_action: 'draft' } })).json()).data;
+      const fields = definition.steps.flatMap((step: { components: { key: string }[] }) => step.components);
+      fields.find((item: { key: string }) => item.key === 'history').label = 'Revisão mais recente';
+      const result = await request.post(url, { data: { p_action: 'save_draft', p_payload: { definition, expected_revision: revision } } });
+      expect((await result.json()).status).toBe('ok');
+    }
+    const oldCopy = scenario === 'download denied' || scenario === 'late response';
+    if (oldCopy) await advanceRevision();
+    await page.reload();
+    await expect(oldCopy ? download : recover).toBeVisible();
+    if (scenario === 'newer') {
+      await advanceRevision();
+      await recover.press('Enter');
+      await expect(recover).toHaveCount(0);
+      await expect(download).toBeVisible();
+      await expect(field('Revisão mais recente')).toBeVisible();
+      const file = page.waitForEvent('download');
+      await download.press('Enter');
+      const stream = await (await file).createReadStream();
+      let contents = '';
+      for await (const chunk of stream) contents += chunk.toString();
+      expect(contents).toContain('Anotações desta aba');
+      await page.getByRole('button', { name: 'Descartar cópia local' }).click();
+      await expect(field('Revisão mais recente')).toBeEnabled();
+    } else if (scenario === 'retry') {
+      await page.route('**/character-sheet/draft', route => route.fulfill({ status: 503, json: { error: 'Falha temporária' } }), { times: 1 });
+      await recover.press('Enter');
+      await expect(page.getByText('Falha temporária', { exact: true })).toBeVisible();
+      await expect(field('História')).toBeDisabled();
+      await recover.press('Enter');
+      await expect(field('Anotações desta aba')).toBeEnabled();
+      await expect(page.getByText('Falha temporária', { exact: true })).toHaveCount(0);
+    } else {
+      if (scenario === 'late response') {
+        let hold!: (route: import('@playwright/test').Route) => void;
+        const held = new Promise<import('@playwright/test').Route>(resolve => { hold = resolve; });
+        await page.route('**/character-sheet/draft', hold, { times: 1 });
+        await download.press('Enter');
+        const route = await held;
+        const response = await route.fetch();
+        expect(response.ok()).toBe(true);
+        await page.route('**/game-systems/' + system + '/management', request => request.fulfill({ status: 403, json: {} }));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await expect(page.getByRole('heading', { name: 'Você não pode gerenciar este sistema' })).toBeFocused();
+        await route.fulfill({ response });
+      } else {
+        await page.route('**/character-sheet/draft', route => route.fulfill({ status: 403, json: { error: 'Permissão revogada' } }));
+        await (scenario === 'revoked' ? recover : download).press('Enter');
+        await expect(page.getByRole('heading', { name: 'Acesso à ficha indisponível' })).toBeFocused();
+      }
+      await expect(editor).toHaveCount(0);
+      await expect(download).toHaveCount(0);
+      await expect(recover).toHaveCount(0);
+      await page.getByRole('button', { name: 'Voltar aos sistemas', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/dashboard');
+      expect(downloads).toEqual([]);
+    }
+    expect(writes).toEqual([]);
+  });
+}
+
+for (const action of ['save', 'publish', 'restore'] as const) {
+  test('sheet concurrent revision during ' + action, async ({ page, context, request }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await login(page);
+    await page.goto(path + '#sheet');
+    const review = page.getByRole('button', { name: 'Revisar e publicar' });
+    const history = page.getByRole('button', { name: 'Histórico de versões' });
+    const save = page.getByRole('button', { name: 'Salvar rascunho', exact: true });
+    const editor = (tab: Page) => tab.getByRole('region', { name: 'Editor profissional de ficha' });
+    const rename = async (tab: Page, label: string) => {
+      await editor(tab).getByRole('button', { name: 'História', exact: true }).click();
+      await editor(tab).getByLabel(/^Nome do (campo selecionado|atributo)$/).fill(label);
+    };
+    if (action === 'restore') {
+      await review.click();
+      await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+      await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+      await history.click();
+      await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+    } else if (action === 'publish') await review.click();
+    else await rename(page, 'Texto desta aba');
+    if (action !== 'save') await expect(page.getByRole('button', { name: /^Confirmar/ })).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto(path + '#sheet');
+    await rename(other, 'Texto da outra aba');
+    await other.getByRole('button', { name: 'Salvar rascunho', exact: true }).click();
+    await expect(other.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+    await other.close();
+    const readDraft = async () => (await (await request.post('http://127.0.0.1:41901/__qa/sheet', { data: { p_action: 'draft' } })).json()).data;
+    const latest = await readDraft();
+    const writes: string[] = [];
+    page.on('request', req => {
+      if (req.method() !== 'GET' && req.url().includes('/character-sheet/')) writes.push(req.url());
+    });
+    await (action === 'save' ? save : page.getByRole('button', { name: /^Confirmar/ })).press('Enter');
+    const conflict = page.getByText('Outra edição alterou a ficha.', { exact: true });
+    await expect(conflict).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    for (const button of [review, history, save]) await expect(button).toBeDisabled();
+    const reload = page.getByRole('button', { name: 'Carregar revisão atual' });
+    if (action === 'save') {
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Baixar rascunho desta aba' }).press('Enter');
+      const contents = await (await download).createReadStream();
+      let text = '';
+      for await (const chunk of contents) text += chunk.toString();
+      expect(JSON.parse(text).steps.flatMap((step: {components: unknown[]}) => step.components))
+        .toContainEqual(expect.objectContaining({ key: 'history', label: 'Texto desta aba' }));
+      await page.route('**/character-sheet/draft', route => route.fulfill({ status: 503, json: {error: 'Falha temporária'} }), { times: 1 });
+      await reload.press('Enter');
+      await expect(page.getByText('Falha temporária', { exact: true })).toBeVisible();
+      await expect(editor(page).getByRole('button', { name: 'Texto desta aba', exact: true })).toBeVisible();
+    }
+    await reload.press('Enter');
+    if (action === 'save') {
+      await page.getByRole('button', { name: 'Manter cópia local' }).press('Enter');
+      await expect(conflict).toBeFocused();
+      await expect(editor(page).getByRole('button', { name: 'Texto desta aba', exact: true })).toBeVisible();
+      await reload.press('Enter');
+      await page.getByRole('button', { name: 'Descartar alterações locais e usar esta revisão' }).press('Enter');
+    }
+    await expect(page.getByText('Revisão ' + latest.revision + ' carregada.', { exact: false })).toBeFocused();
+    await expect(editor(page).getByRole('button', { name: 'Texto da outra aba', exact: true })).toBeVisible();
+    await expect(review).toBeEnabled();
+    await expect(conflict).toHaveCount(0);
+    expect(writes).toHaveLength(1);
+    expect(await readDraft()).toEqual(latest);
+    if (action === 'save') {
+      await editor(page).getByRole('button', { name: 'Texto da outra aba', exact: true }).click();
+      await editor(page).getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Texto conciliado');
+      const next = page.waitForRequest(req => req.method() === 'PUT' && req.url().endsWith('/character-sheet/draft'));
+      await save.press('Enter');
+      expect((await next).postDataJSON().expected_revision).toBe(latest.revision);
+      await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+    }
+    await page.reload();
+    await expect(editor(page).getByRole('button', { name: action === 'save' ? 'Texto conciliado' : 'Texto da outra aba', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descartar cópia local' })).toHaveCount(0);
+  });
+}
+
+for (const restore of [false, true]) {
+  test('sheet impact changes during ' + (restore ? 'restore' : 'publication'), async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await login(page);
+    await page.goto(path + '#sheet');
+    const review = page.getByRole('button', { name: 'Revisar e publicar' });
+    const history = page.getByRole('button', { name: 'Histórico de versões' });
+    if (restore) {
+      await review.click();
+      await page.getByRole('button', { name: 'Confirmar publicação' }).click();
+      await expect(page.getByText('Nova versão publicada.', { exact: false })).toBeVisible();
+    }
+    const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
+    await editor.getByRole('button', { name: 'História', exact: true }).click();
+    await editor.getByLabel(/^Nome do (campo selecionado|atributo)$/).fill('Memórias locais');
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Rascunho salvo.', { exact: false })).toBeVisible();
+    const issues = ['1', '2'].map(id => ({ key: 'history', reason: 'used_type_changed', character_id: 'd5000000-0000-4000-8000-00000000000' + id }));
+    let attempts = 0;
+    await page.route('**/character-sheet/' + (restore ? 'versions/*/restore' : 'publish'), route => {
+      attempts++;
+      return route.fulfill({ status: 409, json: { error: 'Impacto alterado', impact: { compatible: false, existing_characters: 2, issues } } });
+    });
+    if (restore) {
+      await history.click();
+      await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+    } else await review.click();
+    const dialog = page.getByRole('dialog', { name: restore ? 'Restaurar versão da ficha' : 'Impacto da publicação' });
+    await dialog.getByRole('button', { name: /^Confirmar/ }).press('Enter');
+    await expect(dialog.getByRole('alert')).toContainText(restore ? 'Restauração bloqueada' : 'Publicação bloqueada');
+    await expect(dialog.getByRole('alert')).toBeFocused();
+    await expect(dialog.getByRole('listitem')).toHaveCount(1);
+    await expect(dialog.getByRole('listitem')).toContainText('2 personagens');
+    await expect(dialog.getByRole('button', { name: /^Confirmar/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(restore ? history : review).toBeFocused();
+    await page.reload();
+    await expect(editor.getByRole('button', { name: 'Memórias locais', exact: true })).toBeVisible();
+    expect(attempts).toBe(1);
+  });
+}
 
 for (const fallback of [false, true]) test('ORG-09 creation history ' + (fallback ? 'fallback' : 'native'), async ({ page }) => {
   if (fallback) await page.addInitScript(() => Object.defineProperty(window, 'navigation', { value: undefined, configurable: true }));

@@ -1,12 +1,14 @@
 # Bifrost RPG • Plano de organização e melhorias
 
+> Proposta histórica. As etapas abaixo não definem as prioridades atuais.
+
 **Objetivo.** Quem entra para jogar deve chegar à aventura com o personagem certo. Quem cria o sistema deve conseguir preparar, publicar e conduzir uma sessão sem procurar uma mesma tarefa em vários menus. O primeiro resultado visível será um saguão centrado na conversa, com ferramentas de jogo acessíveis e sem formulários administrativos no fim da página.
 
 [Organização proposta](#1-organização-proposta) · [Saguão](#2-saguão) · [Códice](#3-códice) · [Execução](#4-execução) · [Validação](#5-validação) · [Entrega](#6-entrega-e-retomada)
 
 ### Ponto de partida
 
-A [auditoria estrutural](ORGANIZATION_AUDIT.md) da base `8e6ba81` encontrou 18 páginas, 25 áreas de interface e 29 módulos do servidor. O [plano mestre](MASTER_PLAN_STATUS.md#consolidação-da-organização) mantém o estado e as dependências dos 29 itens. Este documento explica como executar e validar cada entrega. A proposta abrange a organização do produto e do código. O desenho final depende dos testes de navegação.
+A [auditoria estrutural](ORGANIZATION_AUDIT.md) da base `8e6ba81` encontrou 18 páginas, 25 áreas de interface e 29 módulos do servidor. Este documento explica como executar e validar cada entrega. A proposta abrange a organização do produto e do código. O desenho final depende dos testes de navegação.
 
 | Ordem | Resultado que o usuário deve perceber | Escopo |
 | --- | --- | --- |
@@ -105,7 +107,7 @@ Organizar dez categorias em três grupos visuais. A busca deve localizar os nome
 
 ## 4. Execução
 
-Cada linha corresponde a uma tarefa do plano mestre. As etapas abaixo indicam uma sequência de entrega. Atividades independentes podem avançar em paralelo quando suas dependências estiverem atendidas. O esforço é relativo ao escopo técnico conhecido. **P** indica ajuste localizado, **M** envolve vários componentes ou cenários, **G** cruza domínios, dados ou fluxos críticos. Esses tamanhos servem para dividir entregas e não representam prazos.
+As etapas abaixo indicam uma sequência de entrega. Atividades independentes podem avançar em paralelo quando suas dependências estiverem atendidas. O esforço é relativo ao escopo técnico conhecido. **P** indica ajuste localizado, **M** envolve vários componentes ou cenários, **G** cruza domínios, dados ou fluxos críticos. Esses tamanhos servem para dividir entregas e não representam prazos.
 
 ### P0 • Medir, limpar o saguão e separar entradas
 
@@ -200,7 +202,7 @@ Usar dados sintéticos com um sistema de recursos completos, outro com módulos 
 
 **Primeiro lote.** Concluir SAG-01 em ambiente de teste com build funcional e portas 41900/41901 disponíveis. Em paralelo, registrar PERF-ORG-01 e preparar ORG-02. A primeira tentativa visual esbarrou na criação de uma junção pelo Turbopack e na porta ocupada. Respeitar o limite de tentativas registrado no checkpoint. A retomada dessa medição depende de evidência de mudança no ambiente. ORG-03 pode começar após a matriz de acesso. SAG-02 depende também das medições iniciais.
 
-**Por mudança.** Registrar ID, escopo, branch, base, arquivos, testes, resultados, capturas, bloqueios e próxima dependência liberada no plano mestre. Marcar como concluído apenas o que tiver evidência. Manter uma única fonte para o estado das tarefas.
+**Por mudança.** Registrar ID, escopo, branch, base, arquivos, testes, resultados, capturas, bloqueios e próxima dependência liberada no registro da tarefa. Marcar como concluído apenas o que tiver evidência. Manter uma única fonte para o estado das tarefas.
 
 **Se houver regressão.** Interromper a expansão do fluxo afetado. Repor a entrada anterior ou o mapeamento compatível, preservar dados e rascunhos, reproduzir a falha e repetir a jornada. Para gravações novas, verificar compatibilidade antes de reverter o consumidor. Não apagar dados para desfazer uma mudança visual.
 

@@ -205,4 +205,30 @@ describe('character creation navigation and validation', () => {
   });
 });
 
-it('can reach a later numeric dependency and preserves defaults while formulas are incomplete',async()=>{const def:CharacterSheetDefinition={version:1,layout_mode:'step_by_step',steps:[{key:'calc',label:'Cálculo',position:0,components:[{key:'bonus',label:'Bônus',type:'number',required:false,position:0,width:'full',show_on_card:false,formula:{kind:'field',key:'strength'}}]},{key:'numbers',label:'Números',position:1,components:[{key:'strength',label:'Força',type:'number',required:true,position:0,width:'full',show_on_card:false},{key:'age',label:'Idade',type:'number',required:false,position:1,width:'full',show_on_card:false,default_value:18}]}]};await render(def);await input('name','Ayla');await send();expect(host.textContent).toContain('Cálculo');await send();expect(host.querySelector('[aria-label="Força"]')).not.toBeNull();expect(host.querySelector<HTMLInputElement>('[aria-label="Idade"]')!.value).toBe('18');await input('Força','7');await send();await send();expect(submit).toHaveBeenCalledWith('Ayla',{strength:7,bonus:7,age:18});});
+it.each(['step_by_step', 'single_page'] as const)('skips calculated questions and keeps their values in %s', async layout_mode => {
+  const numeric = { type: 'number', required: false, position: 0, width: 'full', show_on_card: false } as const;
+  await render({ version: 1, layout_mode, steps: [
+    { key: 'calc', label: 'Cálculo', position: 0, components: [
+      { ...numeric, key: 'bonus', label: 'MOD', formula: { kind: 'field', key: 'strength' } },
+    ] },
+    { key: 'numbers', label: 'Números', position: 1, components: [
+      { ...numeric, key: 'strength', label: 'Força', required: true },
+      { ...numeric, key: 'age', label: 'Idade', position: 1, default_value: 18 },
+      { ...numeric, key: 'derived', label: 'FOR', position: 2, formula: { kind: 'field', key: 'strength' },
+        access: { read: 'player', write: 'read_only' } },
+    ] },
+  ] });
+  await input('name', 'Ayla');
+  if (layout_mode === 'step_by_step') await send();
+  expect(host.textContent).not.toContain('Cálculo');
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Idade"]')!.value).toBe('18');
+  await input('Força', '7');
+  expect(host.textContent).not.toMatch(/MOD|FOR/);
+  if (layout_mode === 'step_by_step') {
+    await send();
+    expect(host.textContent).toContain('Resumo do personagem');
+    expect(host.textContent).not.toMatch(/MOD|FOR/);
+  }
+  await send();
+  expect(submit).toHaveBeenCalledWith('Ayla', { strength: 7, bonus: 7, age: 18 });
+});

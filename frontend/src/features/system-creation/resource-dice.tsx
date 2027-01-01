@@ -64,8 +64,9 @@ export function ResourceDice({ definition, resource, onChange }: {
     });
   }
 
-  return <fieldset className="sheet-rules">
-    <legend>Dado por classe</legend>
+  return <details>
+    <summary>Dado por classe <small>{mapping ? 'Configurado' : 'Opcional'}</small></summary>
+    <div className="sheet-rules">
     <small>Escolha uma lista para criar o atributo da rolagem e vinculá-lo ao máximo. Para começar com o recurso cheio, deixe o valor inicial igual ao máximo fixo.</small>
     {!choices.length ? <p>Adicione uma lista de escolha única, como Classe, nos campos da ficha.</p> :
       <label>Qual lista define o dado?
@@ -130,5 +131,6 @@ export function ResourceDice({ definition, resource, onChange }: {
     </>}
     {rule && mapping && formula?.kind !== 'field' && <small>Para ganhar um dado por nível, use apenas o atributo da rolagem na fórmula do máximo.</small>}
     {rule && mapping && <small>Ajuste bônus e rerolagens no atributo {fields.find(f => f.key === rule.field_key)?.label}.</small>}
-  </fieldset>;
+    </div>
+  </details>;
 }

@@ -3,6 +3,7 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useTabRecovery } from '../src/features/system-management/tab-recovery';
+import { clearInMemoryEditorDrafts } from '../src/editor-draft-storage';
 
 const user = vi.hoisted(() => vi.fn());
 vi.mock('../src/supabase-auth', () => ({ sessionUserId: user }));
@@ -25,7 +26,7 @@ beforeEach(() => {
   restored.mockClear();
   user.mockReturnValue('a');
 });
-afterEach(() => { act(() => root.unmount()); vi.unstubAllGlobals(); });
+afterEach(() => { act(() => root.unmount()); clearInMemoryEditorDrafts(); vi.unstubAllGlobals(); });
 function open(base: string) {
   act(() => root.render(null));
   act(() => root.render(<Editor base={base} />));
@@ -34,6 +35,35 @@ function click(label: string) {
   const button = [...host.querySelectorAll('button')].find(item => item.textContent === label)!;
   act(() => button.click());
 }
+it('isolates memory-only copies and forgets them on discard or session cleanup', () => {
+  vi.stubGlobal('sessionStorage', { setItem() { throw new Error('Storage disabled'); } });
+  open('1');
+  click('Editar');
+  expect(host.textContent).toContain('apenas na memória');
+  user.mockReturnValue('b');
+  open('1');
+  expect(host.textContent).not.toContain('Recuperar');
+  user.mockReturnValue('a');
+  open('1');
+  click('Descartar cópia local');
+  open('1');
+  expect(host.textContent).not.toContain('Recuperar');
+  click('Editar');
+  clearInMemoryEditorDrafts();
+  open('1');
+  expect(host.textContent).not.toContain('Recuperar');
+});
+it('does not move mounted editor data to a new account on rerender', () => {
+  open('1');
+  click('Editar');
+  const otherKey = 'bifrost:editor-draft:v1:' + JSON.stringify(['b', 'sheet:world']);
+  const otherDraft = JSON.stringify({ base: '1', data: '{"name":"Outra"}' });
+  sessionStorage.setItem(otherKey, otherDraft);
+  user.mockReturnValue('b');
+  act(() => root.render(<Editor base="1" />));
+  expect(sessionStorage.getItem(otherKey)).toBe(otherDraft);
+  expect(host.textContent).not.toContain('Recuperar');
+});
 it('requires a matching server revision, account and explicit recovery', () => {
   open('1');
   click('Editar');

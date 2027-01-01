@@ -718,6 +718,20 @@ describe('game system and character API', () => {
     expect(updateRpc.body).toEqual({ p_system_id: systemId, p_definition: editorDefinition });
   });
 
+  it('keeps the composition linked to a dropdown option on a sheet update', async () => {
+    const base = { required: false, width: 'full', show_on_card: false };
+    const linked = { version: 1, steps: [{ key: 'identity', label: 'Identidade', position: 0, components: [
+      { ...base, key: 'origin', label: 'Origem', type: 'single_select', position: 0, presentation: 'select',
+        options: [{ label: 'Cidade', value: 'city', composition_key: 'city_art' }] },
+      { ...base, key: 'map', label: 'Mapa', type: 'visual_composition', position: 1, composition_key: 'city_art' },
+    ] }] };
+    const response = await request('PUT', `/api/v1/game-systems/${systemId}/character-sheet`, { definition: linked });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ definition: linked });
+    expect(requests.find(({ url }) => url.pathname.endsWith('/update_game_system_character_sheet'))?.body)
+      .toEqual({ p_system_id: systemId, p_definition: linked });
+  });
+
   it('reads a system sheet', async () => {
     const response = await request('GET', `/api/v1/game-systems/${systemId}/character-sheet`);
     expect(response.statusCode).toBe(200);

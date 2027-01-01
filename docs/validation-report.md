@@ -1,6 +1,6 @@
 # Relatório histórico de validação
 
-Resultados agrupados por rodada. Consulte [testes](TESTING.md) para executar uma verificação atual e o [plano mestre](MASTER_PLAN_STATUS.md#evidências-e-trabalho-local-preservado) para o fechamento vigente.
+Resultados agrupados por rodada. Consulte [testes](TESTING.md) para executar uma verificação atual.
 
 ## 20/12/2026 — VAL-03, continuidade local
 
@@ -8,10 +8,10 @@ O ponto de partida é `cfc6dd3` na branch `codex/bifrost-mission-progress`. Entr
 
 | Entrega | Revisão e evidência |
 | --- | --- |
-| Permissões e auditoria de campanha | `fb9b5ff`, migration 137. SQL 153 verificou papéis, permissões individuais, sanções, auditoria e ocultação de dados privados. Os testes focados registraram 11 casos de API e quatro cenários Chromium. [F12-02](MASTER_PLAN_STATUS.md#registro-de-f12-02) |
+| Permissões e auditoria de campanha | `fb9b5ff`, migration 137. SQL 153 verificou papéis, permissões individuais, sanções, auditoria e ocultação de dados privados. Os testes focados registraram 11 casos de API e quatro cenários Chromium. |
 | Três perfis e fluxos A–F | `650b884`, migration 138. Passaram 32 arquivos SQL em cada uma das duas bases descartáveis, com instalação limpa e atualização de 137 para 138. Oito cenários Chromium passaram na rodada original e o cenário narrativo passou na reexecução focada. O navegador usou um provedor sintético. [VAL-01](#20122026--val-01-perfis-integrados) |
 | Contratos, tipos, testes e build | O gate local passou com 328 contratos HTTP, 714 testes de backend e 707 de frontend. JS e CSS ficaram em 458.159 e 76.072 bytes gzip. O mapa local e seu teste retornaram 0 na revisão de VAL-03. [Comandos](TESTING.md) |
-| Banco remoto, recuperação e publicação | `cfc6dd3` registra que VAL-02 foi pulada. O aceite de RLS remoto, a restauração e a verificação pós-publicação continuam pendentes. O intervalo 110–138 é o inventário de migrations locais em aberto no checkpoint, sujeito à conferência com o histórico no destino aprovado. [VAL-02](MASTER_PLAN_STATUS.md#registro-de-val-02) · [Histórico de publicação](git-release-status.md) |
+| Banco remoto, recuperação e publicação | `cfc6dd3` registra que VAL-02 foi pulada. O aceite de RLS remoto, a restauração e a verificação pós-publicação continuam pendentes. O intervalo 110–138 é o inventário de migrations locais em aberto no checkpoint, sujeito à conferência com o histórico no destino aprovado. [Histórico de publicação](git-release-status.md) |
 
 Para retomar, confirmar o destino autorizado e comparar o catálogo e o histórico de migrations com o mapa local. Registrar a validação remota de RLS e a restauração em destino isolado antes do fechamento. Após autorização e publicação, registrar a revisão publicada, o ambiente, a CI, as migrations aplicadas e os resultados de `/healthz`, `/readyz` e dos cenários de verificação pertinentes. O registro de 503 em `/readyz` no histórico de publicação pertence a uma rodada anterior e requer medição atual no destino autorizado.
 

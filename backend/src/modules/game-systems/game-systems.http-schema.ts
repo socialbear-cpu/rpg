@@ -53,6 +53,7 @@ const optionJsonSchema = {
   type: 'object', required: ['label'], additionalProperties: false,
   properties: {
     label: { type: 'string', minLength: 1, maxLength: 80 }, value: { type: 'string', minLength: 1, maxLength: 80 },
+    composition_key: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,39}$' },
     condition: conditionJsonSchema,
     image_url: { type: 'string', maxLength: 2048 }, description: { type: 'string', maxLength: 500 },
     x: { type: 'number', minimum: 0, maximum: 100 }, y: { type: 'number', minimum: 0, maximum: 100 },

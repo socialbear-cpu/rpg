@@ -99,17 +99,24 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       delete answers[field_key];
     }
   }
-  const {values,error:calculationError,errors:calculationErrors}=resolveSheetPreview(definition,answers);
+  const { values, error: calculationError } = resolveSheetPreview(definition, answers);
   const [activePageKey, setActivePageKey] = useState<CreationPage['key']>('character_name');
   const [direction, setDirection] = useState(1);
   const [nameError, setNameError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const nameErrorId = useId();
   const layoutMode = definition.creation ? 'step_by_step' : definition.layout_mode ?? 'single_page';
-  const visibleSteps = sheetViewSteps(definition, 'creation', values);
-  const visibleComponents = visibleSteps.flatMap((step) => step.components.filter((component) =>
+  const creationSteps = sheetViewSteps(definition, 'creation', values);
+  const submissionComponents = creationSteps.flatMap((step) => step.components.filter((component) =>
     component.type !== 'visual_composition').map((component) => ({ step, component })));
-  const readOnlyFields = new Set(visibleComponents.flatMap(({ component }) =>
+  const calculated = submissionComponents.filter(({ component }) => component.type === 'number' && component.formula);
+  const calculatedKeys = new Set(calculated.map(({ component }) => component.key));
+  const visibleComponents = submissionComponents.filter(({ component }) => !calculatedKeys.has(component.key));
+  const visibleSteps = creationSteps.flatMap(step => {
+    const components = step.components.filter(field => !calculatedKeys.has(field.key));
+    return components.length || step.elements?.length ? [{ ...step, components }] : [];
+  });
+  const readOnlyFields = new Set(submissionComponents.flatMap(({ component }) =>
     component.access && !['creation', 'player'].includes(component.access.write) ? [component.key] : []));
   const pages: CreationPage[] = [
     { key: 'character_name', kind: 'name' },
@@ -184,7 +191,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
   function attributesForSubmit(): Record<string, unknown> {
     const attributes: Record<string, unknown> = {};
     const preset = definition.creation?.templates?.find(({ key }) => key === templateKey)?.values;
-    for (const { component } of visibleComponents) {
+    for (const { component } of submissionComponents) {
       if (readOnlyFields.has(component.key)) continue;
       if (rollScope && rules.some(({ field_key, result_key }) => field_key === component.key || result_key === component.key)) continue;
       const value = values[component.key];
@@ -224,7 +231,6 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         errors[component.key] = `Role os dados de ${component.label}.`;
         continue;
       }
-      if(!validateAll&&component.type==='number'&&component.formula&&calculationErrors[component.key])continue;
       if (validComponentValue(component, values[component.key], values)) continue;
       errors[component.key] = !isFilled(values[component.key]) && component.required
         ? `Preencha a informação obrigatória: ${component.label}.`
@@ -242,7 +248,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       }
       return;
     }
-    if(validateAll&&calculationError){setNameError(calculationError);return;}
+    if (validateAll && calculationError) return;
     if (validateAll) {
       const error = creationAnswerError(definition.creation, values);
       setCreationError(error ?? '');
@@ -276,6 +282,13 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
     setValues(pruneCharacterSheetValues(definition, { ...initialAttributes, ...model?.values }));
   }
 
+  const calculationPreview = preview && calculated.length > 0 && <details className="character-wizard-summary">
+    <summary>Conferir cálculos</summary>
+    <dl>{calculated.map(({ component }) => <div key={component.key}>
+      <dt>{component.label}</dt>
+      <dd><output aria-label={component.label}>{summaryValue(component, values[component.key])}</output></dd>
+    </div>)}</dl>
+  </details>;
   if (layoutMode === 'single_page') {
     return <form ref={form} className="character-form character-wizard-form" onSubmit={submit} noValidate>{exit.confirmation}{calculationError&&<p role="alert">{calculationError}</p>}
       <section className="character-creation-section" aria-labelledby="character-identity-title">
@@ -287,6 +300,7 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
         <div className="character-creation-section-heading"><span aria-hidden="true">{['ᚱ', 'ᛟ', 'ᛉ'][index % 3]}</span><h2 id={`character-step-${step.key}`}>{step.label}</h2></div>
         <CharacterSheetStepRenderer step={step} values={values} onValueChange={updateValue} mode="entry" errors={fieldErrors} readOnlyFields={readOnlyFields} />
       </section>)}
+      {calculationPreview}
 
       {error && <p data-submit-error tabIndex={-1} role="alert" className="character-form-error">{error}</p>}
       <div className="character-form-actions">
@@ -337,6 +351,8 @@ export function CharacterForm({ definition, initialName = '', initialAttributes 
       </dl>
     </section>}
 
+    {!activeRoll && calculationPreview}
+    {page.kind === 'summary' && calculationError && <p tabIndex={-1} role="alert" className="character-form-error">{calculationError}</p>}
     {creationError && <p tabIndex={-1} role="alert" className="character-form-error">{creationError}</p>}
     {rules.length > 0 && !preview && !rollScope && <p role="alert">Atualize a página para carregar a versão publicada da ficha.</p>}
     {rolls.error && <p data-submit-error tabIndex={-1} role="alert" className="character-form-error">{rolls.error}</p>}

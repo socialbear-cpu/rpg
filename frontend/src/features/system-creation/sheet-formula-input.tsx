@@ -97,9 +97,20 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
     }
   }
 
-  return <div>
-    <strong>{label}</strong>
-    {value && <p>{describe(value, names)}</p>}
+  const guided = excludeResource !== undefined;
+  const current = value && !error ? describe(value, names) : '';
+  const nextTerm = selected?.choice ? `(se ${selected.name}, então ${number}, senão 0)` : selected?.name ?? number;
+  const operations = source.trim() && <div className="sheet-field-tools" role="group" aria-label="Operação">
+    {combiningOperators.map(([op, name]) => <button key={op} type="button" aria-pressed={operator === op}
+      onClick={() => setOperator(op)}>{guided && <span aria-hidden="true">{op} </span>}{name}</button>)}
+  </div>;
+  return <div className={guided ? 'resource-formula' : undefined}>
+    {guided ? <div className="resource-preview" aria-live="polite">
+      <strong>{error ? 'Expressão inválida' : current || 'Escolha o primeiro valor'}</strong>
+      {!error && <small>{current ? 'Escolha a operação e o próximo valor.' : 'Use um número ou escolha um campo da ficha.'}</small>}
+    </div> : <><strong>{label}</strong>{current && <p>{current}</p>}</>}
+    {guided && operations}
+    <div className={guided ? 'resource-grid' : undefined}>
     <label>Usar na fórmula
       <select value={selected?.source ?? ''} onChange={event => setOperand(event.target.value)}>
         <option value="">Valor fixo</option>
@@ -109,13 +120,14 @@ export function SheetFormulaInput({ value, label, placeholder, onChange, onValid
     {(!selected || selected.choice) && <label>{selected ? 'Valor se a opção for escolhida' : 'Valor da fórmula'}
       <input type="number" step="any" value={amount} onChange={event => setAmount(event.target.value)} />
     </label>}
-    {source.trim() && <div className="sheet-field-tools" role="group" aria-label="Operação">
-      {combiningOperators.map(([op, name]) => <button key={op} type="button" aria-pressed={operator === op}
-        onClick={() => setOperator(op)}>{name}</button>)}
-    </div>}
+    </div>
+    {!guided && operations}
+    {guided && term && !error && <small>Ao inserir → {current && `${current} ${operator} `}{nextTerm}</small>}
+    <div className={guided ? 'sheet-field-tools' : undefined}>
     <button type="button" disabled={!term || !!error} onClick={() =>
       update(source.trim() ? (baseOnly ? source : '(' + source + ')') + ' ' + operator + ' (' + term + ')' : term)}>Inserir na fórmula</button>
     {source && <button type="button" onClick={() => update('')}>Limpar fórmula</button>}
+    </div>
     <details open={baseOnly}>
       <summary>Editar expressão avançada</summary>
       <label>{label}

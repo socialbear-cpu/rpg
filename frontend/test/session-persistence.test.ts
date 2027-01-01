@@ -31,6 +31,17 @@ it('renews an expired token before returning it to API consumers', async () => {
   vi.advanceTimersByTime(61_000);
   expect(await auth.getValidAccessToken()).toBe('renewed');
 });
+it('does not deliver a different account to callers waiting on renewal', async () => {
+  vi.useFakeTimers();
+  const session = (sub: string) => ({
+    access_token: 'test.' + btoa(JSON.stringify({ sub })) + '.test', expires_in: 60, user: { id: sub },
+  });
+  vi.stubGlobal('fetch', async (url: string) => Response.json(session(url === '/api/auth/session' ? 'other' : 'owner')));
+  await auth.signIn({ email: 'owner@example.invalid', password: 'password' });
+  vi.advanceTimersByTime(61_000);
+  expect(auth.currentAccessToken()).toBeNull();
+  expect(await Promise.all([auth.getValidAccessToken(), auth.getValidAccessToken()])).toEqual([null, null]);
+});
 it('does not resurrect the session when logout overlaps an in-flight refresh', async () => {
   let resolve!: (response: Response) => void;
   vi.stubGlobal('fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -43,6 +54,21 @@ it('does not resurrect the session when logout overlaps an in-flight refresh', a
   resolve(Response.json({ access_token: 'stale', expires_in: 3600, user: { id: 'player' } }));
   await Promise.all([restore, logout]);
   expect(auth.hasSession()).toBe(false);
+});
+it('checks the cookie again after a cached return even if an older refresh is pending', async () => {
+  let finish!: (response: Response) => void;
+  const fetch = vi.fn()
+    .mockImplementationOnce(() => new Promise<Response>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(Response.json({ access_token: 'current', expires_in: 3600 }));
+  vi.stubGlobal('fetch', fetch);
+  const previous = auth.getValidAccessToken();
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+  auth.revalidateRestoredSession();
+  const current = auth.getValidAccessToken();
+  finish(Response.json({ access_token: 'old', expires_in: 3600 }));
+  expect(await previous).toBeNull();
+  expect(await current).toBe('current');
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
 it('retains recovery context while restoring the session and rejects transient refresh failures', async () => {
   vi.stubGlobal('fetch', async () => Response.json({ access_token: 'recovery', expires_in: 3600, recovery: true, user: { id: 'player' } }));
@@ -72,7 +98,7 @@ it('does not reinstall an MFA response after logout', async () => {
 it('keeps shared pending email actions when another tab announces a session change', () => {
   const values = new Map<string, string>([['rpg.pending-account-action', '{"kind":"reactivate","userId":"player"}']]);
   vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, removeItem: (key: string) => values.delete(key) });
-  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() });
+  vi.stubGlobal('window', new EventTarget());
   let receive!: (event: MessageEvent) => void;
   class Channel {
     onmessage: ((event: MessageEvent) => void) | null = null;
@@ -81,8 +107,12 @@ it('keeps shared pending email actions when another tab announces a session chan
     close() {}
   }
   vi.stubGlobal('BroadcastChannel', Channel);
-  const unsubscribe = auth.subscribeSessionChanges(vi.fn());
+  const changed = vi.fn();
+  const unsubscribe = auth.subscribeSessionChanges(changed);
   receive(new MessageEvent('message', { data: 'changed' }));
+  window.dispatchEvent(Object.assign(new Event('storage'), { key: 'bifrost:session-change', newValue: 'switch' }));
+  receive(new MessageEvent('message', { data: { type: 'changed', id: 'switch' } }));
+  expect(changed).toHaveBeenCalledTimes(2);
   expect(values.has('rpg.pending-account-action')).toBe(true);
   unsubscribe();
 });

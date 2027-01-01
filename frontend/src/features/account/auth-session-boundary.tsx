@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { getValidAccessToken, hasSession, hasRecoverySession, sessionRequiresMfa, subscribeSessionChanges } from '../../supabase-auth';
+import { flushSync } from 'react-dom';
+import { getValidAccessToken, hasSession, hasRecoverySession, revalidateRestoredSession, sessionRequiresMfa, subscribeSessionChanges } from '../../supabase-auth';
 import { readAuthCallback } from '../../auth-state';
 import { safeAuthReturnPath } from '../../auth-navigation';
 import { BifrostLoading } from '../loading/bifrost-loading';
@@ -32,7 +33,37 @@ export function AuthSessionBoundary({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ path: '', ready: false, error: false });
   const [bootstrapped, setBootstrapped] = useState(false);
+  const [suspended, setSuspended] = useState(false);
+  const retry = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (state.error && state.path === pathname) retry.current?.focus();
+  }, [state.error, state.path, pathname]);
   const publicDocument = pathname === '/privacidade' || pathname === '/termos';
+
+  useEffect(() => {
+    if (!/^\/dashboard\/systems\/[^/]+\/manage\/?$/.test(pathname)) return;
+    function hide(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      // Keep private editor contents out of the cached document, including pending dialogs.
+      flushSync(() => {
+        setSuspended(true);
+        setBootstrapped(false);
+        setState({ path: '', ready: false, error: false });
+      });
+    }
+    function restore(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      revalidateRestoredSession();
+      setSuspended(false);
+      setAttempt(value => value + 1);
+    }
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [pathname]);
 
   useEffect(() => subscribeSessionChanges(() => {
     setState({ path: '', ready: false, error: false });
@@ -40,7 +71,7 @@ export function AuthSessionBoundary({ children }: { children: ReactNode }) {
   }), []);
 
   useEffect(() => {
-    if (publicDocument) return;
+    if (publicDocument || suspended) return;
     let active = true;
     const callback = readAuthCallback(window.location.hash);
     // Existing callback screens own URL cleanup and one-shot confirmation markers.
@@ -61,13 +92,13 @@ export function AuthSessionBoundary({ children }: { children: ReactNode }) {
       setState({ path: pathname, ready: true, error: false });
     }).catch(() => { if (active) setState({ path: pathname, ready: false, error: true }); });
     return () => { active = false; };
-  }, [attempt, pathname, publicDocument, router]);
+  }, [attempt, pathname, publicDocument, router, suspended]);
 
   // Keep global drafts and the login/recovery screen mounted during same-session navigation.
   if (publicDocument || (bootstrapped && (hasSession() || pathname === '/')) || (state.path === pathname && state.ready)) return children;
   if (state.path === pathname && state.error) return <section className="shell" aria-label="Sessão indisponível">
-    <p role="alert">Não foi possível restaurar sua sessão. Verifique sua conexão e tente novamente.</p>
-    <button className="button primary" type="button" onClick={() => { setState({ path: '', ready: false, error: false }); setAttempt(value => value + 1); }}>Tentar novamente</button>
+    <p id="session-retry-message" role="alert">Não foi possível restaurar sua sessão. Verifique sua conexão e tente novamente.</p>
+    <button ref={retry} aria-describedby="session-retry-message" className="button primary" type="button" onClick={() => { setState({ path: '', ready: false, error: false }); setAttempt(value => value + 1); }}>Tentar novamente</button>
   </section>;
   return <BifrostLoading label="Restaurando sua sessão…" variant="screen" />;
 }

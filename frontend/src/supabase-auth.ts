@@ -2,6 +2,7 @@
 
 import { readAuthCallback, type AuthCallbackState } from './auth-state';
 import { config } from './config';
+import { clearInMemoryEditorDrafts } from './editor-draft-storage';
 
 type RpgSessionRuntime = typeof globalThis & {
   __rpgAccessToken?: string | null; __rpgExpiresAt?: number; __rpgRecovery?: boolean;
@@ -12,11 +13,15 @@ const sessionRuntime = globalThis as RpgSessionRuntime;
 const pendingDeletionStorageKey = 'rpg.pending-system-deletion';
 const pendingAccountActionStorageKey = 'rpg.pending-account-action';
 let generation = 0;
+// Keep the previous subject through token expiry, only to detect an account change on refresh.
+let renewalOwner: string | undefined;
 let sessionQueue: Promise<unknown> = Promise.resolve();
 let restoring: Promise<string | null> | null = null;
 let loggingOut: Promise<void> | null = null;
 let pendingCallbackSession: AuthResponse | null = null;
 let sessionChannel: BroadcastChannel | null = null;
+const sessionSignalKey = 'bifrost:session-change';
+let lastSignal: string | undefined;
 
 class SessionRequestError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -44,23 +49,62 @@ function sessionRequest(body: Record<string, unknown>, accessToken?: string | nu
 }
 
 function announceSessionChange() {
-  sessionChannel?.postMessage('changed');
+  // Only a notification id crosses tabs, never tokens, drafts or account data.
+  lastSignal = crypto.randomUUID();
+  try { localStorage.setItem(sessionSignalKey, lastSignal); } catch { /* Storage may be disabled. */ }
+  sessionChannel?.postMessage({ type: 'changed', id: lastSignal });
+  notifyCurrentTab();
+}
+
+function notifyCurrentTab() {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('bifrost:session'));
 }
 
+function endExpiredSession() {
+  const wasSignedIn = !!renewalOwner;
+  pendingCallbackSession = null;
+  clearSession(false);
+  if (wasSignedIn) notifyCurrentTab();
+}
+
+function invalidateSessionRequests() {
+  generation++;
+  restoring = null;
+  pendingCallbackSession = null;
+}
+
+export function revalidateRestoredSession() {
+  invalidateSessionRequests();
+  // Preserve renewalOwner until the cookie is checked against the previous account.
+  sessionRuntime.__rpgAccessToken = null;
+}
+
 export function subscribeSessionChanges(listener: () => void) {
+  function changed(id?: string) {
+    if (id && id === lastSignal) return;
+    lastSignal = id;
+    invalidateSessionRequests();
+    clearSession(false);
+    listener();
+  }
+  function storage(event: StorageEvent) {
+    if (event.key === sessionSignalKey && event.newValue) changed(event.newValue);
+  }
   window.addEventListener('bifrost:session', listener);
+  window.addEventListener('storage', storage);
   if (typeof BroadcastChannel !== 'undefined') {
     sessionChannel = new BroadcastChannel('bifrost.auth');
     sessionChannel.onmessage = event => {
-      if (event.data !== 'changed') return;
-      generation++;
-      pendingCallbackSession = null;
-      clearSession(false);
-      listener();
+      if (event.data === 'changed') changed();
+      else if (event.data?.type === 'changed') changed(event.data.id);
     };
   }
-  return () => { window.removeEventListener('bifrost:session', listener); sessionChannel?.close(); sessionChannel = null; };
+  return () => {
+    window.removeEventListener('bifrost:session', listener);
+    window.removeEventListener('storage', storage);
+    sessionChannel?.close();
+    sessionChannel = null;
+  };
 }
 
 async function persistSession(data: AuthResponse, expectedGeneration: number) {
@@ -79,7 +123,7 @@ export async function getValidAccessToken(): Promise<string | null> {
   if (token && !pendingCallbackSession && (!sessionRuntime.__rpgExpiresAt || sessionRuntime.__rpgExpiresAt > Date.now() + 30_000)) return token;
   const expectedGeneration = generation;
   const pending = pendingCallbackSession;
-  restoring = (async () => {
+  const task = (async () => {
     try {
       if (pending) {
         await persistSession(pending, expectedGeneration);
@@ -88,19 +132,27 @@ export async function getValidAccessToken(): Promise<string | null> {
         const data = await sessionRequest({ action: 'refresh' });
         if (expectedGeneration !== generation) return null;
         if (!data.access_token) throw new Error('A autenticação não retornou uma sessão válida.');
+        const previousOwner = renewalOwner;
         setSession(data);
+        if (previousOwner && previousOwner !== renewalOwner) {
+          // A pending save must never run with another account's credentials.
+          endExpiredSession();
+          return null;
+        }
         sessionRuntime.__rpgRecovery = data.recovery === true;
       }
       return expectedGeneration === generation ? currentAccessToken() : null;
     } catch (error) {
       if (error instanceof SessionRequestError && error.status === 401) {
-        if (expectedGeneration === generation) { pendingCallbackSession = null; clearSession(false); }
+        if (expectedGeneration === generation) endExpiredSession();
         return null;
       }
       throw error;
-    } finally { restoring = null; }
+    }
   })();
-  return restoring;
+  restoring = task;
+  try { return await task; }
+  finally { if (restoring === task) restoring = null; }
 }
 
 function authRedirectUrl() {
@@ -171,15 +223,15 @@ export async function sendDeletionEmailLink(systemId: string, systemName: string
     const redirectTo = encodeURIComponent(authRedirectUrl());
     await authRequest(`/otp?redirect_to=${redirectTo}`, { email: user.email, create_user: false });
   } catch (error) {
-    localStorage.removeItem(pendingDeletionStorageKey);
+    clearPendingSystemDeletion();
     throw error;
   }
 }
 
 export function readPendingSystemDeletion(): PendingSystemDeletion | null {
-  const pending = localStorage.getItem(pendingDeletionStorageKey);
-  if (!pending) return null;
   try {
+    const pending = localStorage.getItem(pendingDeletionStorageKey);
+    if (!pending) return null;
     const value = JSON.parse(pending) as Partial<PendingSystemDeletion>;
     if (typeof value.systemId !== 'string' || typeof value.systemName !== 'string' || typeof value.userId !== 'string') return null;
     return { systemId: value.systemId, systemName: value.systemName, userId: value.userId };
@@ -189,7 +241,7 @@ export function readPendingSystemDeletion(): PendingSystemDeletion | null {
 }
 
 export function clearPendingSystemDeletion() {
-  localStorage.removeItem(pendingDeletionStorageKey);
+  try { localStorage.removeItem(pendingDeletionStorageKey); } catch { /* Storage blocked. */ }
 }
 
 export async function sendAccountConfirmationEmail(
@@ -203,15 +255,15 @@ export async function sendAccountConfirmationEmail(
     const redirectTo = encodeURIComponent(`${authRedirectUrl().replace(/\/$/, '')}/account-settings`);
     await authRequest(`/otp?redirect_to=${redirectTo}`, { email: user.email, create_user: false });
   } catch (error) {
-    localStorage.removeItem(pendingAccountActionStorageKey);
+    clearPendingAccountAction();
     throw error;
   }
 }
 
 export function readPendingAccountAction(): PendingAccountAction | null {
-  const raw = localStorage.getItem(pendingAccountActionStorageKey);
-  if (!raw) return null;
   try {
+    const raw = localStorage.getItem(pendingAccountActionStorageKey);
+    if (!raw) return null;
     const value = JSON.parse(raw) as Record<string, unknown>;
     if (typeof value.userId !== 'string') return null;
     if (value.kind === 'profile-update' && typeof value.patch === 'object' && value.patch !== null) {
@@ -258,7 +310,7 @@ export function readPendingAccountAction(): PendingAccountAction | null {
 }
 
 export function clearPendingAccountAction() {
-  localStorage.removeItem(pendingAccountActionStorageKey);
+  try { localStorage.removeItem(pendingAccountActionStorageKey); } catch { /* Storage blocked. */ }
 }
 
 export async function getCurrentAuthUser() {
@@ -334,7 +386,8 @@ export function consumeAuthCallback(): AuthCallbackState {
   if (callback.signup) {
     clearConfirmationMarkers(); delete sessionRuntime.__rpgRecovery;
     setSession({ access_token: callback.signup.accessToken });
-    if (typeof localStorage !== 'undefined') { clearPendingAccountAction(); clearPendingSystemDeletion(); }
+    clearPendingAccountAction();
+    clearPendingSystemDeletion();
   }
   if (callback.emailSignIn) {
     clearConfirmationMarkers(); delete sessionRuntime.__rpgRecovery;
@@ -445,12 +498,15 @@ function setSession(data: { access_token?: string; expires_in?: number; expires_
   delete sessionRuntime.__rpgMfaEnrolled;
   if (data.user?.id && Array.isArray(data.user.factors)) sessionRuntime.__rpgMfaEnrolled = data.user.factors.some((factor) => factor.status === 'verified');
   delete sessionRuntime.__rpgExpiresAt;
+  renewalOwner = sessionUserId();
   let expiresAt = data.expires_at;
   if (!expiresAt && typeof sessionClaims().exp === 'number') expiresAt = sessionClaims().exp as number;
   sessionRuntime.__rpgExpiresAt = expiresAt ? expiresAt * 1000 : Date.now() + (data.expires_in ?? 3600) * 1000;
 }
 
 function clearSession(discardPendingActions = true) {
+  renewalOwner = undefined;
+  clearInMemoryEditorDrafts();
   try {
     for (const id of Object.keys(window.sessionStorage)) {
       if (id.startsWith('bifrost:chat-draft:v1:') || id.startsWith('bifrost:editor-draft:v1:')) window.sessionStorage.removeItem(id);
@@ -461,7 +517,7 @@ function clearSession(discardPendingActions = true) {
   delete sessionRuntime.__rpgExpiresAt;
   delete sessionRuntime.__rpgRecovery;
   clearConfirmationMarkers();
-  if (discardPendingActions && typeof localStorage !== 'undefined') {
+  if (discardPendingActions) {
     clearPendingAccountAction();
     clearPendingSystemDeletion();
   }

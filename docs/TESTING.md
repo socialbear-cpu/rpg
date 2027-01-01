@@ -39,7 +39,7 @@ Para guardar um log local no PowerShell, redirecione a saída com `*> $logPath` 
 - **PostgreSQL portátil.** O [runner](../database/tests/run-portable-postgres.mjs) exige um servidor local em `127.0.0.1:55439` e `RPG_TEST_PG_MODULE` apontando para o cliente `pg` local. Use um nome descartável aceito pelo runner, como `rpg_phase3_tests_f0304`, em `RPG_TEST_DATABASE`. O argumento `setup` inicializa um banco novo. Na execução de testes, passe só os caminhos SQL desejados e disponibilize a extensão pgTAP para os arquivos que a exigem. Consulte o [ambiente do fechamento](validation-report.md#14122026--evolução-universal-do-bifrost) se precisar reproduzi-lo.
 - **Navegador.** A [configuração Playwright](../playwright.config.ts) usa Chromium e provedor sintético local nas portas 41900/41901. O runner `.test-tools/bifrost-native-e2e.mjs` depende das ferramentas locais daquela máquina. Registre os motores executados. Validação de RLS remota, produção e restauração real requer ambiente e evidência próprios.
 - **Interface.** Verifique a interação crítica, teclado e foco, responsividade e estados assíncronos afetados. Use o [design system](DESIGN_SYSTEM.md) como referência.
-- **Orçamento.** Limites agregados de artefatos gzip de 500.000 bytes de JS e 80.000 de CSS. Registre resultado, falhas de base e limites da evidência no [plano mestre](MASTER_PLAN_STATUS.md). O [guia dos gates](../scripts/quality/README.md) detalha a infraestrutura.
+- **Orçamento.** Limites agregados de artefatos gzip de 500.000 bytes de JS e 80.000 de CSS. Registre resultado, falhas de base e limites da evidência no registro da tarefa. O [guia dos gates](../scripts/quality/README.md) detalha a infraestrutura.
 
 ## Verificações automatizáveis
 

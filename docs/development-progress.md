@@ -1,6 +1,24 @@
 # Progresso de desenvolvimento
 
-Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [checkpoint do plano mestre](MASTER_PLAN_STATUS.md#checkpoint-vigente) para retomar a tarefa atual. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
+Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
+
+## Integração na main · FIC-CALC-02 e FIC-REC-01
+
+- Lote integrado na `main` a partir de `c805a98`. Inclui edição de recursos e fórmulas, campos calculados na criação, recuperação de sessão e rascunhos, vínculo de composições na API e atualização da documentação do projeto.
+- Verificações com saída 0. Vitest direcionado (34 testes no frontend e um no backend), `tsc --noEmit -p frontend`, build do backend, 338 contratos HTTP, mapa de migrações e `git diff --check`. Logs em `.test-tools/push-main-*.log`. O teste SQL local da migração 171 continua pendente. Acompanhar o deploy associado ao push.
+
+## 01/01/2027 — FIC-CALC-02 · Campos calculados na criação
+
+- Concluída, intermediária. Branch `main`, base `c805a98`, preservadas mudanças anteriores. Em `frontend/src/features/characters/character-form.tsx`, fórmulas continuam no cálculo e seguem as regras anteriores de envio. Saem das perguntas e do resumo. A prévia do editor permite conferir resultados sob demanda.
+- Reprodução em `frontend/test/character-form-interaction.test.ts` com `vitest run test/character-form-interaction.test.ts -t "skips calculated"` (saída 1 nos dois layouts antes da mudança, 0 depois). No frontend, `vitest run test/character-form-interaction.test.ts src/features/character-sheet/sheet-views.test.ts test/professional-sheet-builder.test.tsx` (24 testes) e `tsc --noEmit` saíram com 0.
+- `npm.cmd run test:e2e -- tests/e2e/system-management-phase3.spec.ts -g "publishes resource threshold|using an option reference|previews a conditional formula|activates a level-up condition|publishes a modifier formula"` passou no Chromium (5 testes, saída 0, `playwright-report/index.html`). Sem bloqueios. Próximo passo opcional de conferir uma ficha real de D&D 5e.
+
+## 01/01/2027 — FIC-REC-01 · Recursos da ficha
+
+- Concluída, complexidade intermediária. Branch `main`, base `c805a98`, alterações locais anteriores preservadas.
+- Em `frontend/src/features/system-creation/`, `sheet-resource-editor.tsx`, `resource-dice.tsx`, `sheet-formula-input.tsx` e `professional-sheet-builder.css` agrupam controles e mostram a próxima operação antes de inserir. Contratos e cálculo mantidos. Cenários em `tests/e2e/system-management-phase3.spec.ts`.
+- Saída 0 em `tsc --noEmit` e `vitest run --maxWorkers=2 test/character-form-interaction.test.ts test/professional-sheet-builder.test.tsx` no frontend (21 testes, avisos de canvas no jsdom). Saída 0 em `npm.cmd run test:e2e -- tests/e2e/system-management-phase3.spec.ts -g "protects private inputs|published maximum formula|publishes resource threshold|publishes a rest trigger|publishes character actions"` (5 no Chromium, incluindo 360 px). Relatório em `playwright-report/index.html`.
+- O build inicial falhou por permissão de junction (saída 1, `next-panic-a9f60ec788676ec5e81e8a1fd2241400.log` no temporário do sandbox). Duas execuções encontraram a porta 41901 ocupada (saída 1). Resolvido ao encerrar o provedor da primeira execução e rodar fora do sandbox. Sem bloqueios. Próximo passo opcional de usabilidade com criadores de sistemas.
 
 ## 10/12/2026 — conclusão do checklist de gerenciamento
 
@@ -10,7 +28,7 @@ Histórico cronológico das entregas e frentes em andamento na data de cada regi
 - Baseline: contratos e tipos passaram. `npm run quality` parou em três timeouts backend de 5s e uma contagem contaminada por operação sobrevivente ao timeout. Os dois arquivos isolados passaram 27/27; suítes com dois workers passaram backend 520/520 e frontend 684/684. Scripts agora limitam concorrência a dois, sem aumentar timeouts ou remover verificações.
 - Primeiro defeito reproduzido em navegador: entrada via dashboard seguida de Voltar desmontava o formulário antes do listener instalado pela tela. Correção: listener inicializado antes do roteador por `instrumentation-client`, com índices globais de histórico. Caso RED→GREEN; conjunto inicial 14/14 passou.
 - Layout do saguão: oito larguras passaram, incluindo os limites 650/651 e 760/761 px. As duas falhas antigas estão corrigidas.
-- Uma revisão confirmou que o hash nativo deixa uma entrada sem índice e pode duplicar índices em navegação posterior. A regressão foi adicionada. A correção e a validação completa em Chromium, Firefox e WebKit ficaram em aberto. Consulte F00-09 no [plano mestre](MASTER_PLAN_STATUS.md#tarefas-em-aberto).
+- Uma revisão confirmou que o hash nativo deixa uma entrada sem índice e pode duplicar índices em navegação posterior. A regressão foi adicionada. A correção e a validação completa em Chromium, Firefox e WebKit ficaram em aberto.
 - Plano: [development-roadmap.md](development-roadmap.md).
 
 ## 14/12/2026 — evolução universal do Bifrost

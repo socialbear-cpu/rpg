@@ -79,3 +79,20 @@
   .professional-sheet-full { padding: .6rem; }
   .system-sheet-editor .admin-list li { align-items: stretch; flex-direction: column; }
 }
+
+.resource-editor .resource-body, .resource-formula, .resource-grid, .resource-grid > div {
+  display: grid; gap: .8rem; min-width: 0; align-content: start;
+}
+.resource-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.resource-editor summary { font-weight: 600; }
+.resource-editor summary small { margin-inline-start: .5rem; font-weight: 400; }
+.resource-editor :is(small, p) { color: var(--management-muted, #b9accb); }
+.resource-body > details { border-top: 1px solid var(--sheet-border); }
+.resource-body > details > summary { padding-block: .8rem; }
+.resource-body > details > p { margin: 0 0 .7rem; }
+.resource-preview {
+  display: grid; gap: .35rem; padding: .85rem; border-radius: .5rem;
+  background: var(--management-surface, #2b2038); border-inline-start: 3px solid var(--management-muted, #b9accb);
+}
+.resource-formula details small { display: block; margin-top: .5rem; }
+.resource-editor summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

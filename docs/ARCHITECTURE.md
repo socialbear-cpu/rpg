@@ -23,6 +23,6 @@ Os diretórios abaixo são relativos a `frontend/src/features/` e `backend/src/m
 
 O personagem usa a versão publicada à qual foi vinculado. Rascunho, análise de impacto, publicação e restauração operam sobre definições versionadas. O editor verifica fórmulas em TypeScript e o PostgreSQL reaplica as regras autoritativas. Alterações na linguagem exigem equivalência, limites numéricos, validação de referências e cobertura de rollback.
 
-Ações e descansos têm registros persistentes, IDs de solicitação e bloqueio por personagem para serializar consumo, usos e recuperação. O [plano mestre](MASTER_PLAN_STATUS.md) resume os comportamentos já entregues.
+Ações e descansos têm registros persistentes, IDs de solicitação e bloqueio por personagem para serializar consumo, usos e recuperação.
 
 Para detalhes de execução e fronteiras consulte [frontend](../frontend/README.md), [backend](../backend/README.md), [banco](../database/README.md) ou [testes](TESTING.md).

@@ -1,6 +1,6 @@
 # Roadmap de conclusão do gerenciamento
 
-Registro histórico das avaliações de 10 e 14/12/2026. O [plano mestre vigente](MASTER_PLAN_STATUS.md#checkpoint-vigente) reúne prioridades, dependências, estado e retomada. As restrições abaixo descrevem as rodadas que produziram este registro.
+Registro histórico das avaliações de 10 e 14/12/2026. As restrições abaixo descrevem as rodadas que produziram este registro.
 
 Referência: `system-management-checklist.md`, selecionado pelo usuário em 10/12/2026.
 Base: `5725038`, checkout inicialmente limpo. Execução autônoma autorizada pelo protocolo anexado.
@@ -46,7 +46,7 @@ As validações registradas nesta rodada usaram processos nativos, PostgreSQL de
 
 O anexo foi recuperado em 15/12/2026 da conversa Codex **Evoluir plataforma Bifrost RPG**, na mensagem inicial com o arquivo `Texto colado.txt`. A [cópia versionada](plano-mestre-original.md) conserva o texto com finais de linha LF. SHA-256 da cópia `f76baa9e02ba902c67ca9421c26b121969881a28e34d507d237f46d84aae3e8e`.
 
-Os 47 IDs são unidades do [plano vigente](MASTER_PLAN_STATUS.md). O anexo define fases e requisitos por seção. A coluna final identifica condições que a descrição curta do ID não explicita. Consulte essas condições no trecho do anexo antes de aceitar a fase. A correspondência é documental. Os estados e as evidências continuam no plano vigente.
+O anexo define fases e requisitos por seção. A coluna final identifica condições que a descrição curta do ID não explicita. Consulte essas condições no trecho do anexo antes de aceitar a fase. A correspondência é documental. Os estados e as evidências continuam no plano vigente.
 
 | Fase e prioridade no anexo | Seção | IDs e requisitos a consultar no aceite |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Dívida técnica e limites de validação
 
-Registro datado de diagnósticos. Consulte as [tarefas em aberto](MASTER_PLAN_STATUS.md#tarefas-em-aberto) para critérios de aceite, estado e dependências.
+Registro datado de diagnósticos.
 
 ## 10/12/2026
 

@@ -1,6 +1,6 @@
 # Auditoria da organização do Bifrost RPG
 
-**ORG-01 · 28/12/2026 · base `8e6ba81`** — [Fila de execução no plano mestre](MASTER_PLAN_STATUS.md#consolidação-da-organização). O inventário cobre as 18 páginas do App Router, os 25 diretórios de interface, as fronteiras dos 29 módulos de servidor e os pontos de entrada do Códice. A análise de comportamento é estática, com leitura dirigida dos fluxos críticos. A renderização atual, a experiência com usuários, a autorização em produção e o desempenho permanecem sem medição nesta rodada.
+**ORG-01 · 28/12/2026 · base `8e6ba81`**. O inventário cobre as 18 páginas do App Router, os 25 diretórios de interface, as fronteiras dos 29 módulos de servidor e os pontos de entrada do Códice. A análise de comportamento é estática, com leitura dirigida dos fluxos críticos. A renderização atual, a experiência com usuários, a autorização em produção e o desempenho permanecem sem medição nesta rodada.
 
 ## Decisão de organização
 

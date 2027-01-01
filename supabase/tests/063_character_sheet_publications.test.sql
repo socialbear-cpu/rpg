@@ -14,6 +14,13 @@ CREATE TEMP TABLE p3_sheet AS SELECT public.manage_character_sheet('draft','e520
 SELECT pg_temp.require((SELECT value->>'revision'='1' FROM p3_sheet),'initial editorial revision');
 SELECT pg_temp.require(public.manage_character_sheet('save_draft','e5200000-0000-4000-8000-000000000001',NULL,jsonb_build_object('expected_revision',1,'definition',(SELECT jsonb_set(value->'definition','{steps,0,components,0,label}','"Power"') FROM p3_sheet)))->>'status'='ok','save compatible draft');
 SELECT pg_temp.require(public.manage_character_sheet('publish','e5200000-0000-4000-8000-000000000001',NULL,'{"expected_revision":1}')->>'status'='conflict','stale editor rejected');
+SELECT pg_temp.require(public.manage_character_sheet('save_draft','e5200000-0000-4000-8000-000000000001',NULL,
+  jsonb_build_object('expected_revision',1,'definition',value->'definition'))->>'status'='conflict','stale save rejected') FROM p3_sheet;
+SELECT pg_temp.require(public.manage_character_sheet('restore','e5200000-0000-4000-8000-000000000001',
+  (value->>'published_id')::uuid,'{"expected_revision":1}')->>'status'='conflict','stale restore rejected') FROM p3_sheet;
+SELECT pg_temp.require(public.manage_character_sheet('draft','e5200000-0000-4000-8000-000000000001',NULL,'{}')#>'{data}' =
+  jsonb_set(jsonb_set(value,'{revision}','2'),'{definition,steps,0,components,0,label}','"Power"'),
+  'stale requests preserve the latest draft, revision and publication') FROM p3_sheet;
 SELECT pg_temp.require(public.manage_character_sheet('publish','e5200000-0000-4000-8000-000000000001',NULL,'{"expected_revision":2}')->>'status'='ok','publish label rename');
 SELECT pg_temp.require(public.get_character_sheet_version('e5200000-0000-4000-8000-000000000001','e5300000-0000-4000-8000-000000000001')->'definition'->'steps'->0->'components'->0->>'label'='Strength','bound character keeps initial version');
 SELECT pg_temp.require(public.manage_character_sheet('save_draft','e5200000-0000-4000-8000-000000000001',NULL,jsonb_build_object('expected_revision',3,'definition',(SELECT jsonb_set(value->'definition','{steps,0,components}','[]') FROM p3_sheet)))->>'status'='ok','save incompatible draft without touching publication');

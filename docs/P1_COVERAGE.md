@@ -1,6 +1,6 @@
 # Cobertura da P1 por rota
 
-Base local `main` em `b013d6b`, com as mudanças da sessão. [Checkpoint e estados oficiais](MASTER_PLAN_STATUS.md#checkpoint-vigente) · [Critérios da P1](ORGANIZATION_PLAN.md#4-execução) · [Comandos de teste](TESTING.md).
+Base local `main` em `b013d6b`, com as mudanças da sessão. [Critérios da P1](ORGANIZATION_PLAN.md#4-execução) · [Comandos de teste](TESTING.md).
 
 ## Alcance
 
