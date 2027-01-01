@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {act,createElement as h} from 'react';import {createRoot} from 'react-dom/client';import {it,expect,vi} from 'vitest';
 import {ProfessionalSheetBuilder} from '../src/features/system-creation/professional-sheet-builder';
+import type { CharacterSheetDefinition } from '../src/api';
 import { SheetModifierEditor } from '../src/features/system-creation/sheet-modifier-editor';
 import type { SheetModifierDefinition } from '@rpg/contracts/http/sheets';
 import { formatSheetExpression } from '@rpg/contracts/sheet-expressions';
@@ -159,6 +160,39 @@ it('keeps a referenced attribute selected and blocks removal and type changes', 
     });
     expect(type.value).toBe('number');
     expect(onChange).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps composition choices out of the standalone field list', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const definition: CharacterSheetDefinition = {
+    version: 1,
+    steps: [{ key: 'main', label: 'Main', position: 0, components: [
+      { key: 'city_art', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art', required: false, position: 0, width: 'full', show_on_card: false },
+      { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: false, position: 1, width: 'full', show_on_card: false, options: [
+        { label: 'Cidade', value: 'city', composition_key: 'city_art' },
+      ] },
+      { key: 'city_choice', label: 'Nova escolha', type: 'single_select', presentation: 'canvas', composition_key: 'city_art', required: false, position: 2, width: 'full', show_on_card: false, options: [
+        { label: 'Opção 1', value: 'option_1', x: 5, y: 5, width: 28, height: 35, rotation: 0 },
+      ] },
+    ] }],
+  };
+  try {
+    await act(async () => root.render(h(ProfessionalSheetBuilder, { definition, onChange: vi.fn() })));
+    const handles = [...host.querySelectorAll<HTMLButtonElement>('.sheet-selectable-field .sheet-field-handle')];
+    expect(handles.map(button => button.textContent?.trim())).toEqual(['Arte urbana', 'Origem']);
+    expect(definition.steps[0]!.components).toHaveLength(3);
+
+    await act(async () => handles[0]!.click());
+    expect([...host.querySelectorAll('.sheet-canvas-choice-group-editor legend')]
+      .some(legend => legend.textContent === 'Grupo de escolha')).toBe(true);
   } finally {
     await act(async () => root.unmount());
     host.remove();

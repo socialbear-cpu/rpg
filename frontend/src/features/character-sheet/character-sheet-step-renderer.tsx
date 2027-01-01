@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { repeaterItemLength, repeaterLimit } from '@rpg/contracts/sheet-field-controls';
 import type { CharacterSheetComponent, CharacterSheetStep, CharacterSheetVisualElement } from '../../api';
-import { availableOptions, conditionMatches, nextSelectionValue } from './conditions';
+import { availableOptions, characterSheetComponentIsVisible, conditionMatches, nextSelectionValue } from './conditions';
 import { canvasChoiceCompositionKey, sheetVisualElementCompositionKey } from './composition';
 import { getCharacterSheetOptionLayout } from './visual-layout';
 import './character-sheet.css';
@@ -162,7 +162,7 @@ export function CharacterSheetStepRenderer({ step, values, onValueChange, mode, 
         </div>{renderComposition(key)}{renderCanvasErrors(key)}
       </section>
       : <div key={key}>{renderCanvasChoiceLabels(key)}{renderComposition(key)}</div>)}
-    <div className="character-sheet-step-grid">{regularComponents.filter((component) => component.type !== 'visual_composition' || conditionMatches(component.condition, values)).map((component) => component.type === 'visual_composition'
+    <div className="character-sheet-step-grid">{regularComponents.filter((component) => component.type !== 'visual_composition' || characterSheetComponentIsVisible(step, component, values)).map((component) => component.type === 'visual_composition'
       ? <section className={`character-sheet-visual-component width-${component.width}`} key={component.key} aria-label={component.label}>
         <div className={`character-sheet-visual-experience${expandedComposition === component.key ? ' is-expanded' : ''}`}>
           <div className="character-sheet-visual-toolbar">

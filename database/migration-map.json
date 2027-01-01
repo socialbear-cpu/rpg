@@ -922,6 +922,11 @@
       "canonical": "170_guard_locality_destinations.sql",
       "supabase": "20261230030000_guard_locality_destinations.sql",
       "sha256": "8b93afab5e1a643cd82326c1fc50009611d3a4395ff6de3b4221e7ba9442719b"
+    },
+    {
+      "canonical": "171_character_sheet_option_composition_links.sql",
+      "supabase": "20261231233700_character_sheet_option_composition_links.sql",
+      "sha256": "e067093cc1a09a3e462142c593668e7057ee8af3678c4bf496ab7f9ff69cb1dc"
     }
   ]
 }

@@ -317,7 +317,15 @@ export function removeSheetComposition(definition: CharacterSheetDefinition, ste
     steps: definition.steps.map((item) => item.key !== stepKey ? item : {
       ...item,
       components: reindexComponents(item.components.filter((component) => component.key !== componentKey
-        && !(component.type === 'single_select' && component.presentation === 'canvas' && component.composition_key === composition.composition_key))),
+        && !(component.type === 'single_select' && component.presentation === 'canvas' && component.composition_key === composition.composition_key))
+        .map((component) => component.type === 'single_select'
+          ? { ...component, options: component.options.map((option) => {
+            if (option.composition_key !== composition.composition_key) return option;
+            const updated = { ...option };
+            delete updated.composition_key;
+            return updated;
+          }) }
+          : component)),
       elements: (item.elements ?? []).filter((element) => element.composition_key !== composition.composition_key),
     }),
   };
@@ -426,6 +434,8 @@ export function isCharacterSheetDefinitionValid(definition: CharacterSheetDefini
           if (!option.label.trim() || option.label.trim().length > 80 || labels.has(option.label.trim())) return false;
           const optionValue = option.value ?? option.label;
           if (!optionValue.trim() || optionValue.trim().length > 80 || values.has(optionValue.trim())) return false;
+          if (option.composition_key !== undefined
+            && (component.presentation !== 'select' || component.control !== undefined || !linkedCompositions.has(option.composition_key))) return false;
           if (option.description !== undefined && option.description.trim().length > 500) return false;
           if (option.condition) {
             if (!['all', 'any'].includes(option.condition.logic) || option.condition.rules.length < 1 || option.condition.rules.length > 20) return false;

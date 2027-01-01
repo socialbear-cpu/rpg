@@ -300,9 +300,17 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
         return <div className="sheet-list-option-row" key={`${component.key}-${optionIndex}`}>
           <label>Opção {optionIndex + 1}<input maxLength={80} value={option.label} onChange={(event) => patchOption(component.key, optionIndex, { label: event.target.value })} /></label>
           <label>Mostrar quando<select value={dependency} onChange={(event) => setOptionCondition(component.key, optionIndex, event.target.value)}><option value="">Sempre disponível</option>{sourceComponents.flatMap((source) => source.type === 'single_select' ? source.options.map((sourceOption) => <option key={`${source.key}:${sourceOption.value ?? sourceOption.label}`} value={JSON.stringify({ component_key: source.key, value: sourceOption.value ?? sourceOption.label })}>{source.label}: {sourceOption.label}</option>) : [])}</select></label>
+          <label>Composição visual<select aria-label={`Composição visual da opção ${option.label}`} value={option.composition_key ?? ''} onChange={(event) => patchOption(component.key, optionIndex, { composition_key: event.target.value || undefined })}>
+            <option value="">Nenhuma composição vinculada</option>
+            {step.components.filter((candidate): candidate is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => candidate.type === 'visual_composition').map((composition) =>
+              <option key={composition.composition_key} value={composition.composition_key}>{composition.label}</option>)}
+          </select></label>
           <button type="button" className="sheet-remove-button" disabled={component.options.length <= 1} onClick={() => removeOption(component, optionIndex)}>Remover</button>
         </div>;
-      })}<button type="button" onClick={() => addListOption(component)}>+ Adicionar opção</button></div>}
+      })}<small>Uma composição vinculada só aparece quando uma das opções associadas estiver selecionada.</small><div className="sheet-field-actions">
+        <button type="button" onClick={() => addListOption(component)}>+ Adicionar opção</button>
+        <button type="button" className="sheet-remove-button" onClick={() => removeComponent(step.key, component)}>Remover lista e todas as opções</button>
+      </div></div>}
       {component.type === 'visual_composition' && <p className="sheet-composition-hint">Edite textos, imagens e escolhas na área visual abaixo. Esta composição aparece aqui na ficha do jogador.</p>}
       {!managed && <div className="sheet-field-settings">
         {component.type !== 'visual_composition' && <>

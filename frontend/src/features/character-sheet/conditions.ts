@@ -25,12 +25,32 @@ export function availableOptions(component: Extract<CharacterSheetComponent, { t
   return component.options.filter((option) => conditionMatches(option.condition, values));
 }
 
+function visualCompositionIsVisible(
+  step: CharacterSheetDefinition['steps'][number],
+  composition: Extract<CharacterSheetComponent, { type: 'visual_composition' }>,
+  values: Record<string, unknown>,
+): boolean {
+  if (!conditionMatches(composition.condition, values)) return false;
+  const linkedOptions = step.components.flatMap((component) =>
+    component.type === 'single_select' && component.presentation === 'select' && !component.control
+      ? component.options.filter((option) => option.composition_key === composition.composition_key)
+        .map((option) => ({ component, option }))
+      : []);
+  if (linkedOptions.length === 0) return true;
+  return linkedOptions.some(({ component, option }) => {
+    const selected = values[component.key];
+    const optionValue = option.value ?? option.label;
+    const isSelected = Array.isArray(selected) ? selected.includes(optionValue) : selected === optionValue;
+    return isSelected && availableOptions(component, values).includes(option);
+  });
+}
+
 export function characterSheetComponentIsVisible(
   step: CharacterSheetDefinition['steps'][number],
   component: CharacterSheetComponent,
   values: Record<string, unknown>,
 ): boolean {
-  if (component.type === 'visual_composition') return conditionMatches(component.condition, values);
+  if (component.type === 'visual_composition') return visualCompositionIsVisible(step, component, values);
   if (component.type !== 'single_select' || component.presentation !== 'canvas') return true;
   const visualCompositions = step.components.filter((item): item is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => item.type === 'visual_composition');
   if (visualCompositions.length === 0) return true;
@@ -38,7 +58,7 @@ export function characterSheetComponentIsVisible(
   if (!compositionKey) return false;
   const composition = visualCompositions.find((item) => item.composition_key === compositionKey);
   if (!composition) return false;
-  return conditionMatches(composition?.condition, values);
+  return visualCompositionIsVisible(step, composition, values);
 }
 
 export function nextSelectionValue(current: unknown, optionValue: string, multiple: boolean): string | string[] {

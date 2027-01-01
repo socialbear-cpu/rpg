@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { CharacterSheetField } from '../src/api.js';
+import type { CharacterSheetDefinition, CharacterSheetField } from '../src/api.js';
 import {
   addSheetComponent,
   addSheetStep,
@@ -141,6 +141,23 @@ describe('character sheet builder', () => {
     expect(html).toContain('Composição visual da ficha');
     expect(html).toContain('Arraste os elementos ou ajuste suas coordenadas');
     expect(html).toContain('+ Imagem');
+  });
+
+  it('offers composition mapping and explicit whole-list removal for general choices', () => {
+    const definition: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'step_1', label: 'Etapa 1', position: 0,
+        components: [
+          { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', required: false, position: 0, width: 'full', show_on_card: false, options: [{ label: 'Cidade', value: 'city' }] },
+          { key: 'city_art', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art', required: false, position: 1, width: 'full', show_on_card: false },
+        ],
+      }],
+    };
+    const html = renderToStaticMarkup(createElement(CharacterSheetBuilder, { definition, onChange: vi.fn() }));
+    expect(html).toContain('Composição visual da opção Cidade');
+    expect(html).toContain('Arte urbana</option>');
+    expect(html).toContain('Remover lista e todas as opções');
   });
 });
 

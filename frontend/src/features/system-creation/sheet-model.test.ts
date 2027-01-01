@@ -35,6 +35,30 @@ describe('character-sheet model', () => {
     expect(isCharacterSheetDefinitionValid(result.definition)).toBe(true);
   });
 
+  it('clears general-list option links when removing their composition', () => {
+    const definition: CharacterSheetDefinition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [
+          { key: 'origin', label: 'Origem', type: 'single_select', presentation: 'select', options: [
+            { label: 'Cidade', value: 'city', composition_key: 'city_art' },
+          ], required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'city_visual', label: 'Arte urbana', type: 'visual_composition', composition_key: 'city_art',
+            required: false, position: 1, width: 'full', show_on_card: false },
+        ],
+      }],
+    };
+    const result = removeSheetComposition(definition, 'identity', 'city_visual');
+    const remaining = result.steps[0]!.components[0]!;
+    expect(remaining.type).toBe('single_select');
+    if (remaining.type === 'single_select') {
+      expect(remaining.options[0]).toMatchObject({ label: 'Cidade', value: 'city' });
+      expect(remaining.options[0]!.composition_key).toBeUndefined();
+    }
+    expect(isCharacterSheetDefinitionValid(result)).toBe(true);
+  });
+
   it('does not assign a canvas choice to an arbitrary composition when several exist', () => {
     const step: CharacterSheetDefinition['steps'][number] = {
       key: 'step_1', label: 'Ficha', position: 0,

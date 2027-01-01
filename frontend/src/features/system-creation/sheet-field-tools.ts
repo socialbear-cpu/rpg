@@ -77,6 +77,16 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
   const list = definition.steps.flatMap(step => step.components).find(field => field.key === key);
   const dependents: string[] = [];
   if (option !== undefined && matches(list?.default_value)) dependents.push('Valor inicial');
+  if (list?.type === 'single_select') {
+    const mappedKeys = new Set(list.options
+      .filter(item => option === undefined || (item.value ?? item.label) === option)
+      .flatMap(item => item.composition_key ? [item.composition_key] : []));
+    for (const composition of definition.steps.flatMap(step => step.components)
+      .filter((field): field is Extract<CharacterSheetComponent, { type: 'visual_composition' }> =>
+        field.type === 'visual_composition' && mappedKeys.has(field.composition_key))) {
+      dependents.push(`Composição ${composition.label}`);
+    }
+  }
   for (const { components } of definition.steps) {
     for (const field of components) {
       if (field.type === 'number' && expressionUsesField(field.formula, key, option)) dependents.push(`Fórmula de ${field.label}`);
@@ -127,7 +137,7 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
   for (const milestone of definition.milestones ?? []) {
     if (milestone.choices.some(choice => Object.hasOwn(choice.attributes ?? {}, key))) dependents.push(`Marco ${milestone.label}`);
   }
-  return dependents;
+  return [...new Set(dependents)];
 }
 
 /** Check a proposed structural edit before it enters the undo history. */
