@@ -101,6 +101,19 @@ describe('dashboard discovery filters', () => {
     expect(host.querySelector<HTMLDialogElement>('dialog')!.open).toBe(false);
     expect(cardNames()).toEqual(['Aventura Lunar', 'Lunar em pausa']);
   });
+  it('clears only the query, preserving the applied filters and restoring focus', async () => {
+    await render();
+    await search('pausa');
+    expect(clear()).toBeUndefined();
+    await click(button('Filtrar sistemas'));
+    await click(inputFor('Fantasia'));
+    await click(button('Fechar filtros'));
+    expect(cardNames()).toEqual(['Lunar em pausa']);
+    await click(button('Limpar pesquisa'));
+    expect(cardNames()).toEqual(['Aventura Lunar', 'Lunar em pausa']);
+    expect(button('Limpar pesquisa')).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector('input[type="search"]'));
+  });
   it('keeps creation with zero matches and clears all criteria including the query', async () => {
     await render(); await click(button('Filtrar sistemas')); await click(inputFor('Fantasia')); await click(inputFor('Privados'));
     await search('inexistente'); expect(cardNames()).toEqual([]);

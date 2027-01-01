@@ -2,6 +2,34 @@
 
 Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
 
+## BUS-06 · Busca com moldura prateada
+
+Implementação concluída em `main`, base `ecd8a79`, para envio a `origin/main`. Simples, 0 de 5 autocorreções. Em frontend/src/features/dashboard/{systems-section.tsx,worlds-dashboard.css}, aplicada BUS-05 sobre BUS-01. Filtro só com ícone, sem lupa ou gradiente, triângulo prateado inclusive com foco. Testes em frontend/test/dashboard-filters.test.ts e tests/e2e/dashboard.spec.ts.
+
+Saída 0 em `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 dashboard-filters dashboard-worlds-render loading-skeleton` (24 testes), `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts --reporter=list` (8 testes, work/busca-prata.log), `npm.cmd run test:e2e -- --config work/busca-publicada.config.ts --reporter=list` (Chromium, quatro larguras, sem injeção de estilos) e `git diff --check`. Sem bloqueios. Evidências em work/ permanecem locais.
+
+## BUS-05 · Triângulo prateado
+
+Prévia concluída em `main`, base `ecd8a79` sobre BUS-01 local. Simples, 0 de 5 autocorreções. Em work/, armadura-prata.config.ts e armadura-prata.spec.ts geraram armadura-prata-*.png. `npm.cmd run test:e2e -- --config work/armadura-prata.config.ts --reporter=list` saiu com 0 no Chromium. Prata #c6cbd5 confirmada com e sem foco em quatro larguras. Sem bloqueios. Aguardar avaliação da prévia.
+
+## BUS-04 · Busca sem lupa
+
+Prévia concluída em `main`, base `ecd8a79` sobre BUS-01 local. Simples, 0 de 5 autocorreções. Em work/, armadura-minimal.config.ts e armadura-minimal.spec.ts geraram armadura-minimal-*.png. `npm.cmd run test:e2e -- --config work/armadura-minimal.config.ts --reporter=list` saiu com 0 no Chromium em quatro larguras de 320 a 1200 px. Conferidos filtro de 44 × 44 px, teclado, retorno de foco e limpeza. Sem bloqueios. Aguardar avaliação da prévia.
+
+## BUS-03 · Armadura sem gradiente
+
+Prévia concluída em `main`, base `ecd8a79` sobre BUS-01 local. Simples, 0 de 5 autocorreções. Em work/, armadura-lisa.config.ts e armadura-lisa.spec.ts geraram armadura-lisa-*.png. `npm.cmd run test:e2e -- --config work/armadura-lisa.config.ts --reporter=list` saiu com 0 no Chromium em 320, 390, 521 e 1200 px. Conferidos fundo sólido, foco e limpeza. Sem bloqueios. Aguardar avaliação antes de aplicar no app.
+
+## BUS-02 · Alternativas visuais para pesquisa
+
+Prévia concluída em `main`, base `ecd8a79` sobre BUS-01 local. Simples, 1 de 5 autocorreções de estilo. Em work/, busca-estilos.config.ts e busca-estilos.spec.ts geraram armadura-*.png e constelacao-*.png sem alterar o app. `npm.cmd run test:e2e -- --config work/busca-estilos.config.ts --reporter=list` saiu com 0 nas duas execuções em Chromium. Conferidos foco, limpeza e layout de 320 a 1200 px. Sem bloqueios. Aguardar escolha da direção.
+
+## BUS-01 · Pesquisa de sistemas
+
+Concluída localmente em `main`, base `ecd8a79`. Simples, 1 de 5 autocorreções para remover a sombra interna duplicada. Em frontend/src/features/dashboard/{systems-section.tsx,worlds-dashboard.css}, lupa, foco único, ação de limpar só a pesquisa e filtro compacto no celular. Cobertura em frontend/test/dashboard-filters.test.ts e tests/e2e/dashboard.spec.ts.
+
+Saída 0 em `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 dashboard-filters dashboard-worlds-render loading-skeleton` (24 testes), `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts --reporter=list` (8 testes Chromium, work/busca-ui.log e work/busca-final.log), `npm.cmd run test:e2e -- --config work/busca.config.ts --reporter=list` (foco, posição e limpeza em quatro larguras, capturas work/busca-*.png) e `git diff --check`. Sem bloqueios. Pronta para revisão local.
+
 ## CAB-05 · Implementação do painel
 
 Entrega CAB-05 em `main` para `origin/main`, com o SVG rúnico e os testes. Capturas e protótipos de `work/` permanecem locais. Base remota `e2e2c48` confirmada com `git ls-remote origin refs/heads/main` (saída 0 após falha de DNS no ambiente isolado).

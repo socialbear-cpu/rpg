@@ -57,15 +57,51 @@ body:has(.worlds-dashboard) { min-width: 0; }
 .worlds-dashboard .worlds-section-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .worlds-dashboard .worlds-load-actions { margin: 20px 0; text-align: center; }
 .worlds-dashboard .worlds-search-area { position: relative; width: min(100%, 640px); margin: 0 auto 28px; text-align: center; }
-.worlds-dashboard .worlds-search-bar { position: relative; display: flex; align-items: center; min-height: 56px; padding: 4px 6px 4px 18px; border: 1px solid #7e8390; border-radius: 5px; background: #14111f; }
-.worlds-dashboard .worlds-search-bar:focus-within { border-color: var(--purple); }
+.worlds-dashboard .worlds-search-bar {
+  --search-line: #878797;
+  --search-surface: #171420;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  padding: 6px 8px 6px 18px;
+  background: var(--search-line);
+  clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.worlds-dashboard .worlds-search-bar::before { content: ''; position: absolute; z-index: -1; inset: 1px; clip-path: inherit; background: var(--search-surface); }
+.worlds-dashboard .worlds-search-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #c6cbd5;
+  box-shadow: 0 0 0 3px var(--search-surface), 0 0 0 4px var(--search-line);
+  pointer-events: none;
+}
+.worlds-dashboard .worlds-search-bar:focus-within { background: var(--purple); }
+.worlds-dashboard .worlds-search-bar input:focus { outline: none; box-shadow: none; }
+.worlds-dashboard .worlds-search-bar input::-webkit-search-cancel-button { appearance: none; }
 .worlds-dashboard .worlds-search-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .worlds-dashboard .worlds-search-bar input { flex: 1; width: 0; min-width: 0; min-height: 44px; padding: 10px 8px 10px 0; border: 0; color: var(--text); background: transparent; font: inherit; font-size: 16px; }
-.worlds-dashboard .worlds-search-bar input::placeholder { color: var(--muted); opacity: 1; }
-.worlds-dashboard .worlds-filter-trigger { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 5px; color: var(--purple); background: transparent; cursor: pointer; }
-.worlds-dashboard .worlds-filter-trigger:hover,
-.worlds-dashboard .worlds-filter-trigger[aria-expanded='true'] { background: #ceb4ff14; }
-.worlds-dashboard .worlds-filter-active { position: absolute; top: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--purple); }
+.worlds-dashboard .worlds-search-bar input::placeholder { color: #cac4da; opacity: 1; }
+.worlds-dashboard :is(.worlds-search-clear, .worlds-filter-trigger) { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; }
+.worlds-dashboard .worlds-search-clear .ui-icon { width: 17px; height: 17px; }
+.worlds-dashboard .worlds-filter-trigger { margin-left: 6px; color: #c5bcd8; }
+.worlds-dashboard .worlds-search-bar button:focus-visible { outline-offset: -2px; }
+.worlds-dashboard .worlds-search-clear:hover,
+.worlds-dashboard .worlds-filter-trigger:is(:hover, :focus-visible, [aria-expanded='true']) { color: white; }
+.worlds-dashboard .worlds-filter-active { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--purple); }
+@media (max-width: 520px) {
+  .worlds-dashboard .worlds-search-bar { padding-inline: 16px 6px; }
+}
+@media (forced-colors: active) {
+  .worlds-dashboard .worlds-search-bar { clip-path: none; border: 1px solid CanvasText; }
+  .worlds-dashboard .worlds-search-bar:focus-within { outline: 2px solid Highlight; }
+}
 html:has(.worlds-dashboard) { scrollbar-gutter: stable; }
 html:has(.worlds-filter-panel[open]) { overflow: hidden; }
 .worlds-dashboard .worlds-filter-panel { position: fixed; inset: 0; width: min(640px, calc(100% - 32px)); max-width: none; max-height: calc(100svh - 32px); margin: auto; padding: 24px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--world-line); border-radius: 5px; color: var(--text); background: #14111f; box-shadow: 0 16px 64px #0008; text-align: left; }

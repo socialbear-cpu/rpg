@@ -48,9 +48,12 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
       }}>
         <div className="worlds-search-bar">
           <label className="worlds-search-label" htmlFor={`${id}-search`}>Buscar sistemas</label>
-          <input id={`${id}-search`} ref={searchInput} type="search" value={query} placeholder="Pesquisar sistemas…" onChange={event => setQuery(event.target.value)} />
+          <input id={`${id}-search`} enterKeyHint="search" ref={searchInput} type="search" value={query} placeholder="Pesquisar sistemas…" onChange={event => setQuery(event.target.value)} />
+          {query && <button type="button" className="worlds-search-clear" aria-label="Limpar pesquisa"
+            onClick={() => { setQuery(''); searchInput.current?.focus(); }}><UiIcon name="close" /></button>}
           <button type="button" className="worlds-filter-trigger" ref={filterTrigger} aria-label="Filtrar sistemas" aria-haspopup="dialog" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} aria-describedby={activeFilterCount ? `${id}-filter-count` : undefined} onClick={openFilters}>
-            <UiIcon name="filter" />{activeFilterCount > 0 && <span className="worlds-filter-active" aria-hidden="true" />}
+            <UiIcon name="filter" />
+            {activeFilterCount > 0 && <span className="worlds-filter-active" aria-hidden="true" />}
           </button>
         </div>
         <dialog className="worlds-filter-panel" ref={filterDialog} id={`${id}-filters`} aria-modal="true" aria-labelledby={`${id}-filters-title`} aria-describedby={`${id}-filters-help`} onCancel={event => { event.preventDefault(); closeFilters(); }} onClose={() => setFiltersOpen(false)} onClick={event => {
@@ -79,8 +82,8 @@ export function SystemsSection({ systems, loading, error, onCreate, onEnter, own
           </fieldset>
           <div className="worlds-filter-panel-footer"><button type="button" className="worlds-filter-done" onClick={closeFilters}><UiIcon name="search" /> Ver resultados</button></div>
         </dialog>
-        {(query || activeFilterCount > 0) && <div className="worlds-active-filters" aria-label="Filtros ativos">
-          {activeFilterCount > 0 && <span className="worlds-search-label" id={`${id}-filter-count`}>{activeFilterCount} {activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos'}</span>}
+        {activeFilterCount > 0 && <div className="worlds-active-filters" aria-label="Filtros ativos">
+          <span className="worlds-search-label" id={`${id}-filter-count`}>{activeFilterCount} {activeFilterCount === 1 ? 'filtro ativo' : 'filtros ativos'}</span>
           {selectedThemes.map(slug => <button type="button" className="worlds-active-filter" key={slug} aria-label={`Remover temática ${themes.find(theme => theme.slug === slug)?.label ?? slug}`} onClick={() => { toggleTheme(slug); filterTrigger.current?.focus(); }}>{themes.find(theme => theme.slug === slug)?.label ?? slug}<UiIcon name="close" /></button>)}
           {visibility !== 'all' && <button type="button" className="worlds-active-filter" aria-label={`Remover filtro de acesso ${visibility === 'public' ? 'Públicos' : 'Privados'}`} onClick={() => { setVisibility('all'); filterTrigger.current?.focus(); }}>{visibility === 'public' ? 'Públicos' : 'Privados'}<UiIcon name="close" /></button>}
           <button type="button" className="worlds-clear-filters" onClick={clearFilters}>Limpar filtros</button>
