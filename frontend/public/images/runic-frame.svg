@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <g id="top">
+      <path fill="#b2b8c5" d="M4 41V24Q4 20 0 14L7 15 15 7 14 0Q20 4 24 4L25 9Q20 8 16 12L12 16Q8 20 9 25L6 23V38Z"/>
+      <path fill="#f1f3fa" d="M22 1Q31 8 43 1L37 9 30 7 32 12Q25 7 22 1ZM2 18 18 2 17 6 6 17Z"/>
+      <path fill="#747986" d="M39 6 43 4H61V6ZM4 45 6 41V61H4Z"/>
+    </g>
+    <g id="base">
+      <path fill="#747986" d="M4 59H6V83L4 79ZM41 116 46 114H61V116Z"/>
+      <path fill="#b2b8c5" d="M4 83 7 88 6 100 11 107Q6 104 4 100ZM0 96Q8 104 16 107L15 113 22 112 19 120Q4 107 0 96Z"/>
+      <path fill="#f1f3fa" d="M7 104 18 114 14 113ZM21 105 29 110 41 116Q30 116 21 111ZM32 104 45 111 40 113Z"/>
+    </g>
+  </defs>
+  <use href="#top"/>
+  <use href="#top" transform="translate(120 0) scale(-1 1)"/>
+  <use href="#base"/>
+  <use href="#base" transform="translate(120 0) scale(-1 1)"/>
+</svg>

@@ -171,10 +171,16 @@ describe('initial application UI', () => {
     expect(html).not.toContain('id="profile-name"');
   });
 
-  it('greets the dashboard player by their selected nick', () => {
-    const html = renderToStaticMarkup(createElement(Dashboard, { playerName: '@nexus42', onLogout: () => {} }));
+  it('shows direct dashboard navigation without a social menu', () => {
+    const html = renderToStaticMarkup(createElement(Dashboard, { onLogout: () => {} }));
 
-    expect(html).toContain('Olá, @nexus42!');
+    expect(html).toContain('href="/friends"');
+    expect(html).toContain('href="/trading"');
+    expect(html).not.toContain('app-header-social');
+    expect(html).not.toContain('app-header-mobile-menu');
+    expect(html).not.toContain('worlds-welcome');
+    expect(html).toContain('<h1 id="systems-title">Explorar sistemas</h1>');
+    expect(html.indexOf('id="systems-title"')).toBeLessThan(html.indexOf('aria-label="Biblioteca"'));
   });
 
   it('checks API health through the same-origin path', async () => {

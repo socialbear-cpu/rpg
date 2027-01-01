@@ -2,6 +2,67 @@
 
 Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
 
+## CAB-05 · Implementação do painel
+
+Entrega CAB-05 em `main` para `origin/main`, com o SVG rúnico e os testes. Capturas e protótipos de `work/` permanecem locais. Base remota `e2e2c48` confirmada com `git ls-remote origin refs/heads/main` (saída 0 após falha de DNS no ambiente isolado).
+
+Concluída em `main`, base `e2e2c48`, sobre RUN-02 local. Intermediária, 2 de 8 autocorreções. Aplicadas CAB-02 a CAB-04 e PAL-03 apenas ao painel. Arquivos em frontend: app/dashboard/page.tsx, shell/app-header.tsx, dashboard/{dashboard,my-characters,systems-section}.tsx, worlds-dashboard.css, public/images/runic-frame.svg e testes dashboard-filters, loading-skeleton e ui-render. Em tests/e2e, dashboard e first-campaign. Preservados os menus das outras telas e a lista de personagens por sistema.
+
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts tests/e2e/first-campaign.spec.ts --reporter=list` saiu com 1 na tipagem (work/painel-ui.log). Ajustado o teste que passava playerName. `node node_modules/typescript/bin/tsc --noEmit -p frontend/tsconfig.json` saiu com 0. Nova compilação e 21 testes Chromium passaram, saída 0 (work/painel-ui-2.log).
+- `npm.cmd run test --workspace @rpg/frontend -- dashboard app-header-render ui-render loading-skeleton system-creation-render` saiu com 1 por título consultado no componente antigo (work/painel-vitest.log). Verificação transferida ao painel. `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 dashboard app-header-render ui-render loading-skeleton system-creation-render` saiu com 0, 83 testes (work/painel-vitest-2.log).
+- `npm.cmd run test:e2e -- --config work/painel-final.config.ts --reporter=list` e `git diff --check` saíram com 0. Conferidos hover, movimento reduzido, três abas e larguras de 320 a 1200 px. Capturas work/painel-final-1200.png e work/painel-final-390.png. Sem bloqueios. Pronto para revisão local.
+
+## CAB-04 · Interação das abas
+
+Prévia isolada concluída em `main`, base `e2e2c48`. Simples, 0 de 5 autocorreções. `work/hover.html` compara o destaque anterior com linha fixa e transição de cor. Captura em `work/hover.png`. Node via stdin com Playwright saiu com 0 no Chromium em 320, 390 e 840 px. Verificados hover, clique, Enter, comparação e estabilidade das posições. Sem bloqueios. Aguardar avaliação antes de implementar.
+
+## PAL-03 · Prévia de molduras prateadas
+
+Concluída em `main`, base `e2e2c48`. Simples, 0 de 5 autocorreções. Em `work/`, prata.config.ts e prata.spec.ts geraram prata-1200.png e prata-390.png sobre CAB-03. Apenas prévia. `npm.cmd run test:e2e -- --config work/prata.config.ts --reporter=list` saiu com 0 no Chromium em sete larguras. Sem bloqueios. Aguardar escolha visual.
+
+## CAB-03 · Abas acima da pesquisa
+
+Prévia concluída em `main`, base `e2e2c48`. Simples, 0 de 5 autocorreções. Em `work/`, abas.config.ts e abas.spec.ts geraram abas-1200.png e abas-390.png sobre CAB-02, sem alterar o app.
+
+`npm.cmd run test:e2e -- --config work/abas.config.ts --reporter=list` saiu com 0. Chromium confirmou a ordem das três abas, a largura alinhada à busca e o intervalo de 12 px em sete larguras de 320 a 1200 px. Sem bloqueios. Aguardar avaliação da prévia.
+
+## CAB-02 · Navegação centralizada
+
+Prévia concluída em `main`, base `e2e2c48`. Simples, 1 de 5 autocorreções. Em `work/`, centro.config.ts e centro.spec.ts geraram centro-1200.png e centro-390.png. Links centralizados sem ícones, nome e boas-vindas ocultos apenas na prévia.
+
+`npm.cmd run test:e2e -- --config work/centro.config.ts --reporter=list` saiu com 1 ao medir pelo documento (diferença de 7,5 px) e 0 pelo centro útil do cabeçalho. Chromium em sete larguras de 320 a 1200 px, sem rolagem horizontal. Sem bloqueios. Aguardar avaliação antes de implementar.
+
+## CAB-01 · Prévia da navegação direta
+
+Concluída em `main`, base `e2e2c48`. Simples, 0 de 5 autocorreções. Em `work/`, cabecalho.config.ts e cabecalho.spec.ts geraram cabecalho-1200.png e cabecalho-390.png com a paleta original. Alterações apenas na página de teste. Conta preservada e links de Amigos e Trocas expostos.
+
+`npm.cmd run test:e2e -- --config work/cabecalho.config.ts --reporter=list` saiu com 0 no Chromium. Conferidos textos, altura mínima de 44 px dos links e largura em 320, 390, 768, 931 e 1200 px. Sem bloqueios. Aguardar avaliação da prévia antes de implementar.
+
+## PAL-02 · Prévia do roxo reinventado
+
+Concluída em `main`, base `e2e2c48`. Simples, 1 de 5 autocorreções. Em `work/`, roxo.config.ts e roxo.spec.ts geraram original e roxo em PNG de 390 e 1200 px com estilos temporários no Chromium. Sem implementação no app.
+
+`npm.cmd run test:e2e -- --config work/roxo.config.ts --reporter=list` saiu com 1 por sessão indisponível em 127.0.0.1 (test-results/roxo-paletas/error-context.md). Com localhost e --timeout=15000 saiu com 0, sem transbordamento horizontal. Sem bloqueios. Aguardar avaliação visual.
+
+## PAL-01 · Comparação de paletas do painel
+
+Exploração concluída em `main`, base `e2e2c48`, sobre RUN-02 local. Simples, 2 de 5 autocorreções. Em `work/`, paletas.html alterna as capturas existentes e aurora/brasa em 1200 e 390 px. paletas-preview.png mostra o comparador. Estilos apenas na captura, script guardado em paletas-local.ts. Sem mudança no tema.
+
+`npm.cmd run test:e2e -- tests/e2e/paletas-local.spec.ts --reporter=list` saiu com 1 no Turbopack (log temporário next-panic-74de5b2a49af7483df86786c8e027fc6.log), 1 por porta 41901 ocupada e 0 após liberar o provedor local. Chromium sem transbordamento horizontal. Node/Playwright saiu com 0 nas seis combinações e Node com 0 no cálculo de contraste. Referência móvel anterior em 320 px. Sem bloqueios. Próximo passo é escolher a direção antes de alterar os tokens.
+
+## RUN-02 · Navegação e mensagens no painel móvel
+
+Concluída em `main`, base `e2e2c48`, sobre RUN-01 local. Intermediária, 0 de 8 autocorreções. Em `frontend/src/features/dashboard/worlds-dashboard.css`, as abas preservam palavras inteiras, a marca omite RPG até 360 px e o botão de mensagens passa para depois do rodapé até 650 px. O símbolo da ponte abre mensagens. A identificação anterior como retorno ao topo estava incorreta.
+
+`npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts --reporter=list` saiu com 0, 8 testes Chromium incluindo novas verificações de geometria e abertura de mensagens em `tests/e2e/dashboard.spec.ts`. `git diff --check` e conferência local via Node/Playwright saíram com 0. Capturas de 320 px em `work/painel-mobile.png` e `work/painel-rodape.png`. Sem bloqueios ou pendências.
+
+## RUN-01 · Moldura do painel
+
+Concluída em `main`, base `e2e2c48`. Tarefa intermediária, 2 de 8 autocorreções de infraestrutura. O SVG `frontend/public/images/runic-frame.svg` e `frontend/src/features/dashboard/worlds-dashboard.css` aplicam cantos fixos ao carrossel, cartões, criação e estado vazio.
+
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts --reporter=list` retornou 1 por acesso negado à junção do Turbopack (log temporário `next-panic-da52648a4473042d1f3fc5bcb73fbdc2.log`) e 1 pela porta 41901 ocupada. Após liberar o provedor sintético e executar fora do sandbox, retorno 0 com 8 testes no Chromium, de 320 a 1440 px e zoom 2× e 4×.
+- `git diff --check` retornou 0. Prévias locais em `work/painel-1200.png` e `work/painel-320.png`. Sem bloqueios na moldura. Próximo passo opcional em tarefa separada, revisar a quebra da aba Meus personagens e a sobreposição do botão de voltar ao topo em 320 px.
+
 ## Integração na main · FIC-CALC-02 e FIC-REC-01
 
 - Lote integrado na `main` a partir de `c805a98`. Inclui edição de recursos e fórmulas, campos calculados na criação, recuperação de sessão e rascunhos, vínculo de composições na API e atualização da documentação do projeto.

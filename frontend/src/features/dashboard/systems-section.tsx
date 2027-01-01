@@ -9,7 +9,6 @@ import { UiIcon } from '../shell/ui-icon';
 
 interface SystemsSectionProps {
   systems: GameSystem[];
-  personal?: boolean;
   loading: boolean;
   error: string | null;
   onCreate: () => void;
@@ -24,7 +23,7 @@ interface SystemsSectionProps {
 
 const roleLabels: Record<SystemRole, string> = { owner: 'Mestre', mod: 'Moderador', user: 'Jogador' };
 
-export function SystemsSection({ personal = false, systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
+export function SystemsSection({ systems, loading, error, onCreate, onEnter, ownerSystemIds = new Set(), systemRoles, isPlatformAdmin = false, onManage, rolesStatus = 'ready', onRetryRoles }: SystemsSectionProps) {
   const id = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterDialog = useRef<HTMLDialogElement>(null);
@@ -44,12 +43,6 @@ export function SystemsSection({ personal = false, systems, loading, error, onCr
 
   return (
     <section className="worlds-section" aria-labelledby="systems-title">
-      <div className="worlds-section-heading">
-        <div>
-          <h1 id="systems-title">{personal ? 'Meus sistemas' : 'Explorar sistemas'}</h1>
-          <p>{personal ? 'Jogue ou gerencie os sistemas dos quais você participa.' : 'Descubra mundos e escolha sua próxima aventura.'}</p>
-        </div>
-      </div>
       {!loading && !error && systems.length > 0 && <div className="worlds-search-area" role="search" aria-label="Localizar sistemas" onKeyDown={event => {
         if (event.key === 'Escape' && filtersOpen) { event.preventDefault(); closeFilters(); }
       }}>

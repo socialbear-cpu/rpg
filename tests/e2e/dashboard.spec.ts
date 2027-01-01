@@ -9,6 +9,40 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Explorar sistemas', exact: true })).toBeVisible();
   await expect(page.locator('.worlds-stop')).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  const primary = page.getByRole('navigation', { name: 'Navegação principal' });
+  await expect(primary.getByRole('link')).toHaveText(['Início', 'Amigos', 'Trocas']);
+  const library = page.getByRole('navigation', { name: 'Biblioteca' });
+  const tabs = library.getByRole('link');
+  await expect(tabs).toHaveText(['Explorar sistemas', 'Meus sistemas', 'Meus personagens']);
+  const bounds = (item: Locator) => item.evaluate(el => el.getBoundingClientRect().toJSON());
+  const header = await bounds(page.locator('.app-header'));
+  const center = await bounds(primary.getByText('Amigos'));
+  expect(Math.abs(center.x + center.width / 2 - header.x - header.width / 2)).toBeLessThan(1);
+  const row = await bounds(library);
+  const search = await bounds(page.locator('.worlds-search-bar'));
+  expect(search.top - row.bottom).toBeCloseTo(12);
+  expect(search.width).toBeCloseTo(row.width);
+  const before = await bounds(tabs.nth(1));
+  await tabs.nth(1).hover();
+  await expect(tabs.first()).toHaveAttribute('aria-current', 'page');
+  expect(await bounds(tabs.nth(1))).toEqual(before);
+  if (width <= 650) {
+    const links = await library.getByRole('link').evaluateAll(items => items.map(item => {
+      const range = document.createRange();
+      range.selectNodeContents(item);
+      return { top: item.getBoundingClientRect().top, lines: range.getClientRects().length };
+    }));
+    expect(new Set(links.map(link => link.top)).size).toBe(1);
+    expect(links.every(link => link.lines <= 2)).toBe(true);
+    const messages = page.getByRole('button', { name: 'Abrir mensagens' });
+    const gridBottom = await page.locator('.worlds-grid').evaluate(grid => grid.getBoundingClientRect().bottom);
+    expect(await messages.evaluate(button => button.getBoundingClientRect().top)).toBeGreaterThanOrEqual(gridBottom);
+    await messages.click();
+    await expect(page.getByRole('heading', { name: 'Mensagens', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   await expect(page.locator('.worlds-section-heading button')).toHaveCount(0);
   await expect(page.getByText('Sem vínculo confirmado', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Papel no sistema', { exact: true })).toHaveCount(0);
@@ -68,7 +102,8 @@ test('personal destinations preserve history without mixing systems', async ({ p
   await page.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   const library = page.getByRole('navigation', { name: 'Biblioteca' });
-  await library.getByText('Meus sistemas').click();
+  await library.getByText('Meus sistemas').press('Enter');
+  await expect(library.getByText('Meus sistemas')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Meus sistemas', exact: true })).toBeVisible();
   await expect(page.getByText('Sem vínculo confirmado')).toHaveCount(0);
   await library.getByText('Meus personagens').click();

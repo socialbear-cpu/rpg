@@ -60,8 +60,7 @@ describe('dashboard discovery filters', () => {
   });
   it('opens a labelled native filter dialog with decorative runes and discovery controls', async () => {
     await render();
-    expect(host.querySelector('h1')!.textContent).toBe('Explorar sistemas');
-    expect(host.querySelector('.worlds-section-heading button')).toBeNull();
+    expect(host.querySelector('section')?.getAttribute('aria-labelledby')).toBe('systems-title');
     expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.placeholder).toBe('Pesquisar sistemas…');
     const trigger = button('Filtrar sistemas');
     const panel = host.querySelector<HTMLDialogElement>('.worlds-filter-panel')!;

@@ -42,7 +42,7 @@ describe('loading skeletons', () => {
 
   it('keeps the dashboard structure in place while the profile is loading', () => {
     const html = renderToStaticMarkup(createElement(Dashboard, { loadingProfile: true, onLogout() {} }));
-    expect(html).toContain('worlds-welcome');
+    expect(html).toContain('worlds-library');
     expect(html).toContain('runic-carousel');
     expect(html).toContain('worlds-skeletons');
     expect(html).toContain('inert=""');

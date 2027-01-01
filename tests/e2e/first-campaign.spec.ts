@@ -150,7 +150,10 @@ test('ORG-09 cadastro pendente e retorno por confirmação', async ({ page }) =>
   await page.goto('about:blank');
   await page.goto(callback);
   await expect(page).toHaveURL('/dashboard');
-  await expect(page.getByText('Olá, @nova!')).toBeVisible();
+  const account = page.getByLabel('Abrir conta', { exact: true });
+  await account.click();
+  await expect(page.getByText('@nova', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
 });
 
 test('ORG-09 recuperação com falha e nova tentativa', async ({ page, request }) => {
@@ -225,7 +228,10 @@ for (const width of [360, 1440]) test('ORG-06 primeira campanha e retorno por co
   await page.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
   await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
-  await expect(page.getByText('Olá, @nova!')).toBeVisible();
+  const account = page.getByLabel('Abrir conta', { exact: true });
+  await account.click();
+  await expect(page.getByText('@nova', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   const library = page.getByRole('navigation', { name: 'Biblioteca' });
   await library.getByText('Meus sistemas').click();
   await expect(page.getByRole('heading', { name: 'Você ainda não participa de um sistema' })).toBeVisible();

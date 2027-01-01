@@ -16,18 +16,19 @@ import './dashboard.css';
 import './worlds-dashboard.css';
 
 const views = [
-  ['explore', 'Explorar sistemas'], ['my-systems', 'Meus sistemas'], ['characters', 'Meus personagens'],
+  ['explore', 'Explorar sistemas', 'Descubra mundos e escolha sua próxima aventura.'],
+  ['my-systems', 'Meus sistemas', 'Jogue ou gerencie os sistemas dos quais você participa.'],
+  ['characters', 'Meus personagens', 'Escolha um sistema para ver seus personagens ativos.'],
 ] as const;
 type View = typeof views[number][0];
 
 interface DashboardProps {
-  playerName?: string;
   userId?: string;
   onLogout: () => void;
   loadingProfile?: boolean;
 }
 
-export function Dashboard({ playerName, userId, onLogout, loadingProfile = false }: DashboardProps) {
+export function Dashboard({ userId, onLogout, loadingProfile = false }: DashboardProps) {
   const router = useRouter();
   const [view, setView] = useState<View>('explore');
   function openView(event: MouseEvent<HTMLAnchorElement>, next: View) {
@@ -120,37 +121,36 @@ export function Dashboard({ playerName, userId, onLogout, loadingProfile = false
     }
   }
 
-  const safePlayerName = (playerName ?? '').trim();
-  const firstName = safePlayerName ? safePlayerName.split(' ')[0] : 'Jogador';
+  const [, title, description] = views.find(([id]) => id === view) ?? views[0];
 
   return (
     <div className="platform worlds-dashboard" inert={loadingProfile || undefined} aria-busy={loadingProfile || undefined}>
       <LoginBridge />
       <main className="main-area">
-        <AppHeader activeItem="Meus Sistemas" onLogout={onLogout} />
+        <AppHeader directNavigation activeItem="Meus Sistemas" onLogout={onLogout} />
 
         <div className="worlds-content">
-          <div className="worlds-welcome">
-            <p className="worlds-greeting">{loadingProfile ? <BifrostLoading variant="inline" label="Carregando perfil…" /> : `Olá, ${firstName}!`}</p>
-            <span className="worlds-welcome-note">RPG de mesa, do seu jeito.</span>
-          </div>
-
+          {loadingProfile && <BifrostLoading variant="inline" label="Carregando perfil…" />}
           <RunicCarousel key={`highlights:${userId ?? 'anonymous'}`} recentSystem={recentSystem} recentRole={recentSystem ? systemRoles.get(recentSystem.id) : undefined} onContinue={continueAdventure} />
           {resumeStatus && <p role="status">{resumeStatus}</p>}
 
-          <nav aria-label="Biblioteca" className="worlds-search-area worlds-filter-options">
-            {views.map(([id, title]) => <a key={id} href={'#' + id} onClick={event => openView(event, id)} aria-current={view === id ? 'page' : undefined}
-              className="worlds-filter-choice">{title}</a>)}
+          <div className="worlds-section-heading">
+            <h1 id="systems-title">{title}</h1>
+            <p>{description}</p>
+          </div>
+          <nav aria-label="Biblioteca" className="worlds-library">
+            {views.map(([id, label]) => <a key={id} href={'#' + id} onClick={event => openView(event, id)}
+              aria-current={view === id ? 'page' : undefined}>{label}</a>)}
           </nav>
           {personal && !waiting && (systemsError || accessStatus === 'error')
             ? <div className="worlds-role-notice" role="alert">Não foi possível confirmar seus sistemas.
                 <button onClick={() => setAccessAttempt(n => n + 1)}>Tentar novamente</button></div>
             : personal && !waiting && !(view === 'characters' ? available : mine).length
-            ? <section className="worlds-section worlds-empty"><h1 id="systems-title">{view === 'characters' ? 'Nenhum sistema ativo' : 'Você ainda não participa de um sistema'}</h1>
+            ? <section className="worlds-section worlds-empty"><h2>{view === 'characters' ? 'Nenhum sistema ativo' : 'Você ainda não participa de um sistema'}</h2>
                 <a className="worlds-primary" href="#explore" onClick={event => openView(event, 'explore')}>Explorar sistemas</a></section>
             : view === 'characters' && !waiting
             ? <MyCharacters key={userId} systems={available} />
-            : <SystemsSection personal={personal} key={`systems:${userId ?? 'anonymous'}`} systems={personal ? mine : orderedSystems} loading={waiting} error={identityMatches ? systemsError : null} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
+            : <SystemsSection key={`systems:${userId ?? 'anonymous'}`} systems={personal ? mine : orderedSystems} loading={waiting} error={identityMatches ? systemsError : null} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
             rolesStatus={identityMatches ? accessStatus : 'loading'} onRetryRoles={() => setAccessAttempt(attempt => attempt + 1)}
             onCreate={() => router.push('/dashboard/systems/new')}
             isPlatformAdmin={isPlatformAdmin}

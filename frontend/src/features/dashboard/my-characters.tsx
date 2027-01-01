@@ -34,10 +34,6 @@ function Characters({ systemId }: { systemId: string }) {
 export function MyCharacters({ systems }: { systems: GameSystem[] }) {
   const [open, setOpen] = useState('');
   return <section className="worlds-section" aria-labelledby="systems-title">
-    <div className="worlds-section-heading">
-      <h1 id="systems-title">Meus personagens</h1>
-      <p>Escolha um sistema para ver seus personagens ativos.</p>
-    </div>
     {systems.map(system => <div key={system.id} className="worlds-load-actions">
       <button type="button" className="worlds-primary" aria-expanded={open === system.id}
         onClick={() => setOpen(id => id === system.id ? '' : system.id)}>{system.name} {open === system.id ? '−' : '+'}</button>
