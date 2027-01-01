@@ -19,7 +19,8 @@ function NumberField({ name, label, min, max, value }: {
   return <label>{label}<input type="number" name={name} min={min} max={max} defaultValue={value ?? ''} /></label>;
 }
 
-function NavigationForm({ systemId, base, initial, rooms, busy, loading, mutate, apply }: {
+function NavigationForm({ systemId, readMap, onAccessLost, base, initial, rooms, busy, loading, mutate, apply }: {
+  readMap: () => Promise<LocalityMapPage>; onAccessLost: () => void;
   systemId: string; base: LocalityMapRoom; initial: LocalityMapRoom | null; rooms: LocalityMapRoom[];
   busy: boolean; loading: boolean; mutate: Mutate; apply: (map: LocalityMapPage, draft: LocalityMapRoom | null) => void;
 }) {
@@ -47,6 +48,7 @@ function NavigationForm({ systemId, base, initial, rooms, busy, loading, mutate,
         return await saveLocalityNavigation(systemId, room.id, { ...changes, expected_revision: base.revision });
       } catch (reason) {
         if (reason instanceof ApiError) {
+          if (reason.status === 401 || reason.status === 403) onAccessLost();
           const code = reason.status === 404 ? 'destination' : (reason.details as { code?: string } | null)?.code;
           if (code === 'destination' || (reason.status === 409 && (code === 'conflict' || code === 'archived'))) {
             setConflict({ draft: { ...base, ...changes }, reason: code });
@@ -63,7 +65,7 @@ function NavigationForm({ systemId, base, initial, rooms, busy, loading, mutate,
   });
 
   return <>
-    {conflict && <NavigationConflict systemId={systemId} base={base} draft={conflict.draft}
+    {conflict && <NavigationConflict readMap={readMap} base={base} draft={conflict.draft}
       reason={conflict.reason} originalRooms={rooms} apply={apply} />}
     <form className="admin-form" ref={form} onChange={() => setDirty(true)}
     onSubmit={event => { event.preventDefault(); void save(); }}>
@@ -94,10 +96,19 @@ function NavigationForm({ systemId, base, initial, rooms, busy, loading, mutate,
   </>;
 }
 
-export function LocalityNavigationEditor({ systemId, onClose }: { systemId: string; onClose: () => void }) {
+export function LocalityNavigationEditor({ systemId, onClose, onAccessLost, onRoomsChanged }: {
+  systemId: string; onClose: () => void; onAccessLost: () => void; onRoomsChanged: () => void;
+}) {
   const [selectedId, setSelectedId] = useState('');
   const drafts = useManagementDrafts();
-  const load = useCallback(() => readManagedLocalityMap(systemId), [systemId]);
+  const load = useCallback(async () => {
+    try {
+      return await readManagedLocalityMap(systemId);
+    } catch (reason) {
+      if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) onAccessLost();
+      throw reason;
+    }
+  }, [systemId, onAccessLost]);
   const { data: loaded, loading, busy, error, mutationError, clearMutationError, refresh, mutate } = useAdministrativeResource(load, systemId);
   const [review, setReview] = useState<{ source: LocalityMapPage; map: LocalityMapPage; draft: LocalityMapRoom | null; sequence: number } | null>(null);
   const active = review && review.source === loaded ? review : null;
@@ -135,16 +146,19 @@ export function LocalityNavigationEditor({ systemId, onClose }: { systemId: stri
           <button type="button" disabled={loading} onClick={refresh}>Verificar reativação</button>
         </div>}
         <NavigationForm key={selected.id + ':' + selected.revision + ':' + (active?.sequence ?? 0)} systemId={systemId} base={selected}
+          readMap={load} onAccessLost={onAccessLost}
           initial={active?.draft?.id === selected.id ? active.draft : null}
           apply={(map, draft) => {
             if (!loaded) return;
             clearMutationError();
-            setSelectedId(selected.id);
+            const removed = !map.rooms.some(room => room.id === selected.id);
+            if (removed) onRoomsChanged();
+            setSelectedId(removed ? map.rooms[0]?.id ?? '' : selected.id);
             // Restoring a chat need not change the map revision. Reset the blocked form on every review.
             setReview({ source: loaded, map, draft, sequence: (active?.sequence ?? 0) + 1 });
           }}
           rooms={data.rooms} loading={loading} busy={busy} mutate={mutate} />
-      </> : <ManagementState empty="Crie um chat de texto para começar o mapa." />)}
+      </> : <p ref={reviewNotice} role="status" tabIndex={-1}>Crie um chat de texto para começar o mapa.</p>)}
     </div>
   </ManagementEditorPanel>;
 }

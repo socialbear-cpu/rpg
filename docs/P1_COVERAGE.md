@@ -37,7 +37,7 @@ As suítes citadas ficam em `tests/e2e/*.spec.ts` ou `frontend/test/*.test.*`. N
 
 Fila após os testes de isolamento, encontros, navegação e notificações. As verificações usam contas sintéticas e podem avançar antes da escolha de navegação.
 
-1. **ORG-09 · Mapa e rotas.** Verificar a saída segura se o próprio chat em edição for excluído ou o acesso for revogado durante a revisão. Fala nativa de Perfil e Mensagens pendente de sessão com leitor disponível.
+1. **ORG-09 · Mapa e rotas.** Exclusão, revogação e histórico verificados na árvore principal. Fala nativa de Perfil e Mensagens pendente de sessão com leitor disponível.
 2. **ORG-09 · Demais rotas.** Avançar nas lacunas da matriz por painel. O primeiro Tab e a largura do documento não comprovam o percurso completo pelo teclado.
 
 **Dependência humana.** ORG-04 ainda requer participantes e registro de primeiro clique, conclusão, desvios e ajuda para escolher a posição de Comércio e os nomes. A escolha afeta o fechamento de ORG-05/06/07 e a revisão final de ORG-09/11. ORG-08 e ORG-10 seguem concluídas localmente. Preservar a suspensão de VAL-02 e o escopo da P2.
@@ -82,6 +82,8 @@ Evidência de interface em Chromium local com contas sintéticas. Convites, pedi
 - `tests/e2e/first-campaign.spec.ts` usa autenticação e vínculos locais, avisos e perfil simulados. A avaliação humana da ORG-04 permanece separada.
 
 ## ORG-09 · Edição simultânea do mapa
+
+Chromium a 360 px com respostas sintéticas confirmou os quatro cenários de edição. Após 404 e ausência do chat na releitura, o aviso recebeu foco e o rascunho permaneceu bloqueado até descarte explícito por teclado. A próxima sala manteve os próprios valores sem novo envio. A recusa ao salvar pelo diálogo, ao reler o mapa ou ao retomar a aba fechou editor e diálogo, focou a restrição e permitiu voltar ao painel de sistemas. A retomada da aba não enviou gravações. Os 13 cenários foram repetidos na árvore principal com mais quatro de ficha, incluindo regressões do mapa a 200% e 400%. A volta à sala anterior falhou intermitentemente com o chat geral ainda selecionado. Após usar a rota como fonte da seleção, passaram quatro repetições isoladas e os 17 cenários conjuntos.
 
 Destinos indisponíveis durante a edição de outro chat foram testados em Chromium a 200% (arquivamento) e 400% (exclusão). Após 404 na gravação, o editor preservou o rascunho e consultou o mapa sem exigir mudança de revisão. O teclado permitiu confirmar a retirada do destino identificado. A rota válida e o nível mínimo permaneceram. Aplicar ao rascunho não enviou nova gravação. A atualização exigiu Salvar navegação.
 

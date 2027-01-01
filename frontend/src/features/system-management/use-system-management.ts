@@ -7,6 +7,8 @@ import { hasSession } from '../../supabase-auth';
 
 export function useSystemManagement(systemId: string) {
   const router = useRouter();
+  const [mapAccessLost, setMapAccessLost] = useState(false);
+  const onMapAccessLost = useCallback(() => setMapAccessLost(true), []);
   const [state, setState] = useState<'loading' | 'ready' | 'forbidden' | 'error'>('loading');
   const [error, setError] = useState('');
   const [context, setContext] = useState<SystemManagementContext | null>(null);
@@ -44,5 +46,9 @@ export function useSystemManagement(systemId: string) {
   }, [systemId, attempt, router]);
   const reload = useCallback(() => setAttempt(value => value + 1), []);
   const updateSystemDetails = useCallback((system: GameSystem) => setContext(current => current?.system.id === system.id ? { ...current, system } : current), []);
-  return { state, error, context: context?.system.id === systemId ? context : null, reload, updateSystemDetails };
+  return {
+    state: mapAccessLost ? 'forbidden' as const : state, error,
+    context: !mapAccessLost && context?.system.id === systemId ? context : null,
+    reload, updateSystemDetails, mapAccessLost, onMapAccessLost,
+  };
 }

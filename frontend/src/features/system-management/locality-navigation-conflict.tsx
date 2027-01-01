@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { LocalityMapPage, LocalityMapRoom } from '@rpg/contracts/http/locality-navigation';
-import { readManagedLocalityMap } from '../../api/locality-navigation';
 
 const fields = [
   ['parent_id', 'Região superior'], ['connections', 'Rotas de saída'], ['entry_mode', 'Deslocamento'],
@@ -57,11 +56,12 @@ export function reconcileNavigation(base: LocalityMapRoom, draft: LocalityMapRoo
   return { merged, conflicts, dirty: fields.some(([field]) => !same(merged, current, field)) };
 }
 
-export function NavigationConflict({ systemId, base, draft, reason, originalRooms, apply }: {
-  systemId: string; base: LocalityMapRoom; draft: LocalityMapRoom; originalRooms: LocalityMapRoom[];
+export function NavigationConflict({ readMap, base, draft, reason, originalRooms, apply }: {
+  readMap: () => Promise<LocalityMapPage>; base: LocalityMapRoom; draft: LocalityMapRoom; originalRooms: LocalityMapRoom[];
   reason: 'archived' | 'conflict' | 'destination';
   apply: (map: LocalityMapPage, draft: LocalityMapRoom | null) => void;
 }) {
+  const [removed, setRemoved] = useState<LocalityMapPage | null>(null);
   const [latest, setLatest] = useState<LocalityMapPage | null>(null);
   const [decisions, setDecisions] = useState<Decisions>({});
   const [loading, setLoading] = useState(false);
@@ -71,17 +71,17 @@ export function NavigationConflict({ systemId, base, draft, reason, originalRoom
   const pending = useRef(false);
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (error || latest) feedback.current?.focus();
-  }, [error, latest]);
+    if (error || latest || removed) feedback.current?.focus();
+  }, [error, latest, removed]);
   async function compare() {
     if (pending.current) return;
     pending.current = true;
     setLoading(true);
     setError('');
     try {
-      const map = await readManagedLocalityMap(systemId);
+      const map = await readMap();
       const room = map.rooms.find(item => item.id === base.id);
-      if (!room) throw new Error('Chat indisponível. O rascunho foi mantido.');
+      if (!room) { setRemoved(map); return; }
       if (room.archived) {
         setWaitingForRestore(true);
         throw new Error('O chat continua arquivado. O rascunho foi mantido.');
@@ -97,6 +97,10 @@ export function NavigationConflict({ systemId, base, draft, reason, originalRoom
       setLoading(false);
     }
   }
+  if (removed) return <div>
+    <p role="alert" tabIndex={-1} ref={feedback}>{base.name} não está mais no mapa. O rascunho não pode ser salvo em outro chat.</p>
+    <button type="button" onClick={() => apply(removed, null)}>Descartar rascunho e atualizar mapa</button>
+  </div>;
   if (!latest) return <div aria-busy={loading}>
     <p>{waitingForRestore ? 'Após reativar o chat, consulte o mapa para revisar o rascunho.' : 'Seu rascunho foi mantido. Compare as versões antes de salvar.'}</p>
     {error && <p role="alert" tabIndex={-1} ref={feedback}>{error}</p>}

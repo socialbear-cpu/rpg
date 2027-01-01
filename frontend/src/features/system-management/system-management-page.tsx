@@ -1,5 +1,5 @@
 'use client';
-import {lazy,Suspense,useEffect} from 'react';
+import {lazy,Suspense,useEffect,useRef} from 'react';
 import {useParams,useRouter} from 'next/navigation';
 import {AppHeader} from '../shell/app-header';
 import {PageNavigation} from '../shell/page-navigation';
@@ -38,6 +38,8 @@ function ManagementWorkspace({systemId,management}:{systemId:string;management:R
  const router=useRouter();
  const drafts=useManagementDrafts();
  const {state,error,context,reload,updateSystemDetails}=management;
+ const restricted = useRef<HTMLHeadingElement>(null);
+ useEffect(() => { if (state === 'forbidden') restricted.current?.focus(); }, [state]);
  const gameSystem=context?.system ?? null,access=context?.access ?? null,capabilities=context?.capabilities;
  const canEditOwnerSettings=Boolean(capabilities?.manageSettings);
  const roomsOnly=Boolean(capabilities?.enter&&!capabilities.manageSettings);
@@ -67,7 +69,7 @@ function ManagementWorkspace({systemId,management}:{systemId:string;management:R
     <main className="system-management-content">
       {state === 'loading' && <BifrostLoading variant="screen" label="Verificando acesso ao sistema…" />}
       {state === 'error' && <section className="system-management-state"><h1>Não foi possível abrir o gerenciamento</h1><ManagementState error={error} onRetry={reload}/></section>}
-      {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1>Você não pode gerenciar este sistema</h1><p>Sua conta não tem permissão para acessar estas configurações.</p><button className="button secondary" type="button" onClick={() => router.replace('/dashboard')}>Voltar aos sistemas</button></section>}
+      {state === 'forbidden' && <section className="system-management-state"><span className="system-management-eyebrow">ACESSO RESTRITO</span><h1 ref={restricted} tabIndex={-1}>{management.mapAccessLost ? 'Acesso ao mapa indisponível' : 'Você não pode gerenciar este sistema'}</h1><p>{management.mapAccessLost ? 'A edição foi encerrada. Volte aos sistemas para consultar os acessos disponíveis.' : 'Sua conta não tem permissão para acessar estas configurações.'}</p><button className="button secondary" type="button" onClick={() => router.replace('/dashboard')}>Voltar aos sistemas</button></section>}
       {state === 'ready' && gameSystem && <>
         {isOwner && <button type="button" className="button secondary" onClick={() => drafts?.requestNavigation(() => router.push(`/systems/${encodeURIComponent(systemId)}/characters`))}>Jogar com personagem</button>}
         <div className="system-management-layout">
@@ -80,7 +82,7 @@ function ManagementWorkspace({systemId,management}:{systemId:string;management:R
             <ManagementTopicPosition section={activeCategory} topic={selectedTopic} />
             {isVisibleCategory('localities') && <section className="system-management-section" id="localities" aria-labelledby="management-heading-localities"><ManagementPageHeading section="localities" title="Chat" description="Crie salas, configure vagas e permissões e organize os espaços em destaque no saguão." />
               {capabilities?.configureRooms
-                ? <SystemLocalities mapSelected={selectedTopic === 'map'} onExitMap={() => selectCategory('localities')} isOwner={isOwner} key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
+                ? <SystemLocalities onMapAccessLost={management.onMapAccessLost} mapSelected={selectedTopic === 'map'} onExitMap={() => selectCategory('localities')} isOwner={isOwner} key={systemId} systemId={systemId} allowOrganization={Boolean(capabilities?.organizeLocalities)} />
                 : <p>Somente o dono do sistema pode gerenciar os chats.</p>}
             </section>}
             {isVisibleCategory('overview') && <section className="system-management-section" id="overview" aria-labelledby="management-heading-overview"><ManagementPageHeading section="overview" title="Visão geral" description="Edite a apresentação e acompanhe a atividade da campanha." /><AdministrativeOverviewSection system={gameSystem} onSaved={updateSystemDetails} onNavigate={selectCategory}/></section>}

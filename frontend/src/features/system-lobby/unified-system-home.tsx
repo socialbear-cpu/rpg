@@ -67,7 +67,6 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
   const character = props.character!;
   const { system } = props;
   const lobby = useSystemLobby(system.id, character.id);
-  const [selectedId, setSelectedId] = useState<string | null>(props.preferredChatId ?? null);
   const [expanded, setExpanded] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -77,14 +76,13 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
   const [commandsId, setCommandsId] = useState<string | null>(null);
   const [editor, setEditor] = useState(false);
   const rooms = lobby.data?.rooms ?? [];
-  const selected = resolveLobbyRoom(rooms, selectedId);
+  const selected = resolveLobbyRoom(rooms, props.preferredChatId ?? null);
   useAdventure(system.id, character.id, 'chat', selected?.chat.permissions.view ? selected.chat.id : null, Boolean(lobby.data));
   const heading = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const expandTrigger = useRef<HTMLElement | null>(null);
   const cover = getGameSystemCoverUrl(system.cover_image_path ?? null);
 
-  useEffect(() => { setSelectedId(props.preferredChatId ?? null); }, [props.preferredChatId]);
   useEffect(() => {
     if (!expanded) return;
     function close(event: KeyboardEvent) { if (event.key === 'Escape' && !document.querySelector('dialog:modal') && !document.querySelector('.messages-popup[open]')) setExpanded(false); }
@@ -101,7 +99,6 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
       else url.searchParams.delete('chatId');
       window.history.pushState(null, '', url.href);
     }
-    setSelectedId(id);
     if (window.matchMedia('(max-width:850px)').matches) window.requestAnimationFrame(() => heading.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }));
   }
   function toggleExpanded() { if (!expanded && document.activeElement instanceof HTMLElement) expandTrigger.current = document.activeElement; setExpanded(value => !value); }

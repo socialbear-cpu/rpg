@@ -11,7 +11,7 @@ import {ChatCommands} from '../chats/chat-commands';
 import {LocalityImage} from '../system-lobby/locality-image';
 import {locationKinds} from './administrative-labels';
 
-export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,mapSelected=false,onExitMap}:{mapSelected?:boolean;onExitMap?:()=>void;systemId:string;isOwner?:boolean;allowOrganization?:boolean}){
+export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,mapSelected=false,onExitMap,onMapAccessLost}:{onMapAccessLost:()=>void;mapSelected?:boolean;onExitMap?:()=>void;systemId:string;isOwner?:boolean;allowOrganization?:boolean}){
  const [query,setQuery]=useState(''),[kind,setKind]=useState<AdministrativeListQuery['kind']>(),[status,setStatus]=useState<AdministrativeListQuery['location_status']>(),[availability,setAvailability]=useState<AdministrativeListQuery['availability']>(),[page,setPage]=useState(1);
  const search=useAdministrativeSearch(query),drafts=useManagementDrafts();
  const load=useCallback(()=>getAdministrativeLocations(systemId,{query:search,kind,location_status:status,availability,page,page_size:20}),[systemId,search,kind,status,availability,page]);
@@ -46,7 +46,7 @@ export function SystemLocalities({systemId,isOwner=false,allowOrganization=true,
   {!ordering&&!resource.loading&&!resource.error&&<><ManagementState empty={!rooms.length?'Nenhum chat encontrado.':undefined}/>{(page > 1 || (resource.data?.total ?? 0) > 20) && <div className="admin-pagination"><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page} · {resource.data?.total??0} chats</span><button disabled={page*20>=(resource.data?.total??0)} onClick={()=>setPage(p=>p+1)}>Próxima</button></div>}</>}
   </EditorList>
   {commands&&<ChatCommands chatId={commands.id} title={commands.name} onClose={()=>setCommands(null)}/>}
-  {allowOrganization&&(mapOpen||mapSelected)&&<LocalityNavigationEditor systemId={systemId} onClose={()=>{setMapOpen(false);if(mapSelected)onExitMap?.();}}/>}
+  {allowOrganization&&(mapOpen||mapSelected)&&<LocalityNavigationEditor onAccessLost={onMapAccessLost} onRoomsChanged={resource.refresh} systemId={systemId} onClose={()=>{setMapOpen(false);if(mapSelected)onExitMap?.();}}/>}
   {editor&&<AdministrativeLocalityEditor key={editor.id??'new'} systemId={systemId} roomId={editor.id} permissions={permissions} canOrganize={allowOrganization} onSaved={resource.refresh} onClose={()=>setEditor(null)}/>}
  </div>;
 }

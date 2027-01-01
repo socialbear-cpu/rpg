@@ -228,6 +228,68 @@ for (const [width, zoom, archived] of [[1440, 2, true], [1280, 4, false]] as con
   });
 }
 
+for (const scenario of ['exclusão', 'gravação negada', 'leitura negada', 'acesso revogado ao voltar'] as const) {
+  test('ORG-09 mapa em edição ' + scenario, async ({ page, request }) => {
+    expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);
+    await page.setViewportSize({ width: 360, height: 720 });
+    const first = place(square, 'Praça');
+    const second = { ...place(pass, 'Passagem'), minimum_level: 2 };
+    let writes = 0;
+    await page.route('**/game-systems/' + system + '/locality-navigation**', route => {
+      if (route.request().method() === 'PUT') {
+        writes++;
+        expect(route.request().url()).toMatch(new RegExp('/' + square + '$'));
+        if (scenario === 'gravação negada') return route.fulfill({ status: 403, json: { error: 'Acesso negado' } });
+        return route.fulfill({ status: 404, json: { error: 'Chat indisponível' } });
+      }
+      if (writes && scenario === 'leitura negada') return route.fulfill({ status: 403, json: { error: 'Acesso negado' } });
+      return route.fulfill({ json: { status: 'ok', rooms: writes ? [second] : [first, second], current_room_id: null } });
+    });
+    await page.goto('/dashboard/systems/' + system + '/manage#localities/map');
+    await page.getByLabel('E-mail', { exact: true }).fill('qa@example.invalid');
+    await page.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).press('Enter');
+    const editor = page.getByRole('region', { name: 'Editar mapa de chats' });
+    const level = editor.getByLabel('Nível mínimo', { exact: true });
+    const save = editor.getByRole('button', { name: 'Salvar navegação' });
+    await level.fill('9');
+    if (scenario === 'acesso revogado ao voltar') {
+      await page.route('**/game-systems/' + system + '/management', route => route.fulfill({ status: 403, json: {} }));
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    } else if (scenario === 'gravação negada') {
+      await level.press('Escape');
+      await page.getByRole('button', { name: 'Salvar e continuar' }).press('Enter');
+    } else {
+      await save.press('Enter');
+      await editor.getByRole('button', { name: 'Revisar destinos' }).press('Enter');
+    }
+    if (scenario === 'exclusão') {
+      await expect(editor.getByText(/Praça não está mais no mapa/)).toBeFocused();
+      await expect(level).toHaveValue('9');
+      await expect(save).toBeDisabled();
+      await page.keyboard.press('Tab');
+      await expect(editor.getByRole('button', { name: 'Descartar rascunho e atualizar mapa' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(editor.getByLabel('Chat para editar')).toHaveValue(pass);
+      await expect(editor.getByRole('option', { name: 'Praça' })).toHaveCount(0);
+      await expect(level).toHaveValue('2');
+      await expect(save).toBeDisabled();
+      await level.press('Escape');
+      await expect(editor).toBeHidden();
+    } else {
+      const heading = scenario === 'acesso revogado ao voltar' ? 'Você não pode gerenciar este sistema' : 'Acesso ao mapa indisponível';
+      await expect(page.getByRole('heading', { name: heading })).toBeFocused();
+      const back = page.getByRole('button', { name: 'Voltar aos sistemas', exact: true });
+      await expect(back).toBeVisible();
+      await expect(editor).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/dashboard');
+    }
+    expect(writes).toBe(scenario === 'acesso revogado ao voltar' ? 0 : 1);
+  });
+}
+
 test('ORG-09 mapa concorrente mantém rascunho e exige escolha antes de salvar', async ({ page, context, request }) => {
   expect((await request.post('http://127.0.0.1:41901/__qa/administration/reset')).ok()).toBe(true);
   let current = place(square, 'Praça');
