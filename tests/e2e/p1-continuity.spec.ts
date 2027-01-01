@@ -295,6 +295,7 @@ test('P1 isolation keeps rooms, balances and permissions scoped to the selected 
     await expect(page).toHaveURL('/systems/' + current.id + '/home/' + current.character);
     await expect(page.getByRole('button', { name: new RegExp(current.room) })).toBeVisible();
     await expect(page.getByText(other.room, { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Gerenciar Chat', exact: true })).toHaveCount(current.owner ? 1 : 0);
     await page.getByRole('button', { name: 'Abrir ficha', exact: true }).first().click();
     const sheet = page.getByRole('dialog', { name: 'Ficha do personagem' });
@@ -944,6 +945,7 @@ test('ORG-09 lobby roles refresh gallery and chat shortcuts on focus', async ({ 
   await refresh('mod');
   await expect(gallery).toHaveAttribute('href', '/dashboard/systems/' + system + '/manage#localities');
   await page.getByRole('button', { name: 'Entrar com Lume' }).click();
+  await page.getByRole('button', { name: 'Mais ações', exact: true }).click();
   const manage = page.getByRole('link', { name: 'Gerenciar Chat', exact: true });
   await expect(manage).toBeVisible();
   await expect(page.getByRole('button', { name: 'Criar mesa' })).toHaveCount(0);

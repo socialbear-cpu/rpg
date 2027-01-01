@@ -23,6 +23,13 @@
 .unified-avatar { display:inline-grid; place-items:center; flex-shrink:0; width:34px; height:34px; border-radius:7px; background:var(--ul-soft); color:color-mix(in srgb,var(--unified-accent) 55%,#fff); font-size:13px; }
 .unified-character-actions { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .unified-shell .unified-character-actions button { padding:7px 10px; font-size:13px; }
+.unified-caret { width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); }
+[aria-expanded="true"] > .unified-caret { transform:translateY(2px) rotate(225deg); }
+.unified-shortcuts:not([hidden]) { display:flex; flex:1 0 100%; flex-wrap:wrap; align-items:center; gap:7px; border-top:1px solid var(--ul-line); padding-top:8px; }
+.unified-shortcuts > a { display:inline-flex; align-items:center; min-height:44px; padding:0 8px; font-size:13px; }
+.unified-character-actions:has(> .unified-shortcuts:empty) > button[aria-controls] { display:none; }
+.unified-character-bar .unified-character-actions:has(.unified-shortcuts:not([hidden])) { flex:1 1 auto; justify-content:flex-end; }
+.unified-character-bar .unified-shortcuts { justify-content:flex-end; }
 nav.unified-character-actions { margin:16px 0; }
 .campaign-list { list-style:none; padding:0; overflow-wrap:anywhere; }
 .campaign-list li { padding:12px 0; border-top:1px solid var(--bifrost-rpg-divider); }

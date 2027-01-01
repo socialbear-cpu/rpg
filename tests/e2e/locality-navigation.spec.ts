@@ -525,6 +525,10 @@ test('edits a sublocality and travels through a visible route', async ({ page, r
   await openMap.click();
   await expect(map.getByText('Posição atual · Passagem da serra')).toBeVisible();
   await page.keyboard.press('Escape');
+  const more = page.getByRole('button', { name: 'Mais ações', exact: true });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Trocar personagem', exact: true }).click();
   await expect(page).toHaveURL(/\/characters$/);
   await expect(page.getByRole('button', { name: 'Entrar com Explorador' })).toBeVisible();

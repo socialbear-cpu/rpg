@@ -94,6 +94,7 @@ test('edits a system entity and presents its public description in the lobby', a
   await page.getByPlaceholder('Como seu personagem se chama?').fill('Leitora');
   await page.getByRole('button', { name: 'Criar personagem', exact: true }).click();
   await page.getByRole('button', { name: 'Entrar com Leitora' }).click();
+  await page.getByRole('button', { name: 'Explorar', exact: true }).click();
   await page.getByRole('button', { name: 'Mundo', exact: true }).click();
   await page.getByText('NPCs e criaturas', { exact: true }).click();
   await expect(page.getByText('Pode indicar o livro certo.')).toBeVisible();

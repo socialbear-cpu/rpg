@@ -1,5 +1,13 @@
 # Saguão unificado
 
+## LOBBY-ATALHOS — concluída em 01/01/2027
+
+- Tarefa simples em `main`, base `bf733a5`. “Mais ações” reúne perfil, troca de personagem e administração. “Explorar” agrupa os destinos ao lado do mapa.
+- Arquivos em `frontend/src/features/system-lobby/` (unified-system-home.tsx e unified-lobby.css), este registro e testes em `tests/e2e/` (entity-library, locality-navigation, p1-continuity e system-management-phase4).
+- `vitest run --maxWorkers=2 test/unified-system-home.test.ts test/unified-lobby.test.ts` no frontend passou com 11 testes e saída 0 após repetir diretamente porque o terminal ficou pendente.
+- `npm run test:e2e -- --grep "edits a system entity|edits a sublocality|P1 isolation keeps|ORG-09 lobby roles refresh|phase4 members read"` passou com 5 testes e saída 0 fora do sandbox. A primeira compilação falhou com saída 1 por acesso negado ao criar link no Turbopack. Log em `%TEMP%\rpg-lobby-shortcuts.log`.
+- Duas repetições de infraestrutura, sem bloqueios. Próximo passo opcional é revisar visualmente em celular.
+
 Todo sistema oferece Chat e Mesa conforme as permissões da conta. No painel, **Jogar** abre a escolha de personagem. **Continuar** verifica a última sessão. **Gerenciar** abre o Códice sem exigir personagem. O cabeçalho **Início** retorna ao painel.
 
 ## Localidades, arena e mesas

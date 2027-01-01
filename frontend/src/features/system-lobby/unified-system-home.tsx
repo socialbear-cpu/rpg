@@ -4,7 +4,7 @@ import{SystemModulesProvider,ModuleGate}from'../system-management/system-modules
 import { useSessionDraft } from '../chats/session-draft';
 import { useAdventure } from '../dashboard/adventure';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createVoiceTable, getGameSystemCoverUrl, joinVoiceTable, sendLobbyMessage, type VoiceTable } from '../../api';
 import type { CharacterHomeProps } from '../characters/character-home';
 import { CharacterRecord } from '../characters/character-record';
@@ -32,6 +32,17 @@ import './unified-lobby.css';
 
 type Tool = 'sheet' | 'inventory' | 'store' | 'missions';
 type Panel = 'Meu perfil' | 'Perfis e guildas' | 'Agenda';
+
+function LobbyShortcuts({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return <>
+    <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      {label}<span aria-hidden="true" className="unified-caret" />
+    </button>
+    <div id={id} className="unified-shortcuts" hidden={!open}>{children}</div>
+  </>;
+}
 
 function CharacterTools({ onTool }: { onTool: (tool: Tool) => void }) {
   return <>
@@ -128,11 +139,13 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
         <div className="unified-character-bar"><div className="unified-character"><span className="unified-avatar" aria-hidden="true">{character.character_name.charAt(0).toLocaleUpperCase('pt-BR')}</span><div><small>JOGANDO COMO</small><strong>{character.character_name}</strong></div></div>
           <div className="unified-character-actions">
             <CharacterTools onTool={openTool} />
-            <button type="button" onClick={() => setPanel('Meu perfil')}>Meu perfil</button>
-            <button type="button" onClick={props.onSwitch}><UiIcon name="users" />Trocar personagem</button>
             {props.onDailyClaimed && <DailyLoginPopup systemId={system.id} onClaimed={props.onDailyClaimed} />}
-            {props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}
-            {props.canConfigureRooms && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar Chat</Link>}
+            <LobbyShortcuts label="Mais ações">
+              <button type="button" onClick={() => setPanel('Meu perfil')}>Meu perfil</button>
+              <button type="button" onClick={props.onSwitch}><UiIcon name="users" />Trocar personagem</button>
+              {props.isCreator && <Link href={`/systems/${encodeURIComponent(system.id)}/lobby-settings`}>Ajustes do sistema</Link>}
+              {props.canConfigureRooms && <Link href={`/dashboard/systems/${encodeURIComponent(system.id)}/manage#localities`}>Gerenciar Chat</Link>}
+            </LobbyShortcuts>
           </div>
         </div>
       </section>
@@ -141,13 +154,15 @@ function ActiveSystemHome(props: UnifiedSystemHomeProps) {
         <div className="unified-world">
           {lobby.loading && <BifrostLoading variant="panel" label="Carregando o saguão…" />}
           <LobbyDirectory rooms={rooms} selectedId={selected?.chat.id ?? null} onSelect={selectRoom} />
-          <LocalityMapLauncher systemId={system.id} characterId={character.id} onArrival={id => { lobby.reload(); selectRoom(id); }} />
           <nav className="unified-character-actions" aria-label="Mundo e comunidade">
-            <WorldDirectory systemId={system.id} />
-            <CommunityLauncher systemId={system.id} onOpenLocality={selectRoom} />
-            <ModuleGate module="community"><button type="button" onClick={() => setPanel('Perfis e guildas')}>Perfis e guildas</button></ModuleGate>
-            <ModuleGate module="events"><button type="button" onClick={() => setPanel('Agenda')}><UiIcon name="clock" />Agenda</button></ModuleGate>
-            {props.onOpenVoiceLobby && <button type="button" onClick={props.onOpenVoiceLobby} aria-label="Abrir saguão de voz"><UiIcon name="microphone" />Mesas de voz</button>}
+            <LocalityMapLauncher systemId={system.id} characterId={character.id} onArrival={id => { lobby.reload(); selectRoom(id); }} />
+            <LobbyShortcuts label="Explorar">
+              <WorldDirectory systemId={system.id} />
+              <CommunityLauncher systemId={system.id} onOpenLocality={selectRoom} />
+              <ModuleGate module="community"><button type="button" onClick={() => setPanel('Perfis e guildas')}>Perfis e guildas</button></ModuleGate>
+              <ModuleGate module="events"><button type="button" onClick={() => setPanel('Agenda')}><UiIcon name="clock" />Agenda</button></ModuleGate>
+              {props.onOpenVoiceLobby && <button type="button" onClick={props.onOpenVoiceLobby} aria-label="Abrir saguão de voz"><UiIcon name="microphone" />Mesas de voz</button>}
+            </LobbyShortcuts>
           </nav>
           <LobbyTables tables={lobby.voiceData?.tables ?? []} busy={lobby.busy} onSelectVoice={table => { void enterVoice(table); }} onCreate={canCreateTable ? () => { lobby.clearMutationError(); setEditor(true); } : undefined} />
           {lobby.voiceError && <p className="unified-error" role="alert">{lobby.voiceError}<button type="button" onClick={lobby.reload}>Atualizar mesas</button></p>}
