@@ -349,10 +349,12 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
             </select>
           </label>)}
         </fieldset>}
+        <div className="sheet-visual-layout">
         {compositions.length > 1 && <div className="sheet-step-navigation" role="tablist" aria-label="Composições visuais" onKeyDown={handleTabListKeyDown}>{compositions.map((key, index) => { const composition = step.components.find((component) => component.type === 'visual_composition' && component.composition_key === key); return <button key={key} type="button" role="tab" id={`${builderId}-${step.key}-${key}-tab`} aria-controls={`${builderId}-${step.key}-${key}-panel`} tabIndex={activeComposition === key ? 0 : -1} aria-selected={activeComposition === key} className="bifrost-tab" onClick={() => { setActiveCompositionByStep((current) => ({ ...current, [step.key]: key })); setSelectedElement(null); setSelectedOptionKey(null); }}>{composition?.label.trim() || `Composição ${index + 1}`}</button>; })}</div>}
-        {compositions.map((key) => <div key={key} id={`${builderId}-${step.key}-${key}-panel`} role={compositions.length > 1 ? 'tabpanel' : undefined} aria-labelledby={compositions.length > 1 ? `${builderId}-${step.key}-${key}-tab` : undefined} hidden={key !== activeComposition}>{key === activeComposition && <>
+        {compositions.map((key) => <div key={key} id={`${builderId}-${step.key}-${key}-panel`} className="sheet-visual-panel" role={compositions.length > 1 ? 'tabpanel' : undefined} aria-labelledby={compositions.length > 1 ? `${builderId}-${step.key}-${key}-tab` : undefined} hidden={key !== activeComposition}>{key === activeComposition && <>
         <div className="sheet-visual-add-actions"><button type="button" onClick={() => addChoiceGroup(step.key, activeComposition)}>+ Escolha visual</button><button type="button" onClick={() => addVisual(step.key, 'text', activeComposition)}>+ Texto</button><button type="button" onClick={() => addVisual(step.key, 'image', activeComposition)}>+ Imagem</button></div>
         <div className="sheet-visual-canvas" onPointerDown={handleCanvasPointerDown} onPointerMove={handleCanvasPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+          {compositionElements.length === 0 && !step.components.some((component) => component.type === 'single_select' && component.presentation === 'canvas' && canvasChoiceCompositionKey(step, component) === activeComposition) && <div className="sheet-visual-empty" role="status"><strong>Comece esta composição</strong><span>Adicione um texto, uma imagem ou uma escolha visual acima.</span></div>}
           {compositionElements.map((element) => {
             const style: CSSProperties = { left: `${element.x}%`, top: `${element.y}%`, width: `${element.width}%`, height: `${element.height}%`, transform: `rotate(${element.rotation}deg)` };
             return <button key={element.key} type="button" aria-label={element.type === 'text' ? `Editar texto: ${element.text}` : `Editar imagem: ${element.description || 'Imagem da ficha'}`} aria-pressed={element.key === selectedElement?.key} data-visual-key={element.key} className={`sheet-visual-item ${element.key === selectedElement?.key ? 'selected' : ''}`} style={style} title={element.type === 'image' ? element.description : undefined} onClick={() => { setSelectedElement({ key: element.key, stepKey: step.key }); setSelectedOptionKey(null); }}>
@@ -369,8 +371,6 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
           }) : [])}
         </div>
         </>}</div>)}
-          </>;
-        })()}
         {selectedOption && selectedOptionComponent?.type === 'single_select' && step.components.some((component) => component.key === selectedOptionComponent.key) ? <div className="sheet-visual-controls sheet-option-visual-controls">
           <strong>Editar opção · {selectedOptionComponent.label}</strong>
           <label>Nome<input maxLength={80} value={selectedOption.label} onChange={(event) => patchOption(selectedOptionComponent.key, selectedOptionKey!.optionIndex, { label: event.target.value })} /></label>
@@ -399,7 +399,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
           <label>Rotação (graus)<input type="number" min={-360} max={360} value={Number(selectedElementData.rotation.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { rotation: Number(event.target.value) })} /></label>
           <button type="button" className="sheet-remove-button" onClick={() => { if (applyStructure(removeSheetVisualElement(definition, step.key, selectedElementData.key))) setSelectedElement(null); }}>Excluir elemento selecionado</button>
         </div>}
-        {!selectedOption && !selectedElementData && <p className="sheet-selection-hint">Selecione um texto, uma imagem ou uma opção no quadro para editar ou excluir somente esse item.</p>}
+        {!selectedOption && !selectedElementData && <p className="sheet-selection-hint"><strong>Nenhum item selecionado</strong><span>Selecione um texto, uma imagem ou uma opção no quadro para editar suas propriedades.</span></p>}
         {step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition' && component.composition_key === activeCompositionForStep(step)).map((component) => <fieldset className="sheet-canvas-choice-group-editor" key={`condition-${component.key}`}>
           <legend>Exibição da composição</legend>
           <label>Mostrar quando<select value={component.condition?.rules[0]?.value ? JSON.stringify({ component_key: component.condition.rules[0].component_key, value: component.condition.rules[0].value }) : ''} onChange={(event) => {
@@ -416,6 +416,9 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
           <button type="button" onClick={() => addOption(component.key)}>+ Adicionar opção</button>
           <button type="button" className="sheet-remove-button" onClick={() => { removeComponent(step.key, component); setSelectedOptionKey(null); }}>Remover escolha</button>
         </fieldset>)}
+        </div>
+          </>;
+        })()}
       </section>
 
     </div>)}

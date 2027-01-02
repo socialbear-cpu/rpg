@@ -64,6 +64,9 @@ describe('character sheet builder', () => {
     };
     await act(async () => render());
 
+    expect(host.querySelector('.sheet-visual-layout')).not.toBeNull();
+    expect(host.querySelector('.sheet-visual-layout .sheet-selection-hint')).not.toBeNull();
+
     await choose('Composição visual da opção Cidade', 'city_art');
     await choose('Composição visual da opção Campo', 'field_art');
     expect(definition.steps[0]!.components.find(component => component.key === 'origin')).toMatchObject({
