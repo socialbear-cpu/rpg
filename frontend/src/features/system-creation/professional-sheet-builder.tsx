@@ -2,7 +2,7 @@
 import {copySheetComponent,copySheetStep} from './sheet-editor-commands';
 import {useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {CharacterSheetDefinition,CharacterSheetComponent} from '../../api';
-import {addSheetComponent,addSheetChoiceComponent,moveSheetComponent,moveSheetComponentToStep,moveSheetStep,removeSheetStep,removeSheetComponent} from './sheet-model';
+import {addSheetComponent,addSheetChoiceComponent,moveSheetComponent,moveSheetComponentToStep,moveSheetStep,removeSheetStep,removeSheetComponent,removeSheetComposition} from './sheet-model';
 import {CharacterSheetBuilder} from './character-sheet-builder';
 import {CharacterForm, summaryValue} from '../characters/character-form';
 import {Modal} from '../shell/modal';
@@ -24,6 +24,8 @@ import type { CreationRoll } from '@rpg/contracts/http/creation';
 import { SheetControlPalette, SheetReferenceProperty } from './sheet-control-palette';
 import { addSheetControl, controlLabels, sheetFieldDependents, sheetFieldMatches, sheetEditIssue } from './sheet-field-tools';
 import type { SheetFieldControl } from '@rpg/contracts/http/sheets';
+import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
+import { pruneCharacterSheetValues } from '../character-sheet/conditions';
 import './professional-sheet-builder.css';
 const sheetTopics = [
  ['structure', 'Estrutura', 'sheet', 'Defina o que o jogador preenche e como a ficha aparece.'],
@@ -45,9 +47,6 @@ const fieldTypes = {
  single_select: 'Lista de opções',
  visual_composition: 'Composição visual',
 };
-function isStandaloneSheetField(field: CharacterSheetComponent) {
- return field.type !== 'single_select' || field.presentation !== 'canvas';
-}
 function SheetTopicPanel({ id, topic, active, children }: { id: string; topic: SheetTopic; active: SheetTopic; children: ReactNode }) {
  const [, title, , description] = sheetTopics.find(([key]) => key === topic)!;
  return <section id={id} className="sheet-topic-panel" aria-label={title} hidden={active !== topic}>
@@ -63,14 +62,17 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  const milestoneError = milestoneIssue(definition);
  const [formulaReset,setFormulaReset]=useState(0);
  const [topic, setTopic] = useState<SheetTopic>('structure');
+ const [authoringArea, setAuthoringArea] = useState<'structure' | 'visual' | 'preview'>('structure');
  const [editError, setEditError] = useState('');
  const [fieldSearch, setFieldSearch] = useState('');
+ const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
  const [bulkWidth, setBulkWidth] = useState<CharacterSheetComponent['width']>('full');
  const [selectedStep,setSelectedStep]=useState(definition.steps[0]!.key);
  const [selection,setSelection]=useState<string|null>(null),[undo,setUndo]=useState<Snapshot[]>([]),[redo,setRedo]=useState<Snapshot[]>([]),[full,setFull]=useState(false),[preview,setPreview]=useState(false),[testResult,setTestResult]=useState('');
  const invalidFormulas=useRef(new Set<string>());
  function formulaValidity(key:string,valid:boolean){if(valid)invalidFormulas.current.delete(key);else invalidFormulas.current.add(key);onValidityChange?.(invalidFormulas.current.size===0);}
  const fields=definition.steps.flatMap(step=>step.components),selected=fields.find(field=>field.key===selection),step=definition.steps.find(s=>s.components.some(c=>c.key===selection))??definition.steps.find(s=>s.key===selectedStep)??definition.steps[0]!;
+ const visiblePreviewValues = pruneCharacterSheetValues(definition, previewValues);
  const nameInput = useRef<HTMLInputElement>(null);
  const roll = definition.creation?.rolls?.find(rule => rule.field_key === selection);
  const budget = definition.creation?.budgets?.find(group => group.fields.some(field => field.field_key === selection));
@@ -80,7 +82,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  const latest = useRef(snapshot);
  latest.current = snapshot;
  const searchActive = fieldSearch.trim().length > 0;
- const matches = fields.filter((field) => isStandaloneSheetField(field) && sheetFieldMatches(field, fieldSearch));
+ const matches = fields.filter((field) => sheetFieldMatches(field, fieldSearch));
  const dependents = selected ? sheetFieldDependents(definition, selected.key) : [];
  function changeMatchedWidths() {
   if (!searchActive || matches.length === 0) return;
@@ -232,7 +234,11 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
   <h4>Monte a experiência de criação</h4>
   <p>Adicione os campos que os jogadores vão preencher. Use página única para mostrar tudo junto ou separe o preenchimento em etapas, como identidade e atributos.</p>
  </header>
- <div className="sheet-step-controls" role="group" aria-label="Etapas da ficha">{definition.steps.map(s=><button key={s.key} type="button" aria-pressed={s.key === step.key} onDragOver={event => event.preventDefault()} onDrop={event => {
+ <nav className="sheet-authoring-tabs" role="group" aria-label="Área de edição da ficha">
+  {([['structure', 'Estrutura'], ['visual', 'Editor visual'], ['preview', 'Prévia do jogador']] as const).map(([area, label]) =>
+   <button key={area} type="button" aria-pressed={authoringArea === area} onClick={() => setAuthoringArea(area)}>{label}</button>)}
+ </nav>
+ <div className="sheet-step-controls" hidden={authoringArea !== 'structure'} role="group" aria-label="Etapas da ficha">{definition.steps.map(s=><button key={s.key} type="button" aria-pressed={s.key === step.key} onDragOver={event => event.preventDefault()} onDrop={event => {
   event.preventDefault();
   const key = event.dataTransfer.getData('text/plain');
   if (!fields.some(field => field.key === key) || s.components.some(field => field.key === key)) return;
@@ -252,7 +258,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
    {definition.steps.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
   </select>
  </label></div>
- {definition.steps.length > 1 && !searchActive && <div className="sheet-field-tools" role="group" aria-label="Organizar etapa atual">
+ {definition.steps.length > 1 && !searchActive && authoringArea === 'structure' && <div className="sheet-field-tools" role="group" aria-label="Organizar etapa atual">
   <button type="button" disabled={step.position === 0}
    onClick={() => editStructure(moveSheetStep(definition, step.key, 'up'))}>Antecipar etapa</button>
   <button type="button" disabled={step.position === definition.steps.length - 1}
@@ -271,8 +277,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
    }}>Confirmar remoção da etapa</button>
   </details>
  </div>}
- {editError && <p role="alert">{editError}</p>}
- <section className="sheet-design-canvas" aria-label="Canvas da ficha">
+ {editError && <p role="alert" hidden={authoringArea !== 'structure'}>{editError}</p>}
+ <section className="sheet-design-canvas" aria-label="Canvas da ficha" hidden={authoringArea !== 'structure'}>
   <h4>Campos da ficha</h4>
   <p>Selecione um campo para ajustar suas propriedades. Arraste pelo nome para ordenar ou use os botões de mover.</p>
   <div className="sheet-built-in-field"><div><strong>Nome do personagem</strong><span>Incluído automaticamente em toda ficha.</span></div><span className="sheet-required-badge">Obrigatório</span></div>
@@ -283,8 +289,8 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
    <option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option>
   </select></label>
   <button type="button" disabled={!matches.length} onClick={changeMatchedWidths}>Aplicar largura aos resultados</button>
- </div>}{(searchActive ? definition.steps.filter(item => item.components.some(field => isStandaloneSheetField(field) && sheetFieldMatches(field, fieldSearch))) : [step]).map(s=><section key={s.key}><label>Nome da etapa<input maxLength={80} value={s.label} onChange={e=>change({...definition,steps:definition.steps.map(other=>other.key===s.key?{...other,label:e.target.value}:other)})}/></label>{s.components.filter((field) => isStandaloneSheetField(field) && sheetFieldMatches(field, fieldSearch)).sort((a,b)=>a.position-b.position).map(c=><div className={`sheet-selectable-field width-${c.width}${selection === c.key ? ' selected' : ''}`} key={c.key} role="group" aria-label={c.label}>
- <button type="button" className="sheet-field-handle" draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(fields.some(f=>f.key===key))editStructure(reorder(key,s.key,c.position),key);}} onClick={()=>{setSelectedStep(s.key);setSelection(c.key);}} aria-pressed={selection===c.key}>{c.label}</button><span>{c.control ? controlLabels[c.control.kind] : fieldTypes[c.type]}</span></div>)}</section>)}{!searchActive && !step.components.some(isStandaloneSheetField) && <p>Adicione o primeiro campo desta etapa com os botões abaixo.</p>}
+ </div>}{(searchActive ? definition.steps.filter(item => item.components.some(field => sheetFieldMatches(field, fieldSearch))) : [step]).map(s=><section key={s.key}><label>Nome da etapa<input maxLength={80} value={s.label} onChange={e=>change({...definition,steps:definition.steps.map(other=>other.key===s.key?{...other,label:e.target.value}:other)})}/></label>{s.components.filter((field) => sheetFieldMatches(field, fieldSearch)).sort((a,b)=>a.position-b.position).map(c=><div className={`sheet-selectable-field width-${c.width}${selection === c.key ? ' selected' : ''}`} key={c.key} role="group" aria-label={c.label}>
+ <button type="button" className="sheet-field-handle" draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',c.key);e.dataTransfer.effectAllowed='move';}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const key=e.dataTransfer.getData('text/plain');if(fields.some(f=>f.key===key))editStructure(reorder(key,s.key,c.position),key);}} onClick={()=>{setSelectedStep(s.key);setSelection(c.key);}} aria-pressed={selection===c.key}>{c.label}</button><span>{c.type === 'single_select' && c.presentation === 'canvas' ? 'Escolha visual' : c.control ? controlLabels[c.control.kind] : fieldTypes[c.type]}</span></div>)}</section>)}{!searchActive && !step.components.length && <p>Adicione o primeiro elemento desta etapa com os botões abaixo.</p>}
   <div className="sheet-palette">
    <p>Use texto para respostas livres, atributo numérico para valores fixos, fórmulas ou dados e lista de opções para escolhas como classe ou origem.</p>
    <div className="sheet-field-tools">{([['short_text','Texto curto'],['long_text','Texto longo'],['number','Atributo numérico'],['single_select','Lista de opções']] as const).map(([type,label])=><button type="button" key={type} disabled={fields.length>=50} onClick={()=>add(type)}>{label}</button>)}</div>
@@ -294,7 +300,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
   </details>
   </div>
  </section>
- <aside className="sheet-properties" hidden={!selected}><h4>Propriedades do campo</h4>
+ <aside className="sheet-properties" hidden={!selected || authoringArea !== 'structure'}><h4>{selected?.type === 'visual_composition' ? 'Propriedades da composição' : 'Propriedades do campo'}</h4>
  {selected?<><label>{selected.type === 'number' ? 'Nome do atributo' : 'Nome do campo selecionado'}
    <input ref={nameInput} maxLength={80} value={selected.label} onChange={e=>patch({label:e.target.value})}/>
  </label>
@@ -307,7 +313,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
      onChange={rule => setCreationRoll(selected.key, rule)} />}
  </>}
  <details><summary>Identificador técnico</summary><p>Chave do campo <code>{selected.key}</code></p></details>
- {selected && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
+ {selected.type !== 'visual_composition' && <SheetFieldAccessEditor key={selected.key} field={selected} onChange={patch} />}
  {selected.type === 'single_select' && !selected.control && selected.presentation === 'select' &&
   <label><input type="checkbox" checked={selected.selection_mode === 'multiple'} onChange={e => {
     const multiple = e.target.checked;
@@ -315,9 +321,9 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
     patch({selection_mode: multiple ? 'multiple' : 'single', default_value: multiple
       ? (typeof value === 'string' ? [value] : undefined) : (Array.isArray(value) ? value[0] : undefined)});
   }} />Permitir seleção múltipla</label>}
- {selected && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}
- <label>Largura<select value={selected.width} onChange={e=>patch({width:e.target.value as 'full'})}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label><label><input type="checkbox" checked={selected.required} onChange={e=>patch({required:e.target.checked})}/>Obrigatório</label><label><input type="checkbox" checked={selected.show_on_card} onChange={e=>patch({show_on_card:e.target.checked})}/>Exibir na galeria</label>{selected.type!=='visual_composition'&&selected.type!=='number'&&<DefaultProperty key={'default:'+selected.key} field={selected} onChange={patch}/>} <SheetReferenceProperty definition={definition} field={selected} onChange={patch}/>
- {definition.steps.length > 1 && <label>Mover campo para outra etapa
+ {selected.type !== 'visual_composition' && <SheetViewEditor key={'views:' + selected.key} field={selected} onChange={(views) => patch({ views })} />}
+ <label>Largura<select value={selected.width} onChange={e=>patch({width:e.target.value as 'full'})}><option value="full">Linha inteira</option><option value="half">Metade</option><option value="third">Um terço</option></select></label>{selected.type !== 'visual_composition' && <><label><input type="checkbox" checked={selected.required} onChange={e=>patch({required:e.target.checked})}/>Obrigatório</label><label><input type="checkbox" checked={selected.show_on_card} onChange={e=>patch({show_on_card:e.target.checked})}/>Exibir na galeria</label></>}{selected.type!=='visual_composition'&&selected.type!=='number'&&<DefaultProperty key={'default:'+selected.key} field={selected} onChange={patch}/>} {selected.type !== 'visual_composition' && <SheetReferenceProperty definition={definition} field={selected} onChange={patch}/>}
+ {definition.steps.length > 1 && selected.type !== 'visual_composition' && <label>Mover campo para outra etapa
   <select value={step.key} onChange={event => {
    const target = event.target.value;
    if (editStructure(moveSheetComponentToStep(definition, step.key, target, selected.key), selected.key)) {
@@ -330,7 +336,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
  </label>}
  {dependents.length > 0 && <div><h5>Usos deste campo</h5><ul>
   {dependents.map((item, index) => <li key={index}>{item}</li>)}
- </ul></div>}<button type="button" onClick={duplicate}>Duplicar campo</button><button type="button" disabled={selected.position===0} onClick={()=>editStructure(moveSheetComponent(definition,step.key,selected.key,'up'))}>Mover para cima</button><button type="button" disabled={selected.position>=step.components.length-1} onClick={()=>editStructure(moveSheetComponent(definition,step.key,selected.key,'down'))}>Mover para baixo</button><button type="button" onClick={()=>editStructure(removeSheetComponent(definition,step.key,selected.key),null)}>Remover campo</button></>:<p>Selecione um campo na ficha.</p>}{fields.filter((f):f is Extract<CharacterSheetComponent,{type:'number'}>=>f.type==='number').map(field=><div key={field.key} hidden={selection!==field.key || (!!roll && !field.formula)}><SheetFormulaInput key={'formula:'+field.key+':'+formulaReset} value={field.formula} label="Fórmula" placeholder="floor(forca / 2)"
+ </ul></div>}<button type="button" onClick={duplicate}>Duplicar campo</button><button type="button" disabled={selected.position===0} onClick={()=>editStructure(moveSheetComponent(definition,step.key,selected.key,'up'))}>Mover para cima</button><button type="button" disabled={selected.position>=step.components.length-1} onClick={()=>editStructure(moveSheetComponent(definition,step.key,selected.key,'down'))}>Mover para baixo</button><button type="button" onClick={()=>editStructure(selected.type === 'visual_composition' ? removeSheetComposition(definition,step.key,selected.key) : removeSheetComponent(definition,step.key,selected.key),null)}>Remover {selected.type === 'visual_composition' ? 'composição' : 'campo'}</button></>:<p>Selecione um campo na ficha.</p>}{fields.filter((f):f is Extract<CharacterSheetComponent,{type:'number'}>=>f.type==='number').map(field=><div key={field.key} hidden={selection!==field.key || (!!roll && !field.formula)}><SheetFormulaInput key={'formula:'+field.key+':'+formulaReset} value={field.formula} label="Fórmula" placeholder="floor(forca / 2)"
     onChange={formula=>change({...definition,steps:definition.steps.map(s=>({...s,components:s.components.map(c=>c.key===field.key&&c.type==='number'?{...c,formula,access:formula && c.access ? {...c.access,write:'read_only' as const} : c.access}:c)}))})}
     privateField={field.access?.read === 'master'} fields={fields.filter(candidate => candidate.key !== field.key)} sources={definition}
     onValidityChange={valid=>formulaValidity(field.key,valid)}>
@@ -339,12 +345,20 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
     {!!definition.modifiers?.length && <small>Use <code>modifier(chave)</code> para ler um ajuste ou <code>effective(campo)</code> para somá-los ao valor do atributo.</small>}
     {!!definition.effects?.length && <small><code>condition_active(chave)</code> retorna 1 quando a condição está ativa e 0 quando está inativa.</small>}
    </SheetFormulaInput></div>)}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key)), ...(definition.modifiers??[]).filter(m=>invalidFormulas.current.has('modifier:'+m.key))].map(f=>f.label).join(', ')}.</p>}</aside>
- <div className="sheet-visual-workspace" onPointerDownCapture={() => { group.current = snapshot; }} onPointerUpCapture={endGroup} onPointerCancelCapture={endGroup}>
-  <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: selection }} onChange={next => change(next)} />
+ <div className="sheet-visual-workspace" hidden={authoringArea !== 'visual'} onPointerDownCapture={() => { group.current = snapshot; }} onPointerUpCapture={endGroup} onPointerCancelCapture={endGroup}>
+  <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: null }} onChange={next => change(next)} />
  </div>
- <section className="sheet-player-preview visual-sheet-preview">
-  <h4>Prévia completa para jogadores</h4>
-  <p>Preencha a ficha como um jogador para conferir opções, valores e fórmulas antes de publicar.</p>
+ <section className="sheet-player-preview visual-sheet-preview" hidden={authoringArea !== 'preview'}>
+  <h4>Prévia interativa do jogador</h4>
+  <p>Teste escolhas e campos condicionais. Os valores ficam somente nesta prévia e não são salvos no sistema.</p>
+  {definition.steps.slice().sort((first, second) => first.position - second.position).map(previewStep => <section className="sheet-preview-step" key={previewStep.key} aria-label={previewStep.label}>
+   <h5>{previewStep.label}</h5>
+   <CharacterSheetStepRenderer step={previewStep} values={visiblePreviewValues}
+    onValueChange={(key, value) => setPreviewValues(current => pruneCharacterSheetValues(definition, { ...current, [key]: value }))}
+    mode="entry" />
+  </section>)}
+  <h4>Teste completo de criação</h4>
+  <p>Use o fluxo de criação completo para conferir também fórmulas, valores calculados e navegação entre etapas.</p>
   <button type="button" onClick={() => { setTestResult(''); setPreview(true); }}><UiIcon name="search" />Abrir prévia para jogadores</button>
  </section>
  </div>

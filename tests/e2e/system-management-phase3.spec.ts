@@ -1112,6 +1112,20 @@ test('publishes composed sheet controls and restores them without changing saved
   await expect(canvas.getByRole('group', { name: 'Ações aprendidas', exact: true })).toHaveClass(/width-half/);
   await search.clear();
 
+  const fieldCountBeforeComposition = await canvas.locator('.sheet-selectable-field').count();
+  await editor.getByRole('button', { name: 'Editor visual', exact: true }).click();
+  const visualEditor = editor.getByRole('region', { name: 'Composição visual da ficha' });
+  await editor.locator('.sheet-visual-workspace').getByRole('button', { name: '+ Composição visual', exact: true }).click();
+  await visualEditor.getByRole('button', { name: '+ Texto', exact: true }).click();
+  await expect(visualEditor.getByRole('textbox', { name: 'Texto', exact: true })).toHaveValue('Novo texto');
+  await editor.getByRole('button', { name: 'Prévia do jogador', exact: true }).click();
+  await editor.getByRole('checkbox', { name: 'Voto', exact: true }).check();
+  await expect(editor.getByRole('checkbox', { name: 'Voto', exact: true })).toBeChecked();
+  await editor.getByRole('group', { name: 'Área de edição da ficha' }).getByRole('button', { name: 'Estrutura', exact: true }).click();
+  await expect(canvas.locator('.sheet-selectable-field')).toHaveCount(fieldCountBeforeComposition + 1);
+  await editor.getByRole('button', { name: 'Prévia do jogador', exact: true }).click();
+  await expect(editor.getByRole('checkbox', { name: 'Voto', exact: true })).toBeChecked();
+
   async function publish() {
     await page.getByRole('button', { name: 'Revisar e publicar' }).click();
     await page.getByRole('button', { name: 'Confirmar publicação' }).click();
@@ -1122,6 +1136,7 @@ test('publishes composed sheet controls and restores them without changing saved
   await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
   await page.getByPlaceholder('Como seu personagem se chama?').fill('Heroína investigadora');
   await page.getByRole('textbox', { name: 'História', exact: true }).fill('Uma investigadora.');
+  await expect(page.getByRole('checkbox', { name: 'Voto', exact: true })).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'Voto', exact: true }).check();
   await page.getByRole('textbox', { name: 'Pistas, item 1', exact: true }).fill('Mapa');
   await page.getByRole('button', { name: 'Adicionar item a Pistas' }).click();
@@ -1792,8 +1807,13 @@ for (const width of [360, 768, 1440]) {
     await page.goto(path + '#sheet');
     const editor = page.getByRole('region', { name: 'Editor profissional de ficha' });
     await expect(editor).toBeVisible();
+    const authoringAreas = editor.getByRole('group', { name: 'Área de edição da ficha' });
+    await expect(authoringAreas.getByRole('button', { name: 'Estrutura', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await authoringAreas.getByRole('button', { name: 'Editor visual', exact: true }).click();
     await expect(editor.getByRole('heading', { name: 'Editor visual' })).toBeVisible();
-    await expect(editor.getByRole('heading', { name: 'Prévia completa para jogadores' })).toBeVisible();
+    await authoringAreas.getByRole('button', { name: 'Prévia do jogador', exact: true }).click();
+    await expect(editor.getByRole('heading', { name: 'Prévia interativa do jogador' })).toBeVisible();
+    await authoringAreas.getByRole('button', { name: 'Estrutura', exact: true }).click();
     await editor.getByRole('button', { name: 'Por etapas', exact: true }).click();
     await expect(editor.getByRole('button', { name: 'Por etapas', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await editor.getByRole('button', { name: 'História', exact: true }).click();
