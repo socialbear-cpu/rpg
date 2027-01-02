@@ -2,6 +2,32 @@
 
 Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
 
+## PER-06 · Publicação da galeria
+
+Preparação concluída em `main`, base `eb5699a` confirmada em origin/main. Tarefa simples. Entrega conjunta de PER-03 a PER-05 com os arquivos e verificações registrados abaixo. Capturas e scripts de work/ ficam locais. A consulta inicial ao GitHub falhou por DNS (128) e passou com acesso à rede (0). Sem bloqueios. Próximo passo é enviar o commit e conferir o SHA remoto.
+
+## PER-05 · Setas minimalistas
+
+Concluída localmente em `main`, base `eb5699a`. Simples, 0 de 5 autocorreções. Em frontend/src/features/characters/{character-gallery.tsx,characters.css}, simplifiquei os controles das duas galerias para uma seta prata e um losango, mantendo 48 px de toque.
+
+`node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render dashboard-characters` (50 testes), `npm.cmd run test:e2e -- --config work/minimal.config.ts --reporter=list` (sete larguras e seleção no RPG, work/minimal.log e work/minimal-*.png) e `git diff --check` saíram com 0. Sem bloqueios. Pronta para revisão local.
+
+## PER-04 · Setas rúnicas dos personagens
+
+Concluída localmente em `main`, base `eb5699a`. Simples, 2 de 5 tentativas de verificação adicional. Em frontend/src/features/characters/{character-gallery.tsx,characters.css}, as duas galerias usam um SVG angular com moldura prata, setas duplas e área de toque de 48 px.
+
+- `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render dashboard-characters` e `git diff --check` saíram com 0 (50 testes).
+- `npm.cmd run test:e2e -- --config work/runas.config.ts --reporter=list` saiu com 0. Capturas em work/runas-*.png em sete larguras e dentro de um RPG.
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts --grep "personal destinations" --reporter=list` saiu com 1 duas vezes na linha 151, antes da galeria, sem aria-current em Meus sistemas (work/runas-e2e.log e work/runas-recheck.log). Com servidor pré-compilado, `npm.cmd run test:e2e -- --config work/runas-dashboard.config.ts --grep "dashboard search|personal destinations" --reporter=list` saiu com 0 (6 testes, work/runas-dashboard.log). Sem bloqueio visual. Próximo passo é investigar separadamente a falha isolada da aba.
+
+## PER-03 · Moldura e navegação dos personagens
+
+Concluída localmente em `main`, base `eb5699a`. Intermediária, 3 de 8 autocorreções. Em frontend/src/features, shell/runic-frame.css compartilha o SVG entre dashboard/{dashboard.tsx,worlds-dashboard.css} e characters/{character-gallery.tsx,characters.css}. Setas de 48 px, contador, três cartões de 761 a 959 px para evitar quebra de nomes longos e cinco a partir de 960 px. Até 760 px, toque e rolagem sincronizados. Testes em frontend/test/character-gallery-empty.test.ts e tests/e2e/dashboard.spec.ts.
+
+- `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render dashboard-characters` saiu com 1 pela dica de deslizar ausente e 0 após restaurar a orientação acessível (50 testes, work/setas-vitest-final.log).
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts tests/e2e/first-campaign.spec.ts tests/e2e/p1-continuity.spec.ts --grep 'personal destinations|P1 isolation|primeira campanha|dashboard search' --reporter=list` saiu com 1 pela resolução do SVG no editor de teste e 0 após separar o estilo compartilhado (9 testes Chromium, work/setas-e2e.log).
+- `npm.cmd run test:e2e -- --config work/setas.config.ts --reporter=list` e `git diff --check` saíram com 0. Galeria do Início em sete larguras e seleção de um RPG em 1200 px, capturas em work/setas-*.png. Sem bloqueios. Pronta para revisão local.
+
 ## PER-02 · Galeria de todos os RPGs
 
 Entrega conjunta de PER-02 e CAB-06 em `main`. Base atualizada de `b7cf035` para `99eeb78` com `git merge --ff-only origin/main` (saída 0, sem sobreposição de arquivos). `git diff --check` saiu com 0. Capturas e protótipos de work/ mantidos locais. Envio pendente de autorização explícita após rejeição da revisão automática para a main de socialbear-cpu/rpg.

@@ -12,6 +12,7 @@ import { findRecentActiveSystem, orderSystemsByRecency, readRecentSystemIds } fr
 import { readAdventure, resolveAdventure } from './adventure';
 import { AppHeader } from '../shell/app-header';
 import { BifrostLoading } from '../loading/bifrost-loading';
+import '../shell/runic-frame.css';
 import './dashboard.css';
 import './worlds-dashboard.css';
 

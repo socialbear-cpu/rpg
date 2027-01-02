@@ -80,11 +80,12 @@ describe('empty character gallery', () => {
       expect(actual).toEqual(characters(count).slice(page * 5, (page + 1) * 5).map(c => c.character_name));
       const creation = host.querySelector('.character-card-create:not([data-page-hidden])');
       expect(Boolean(creation)).toBe(count % 5 !== 0 && page === pages - 1);
-      expect(Boolean(host.querySelector('.character-carousel-next'))).toBe(page < pages - 1);
+      expect(Boolean(host.querySelector('.character-carousel-next[aria-disabled="false"]'))).toBe(page < pages - 1);
+      if (pages > 1) expect(host.querySelector('.character-carousel-controls [role="status"]')?.textContent).toBe(`Página ${page + 1} de ${pages}`);
       if (page < pages - 1) await click('.character-carousel-next');
     }
     for (let page = pages - 1; page > 0; page--) await click('.character-carousel-previous');
-    expect(host.querySelector('.character-carousel-previous')).toBeNull();
+    expect(host.querySelector('.character-carousel-previous[aria-disabled="false"]')).toBeNull();
     expect(host.querySelector('.character-card-create:not([data-page-hidden])')).toBeNull();
   });
 });
