@@ -2,6 +2,31 @@
 
 Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
 
+## PER-02 · Galeria de todos os RPGs
+
+Entrega conjunta de PER-02 e CAB-06 em `main`. Base atualizada de `b7cf035` para `99eeb78` com `git merge --ff-only origin/main` (saída 0, sem sobreposição de arquivos). `git diff --check` saiu com 0. Capturas e protótipos de work/ mantidos locais. Envio pendente de autorização explícita após rejeição da revisão automática para a main de socialbear-cpu/rpg.
+
+Concluída localmente em `main`, base `b7cf035`, sobre CAB-06 e PER-01. Intermediária, 1 de 8 autocorreções de formatação. Substitui PER-01. A seleção compartilhada em frontend/src/features/characters/character-gallery.tsx aparece em dashboard/{dashboard.tsx,my-characters.tsx,my-characters.css}, sem seletor lateral. Carrega personagens ativos dos sistemas ativos com vínculo, com até quatro consultas simultâneas, nível opcional, RPG de origem, portal direto e escolha do RPG para criação. Testes em frontend/test/dashboard-characters.test.ts e tests/e2e/{dashboard,p1-continuity}.spec.ts.
+
+- `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 dashboard character-gallery-empty character-entry-render` saiu com 0, 91 testes (work/galeria-unit.log).
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts tests/e2e/first-campaign.spec.ts tests/e2e/p1-continuity.spec.ts --grep 'personal destinations|P1 isolation|primeira campanha|dashboard search' --reporter=list` saiu com 0, 9 testes Chromium (work/galeria-e2e.log).
+- `npm.cmd run test:e2e -- --config work/galeria.config.ts --reporter=list` saiu com 0 para paginação, modal e cinco larguras de 320 a 1200 px. Capturas com dados de teste em work/galeria-*.png. `git diff --check` saiu com 1 por quebra de linha e 0 após normalização. Sem bloqueios. Pronta para revisão local.
+
+## PER-01 · Meus personagens no Início
+
+Concluída localmente em `main`, base `b7cf035` sobre CAB-06. Intermediária, 1 de 8 autocorreções de formatação. Em frontend/src/features/dashboard/{dashboard.tsx,my-characters.tsx,my-characters.css,worlds-dashboard.css}, seleção inicial do primeiro sistema ativo na ordem de uso, lista lateral ou horizontal e entrada por personagem. Consulta apenas do sistema selecionado. Cobertura em frontend/test/dashboard-characters.test.ts e tests/e2e/{dashboard,p1-continuity}.spec.ts.
+
+- `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 dashboard` saiu com 0, 43 testes (work/personagens-unit.log e repetição direta). `node node_modules/typescript/bin/tsc --noEmit -p frontend/tsconfig.json` saiu com 0.
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts tests/e2e/first-campaign.spec.ts tests/e2e/p1-continuity.spec.ts --grep 'personal destinations|P1 isolation|primeira campanha|dashboard search' --reporter=list` saiu com 0, 9 testes Chromium (work/personagens-e2e.log). `npm.cmd run test:e2e -- --config work/personagens.config.ts --reporter=list` saiu com 0 em cinco larguras, capturas com dados sintéticos em work/personagens-*.png. `git diff --check` saiu com 1 por quebra de linha em my-characters.tsx e 0 após normalização. Sem bloqueios. Pronta para revisão local.
+
+## CAB-06 · Cabeçalho global
+
+Concluída localmente em `main`, base `b7cf035`. Intermediária, 0 de 8 autocorreções. Em frontend/src/features, shell/{app-header.tsx,app-header.css,overlays.css} centralizam a navegação direta antes exclusiva de dashboard/{dashboard.tsx,worlds-dashboard.css}. Removidos o seletor de variante e os menus duplicados. Preservados perfil, notificações e ações de cada página. Login, verificação de segurança e documentos públicos seguem independentes. Testes em frontend/test/{app-header-render,ui-render}.test.ts e tests/e2e/dashboard.spec.ts.
+
+- `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-entry-render system-creation-render profile-render friends-render trading-render account-settings-render app-header-render ui-render dashboard-carousel-render` saiu com 0, 83 testes em 7 arquivos (work/header-global-vitest.log).
+- `npm.cmd run test:e2e -- tests/e2e/dashboard.spec.ts tests/e2e/first-campaign.spec.ts --reporter=list` saiu com 0, 25 testes Chromium (work/header-global.log), incluindo navegação entre Início, Amigos e Trocas em 320, 740, 741 e 1200 px.
+- `npm.cmd run test:e2e -- --config work/global-nav.config.ts --reporter=list` e `git diff --check` saíram com 0. Conferência em Amigos, Trocas, Perfil, Configurações e Criação de sistema a 320 e 1200 px, capturas work/global-*.png. Sem bloqueios. Pronto para revisão local.
+
 ## BUS-06 · Busca com moldura prateada
 
 Implementação concluída em `main`, base `ecd8a79`, para envio a `origin/main`. Simples, 0 de 5 autocorreções. Em frontend/src/features/dashboard/{systems-section.tsx,worlds-dashboard.css}, aplicada BUS-05 sobre BUS-01. Filtro só com ícone, sem lupa ou gradiente, triângulo prateado inclusive com foco. Testes em frontend/test/dashboard-filters.test.ts e tests/e2e/dashboard.spec.ts.

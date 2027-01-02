@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { getGameSystems, getMySystemMemberships, type GameSystem, type SystemMemberships } from '../../api';
 import { MyCharacters } from './my-characters';
@@ -18,7 +18,7 @@ import './worlds-dashboard.css';
 const views = [
   ['explore', 'Explorar sistemas', 'Descubra mundos e escolha sua próxima aventura.'],
   ['my-systems', 'Meus sistemas', 'Jogue ou gerencie os sistemas dos quais você participa.'],
-  ['characters', 'Meus personagens', 'Escolha um sistema para ver seus personagens ativos.'],
+  ['characters', 'Meus personagens', 'Escolha seu aventureiro entre todos os seus RPGs.'],
 ] as const;
 type View = typeof views[number][0];
 
@@ -88,14 +88,15 @@ export function Dashboard({ userId, onLogout, loadingProfile = false }: Dashboar
   }, [loadingProfile, userId, accessAttempt]);
 
   const identityMatches = loadedFor === userId && !loadingProfile;
-  const memberships = identityMatches ? access?.memberships ?? [] : [];
+  const memberships = useMemo(() => identityMatches ? access?.memberships ?? [] : [], [identityMatches, access]);
   const ownerSystemIds = new Set(memberships.filter(membership => membership.role === 'owner').map(membership => membership.game_system_id));
-  const systemRoles = new Map(memberships.map(membership => [membership.game_system_id, membership.role]));
+  const systemRoles = useMemo(() => new Map(memberships
+    .map(membership => [membership.game_system_id, membership.role])), [memberships]);
   const isPlatformAdmin = identityMatches && (access?.is_platform_admin ?? false);
-  const recentIds = userId && recent.userId === userId ? recent.ids : [];
-  const orderedSystems = orderSystemsByRecency(identityMatches ? systems : [], recentIds);
-  const mine = orderedSystems.filter(system => systemRoles.has(system.id));
-  const available = mine.filter(system => system.is_active !== false);
+  const recentIds = useMemo(() => userId && recent.userId === userId ? recent.ids : [], [userId, recent]);
+  const orderedSystems = useMemo(() => orderSystemsByRecency(identityMatches ? systems : [], recentIds), [identityMatches, systems, recentIds]);
+  const mine = useMemo(() => orderedSystems.filter(system => systemRoles.has(system.id)), [orderedSystems, systemRoles]);
+  const available = useMemo(() => mine.filter(system => system.is_active !== false), [mine]);
   const personal = view !== 'explore';
   const waiting = !identityMatches || systemsLoading || personal && accessStatus === 'loading';
   const recentSystem = findRecentActiveSystem(orderedSystems, recentIds);
@@ -127,7 +128,7 @@ export function Dashboard({ userId, onLogout, loadingProfile = false }: Dashboar
     <div className="platform worlds-dashboard" inert={loadingProfile || undefined} aria-busy={loadingProfile || undefined}>
       <LoginBridge />
       <main className="main-area">
-        <AppHeader directNavigation activeItem="Meus Sistemas" onLogout={onLogout} />
+        <AppHeader activeItem="Meus Sistemas" onLogout={onLogout} />
 
         <div className="worlds-content">
           {loadingProfile && <BifrostLoading variant="inline" label="Carregando perfil…" />}
@@ -148,7 +149,9 @@ export function Dashboard({ userId, onLogout, loadingProfile = false }: Dashboar
             : personal && !waiting && !(view === 'characters' ? available : mine).length
             ? <section className="worlds-section worlds-empty"><h2>{view === 'characters' ? 'Nenhum sistema ativo' : 'Você ainda não participa de um sistema'}</h2>
                 <a className="worlds-primary" href="#explore" onClick={event => openView(event, 'explore')}>Explorar sistemas</a></section>
-            : view === 'characters' && !waiting
+            : view === 'characters' && waiting
+            ? <BifrostLoading variant="inline" label="Buscando sistemas…" />
+            : view === 'characters'
             ? <MyCharacters key={userId} systems={available} />
             : <SystemsSection key={`systems:${userId ?? 'anonymous'}`} systems={personal ? mine : orderedSystems} loading={waiting} error={identityMatches ? systemsError : null} ownerSystemIds={ownerSystemIds} systemRoles={systemRoles}
             rolesStatus={identityMatches ? accessStatus : 'loading'} onRetryRoles={() => setAccessAttempt(attempt => attempt + 1)}

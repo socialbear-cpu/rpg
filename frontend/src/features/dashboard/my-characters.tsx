@@ -2,42 +2,80 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getSystemCharacters, type GameSystem, type SystemCharacter } from '../../api';
+import { getCharacterExperience, getSystemCharacters, type GameSystem, type SystemCharacter } from '../../api';
+import { CharacterSelection } from '../characters/character-gallery';
 import { BifrostLoading } from '../loading/bifrost-loading';
+import { Modal } from '../shell/modal';
+import './my-characters.css';
 
-// Load only the selected system. Closing it also discards its character data.
-function Characters({ systemId }: { systemId: string }) {
-  const [rows, setRows] = useState<SystemCharacter[]>();
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let current = true;
-    setError(false);
-    getSystemCharacters(systemId).then(({ characters }) => {
-      if (current) setRows(characters.filter(c => c.game_system_id === systemId && c.status === 'active'));
-    }).catch(() => { if (current) setError(true); });
-    return () => { current = false; };
-  }, [systemId, attempt]);
+type Collection = {
+  characters: SystemCharacter[];
+  failed: GameSystem[];
+};
 
-  const base = '/systems/' + encodeURIComponent(systemId);
-  if (error) return <p role="alert">Não foi possível consultar seus personagens. <button className="worlds-primary" onClick={() => setAttempt(n => n + 1)}>Tentar novamente</button></p>;
-  if (!rows) return <BifrostLoading variant="inline" label="Buscando personagens…" />;
-  return <>
-    {!rows.length && <p>Você ainda não tem personagens ativos neste sistema.</p>}
-    <div className="worlds-filter-options" style={{ justifyContent: 'center' }}>
-      {rows.map(c => <Link className="worlds-primary" key={c.id} href={base + '/home/' + encodeURIComponent(c.id)}>Entrar com {c.character_name}</Link>)}
-      <Link className="worlds-primary" href={base + '/characters'}>Escolher ou criar personagem</Link>
-    </div>
-  </>;
+// Limit parallel requests when a player belongs to many campaigns.
+async function forEachLimited<T>(items: T[], visit: (item: T) => Promise<void>, cancelled: () => boolean) {
+  const queue = items.values();
+  async function worker() {
+    while (!cancelled()) {
+      const next = queue.next();
+      if (next.done) return;
+      await visit(next.value);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
 }
 
 export function MyCharacters({ systems }: { systems: GameSystem[] }) {
-  const [open, setOpen] = useState('');
-  return <section className="worlds-section" aria-labelledby="systems-title">
-    {systems.map(system => <div key={system.id} className="worlds-load-actions">
-      <button type="button" className="worlds-primary" aria-expanded={open === system.id}
-        onClick={() => setOpen(id => id === system.id ? '' : system.id)}>{system.name} {open === system.id ? '−' : '+'}</button>
-      {open === system.id && <Characters systemId={system.id} />}
-    </div>)}
+  const [collection, setCollection] = useState<Collection>();
+  const [levels, setLevels] = useState<Record<string, number>>({});
+  const [choosing, setChoosing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const results = new Map<string, SystemCharacter[]>();
+    const enabled = new Set(systems.filter(s => s.modules?.experience !== false).map(s => s.id));
+
+    async function load() {
+      await forEachLimited(systems, async system => {
+        try {
+          const { characters } = await getSystemCharacters(system.id);
+          results.set(system.id, characters.filter(c => c.game_system_id === system.id && c.status === 'active'));
+        } catch {
+          // Missing entries are reported by system, independently of empty results.
+        }
+      }, () => cancelled);
+      if (cancelled) return;
+      const characters = systems.flatMap(system => results.get(system.id) ?? []);
+      setCollection({ characters, failed: systems.filter(system => !results.has(system.id)) });
+      await forEachLimited(characters.filter(c => enabled.has(c.game_system_id)), async character => {
+        const experience = await getCharacterExperience(character.id).catch(() => null);
+        if (!cancelled && experience) setLevels(current => ({ ...current, [character.id]: experience.level }));
+      }, () => cancelled);
+    }
+
+    void load();
+    return () => { cancelled = true; };
+  }, [systems, attempt]);
+
+  if (!collection) return <div className="worlds-load-actions"><BifrostLoading variant="inline" label="Buscando personagens…" /></div>;
+  const { characters, failed } = collection;
+  const names = new Map(systems.map(system => [system.id, system.name]));
+  return <section className="character-gallery-page worlds-characters" aria-labelledby="systems-title">
+    {failed.length > 0 && <div className="worlds-role-notice" role="alert">
+      <p>Não foi possível carregar os personagens de {failed.map(s => s.name).join(', ')}.</p>
+      <button type="button" onClick={() => { setCollection(undefined); setAttempt(n => n + 1); }}>Tentar novamente</button>
+    </div>}
+    {(characters.length > 0 || !failed.length) && <CharacterSelection
+      library={{ names }} fields={[]} characters={characters} experienceByCharacterId={levels}
+      onCreate={() => setChoosing(true)} />}
+    {choosing && <Modal open title="Escolha o RPG" onClose={() => setChoosing(false)}>
+      <div className="worlds-character-destinations">
+        {systems.map(system => <Link key={system.id} href={'/systems/' + encodeURIComponent(system.id) + '/characters'}>
+          {system.name}
+        </Link>)}
+      </div>
+    </Modal>}
   </section>;
 }

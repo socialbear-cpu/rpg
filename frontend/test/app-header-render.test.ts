@@ -28,7 +28,8 @@ it('keeps page navigation outside the global header without removing account act
   expect(html).toContain('Convidar amigo');
   expect(html).toContain('href="/account-settings"');
   expect(html).toContain('Sair da conta');
-  expect(html.match(/aria-current="page"/g)).toHaveLength(2);
+  expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  expect(header).toMatch(/<a[^>]*aria-current="page"[^>]*>Amigos<\/a>/);
 });
 
 it('puts character actions and sheet data in a dedicated menu, separate from the account', () => {
@@ -54,10 +55,13 @@ it('puts character actions and sheet data in a dedicated menu, separate from the
   expect(accountMenu).not.toContain('SUA FICHA');
 });
 
-it('groups social routes, keeps play direct, and leaves system creation on the dashboard', () => {
+it('links social routes directly, and leaves system creation on the dashboard', () => {
   const html = renderToStaticMarkup(createElement(AppHeader));
   expect(html).toContain('>Início</a>');
-  expect(html).toContain('class="app-header-social"');
+  expect(html).not.toContain('app-header-social');
+  expect(html).not.toContain('app-header-mobile-menu');
+  expect(html).not.toContain('app-header-account-label');
+  expect(html.match(/class="app-header-nav-link"/g)).toHaveLength(3);
   expect(html).toContain('href="/friends"');
   expect(html).toContain('href="/trading"');
   expect(html).not.toContain('href="/messages"');

@@ -149,14 +149,14 @@ describe('initial application UI', () => {
 
     expect(html).toContain('href="/dashboard"');
     const tradeLinks = html.match(/<a\b[^>]*>Trocas<\/a>/g) ?? [];
-    expect(tradeLinks).toHaveLength(2);
+    expect(tradeLinks).toHaveLength(1);
     for (const link of tradeLinks) {
       expect(link).toContain('href="/trading"');
       expect(link).toContain('aria-current="page"');
     }
     expect(html).not.toContain('href="/dashboard/systems/new"');
     expect(html).toContain('>Início</a>');
-    expect(html).toContain('class="app-header-social"');
+    expect(html).not.toContain('app-header-social');
     expect(html).toContain('href="/profile">Meu perfil');
     expect(html).not.toContain('Explorar sistemas');
     expect(html).not.toContain('Comunidade');

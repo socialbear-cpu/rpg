@@ -84,18 +84,18 @@ main.bifrost-workspace .chat-float-button { z-index: 31; min-height: 48px; borde
 /* Keep embedded tools and menus borderless, including their workspace variants. */
 :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, .button),
 main.bifrost-workspace :is(dialog.bifrost-modal, dialog.daily-login-popup, dialog.store-admin-item-dialog, dialog.chat-float-popup) :is(button, .button),
-.app-header :is(.app-header-profile-popover, .app-header-character-popover, .app-header-social-popover, .app-header-mobile-menu > nav) :is(button, a),
+.app-header :is(.app-header-profile-popover, .app-header-character-popover) :is(button, a),
 .notification-center .notification-panel button, .invite-friend-control .invite-friend-picker button,
 .system-member-search .system-member-search-results button { border: 0; box-shadow: none; }
 
 /* Menu surfaces share the same identity without modal focus behavior. */
-.app-header :is(.app-header-profile-popover, .app-header-character-popover, .app-header-social-popover, .app-header-mobile-menu > nav),
+.app-header :is(.app-header-profile-popover, .app-header-character-popover),
 .notification-center .notification-panel, .invite-friend-control .invite-friend-picker {
   box-sizing: border-box; border: 1px solid #78688f; border-radius: 5px; color: #f3efff; background: #14111f; box-shadow: var(--bifrost-shadow-popover); font: 400 14px / 1.6 'DM Sans', sans-serif; overflow-wrap: anywhere;
 }
 .app-header :is(.app-header-profile-popover, .app-header-character-popover) { padding: 24px; }
-.app-header :is(.app-header-profile-options, .app-header-social-popover, .app-header-mobile-menu > nav) :is(a, button), .app-header .app-header-character-popover button { min-height: 44px; border-radius: 5px; font-size: 14px; }
-.app-header :is(.app-header-profile-trigger, .app-header-mobile-menu > summary), .app-header .notification-center .notification-toggle.compact { min-width: 44px; min-height: 44px; }
+.app-header .app-header-profile-options :is(a, button), .app-header .app-header-character-popover button { min-height: 44px; border-radius: 5px; font-size: 14px; }
+.app-header .app-header-profile-trigger, .app-header .notification-center .notification-toggle.compact { min-width: 44px; min-height: 44px; }
 .notification-center { --dash-panel: #14111f; --dash-panel-light: #21192e; --dash-border: #78688f; --dash-text: #f3efff; --dash-muted: #b8b1c9; --dash-accent: #ceb4ff; }
 .notification-center .notification-panel { width: min(440px, calc(100vw - 32px)); padding: 24px; max-height: calc(100dvh - 120px); overflow: auto; }
 .notification-center .notification-panel-heading h2 { font: 500 26px 'Outfit', sans-serif; }

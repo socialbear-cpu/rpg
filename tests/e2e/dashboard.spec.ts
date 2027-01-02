@@ -104,6 +104,42 @@ for (const width of [320, 390, 768, 1024, 1440]) test(`dashboard search, roles a
   expect(geometry.covers.every(height => height === 128)).toBe(true);
 });
 
+for (const width of [320, 740, 741, 1200]) test(`global header links and account at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/');
+  await page.getByLabel('E-mail', { exact: true }).fill('qa@example.invalid');
+  await page.getByLabel('Senha', { exact: true }).fill('Synthetic-test-2026!');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  const header = page.locator('.app-header');
+  const nav = header.getByRole('navigation', { name: 'Navegação principal' });
+  for (const [label, path] of [['Amigos', '/friends'], ['Trocas', '/trading'], ['Início', '/dashboard']]) {
+    await nav.getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText(label);
+    await expect(nav.getByRole('link')).toHaveText(['Início', 'Amigos', 'Trocas']);
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await header.evaluate(el => {
+      const rect = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
+      const bounds = el.getBoundingClientRect();
+      const links = rect('.app-header-nav');
+      const brand = rect('.app-header-brand');
+      const actions = rect('.app-header-actions');
+      return {
+        offset: Math.abs((links.left + links.right - bounds.left - bounds.right) / 2),
+        separate: links.top >= Math.max(brand.bottom, actions.bottom) ||
+          (links.left >= brand.right && links.right <= actions.left),
+      };
+    });
+    expect(layout.offset).toBeLessThan(1);
+    expect(layout.separate).toBe(true);
+  }
+  const account = header.getByLabel('Abrir conta');
+  await account.press('Enter');
+  await expect(header.getByRole('link', { name: /Meu perfil/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(account).toBeFocused();
+});
+
 test('personal destinations preserve history without mixing systems', async ({ page, request }) => {
   await request.post('http://127.0.0.1:41901/__qa/administration/reset');
   await page.goto('/');
@@ -115,19 +151,20 @@ test('personal destinations preserve history without mixing systems', async ({ p
   await expect(library.getByText('Meus sistemas')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Meus sistemas', exact: true })).toBeVisible();
   await expect(page.getByText('Sem vínculo confirmado')).toHaveCount(0);
-  await library.getByText('Meus personagens').click();
-  await page.reload();
   await page.route('**/game-systems/*/characters', route => {
     const game_system_id = new URL(route.request().url()).pathname.split('/').at(-2);
     return route.fulfill({ json: { characters: [
-      { id: 'hero', game_system_id, character_name: 'Aurora', status: 'active' },
+      { id: 'hero-' + game_system_id, game_system_id, character_name: 'Aurora', status: 'active' },
       { id: 'invalid', game_system_id: 'other', character_name: 'Fora da campanha', status: 'active' },
     ] } });
   });
-  const system = page.getByRole('button', { name: /Órbita de Aço/ });
-  await system.click();
-  await expect(page.getByRole('link', { name: 'Entrar com Aurora' })).toHaveAttribute('href', /\/home\/hero$/);
-  await expect(page.getByText('Entrar com Fora da campanha')).toHaveCount(0);
+  await library.getByText('Meus personagens').click();
+  await page.reload();
+  const gallery = page.getByRole('group', { name: 'Seleção de personagens' });
+  await expect(gallery.getByRole('link', { name: /Entrar com Aurora em/ })).toHaveCount(3);
+  await expect(gallery.getByRole('link', { name: /Aurora em Órbita/ })).toHaveAttribute('href', /0001\/home\/hero-.*0001$/);
+  await expect(gallery.getByRole('link', { name: /Aurora em Lunar/ })).toHaveAttribute('href', /0002\/home\/hero-.*0002$/);
+  await expect(page.getByText('Fora da campanha')).toHaveCount(0);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Meus sistemas', exact: true })).toBeVisible();
 });

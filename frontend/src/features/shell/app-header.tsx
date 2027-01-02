@@ -11,7 +11,6 @@ import { LegalLinks } from '../legal/legal-links';
 import './app-header.css';
 
 interface AppHeaderProps {
-  directNavigation?: boolean;
   activeItem?: string;
   onLogout?: (proceed: () => void) => void;
 }
@@ -21,7 +20,7 @@ const socialItems = [
   { label: 'Trocas', href: '/trading' },
 ];
 
-export function AppHeader({ directNavigation = false, activeItem = 'Meus Sistemas', onLogout }: AppHeaderProps) {
+export function AppHeader({ activeItem = 'Meus Sistemas', onLogout }: AppHeaderProps) {
   const router = useRouter();
   const header = useRef<HTMLElement>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -67,39 +66,25 @@ export function AppHeader({ directNavigation = false, activeItem = 'Meus Sistema
   const profileName = profile?.username ? `@${profile.username}` : profile?.display_name || 'Jogador';
   const avatarInitial = (profile?.username || profileName).charAt(0).toUpperCase();
   const normalizedActiveItem = activeItem.trim().toUpperCase();
-  const socialActive = socialItems.some(item => item.label.toUpperCase() === normalizedActiveItem);
-  const socialLinks = (className: string) => socialItems.map(item =>
-    <Link key={item.href} className={className} href={item.href} aria-current={normalizedActiveItem === item.label.toUpperCase() ? 'page' : undefined}>{item.label}</Link>);
   const playActive = normalizedActiveItem === 'MEUS SISTEMAS' || normalizedActiveItem === 'CRIAR SISTEMA';
 
   return (
-    <><header className="app-header" ref={header}>
+    <header className="app-header" ref={header}>
       <div className="app-header-leading">
         <Link className="app-header-brand" href="/dashboard" aria-label="Bifrost RPG início"><BifrostBrand /></Link>
       </div>
       <nav className="app-header-nav" aria-label="Navegação principal">
-        <Link className={directNavigation ? 'app-header-nav-link' : 'app-header-nav-link bifrost-tab'} href="/dashboard" aria-current={playActive ? 'page' : undefined}>Início</Link>
-        {directNavigation ? socialLinks('app-header-nav-link') : <details className="app-header-social" data-menu>
-          <summary className="app-header-nav-link bifrost-tab" data-active={socialActive || undefined}>Social <span aria-hidden="true">⌄</span></summary>
-          <nav className="app-header-social-popover" aria-label="Social" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>
-            {socialLinks('app-header-social-link')}
-          </nav>
-        </details>}
+        <Link className="app-header-nav-link" href="/dashboard" aria-current={playActive ? 'page' : undefined}>Início</Link>
+        {socialItems.map(item => (
+          <Link key={item.href} className="app-header-nav-link" href={item.href}
+            aria-current={normalizedActiveItem === item.label.toUpperCase() ? 'page' : undefined}>{item.label}</Link>
+        ))}
       </nav>
-      {!directNavigation && <details className="app-header-mobile-menu" data-menu>
-        <summary aria-label="Abrir navegação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14" /></svg></summary>
-        <nav aria-label="Navegação principal" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>
-          <Link className="bifrost-tab" href="/dashboard" aria-current={playActive ? 'page' : undefined}>Início</Link>
-          <span className="app-header-mobile-label">Social</span>
-          {socialLinks('bifrost-tab')}
-        </nav>
-      </details>}
       <div className="app-header-actions">
         <NotificationCenter compact />
         <details className="app-header-profile" data-menu>
           <summary className="app-header-profile-trigger" aria-label="Abrir conta" title="Conta">
             <span className="app-header-account-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : avatarInitial}</span>
-            {!directNavigation && <span className="app-header-account-label">Conta</span>}
           </summary>
           <section className="app-header-profile-popover" aria-label="Conta">
             <div className="app-header-profile-identity">
@@ -116,6 +101,5 @@ export function AppHeader({ directNavigation = false, activeItem = 'Meus Sistema
         </details>
       </div>
     </header>
-    </>
   );
 }

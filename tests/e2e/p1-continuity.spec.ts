@@ -288,9 +288,8 @@ test('P1 isolation keeps rooms, balances and permissions scoped to the selected 
   for (const index of [0, 1, 0]) {
     const current = campaigns[index]!, other = campaigns[1 - index]!;
     const link = page.getByRole('link', { name: 'Entrar com ' + current.hero });
-    const trigger = page.getByRole('button', { name: current.label });
-    await expect(trigger).toBeVisible();
-    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+    await expect(page.getByRole('link', { name: 'Entrar com ' + other.hero })).toBeVisible();
+    await expect(link).toHaveAttribute('href', '/systems/' + current.id + '/home/' + current.character);
     await link.click();
     await expect(page).toHaveURL('/systems/' + current.id + '/home/' + current.character);
     await expect(page.getByRole('button', { name: new RegExp(current.room) })).toBeVisible();
