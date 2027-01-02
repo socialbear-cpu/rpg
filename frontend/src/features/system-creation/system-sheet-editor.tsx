@@ -6,7 +6,7 @@ import { useManagementDraft } from '../system-management/management-drafts-provi
 import { BifrostLoading } from '../loading/bifrost-loading';
 
 import { useEffect, useRef, useState } from 'react';
-import { type CharacterSheetDefinition } from '../../api';
+import { type CharacterSheetDefinition, type CharacterSheetVisualElement } from '../../api';
 import { isCharacterSheetDefinitionValid } from './sheet-model';
 import {ProfessionalSheetBuilder} from './professional-sheet-builder';
 import { creationIssue, milestoneIssue } from './sheet-rule-validation';
@@ -15,6 +15,7 @@ import {UiIcon} from '../shell/ui-icon';
 import {getSheetRestoreImpact,getSheetDraft,saveSheetDraft,getSheetImpact,publishSheetDraft,getSheetVersions,restoreSheetVersion,type SheetDraft,type SheetImpact,type SheetVersions} from '../../api/sheets';
 import { normalizeSingleVisualComposition } from '../character-sheet/composition';
 import { sheetCreationFieldMissing } from '@rpg/contracts/sheet-views';
+import { characterSheetDefinitionWriteSchema } from '@rpg/contracts/game-systems';
 
 function getImageValidationError(definition: CharacterSheetDefinition): string | null {
   for (const step of definition.steps) {
@@ -39,6 +40,64 @@ function getImageValidationError(definition: CharacterSheetDefinition): string |
     }
   }
   return null;
+}
+
+function formatSheetValidationIssue(definition: CharacterSheetDefinition, issue: { path: (string | number | symbol)[]; message: string }): string {
+  const path = issue.path.map(String);
+  const propertyLabels: Record<string, string> = {
+    key: 'identificador', label: 'nome', position: 'posição', x: 'posição horizontal',
+    y: 'posição vertical', width: 'largura', height: 'altura', rotation: 'rotação',
+    options: 'opções', condition: 'condição', composition_key: 'composição visual',
+    formula: 'fórmula', default_value: 'valor inicial', access: 'acesso', views: 'exibição',
+    image_url: 'URL da imagem', description: 'descrição', text: 'texto', type: 'tipo',
+    presentation: 'apresentação', selection_mode: 'modo de seleção', required: 'obrigatoriedade',
+    show_on_card: 'exibição na galeria', control: 'controle',
+  };
+  let step = path[0] === 'steps'
+    ? (Number.isInteger(Number(path[1])) && path[1] !== '' ? definition.steps[Number(path[1])] : definition.steps.find(item => item.key === path[1]))
+    : undefined;
+  let cursor = path[0] === 'steps' ? 2 : 0;
+  let component: CharacterSheetDefinition['steps'][number]['components'][number] | undefined;
+  let element: CharacterSheetVisualElement | undefined;
+
+  if (!step && path[0] === 'steps' && path[1]) {
+    for (const candidate of definition.steps) {
+      component = candidate.components.find(item => item.key === path[1]);
+      if (component) {
+        step = candidate;
+        break;
+      }
+    }
+  }
+  if (step && path[cursor] === 'components') {
+    const componentIndex = Number(path[cursor + 1]);
+    component = Number.isInteger(componentIndex)
+      ? step.components[componentIndex]
+      : step.components.find(item => item.key === path[cursor + 1]);
+    cursor += 2;
+  } else if (step && !component && path[cursor]) {
+    component = step.components.find(item => item.key === path[cursor]);
+    if (component) cursor++;
+  }
+  if (step && path[cursor] === 'elements') {
+    const elementIndex = Number(path[cursor + 1]);
+    element = Number.isInteger(elementIndex) ? step.elements?.[elementIndex] : undefined;
+    cursor += 2;
+  }
+  if (component && path[cursor] === 'options') {
+    const optionIndex = Number(path[cursor + 1]);
+    const option = component.type === 'single_select' ? component.options[optionIndex] : undefined;
+    if (option) component = { ...component, label: `${component.label}, opção “${option.label}”` };
+    cursor += 2;
+  }
+
+  const subject = [
+    step && `etapa “${step.label}”`,
+    component && `campo “${component.label}”`,
+    element && `elemento visual “${element.key}”`,
+  ].filter(Boolean).join(', ') || (path[0] ? `regra “${path[0]}”` : 'regra da ficha');
+  const rule = path.slice(cursor).map(part => propertyLabels[part] ?? part).filter(part => !/^\d+$/.test(part)).join(' → ');
+  return `${subject}${rule ? ` · ${rule}` : ''}: ${issue.message}`;
 }
 
 interface SystemSheetEditorProps {
@@ -170,7 +229,16 @@ export function SystemSheetEditor({systemId,systemName,onCancel,onSaved,onAccess
     setError(creationError ? 'Regras de criação — ' + creationError : 'Marcos de evolução — ' + milestoneError);
     return false;
   }
-  if(!valid||!isCharacterSheetDefinitionValid(normalized)){setError(getImageValidationError(normalized)??'Confira campos, valores iniciais, referências e fórmulas antes de salvar.');return false;}
+  if(!valid){setError('Corrija as fórmulas da ficha antes de salvar ou publicar.');return false;}
+  if(!isCharacterSheetDefinitionValid(normalized)){
+    const imageError = getImageValidationError(normalized);
+    const parsed = characterSheetDefinitionWriteSchema.safeParse(normalized);
+    const validationError = parsed.success
+      ? 'A validação local identificou uma incompatibilidade em campos, fórmulas ou referências da ficha.'
+      : formatSheetValidationIssue(normalized, parsed.error.issues[0]!);
+    setError(imageError ?? validationError);
+    return false;
+  }
   const current=generation.current,local=localRevision.current;pending.current=true;setSaving(true);setError('');
   try{const result=await saveSheetDraft(systemId,normalized,serverRevision.current);if(current!==generation.current)return false;serverRevision.current=result.revision;setEditorialRevision(result.revision);savedSnapshot.current=result.definition;setBaseline(JSON.stringify(result.definition));if(local===localRevision.current){recovery.clear();setDefinition(result.definition);}setNotice('Rascunho salvo. A ficha publicada continua disponível aos jogadores.');return local===localRevision.current;}catch(e){if(current===generation.current&&!accessDenied(e)&&!handleConflict(e))setError(e instanceof Error?e.message:'Não foi possível salvar o rascunho.');return false;}finally{if(current===generation.current){pending.current=false;setSaving(false);}}
  }

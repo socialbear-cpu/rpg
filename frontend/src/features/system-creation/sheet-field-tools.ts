@@ -142,6 +142,17 @@ export function sheetFieldDependents(definition: CharacterSheetDefinition, key: 
 
 /** Check a proposed structural edit before it enters the undo history. */
 export function sheetEditIssue(before: CharacterSheetDefinition, after: CharacterSheetDefinition): string | undefined {
+  if (after.steps.length > 20) return 'A ficha não pode ter mais de 20 etapas.';
+  if (after.steps.reduce((total, step) => total + step.components.length, 0) > 50) return 'A ficha não pode ter mais de 50 campos.';
+  if (after.steps.reduce((total, step) => total + (step.elements?.length ?? 0), 0) > 50) return 'A ficha não pode ter mais de 50 elementos visuais.';
+  for (const step of after.steps) {
+    for (const component of step.components) {
+      if (component.type === 'single_select' && component.options.length > 50) {
+        return `A lista “${component.label}” não pode ter mais de 50 opções.`;
+      }
+    }
+  }
+
   const next = new Map(after.steps.flatMap(step => step.components.map(field => [field.key, field] as const)));
   for (const step of before.steps) {
     const removedStep = !after.steps.some(item => item.key === step.key);

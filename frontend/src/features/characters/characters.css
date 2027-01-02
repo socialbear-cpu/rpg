@@ -211,12 +211,9 @@ body:has(.character-gallery-empty) { min-width: 0; }
 .character-wizard-question .character-sheet-component { grid-column: 1 / -1; width: 100%; }
 .character-sheet-canvas-labels { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
 .character-sheet-canvas-labels span { padding: 5px 9px; border: 1px solid #514560; border-radius: 999px; color: #e9def8; background: #211b2b; font-size: 12px; }
-.character-sheet-canvas-choice-group { position: absolute; inset: 0; pointer-events: none; }
-.character-sheet-canvas-option { position: absolute; display: grid; place-items: end center; overflow: hidden; padding: 0; border: 2px solid #8e75b2; border-radius: 8px; color: #fff; background: #30243d; cursor: pointer; transition: border-color .15s, box-shadow .15s, filter .15s; }
-.character-sheet-canvas-option { pointer-events: auto; }
-.character-sheet-canvas-option img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.character-sheet-canvas-option strong { position: relative; z-index: 1; width: 100%; padding: 6px 8px; background: #100d18cc; font-size: clamp(11px, 1.4vw, 15px); text-align: center; }
-.character-sheet-canvas-option:hover, .character-sheet-canvas-option:focus-visible { z-index: 2; border-color: #e6d3ff; outline: 0; filter: brightness(1.13); }
+.character-sheet-canvas-option { border: 2px solid #8e75b2; border-radius: 8px; color: #fff; background: #30243d; cursor: pointer; transition: border-color .15s, box-shadow .15s, filter .15s; }
+.character-sheet-canvas-option strong { padding: 6px 8px; background: #100d18cc; font-size: clamp(11px, 1.4vw, 15px); text-align: center; }
+.character-sheet-canvas-option:hover, .character-sheet-canvas-option:focus-visible { z-index: 2; border-color: #e6d3ff; filter: brightness(1.13); }
 .character-sheet-canvas-option.selected { z-index: 3; border-color: #d7b6ff; box-shadow: 0 0 0 3px #a76bff77, 0 0 24px #b57affaa; }
 .character-sheet-canvas-option:disabled { cursor: default; }
 .character-wizard-summary { width: 100%; }
@@ -621,7 +618,6 @@ dialog.bifrost-modal:has(> .bifrost-modal-body > .character-record-page) { width
 }
 .character-creation-page .character-sheet-visual-element { position: absolute; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center; }
 .character-creation-page .character-sheet-visual-element img { width: 100%; height: 100%; object-fit: cover; }
-.character-creation-page .character-sheet-canvas-choice-group { position: absolute; inset: 0; pointer-events: none; }
 .character-sheet-visual-experience.is-expanded {
   position: fixed;
   z-index: 9999;

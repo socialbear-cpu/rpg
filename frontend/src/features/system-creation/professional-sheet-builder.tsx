@@ -346,7 +346,7 @@ export function ProfessionalSheetBuilder({definition,onChange,onValidityChange,s
     {!!definition.effects?.length && <small><code>condition_active(chave)</code> retorna 1 quando a condição está ativa e 0 quando está inativa.</small>}
    </SheetFormulaInput></div>)}{invalidFormulas.current.size>0&&<p role="alert">Corrija a fórmula de {[...fields.filter(f=>invalidFormulas.current.has(f.key)), ...(definition.resources??[]).filter(r=>invalidFormulas.current.has('resource:'+r.key)), ...(definition.modifiers??[]).filter(m=>invalidFormulas.current.has('modifier:'+m.key))].map(f=>f.label).join(', ')}.</p>}</aside>
  <div className="sheet-visual-workspace" hidden={authoringArea !== 'visual'} onPointerDownCapture={() => { group.current = snapshot; }} onPointerUpCapture={endGroup} onPointerCancelCapture={endGroup}>
-  <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: null }} onChange={next => change(next)} />
+  <CharacterSheetBuilder definition={definition} managed={{ stepKey: step.key, fieldKey: null }} onChange={next => editStructure(next)} />
  </div>
  <section className="sheet-player-preview visual-sheet-preview" hidden={authoringArea !== 'preview'}>
   <h4>Prévia interativa do jogador</h4>

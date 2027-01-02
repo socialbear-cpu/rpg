@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { CharacterSheetDefinition } from '../../api';
 import { resourceUses, sheetEditIssue } from './sheet-field-tools';
-import { moveSheetComponent, moveSheetComponentToStep, removeSheetComponent, removeSheetStep, moveSheetStep } from './sheet-model';
+import { moveSheetComponent, moveSheetComponentToStep, patchSheetVisualElement, removeSheetComponent, removeSheetStep, moveSheetStep } from './sheet-model';
 
 const base = { required: false, show_on_card: false, width: 'full', position: 0 } as const;
 const source: CharacterSheetDefinition = { version: 1, steps: [
@@ -77,4 +77,36 @@ it('distinguishes resource costs, thresholds and nested formulas from unrelated 
   expect(uses.costs.map(item => item.key)).toEqual(['cast']);
   expect(uses.references.map(item => item.key).sort()).toEqual(['cast', 'spent', 'ward']);
   expect(resourceUses(sheet, 'str').references).toEqual([]);
+});
+
+it('blocks structural edits beyond the sheet limits', () => {
+  const tooManyFields = structuredClone(source);
+  tooManyFields.steps[0]!.components = Array.from({ length: 51 }, (_, position) => ({
+    ...base, key: `field_${position}`, label: `Campo ${position}`, type: 'short_text' as const, position,
+  }));
+  expect(sheetEditIssue(source, tooManyFields)).toContain('50 campos');
+
+  const tooManyElements = structuredClone(source);
+  tooManyElements.steps[0]!.elements = Array.from({ length: 51 }, (_, index) => ({
+    key: `element_${index}`, type: 'text' as const, text: `Texto ${index}`, x: 0, y: 0, width: 1, height: 1, rotation: 0,
+  }));
+  expect(sheetEditIssue(source, tooManyElements)).toContain('50 elementos visuais');
+
+  const tooManyOptions = structuredClone(source);
+  const choices = tooManyOptions.steps[0]!.components[1]!;
+  if (choices.type !== 'single_select') throw new Error('Expected choice component');
+  choices.options = Array.from({ length: 51 }, (_, index) => ({ label: `Opção ${index}`, value: `option_${index}` }));
+  expect(sheetEditIssue(source, tooManyOptions)).toContain('50 opções');
+});
+
+it('clamps visual geometry and ignores non-finite numeric patches', () => {
+  const definition = structuredClone(source);
+  definition.steps[0]!.elements = [{
+    key: 'title', type: 'text', text: 'Título', x: 10, y: 15, width: 30, height: 20, rotation: 0,
+  }];
+  const widened = patchSheetVisualElement(definition, 'title', { width: 150, x: Number.NaN, height: Number.NaN });
+  expect(widened.steps[0]!.elements![0]).toMatchObject({ x: 0, y: 15, width: 100, height: 20 });
+
+  const bounded = patchSheetVisualElement(definition, 'title', { x: 99, width: 35 });
+  expect(bounded.steps[0]!.elements![0]).toMatchObject({ x: 65, width: 35 });
 });

@@ -7,7 +7,7 @@ import { handleTabListKeyDown } from '../shell/tab-navigation';
 import type { CharacterSheetComponent, CharacterSheetDefinition, CharacterSheetOption, CharacterSheetVisualElement } from '../../api';
 import { activeSheetCompositionKey, canvasChoiceCompositionKey, sheetCompositionKeys, sheetVisualElementCompositionKey, unassignedSheetCanvasChoices, unassignedSheetVisualElements } from '../character-sheet/composition';
 import { pruneCharacterSheetValues } from '../character-sheet/conditions';
-import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, moveSheetComponent, patchSheetOption, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
+import { addSheetChoiceComponent, addSheetComponent, addSheetComposition, addSheetVisualElement, moveSheetComponent, patchSheetOption, patchSheetVisualElement, removeSheetOption, removeSheetComponent, removeSheetComposition, removeSheetVisualElement } from './sheet-model';
 import { CharacterSheetStepRenderer } from '../character-sheet/character-sheet-step-renderer';
 import { getCharacterSheetOptionLayout } from '../character-sheet/visual-layout';
 import './system-creation.css';
@@ -63,22 +63,17 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
   }
 
   function patchComponent(componentKey: string, patch: Partial<CharacterSheetComponent>) {
-    onChange({ ...definition, steps: definition.steps.map((item) => ({ ...item, components: item.components.map((component) => component.key === componentKey ? { ...component, ...patch } as CharacterSheetComponent : component) })) });
+    return applyStructure({ ...definition, steps: definition.steps.map((item) => ({ ...item, components: item.components.map((component) => component.key === componentKey ? { ...component, ...patch } as CharacterSheetComponent : component) })) });
   }
 
   function patchElement(elementKey: string, patch: Partial<CharacterSheetVisualElement>) {
-    onChange({ ...definition, steps: definition.steps.map((item) => ({ ...item, elements: (item.elements ?? []).map((element) => {
-      if (element.key !== elementKey) return element;
-      const updated = { ...element, ...patch } as CharacterSheetVisualElement;
-      return { ...updated, x: Math.max(0, Math.min(100 - updated.width, updated.x)), y: Math.max(0, Math.min(100 - updated.height, updated.y)) };
-    }) })) });
+    applyStructure(patchSheetVisualElement(definition, elementKey, patch));
   }
 
   function patchOption(componentKey: string, optionIndex: number, patch: Partial<CharacterSheetOption>) {
     const cleaned = patchSheetOption(definition, componentKey, optionIndex, patch);
     if (!cleaned) return;
-    setBuilderNotice('');
-    onChange(cleaned.definition);
+    applyStructure(cleaned.definition);
   }
 
   function updatePreviewValue(key: string, value: unknown) {
@@ -90,7 +85,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     if (!component || component.type !== 'single_select') return;
     const index = component.options.length;
     const columns = 3;
-    patchComponent(componentKey, {
+    if (!patchComponent(componentKey, {
       options: [...component.options, {
         label: `Opção ${index + 1}`,
         value: `option_${globalThis.crypto.randomUUID().replaceAll('-', '')}`,
@@ -100,7 +95,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
         height: 35,
         rotation: 0,
       }],
-    });
+    })) return;
     setSelectedOptionKey({ componentKey, optionIndex: index });
   }
 
@@ -119,7 +114,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
       width: 'full',
       show_on_card: false,
     };
-    onChange({ ...definition, steps: definition.steps.map((item) => item.key === stepKey ? { ...item, components: [...item.components, component] } : item) });
+    if (!applyStructure({ ...definition, steps: definition.steps.map((item) => item.key === stepKey ? { ...item, components: [...item.components, component] } : item) })) return;
     setSelectedElement(null);
     setSelectedOptionKey({ componentKey: key, optionIndex: 0 });
   }
@@ -133,8 +128,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
     }
     const updated = removeSheetOption(definition, component.key, index);
     if (!updated) return;
-    setBuilderNotice('');
-    onChange(updated.definition);
+    if (!applyStructure(updated.definition)) return;
     setSelectedOptionKey(current => {
       if (current?.componentKey !== component.key) return current;
       if (current.optionIndex === index) return null;
@@ -153,7 +147,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
 
   function addVisual(stepKey: string, type: CharacterSheetVisualElement['type'], compositionKey: string) {
     const updated = addSheetVisualElement(definition, stepKey, type, compositionKey);
-    onChange(updated);
+    if (!applyStructure(updated)) return;
     const key = updated.steps.find((item) => item.key === stepKey)?.elements?.at(-1)?.key;
     setSelectedElement(key ? { key, stepKey } : null);
     setSelectedOptionKey(null);
@@ -162,7 +156,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
   function addComposition(stepKey: string) {
     const result = addSheetComposition(definition, stepKey);
     if (!result.compositionKey) return;
-    onChange(result.definition);
+    if (!applyStructure(result.definition)) return;
     setActiveCompositionByStep((current) => ({ ...current, [stepKey]: result.compositionKey }));
     const key = result.definition.steps.find((item) => item.key === stepKey)?.elements?.at(-1)?.key;
     setSelectedElement(key ? { key, stepKey } : null);
@@ -324,7 +318,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
         </div>
       </div>}
       </fieldset>)}</div>
-      <div className="sheet-add-component-actions">{!managed && <><button type="button" className="sheet-add-button" onClick={() => onChange(addSheetComponent(definition, step.key))}>+ Campo de texto</button><button type="button" className="sheet-add-button" onClick={() => onChange(addSheetChoiceComponent(definition, step.key))}>+ Lista de opções</button></>}<button type="button" className="sheet-add-button" onClick={() => addComposition(step.key)}>+ Composição visual</button></div>
+      <div className="sheet-add-component-actions">{!managed && <><button type="button" className="sheet-add-button" onClick={() => applyStructure(addSheetComponent(definition, step.key))}>+ Campo de texto</button><button type="button" className="sheet-add-button" onClick={() => applyStructure(addSheetChoiceComponent(definition, step.key))}>+ Lista de opções</button></>}<button type="button" className="sheet-add-button" onClick={() => addComposition(step.key)}>+ Composição visual</button></div>
 
       <section className="sheet-visual-editor" aria-label="Composição visual da ficha">
         <div className="sheet-visual-editor-heading"><div><h3>Editor visual</h3><p>Use uma composição para reunir textos, imagens e escolhas clicáveis. Arraste os elementos ou ajuste suas coordenadas.</p></div></div>
@@ -403,7 +397,7 @@ export function CharacterSheetBuilder({ definition, onChange, managed }: {
           <label>Largura (%)<input type="number" min={1} max={100} value={Number(selectedElementData.width.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { width: Number(event.target.value) })} /></label>
           <label>Altura (%)<input type="number" min={1} max={100} value={Number(selectedElementData.height.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { height: Number(event.target.value) })} /></label>
           <label>Rotação (graus)<input type="number" min={-360} max={360} value={Number(selectedElementData.rotation.toFixed(1))} onChange={(event) => patchElement(selectedElementData.key, { rotation: Number(event.target.value) })} /></label>
-          <button type="button" className="sheet-remove-button" onClick={() => { onChange(removeSheetVisualElement(definition, step.key, selectedElementData.key)); setSelectedElement(null); }}>Excluir elemento selecionado</button>
+          <button type="button" className="sheet-remove-button" onClick={() => { if (applyStructure(removeSheetVisualElement(definition, step.key, selectedElementData.key))) setSelectedElement(null); }}>Excluir elemento selecionado</button>
         </div>}
         {!selectedOption && !selectedElementData && <p className="sheet-selection-hint">Selecione um texto, uma imagem ou uma opção no quadro para editar ou excluir somente esse item.</p>}
         {step.components.filter((component): component is Extract<CharacterSheetComponent, { type: 'visual_composition' }> => component.type === 'visual_composition' && component.composition_key === activeCompositionForStep(step)).map((component) => <fieldset className="sheet-canvas-choice-group-editor" key={`condition-${component.key}`}>

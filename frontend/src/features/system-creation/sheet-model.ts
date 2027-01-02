@@ -211,6 +211,31 @@ export function addSheetVisualElement(definition: CharacterSheetDefinition, step
   };
 }
 
+export function patchSheetVisualElement(definition: CharacterSheetDefinition, elementKey: string, patch: Partial<CharacterSheetVisualElement>): CharacterSheetDefinition {
+  return {
+    ...definition,
+    steps: definition.steps.map((step) => ({
+      ...step,
+      elements: (step.elements ?? []).map((element) => {
+        if (element.key !== elementKey) return element;
+        const updated = { ...element, ...patch } as CharacterSheetVisualElement;
+        const finite = (value: number | undefined, fallback: number, defaultValue: number) =>
+          typeof value === 'number' && Number.isFinite(value) ? value : Number.isFinite(fallback) ? fallback : defaultValue;
+        const width = Math.max(1, Math.min(100, finite(patch.width, element.width, 30)));
+        const height = Math.max(1, Math.min(100, finite(patch.height, element.height, 25)));
+        return {
+          ...updated,
+          x: Math.max(0, Math.min(100 - width, finite(patch.x, element.x, 0))),
+          y: Math.max(0, Math.min(100 - height, finite(patch.y, element.y, 0))),
+          width,
+          height,
+          rotation: Math.max(-360, Math.min(360, finite(patch.rotation, element.rotation, 0))),
+        };
+      }),
+    })),
+  };
+}
+
 export function removeSheetVisualElement(definition: CharacterSheetDefinition, stepKey: string, elementKey: string): CharacterSheetDefinition {
   return {
     ...definition,

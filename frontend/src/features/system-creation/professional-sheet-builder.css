@@ -13,7 +13,7 @@
   display: inline-flex; justify-content: center; align-items: center; gap: .45rem;
 }
 .professional-sheet label { display: grid; gap: .35rem; }
-.professional-sheet :is(input, select) { min-width: 0; max-width: 100%; padding: .55rem; border-radius: .4rem; }
+.professional-sheet :is(input, select, textarea) { min-width: 0; max-width: 100%; padding: .55rem; border-radius: .4rem; }
 .sheet-workspace { display: grid; grid-template-columns: minmax(155px, 195px) minmax(0, 1fr); align-items: start; gap: clamp(.75rem, 2vw, 1.5rem); }
 .sheet-topic-nav { display: grid; gap: .2rem; min-width: 0; position: sticky; top: .5rem; }
 .professional-sheet .sheet-topic-nav button { justify-content: flex-start; text-align: start; border-color: transparent; background: transparent; }
@@ -77,6 +77,8 @@
 .sheet-design-canvas, .sheet-properties, .sheet-visual-workspace { min-width: 0; padding-block: .9rem; border-top: 1px solid var(--sheet-border); }
 .sheet-design-canvas { grid-column: 1; }
 .sheet-properties {
+  position: sticky;
+  top: .75rem;
   grid-column: 2;
   align-self: start;
   max-height: min(74vh, 880px);
@@ -86,10 +88,17 @@
 }
 .sheet-visual-workspace, .sheet-player-preview { grid-column: 1 / -1; }
 .sheet-design-canvas h4, .sheet-properties h4, .sheet-player-preview h4 { margin: 0 0 .3rem; }
-.sheet-design-canvas > section { margin-top: .6rem; }
+.sheet-design-canvas > section {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .45rem;
+  margin-top: .6rem;
+}
+.sheet-design-canvas > section > label:first-child { grid-column: 1 / -1; }
 .sheet-selectable-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-column: span 6;
   align-items: center;
   gap: .45rem;
   margin-block: .15rem;
@@ -97,6 +106,10 @@
   border: 1px solid transparent;
   border-radius: .55rem;
 }
+.sheet-selectable-field.width-half { grid-column: span 3; }
+.sheet-selectable-field.width-third { grid-column: span 2; }
+.sheet-selectable-field:is(.width-half, .width-third) { grid-template-columns: minmax(0, 1fr); }
+.sheet-selectable-field:is(.width-half, .width-third) > span { text-align: start; }
 .sheet-selectable-field.selected {
   border-color: #765796;
   background: #2b2038;
@@ -114,7 +127,7 @@
 .sheet-preview-step h5 { margin: 0 0 .65rem; color: #e9def8; font: 600 1rem var(--bifrost-font-heading, 'Outfit', sans-serif); }
 .professional-sheet-full { position: fixed; inset: 0; z-index: 900; background: #140f21; padding: 1rem; overflow: auto; }
 .professional-sheet pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.sheet-resize-handle{position:absolute;right:0;bottom:0;min-width:22px;min-height:22px;display:grid;place-items:center;cursor:nwse-resize;background:#4a345e;color:white;z-index:2;border-radius:4px;touch-action:none}
+.sheet-resize-handle{position:absolute;right:0;bottom:0;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:nwse-resize;background:#4a345e;color:white;z-index:2;border-radius:4px;touch-action:none}
 /* Keep editor controls within the existing dark fantasy management palette. */
 .system-sheet-editor button,.professional-sheet button{min-height:44px;padding:.6rem .85rem;border:1px solid var(--management-line,rgba(190,169,224,.28));border-radius:6px;background:rgba(42,30,59,.92);color:var(--management-text,#f2eafc);font:inherit;line-height:1.35;cursor:pointer;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .system-sheet-editor button:hover:not(:disabled),.professional-sheet button:hover:not(:disabled){border-color:#ba91e5;background:#49315f}
@@ -138,7 +151,9 @@
   .system-sheet-editor .admin-list li { align-items: stretch; flex-direction: column; }
   .sheet-structure { grid-template-columns: minmax(0, 1fr); }
   .sheet-structure > :is(.sheet-design-canvas, .sheet-properties, .sheet-visual-workspace, .sheet-player-preview) { grid-column: 1; }
-  .sheet-properties { max-height: none; padding-inline: 0; border-inline-start: 0; }
+  .sheet-properties { position: static; max-height: none; padding-inline: 0; border-inline-start: 0; }
+  .sheet-design-canvas > section { grid-template-columns: minmax(0, 1fr); }
+  .sheet-selectable-field, .sheet-selectable-field.width-half, .sheet-selectable-field.width-third { grid-column: 1; }
   .sheet-authoring-tabs { overflow-x: auto; flex-wrap: nowrap; }
   .professional-sheet .sheet-authoring-tabs button { flex: 0 0 auto; }
 }

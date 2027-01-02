@@ -22,6 +22,8 @@ for (const width of [360, 1440]) {
       { ...base, key: 'field', label: 'Campo', type: 'visual_composition', composition_key: 'field', position: 3 },
       { ...base, key: 'farm', label: 'Fazenda', type: 'single_select', presentation: 'canvas', composition_key: 'field', position: 4,
         options: [{ ...layout, label: 'Pomar', value: 'orchard' }] },
+      { ...base, key: 'method', label: 'Método', type: 'single_select', presentation: 'cards', position: 5,
+        options: [{ label: 'Sutil', value: 'quiet' }, { label: 'Direto', value: 'direct' }] },
     ] }] };
     const sheet = 'http://127.0.0.1:41901/__qa/sheet';
     async function rpc(p_action: string, p_payload = {}) {
@@ -34,7 +36,10 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await login(page);
     await page.goto(path + '#sheet');
-    await page.getByRole('button', { name: 'Abrir prévia para jogadores' }).click();
+    await page.getByRole('button', { name: 'Prévia e teste' }).click();
+    const preview = page.getByRole('dialog', { name: 'Prévia e teste da ficha' });
+    await expect(preview.locator('.character-sheet-option-cards')).toHaveCSS('display', 'grid');
+    await expect(preview.locator('.character-sheet-option-cards button').first()).toHaveCSS('display', 'grid');
 
     async function switchOrigin(scope: Locator | Page) {
       const origin = scope.getByRole('combobox', { name: 'Origem', exact: true });
@@ -45,6 +50,8 @@ for (const width of [360, 1440]) {
       await expect(stages).toHaveCount(0);
       await origin.selectOption('city');
       await expect(stages).toHaveCount(1);
+      await expect(scope.locator('.character-sheet-canvas-choice-group')).toHaveCSS('position', 'absolute');
+      await expect(city).toHaveCSS('position', 'absolute');
       await expect(farm).toHaveCount(0);
       await city.press('Space');
       await expect(city).toBeChecked();
@@ -60,7 +67,7 @@ for (const width of [360, 1440]) {
       await expect(farm).toHaveAttribute('aria-checked', 'false');
       await farm.click();
     }
-    await switchOrigin(page.getByRole('dialog', { name: 'Prévia e teste da ficha' }));
+    await switchOrigin(preview);
     await rpc('publish', { expected_revision: saved.revision });
     await page.goto('/systems/' + system + '/characters');
     await page.getByRole('button', { name: 'Criar novo personagem', exact: true }).click();
@@ -1109,20 +1116,45 @@ test('publishes composed sheet controls and restores them without changing saved
   await search.fill('acoes');
   await canvas.getByLabel('Largura dos campos encontrados').selectOption('half');
   await canvas.getByRole('button', { name: 'Aplicar largura aos resultados' }).click();
-  await expect(canvas.getByRole('group', { name: 'Ações aprendidas', exact: true })).toHaveClass(/width-half/);
+  const halfWidthField = canvas.getByRole('group', { name: 'Ações aprendidas', exact: true });
+  await expect(halfWidthField).toHaveClass(/width-half/);
+  await expect(editor.locator('.sheet-design-canvas > section')).toHaveCSS('display', 'grid');
+  await expect(halfWidthField).toHaveCSS('grid-column-start', 'span 3');
+  await canvas.getByLabel('Largura dos campos encontrados').selectOption('third');
+  await canvas.getByRole('button', { name: 'Aplicar largura aos resultados' }).click();
+  await expect(halfWidthField).toHaveCSS('grid-column-start', 'span 2');
+  await canvas.getByLabel('Largura dos campos encontrados').selectOption('half');
+  await canvas.getByRole('button', { name: 'Aplicar largura aos resultados' }).click();
+  await expect(editor.locator('.sheet-properties')).toHaveCSS('position', 'sticky');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(editor.locator('.sheet-properties')).toHaveCSS('position', 'static');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  await fieldName.focus();
+  await expect(fieldName).toHaveCSS('outline-width', '2px');
+  await page.emulateMedia({ forcedColors: 'none' });
   await search.clear();
+  await expect(canvas.locator('.sheet-selectable-field.width-full').first()).toHaveCSS('grid-column-start', 'span 6');
 
   const fieldCountBeforeComposition = await canvas.locator('.sheet-selectable-field').count();
   await editor.getByRole('button', { name: 'Editor visual', exact: true }).click();
   const visualEditor = editor.getByRole('region', { name: 'Composição visual da ficha' });
   await editor.locator('.sheet-visual-workspace').getByRole('button', { name: '+ Composição visual', exact: true }).click();
   await visualEditor.getByRole('button', { name: '+ Texto', exact: true }).click();
-  await expect(visualEditor.getByRole('textbox', { name: 'Texto', exact: true })).toHaveValue('Novo texto');
+  const visualText = visualEditor.getByRole('textbox', { name: 'Texto', exact: true });
+  await expect(visualText).toHaveValue('Novo texto');
+  await expect(visualText).toHaveCSS('max-width', '100%');
+  await expect(visualEditor.locator('.sheet-resize-handle').first()).toHaveCSS('min-height', '44px');
+  await expect(visualEditor.locator('.sheet-visual-item').first()).toHaveCSS('overflow', 'visible');
+  await visualEditor.getByRole('button', { name: '+ Escolha visual', exact: true }).click();
   await editor.getByRole('button', { name: 'Prévia do jogador', exact: true }).click();
+  const canvasOption = editor.getByRole('radio', { name: 'Nova escolha: Opção 1', exact: true });
+  await expect(canvasOption).toHaveCSS('position', 'absolute');
+  await expect(editor.locator('.character-sheet-canvas-choice-group')).toHaveCSS('position', 'absolute');
   await editor.getByRole('checkbox', { name: 'Voto', exact: true }).check();
   await expect(editor.getByRole('checkbox', { name: 'Voto', exact: true })).toBeChecked();
   await editor.getByRole('group', { name: 'Área de edição da ficha' }).getByRole('button', { name: 'Estrutura', exact: true }).click();
-  await expect(canvas.locator('.sheet-selectable-field')).toHaveCount(fieldCountBeforeComposition + 1);
+  await expect(canvas.locator('.sheet-selectable-field')).toHaveCount(fieldCountBeforeComposition + 2);
   await editor.getByRole('button', { name: 'Prévia do jogador', exact: true }).click();
   await expect(editor.getByRole('checkbox', { name: 'Voto', exact: true })).toBeChecked();
 
