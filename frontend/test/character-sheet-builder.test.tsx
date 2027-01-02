@@ -41,6 +41,25 @@ async function choose(label: string, value: string) {
 }
 
 describe('character sheet builder', () => {
+  it('distinguishes visual composition tabs with duplicate labels', async () => {
+    definition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [
+          { key: 'visual_a', label: 'Composição visual', type: 'visual_composition', composition_key: 'visual_a', required: false, position: 0, width: 'full', show_on_card: false },
+          { key: 'visual_b', label: 'Composição visual', type: 'visual_composition', composition_key: 'visual_b', required: false, position: 1, width: 'full', show_on_card: false },
+        ],
+      }],
+    };
+    await act(async () => render());
+
+    expect([...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual([
+      'Composição visual (1)',
+      'Composição visual (2)',
+    ]);
+  });
+
   it('blocks changing the type of a field referenced by another field formula', async () => {
     definition = {
       version: 1,

@@ -261,17 +261,17 @@
 .sheet-visual-add-actions button { min-height: 38px; padding: 0 12px; border: 1px solid #58477a; border-radius: 8px; color: #e5dcf0; background: #282333; }
 .sheet-visual-canvas { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 0; overflow: hidden; border-width: 1px; border-radius: 9px; touch-action: none; }
 .sheet-visual-item { position: absolute; display: grid; place-items: center; overflow: hidden; border: 1px solid #8e75b2; border-radius: 5px; color: #fff; background: #30243d; cursor: move; user-select: none; }
-.sheet-visual-canvas :is(.sheet-visual-item, .sheet-option-canvas-item):has(.sheet-resize-handle) { overflow: visible; }
+.sheet-visual-canvas :is(.sheet-visual-item, .sheet-option-canvas-item):has(.sheet-resize-handle) { overflow: hidden; }
 .sheet-visual-item.selected { z-index: 1; border: 2px solid #d0b4ff; }
 .sheet-visual-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.sheet-visual-item > span { width: 100%; padding: 5px; overflow: hidden; text-align: center; text-overflow: ellipsis; }
+.sheet-visual-item > span:not(.sheet-resize-handle) { display: -webkit-box; width: 100%; max-height: 100%; min-height: 0; padding: 5px; overflow: hidden; overflow-wrap: anywhere; text-align: center; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
 .sheet-visual-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
 .sheet-visual-controls > strong { grid-column: 1 / -1; color: #e8def3; }
 .sheet-visual-controls label { display: grid; gap: 5px; color: #d9d0e4; font-size: 12px; }
 .sheet-visual-controls input, .sheet-visual-controls textarea { width: 100%; min-width: 0; min-height: 38px; padding: 8px; border: 1px solid #40364f; border-radius: 7px; color: #f5f1fb; background: #110e18; font: inherit; }
 .sheet-visual-controls textarea { resize: vertical; }
 .sheet-visual-controls .sheet-remove-button { justify-self: start; min-height: 38px; padding: 0 10px; border: 1px solid #59353b; border-radius: 8px; color: #ffb8bd; background: #2c2025; }
-.sheet-canvas-choice-group-editor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
+.sheet-canvas-choice-group-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin: 12px 0 0; }
 .sheet-canvas-choice-group-editor legend { padding: 0 6px; color: #e8def3; font-weight: 700; }
 .sheet-canvas-choice-group-editor > label:not(.sheet-checkbox) { display: grid; gap: 5px; color: #d9d0e4; font-size: 12px; }
 .sheet-canvas-choice-group-editor input:not([type="checkbox"]), .sheet-canvas-choice-group-editor select { width: 100%; min-width: 0; min-height: 38px; padding: 8px; border: 1px solid #40364f; border-radius: 7px; color: #f5f1fb; background: #110e18; font: inherit; }
@@ -455,11 +455,19 @@ main.system-creation-page { color: #f3efff; background: #0c0a14; font: 400 15px 
   min-width: 0;
 }
 .sheet-visual-layout > .sheet-visual-controls,
-.sheet-visual-layout > .sheet-selection-hint,
-.sheet-visual-layout > .sheet-canvas-choice-group-editor {
+.sheet-visual-layout > .sheet-selection-hint {
   grid-column: 2;
   width: 100%;
   min-width: 0;
+}
+.sheet-visual-layout > .sheet-canvas-choice-group-editor {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.sheet-visual-layout > .sheet-canvas-choice-group-editor legend {
+  grid-column: 1 / -1;
 }
 .sheet-visual-layout > .sheet-visual-controls {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -488,6 +496,12 @@ main.system-creation-page { color: #f3efff; background: #0c0a14; font: 400 15px 
   background-color: #12101a;
   background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px), linear-gradient(135deg, #201b2b, #12121a);
   background-size: 32px 32px, 32px 32px, auto;
+}
+.sheet-visual-canvas .sheet-resize-handle {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
 }
 .sheet-visual-item.selected { box-shadow: 0 0 0 3px #a78bfa88; }
 .sheet-option-canvas-item.selected { box-shadow: 0 0 0 3px #a78bfa88; }
@@ -568,6 +582,16 @@ main.system-creation-page { color: #f3efff; background: #0c0a14; font: 400 15px 
   }
   .sheet-visual-layout > .sheet-visual-controls {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet-visual-layout > .sheet-canvas-choice-group-editor {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet-visual-canvas .sheet-resize-handle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .sheet-visual-canvas {
     aspect-ratio: 4 / 3;
