@@ -10,6 +10,7 @@ import { ApiError } from '../../api/client';
 import { CharacterGallery } from './character-gallery';
 import { AppHeader } from '../shell/app-header';
 import { PageNavigation } from '../shell/page-navigation';
+import { UiIcon } from '../shell/ui-icon';
 import './characters.css';
 import { CharacterCreationPage } from './character-creation-page';
 import { CharacterCreationRequests } from './character-creation-requests';
@@ -246,6 +247,10 @@ export function CharacterEntry({ systemId, push, invitationId = null, invitation
       void loadSystemContent(() => request !== generation.current).catch(() => undefined);
     }} />
     {Object.keys(sheetLoadErrors).map(characterId => <div key={characterId}><p role="alert">Não foi possível carregar a ficha do novo personagem. {characters.find(character => character.id === characterId)?.character_name}</p><button type="button" onClick={()=>void loadNewCharacterDefinition(characterId)}>Tentar carregar ficha novamente</button></div>)}
-    {canConfigureRooms && <Link href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>Configurações de chats</Link>}<InviteFriendControl systemId={systemId} />
+    {canConfigureRooms && <Link className="gallery-action" aria-label="Configurações de chats" title="Configurações de chats"
+      href={`/dashboard/systems/${encodeURIComponent(systemId)}/manage#localities`}>
+      <UiIcon name="rune-chat" />
+    </Link>}
+    <InviteFriendControl systemId={systemId} runic />
   </>} />;
 }

@@ -2,6 +2,36 @@
 
 Histórico cronológico das entregas e frentes em andamento na data de cada registro. Consulte o [relatório de validação](validation-report.md) para resultados detalhados.
 
+## PER-11 · Publicação da seleção minimalista
+
+Entrega consolidada em `main`, base `cc3d8ac`. Simples, sem autocorreções. Inclui os arquivos e testes descritos em PER-07 a PER-10, sem os artefatos locais de work/. `git diff --check` saiu com 0. Sem bloqueios. Verificação final por comparação do SHA de HEAD com origin/main após o push.
+
+## PER-10 · Seleção minimalista
+
+Concluída localmente em `main`, base `cc3d8ac`, sobre PER-09. Simples, 1 de 5 autocorreções. Em frontend/src/features, characters/{character-gallery.tsx,character-entry.tsx,character-creation-requests.tsx,characters.css}, shell/page-navigation.tsx e social/invite-friend-control.tsx usam atalhos centralizados com nomes acessíveis e sem moldura na seleção. Removidas frases decorativas da seleção. Teste em frontend/test/character-entry-render.test.ts.
+
+`node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render friends-render app-header-render` (54 testes) e `npm.cmd run test:e2e -- --config work/essencial.config.ts --reporter=list` (nove larguras, work/essencial.log) saíram com 0. `git diff --check` saiu com 1 por finais de linha mistos e 0 após normalização. Sem bloqueios. Pronta para revisão local.
+
+## PER-09 · Espaçamento na seleção
+
+Concluída localmente em `main`, base `cc3d8ac`, sobre PER-08. Simples, 1 de 5 autocorreções. Em frontend/src/features/characters/characters.css, ações centralizadas em uma linha, rótulos a partir de 740 px, título responsivo e botão de criação próximo da paginação.
+
+`node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render` (48 testes), `npm.cmd run test:e2e -- --config work/espaco.config.ts --reporter=list` (work/espaco.log e work/espaco-final.log, nove larguras de 320 a 1440 px na rodada final) e `git diff --check` saíram com 0. Sem bloqueios. Pronta para revisão local.
+
+## PER-08 · Símbolos rúnicos na seleção
+
+Concluída localmente em `main`, base `cc3d8ac`, sobre PER-07. Simples, 1 de 5 autocorreções para manter os controles em uma linha. Em frontend/public/images/ui-icons.svg e frontend/src/features/{shell/ui-icon.tsx,characters/character-creation-requests.tsx,characters/character-entry.tsx,characters/characters.css,social/invite-friend-control.tsx}, símbolos angulares, divisor prateado e moldura no convite.
+
+`node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render friends-render app-header-render` (54 testes), `npm.cmd run test:e2e -- --config work/sigilos.config.ts --reporter=list` (work/sigilos.log e work/sigilos-final.log, 320, 390, 801, 851 e 1200 px na rodada final) e `git diff --check` saíram com 0. Sem bloqueios. Pronta para revisão local.
+
+## PER-07 · Ações da seleção de personagens
+
+Concluída localmente em `main`, base `cc3d8ac`. Intermediária, 1 de 8 autocorreções para alinhar o painel ao acionador. Em frontend/src/features, characters/{character-creation-requests.tsx,character-entry.tsx,characters.css} e social/invite-friend-control.tsx alinham as ações, compactam os rótulos em telas estreitas e abrem pedidos sem deslocar a seleção. Cobertura de teclado em tests/e2e/p1-continuity.spec.ts.
+
+- `node node_modules/vitest/vitest.mjs run --root frontend --maxWorkers=2 character-gallery-empty character-entry-render friends-render app-header-render` saiu com 0 (54 testes).
+- `npm.cmd run test:e2e -- --config work/acoes.config.ts --reporter=list` saiu com 0 em ambas as rodadas (work/acoes.log e work/acoes-final.log). Verificação em 320, 390, 801 e 1200 px.
+- `npm.cmd run test:e2e -- --config work/acoes-p1.config.ts --grep 'lobby roles refresh' --reporter=list` (work/acoes-p1.log) e `git diff --check` saíram com 0. Sem bloqueios. Pronta para revisão local.
+
 ## PER-06 · Publicação da galeria
 
 Preparação concluída em `main`, base `eb5699a` confirmada em origin/main. Tarefa simples. Entrega conjunta de PER-03 a PER-05 com os arquivos e verificações registrados abaixo. Capturas e scripts de work/ ficam locais. A consulta inicial ao GitHub falhou por DNS (128) e passou com acesso à rede (0). Sem bloqueios. Próximo passo é enviar o commit e conferir o SHA remoto.

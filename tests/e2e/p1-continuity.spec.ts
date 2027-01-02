@@ -939,6 +939,13 @@ test('ORG-09 lobby roles refresh gallery and chat shortcuts on focus', async ({ 
   };
   const gallery = page.getByRole('link', { name: 'Configurações de chats' });
   await expect(gallery).toBeVisible();
+  const requests = page.getByRole('button', { name: 'Pedidos de criação' });
+  await requests.press('Enter');
+  await expect(requests).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Atualizar pedidos' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(requests).toHaveAttribute('aria-expanded', 'false');
+  await expect(requests).toBeFocused();
   await refresh('user');
   await expect(gallery).toHaveCount(0);
   await refresh('mod');

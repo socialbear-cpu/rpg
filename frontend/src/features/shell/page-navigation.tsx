@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
+import { UiIcon } from './ui-icon';
 import { CharacterMenu, type CharacterSheetPreview } from './character-menu';
 import './page-navigation.css';
 
@@ -9,6 +10,7 @@ interface PageNavigationProps {
   backHref?: string;
   replaceBack?: boolean;
   backLabel?: string;
+  iconOnlyBack?: boolean;
   onBack?: () => void;
   characterSheet?: CharacterSheetPreview | null;
   onOpenCharacterSheet?: () => void;
@@ -16,7 +18,7 @@ interface PageNavigationProps {
   children?: ReactNode;
 }
 
-export function PageNavigation({ backHref, replaceBack, onBack, backLabel = 'Voltar', characterSheet, onOpenCharacterSheet, onSwitchCharacter, children }: PageNavigationProps) {
+export function PageNavigation({ backHref, replaceBack, onBack, backLabel = 'Voltar', iconOnlyBack, characterSheet, onOpenCharacterSheet, onSwitchCharacter, children }: PageNavigationProps) {
   const characterMenu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -39,7 +41,11 @@ export function PageNavigation({ backHref, replaceBack, onBack, backLabel = 'Vol
   }, []);
 
   return <nav className="page-navigation" aria-label="Navegação da página">
-    {backHref && <Link className="app-header-back" href={backHref} replace={replaceBack} data-replace-back={replaceBack || undefined} onNavigate={onBack ? event => { event.preventDefault(); onBack(); } : undefined}>← {backLabel}</Link>}
+    {backHref && <Link className="app-header-back" href={backHref} replace={replaceBack} data-replace-back={replaceBack || undefined}
+      aria-label={iconOnlyBack ? backLabel : undefined} title={iconOnlyBack ? backLabel : undefined}
+      onNavigate={onBack ? event => { event.preventDefault(); onBack(); } : undefined}>
+      {iconOnlyBack ? <UiIcon name="back" /> : `← ${backLabel}`}
+    </Link>}
     {characterSheet && <CharacterMenu preview={characterSheet} menuRef={characterMenu} onOpenSheet={onOpenCharacterSheet} onSwitch={onSwitchCharacter} />}
     {children && <div className="page-navigation-actions">{children}</div>}
   </nav>;

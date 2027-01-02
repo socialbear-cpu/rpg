@@ -95,7 +95,7 @@ body:has(.character-record-page) { min-width: 0; }
 .character-secondary-button { margin-top: 20px; border: 1px solid #544865; color: #e5dcf0; background: transparent; }
 .character-unavailable p { color: #afa6ba; }
 .character-gallery-footer { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 28px; padding: 0 42px; }
-.character-gallery-page > .character-gallery-footer { margin-top: auto; padding-top: 28px; }
+.character-gallery-page > .character-gallery-footer { margin-top: 0; padding-top: 28px; }
 .character-gallery-footer-content { display: grid; min-width: 0; grid-column: 3; justify-items: center; gap: 20px; }
 .character-gallery-create { padding: 10px 15px; border: 1px solid #383746; border-radius: 9px; color: #e4e2ed; background: #1d202b; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
 .character-gallery-create span { margin-right: 7px; color: #bba5fa; }
@@ -118,11 +118,54 @@ body:has(.character-gallery-empty) { min-width: 0; }
   padding-bottom: calc(16px + 2 * var(--gallery-height-space));
 }
 .character-gallery-page > * { flex-shrink: 0; }
-.character-gallery-page > .app-header { margin-bottom: calc(8px + var(--gallery-height-space)); }
-.character-gallery-page > .page-navigation { margin-bottom: calc(8px + .66 * var(--gallery-height-space)); }
+.character-entry-page.character-gallery-page > .app-header { margin-bottom: 8px; }
+.character-gallery-page > .page-navigation {
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.character-gallery-page .page-navigation-actions { gap: 4px; margin-left: 0; }
+.character-gallery-page .page-navigation :is(.app-header-back, .gallery-action, .invite-friend-control > button) {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c8c4d4;
+  cursor: pointer;
+}
+.character-gallery-page .page-navigation .ui-icon { stroke-linejoin: miter; stroke-linecap: square; }
+.character-gallery-page .page-navigation :is(.app-header-back, .gallery-action, .invite-friend-control > button):is(:hover, :focus-visible, [aria-expanded=true]) {
+  color: var(--header-accent);
+  background: #ceb4ff0d;
+}
+.gallery-request-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 400px);
+  max-height: 55dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid #544963;
+  border-radius: 8px;
+  background: var(--header-surface);
+  box-shadow: 0 16px 36px #0006;
+  font-size: 14px;
+}
+.gallery-request-panel header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.gallery-request-panel section { padding-block: 12px; border-top: 1px solid #393348; }
+.gallery-request-panel :is(p, span, dt) { color: var(--header-muted); }
+.gallery-request-panel button { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--header-accent); cursor: pointer; }
+.gallery-request-panel button:hover { text-decoration: underline; }
 .character-gallery-page > .character-gallery-heading { margin-bottom: calc(12px + .5 * var(--gallery-height-space)); }
-.character-gallery-page .character-gallery-heading h1 { margin-block: 6px; font-size: calc(26px + .66 * var(--gallery-height-space)); }
-.character-gallery-page .character-gallery-heading p { margin: 6px 0 0; }
+.character-gallery-page .character-gallery-heading h1 { margin: 4px 0 0; font-size: clamp(22px, 7vw, 32px); }
 .character-gallery-page .character-grid .character-card { min-height: clamp(240px, calc(240px + 3 * var(--gallery-height-space)), 310px); padding-block: calc(12px + .5 * var(--gallery-height-space)); }
 .character-gallery-page .character-card-rune { width: calc(48px + .916 * var(--gallery-height-space)); height: calc(48px + .916 * var(--gallery-height-space)); margin-bottom: calc(8px + .416 * var(--gallery-height-space)); font-size: calc(28px + .375 * var(--gallery-height-space)); }
 .character-gallery-page .character-grid .character-card h2 { font-size: calc(18px + .208 * var(--gallery-height-space)); }

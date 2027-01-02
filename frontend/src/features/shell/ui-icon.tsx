@@ -1,4 +1,5 @@
 type UiIconName =
+  | 'rune-sheet' | 'rune-chat' | 'rune-invite'
   | 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'd100'
   | 'plus' | 'bridge' | 'back' | 'send' | 'filter' | 'tag'
   | 'lock' | 'unlock' | 'close' | 'settings' | 'sheet' | 'inventory'

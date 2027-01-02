@@ -33,9 +33,9 @@ export function CharacterGallery({ systemName, headerAction, ...selection }: Cha
   return (
     <main className="character-entry-page character-gallery-page">
       <AppHeader activeItem="Meus Sistemas" />
-      <PageNavigation backHref="/dashboard" backLabel="Meus sistemas">{headerAction}</PageNavigation>
+      <PageNavigation backHref="/dashboard" backLabel="Meus sistemas" iconOnlyBack>{headerAction}</PageNavigation>
       <header className="character-entry-heading character-gallery-heading">
-        <div><span className="character-entry-eyebrow">ᚷ &nbsp; {systemName} · O destino chama &nbsp; ᚷ</span><h1>Escolha seu aventureiro</h1><p>Quem seguirá para a próxima aventura?</p></div>
+        <div><span className="character-entry-eyebrow">{systemName}</span><h1>Escolha seu aventureiro</h1></div>
       </header>
       <CharacterSelection {...selection} />
     </main>
@@ -175,7 +175,7 @@ export function CharacterSelection({ focusCreate = false, fields, fieldsByCharac
       <footer className="character-gallery-footer">
         <div className="character-gallery-footer-content">
           <button autoFocus={focusCreate} className="character-gallery-create" type="button" onClick={onCreate}><span aria-hidden="true">＋</span> Criar novo personagem</button>
-          <p>᛫ &nbsp; Cada jornada começa com uma escolha &nbsp; ᛫</p>
+          {library && <p>᛫ &nbsp; Cada jornada começa com uma escolha &nbsp; ᛫</p>}
         </div>
       </footer>
     </>
