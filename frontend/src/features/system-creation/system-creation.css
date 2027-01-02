@@ -345,6 +345,9 @@
   border-radius: 0;
   background: transparent;
 }
+.system-creation-page > .system-creation-sheet-panel {
+  max-width: 1240px;
+}
 .sheet-layout-selector {
   padding: 0 0 14px;
   border: 0;

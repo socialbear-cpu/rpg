@@ -134,7 +134,7 @@ it('opens the reused step from the step controls and restores the original on un
   }
 });
 
-it('keeps a referenced attribute selected and blocks removal and type changes', async () => {
+it('keeps a referenced attribute selected when its removal is blocked', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');
   document.body.append(host);
@@ -153,13 +153,7 @@ it('keeps a referenced attribute selected and blocks removal and type changes', 
     await click('Remover campo');
     expect(onChange).not.toHaveBeenCalled();
     expect(host.querySelector('[role=alert]')?.textContent).toContain('Fórmula de Carga');
-    const type = host.querySelector<HTMLSelectElement>('.sheet-field-type-control select')!;
-    await act(async () => {
-      type.value = 'short_text';
-      type.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    expect(type.value).toBe('number');
-    expect(onChange).not.toHaveBeenCalled();
+    expect(host.querySelector<HTMLInputElement>('.sheet-properties input')?.value).toBe('Força');
   } finally {
     await act(async () => root.unmount());
     host.remove();

@@ -41,6 +41,35 @@ async function choose(label: string, value: string) {
 }
 
 describe('character sheet builder', () => {
+  it('blocks changing the type of a field referenced by another field formula', async () => {
+    definition = {
+      version: 1,
+      steps: [{
+        key: 'identity', label: 'Identidade', position: 0,
+        components: [
+          { key: 'strength', label: 'Força', type: 'number', position: 0, width: 'full', required: false, show_on_card: false },
+          { key: 'load', label: 'Carga', type: 'number', position: 1, width: 'full', required: false, show_on_card: false, formula: { kind: 'field', key: 'strength' } },
+        ],
+      }],
+    };
+    const onChange = vi.fn();
+    await act(async () => root.render(createElement(CharacterSheetBuilder, {
+      definition,
+      managed: { stepKey: 'identity', fieldKey: 'strength' },
+      onChange,
+    })));
+
+    const type = host.querySelector<HTMLSelectElement>('.sheet-field-type-control select')!;
+    await act(async () => {
+      type.value = 'short_text';
+      type.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(definition.steps[0]!.components[0]!.type).toBe('number');
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Fórmula de Carga');
+  });
+
   it('maps ordinary list options to compositions and previews only the selected composition', async () => {
     definition = {
       version: 1,
