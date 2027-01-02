@@ -21,7 +21,7 @@
 .shell > .app-header { width: 100vw; margin: 0 0 32px calc((100% - 100vw) / 2); }
 .app-header-leading { display: flex; align-items: center; min-width: 0; min-height: 68px; }
 .app-header-brand { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; color: var(--header-text); font: 500 18px 'Outfit', sans-serif; letter-spacing: .18em; text-decoration: none; }
-.app-header-brand-logo { display: block; width: auto; height: 56px; max-width: min(180px, 30vw); object-fit: contain; }
+.app-header-brand-logo { display: block; width: auto; height: 56px; max-width: min(180px, 30vw); object-fit: contain; transform: translateY(-5px); }
 .app-header-nav { display: grid; grid-template-columns: repeat(3, 94px); }
 .app-header-nav-link { position: relative; display: grid; place-items: center; min-height: 68px; color: #bab6c9; font: 500 14px var(--bifrost-font-body); text-decoration: none; }
 .app-header-nav-link:is(:hover, [aria-current]) { color: var(--header-text); }
@@ -102,7 +102,7 @@
 }
 
 @media (max-width: 520px) {
-  .app-header-brand-logo { height: 46px; max-width: min(160px, 42vw); }
+  .app-header-brand-logo { height: 46px; max-width: min(160px, 42vw); transform: translateY(-2px); }
   .app-header-profile-popover { padding: 16px; }
   .app-header .notification-center .notification-toggle.compact { width: 34px; height: 36px; }
 }
